@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-107b (ubuntu-stew / stew-HP):** Avalonia folder-tab fix: tab strip aligned to the well (4 px overhang), strip draws the rail so the selected tab joins the well (Option A; light-bar Option B if not pixel-clean after one screenshot pass). Brief: `.mscc-coord/cmd-107b-avalonia-folder-tab-fix.md`. Follows cmd-107 (Build e881e9c5; meters kept). WPF read for reference only. No tab-body edits, no test windows, no UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
+**Active — cmd-108 (ubuntu-stew / stew-HP):** Avalonia BACKLIGHT slider (Ron's WPF behavior): 20–100 %, default 100, step 5, boxed readout in SETTINGS under the skin buttons; opacity overlay (100-p)*0.006 on VFO A/B and S-meter/ALC cream faces only; persist BACKLIGHT_PERCENT in mscc-avalonia.ini. Brief: `.mscc-coord/cmd-108-avalonia-backlight.md`. Follows cmd-107b (Build d8cad1c5). No skin work, no UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
