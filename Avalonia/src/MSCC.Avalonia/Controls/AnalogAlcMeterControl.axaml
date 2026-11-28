@@ -5,13 +5,15 @@
              MinWidth="164" MinHeight="110">
   <Border Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
     <Grid>
-      <Border Background="#FF0C0C0C" CornerRadius="2" ClipToBounds="True"/>
+      <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2" ClipToBounds="True"/>
+      <Border Height="6" VerticalAlignment="Top" Margin="2,2,2,0"
+              Background="{DynamicResource UiVfoLcdShadeBrush}" IsHitTestVisible="False"/>
       <Grid RowDefinitions="*,Auto" Margin="3,3,3,2">
       <!-- Face + needle drawn in code-behind -->
       <Canvas x:Name="FaceCanvas"
               Grid.Row="0"
               ClipToBounds="True"
-              Background="#FF141414"
+              Background="Transparent"
               HorizontalAlignment="Stretch"
               VerticalAlignment="Stretch"/>
 
@@ -25,7 +27,7 @@
                   Content="HOLD"
                   FontSize="8"
                   FontWeight="Bold"
-                  Foreground="White"
+                  Foreground="{DynamicResource UiVfoDigitBrush}"
                   ToolTip.Tip="Slow fall of the main ALC needle when level drops (client-side). Off = needle tracks instantly."/>
         <Border Background="#FF444444"
                 BorderBrush="#FF888888"
@@ -45,7 +47,7 @@
                   Content="Peak"
                   FontSize="8"
                   FontWeight="Bold"
-                  Foreground="White"
+                  Foreground="{DynamicResource UiVfoDigitBrush}"
                   ToolTip.Tip="Orange peak needle: holds the highest ALC reading ~2 seconds, then falls (client-side)."/>
       </StackPanel>
       </Grid>

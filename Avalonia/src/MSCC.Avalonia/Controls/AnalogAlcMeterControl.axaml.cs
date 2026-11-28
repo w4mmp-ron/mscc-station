@@ -285,16 +285,7 @@ public partial class AnalogAlcMeterControl : UserControl
         {
             Width = faceR * 2,
             Height = faceR * 2,
-            Fill = new RadialGradientBrush
-            {
-                GradientOrigin = new RelativePoint(0.5, 0.35, RelativeUnit.Relative),
-                Center = new RelativePoint(0.5, 0.4, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(Color.FromRgb(0x26, 0x26, 0x26), 0),
-                    new GradientStop(Color.FromRgb(0x10, 0x10, 0x10), 1)
-                }
-            },
+            Fill = Brushes.Transparent,
             Stroke = new SolidColorBrush(Color.FromRgb(0x50, 0x50, 0x50)),
             StrokeThickness = 1
         };
@@ -337,9 +328,7 @@ public partial class AnalogAlcMeterControl : UserControl
             {
                 StartPoint = new Point(_cx + outer * Math.Sin(rad), _cy - outer * Math.Cos(rad)),
                 EndPoint = new Point(_cx + inner * Math.Sin(rad), _cy - inner * Math.Cos(rad)),
-                Stroke = highlight
-                    ? Brushes.White
-                    : new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0)),
+                Stroke = VfoInk("UiVfoDigitBrush"),
                 StrokeThickness = unit == 50 ? 1.4 : (major ? 1.0 : 0.6),
                 Opacity = 0.95
             });
@@ -355,7 +344,7 @@ public partial class AnalogAlcMeterControl : UserControl
                 Text = label,
                 FontSize = unit == 100 ? 8 : 9,
                 FontFamily = new FontFamily("Consolas, Courier New, monospace"),
-                Foreground = unit == 50 ? Brushes.White : new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0)),
+                Foreground = VfoInk("UiVfoDigitBrush"),
                 FontWeight = unit == 50 ? FontWeight.Bold : FontWeight.Normal
             };
             double tw = label.Length * (unit == 100 ? 4.8 : 5.4);
@@ -370,7 +359,7 @@ public partial class AnalogAlcMeterControl : UserControl
             Text = "ALC",
             FontSize = 11,
             FontFamily = new FontFamily("Consolas, Courier New, monospace"),
-            Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xA8, 0xA8, 0xA8)),
+            Foreground = VfoInk("UiVfoLabelBrush"),
             FontWeight = FontWeight.Bold
         };
         FaceCanvas.Children.Add(legend);
@@ -500,4 +489,14 @@ public partial class AnalogAlcMeterControl : UserControl
     }
 
     private static double DegToRad(double deg) => deg * Math.PI / 180.0;
+
+    /// <summary>VFO ink from the app resources, so a later skin can swap the LCD without a hex copy.</summary>
+    private IBrush VfoInk(string key)
+    {
+        if (TryGetResource(key, ActualThemeVariant, out var value) && value is IBrush brush)
+            return brush;
+        if (Application.Current?.TryGetResource(key, ActualThemeVariant, out var app) == true && app is IBrush appBrush)
+            return appBrush;
+        return Brushes.Black;
+    }
 }

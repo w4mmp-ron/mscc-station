@@ -482,24 +482,13 @@ public partial class AnalogSMeterControl : UserControl
         _radius = Math.Max(32, _radius);
 
         bool power = PowerMode;
-        // Face disc — slightly cooler tint in power mode (WPF)
-        Color faceInner = power ? Color.FromRgb(0x1E, 0x28, 0x2A) : Color.FromRgb(0x26, 0x26, 0x26);
-        Color faceOuter = power ? Color.FromRgb(0x0C, 0x12, 0x14) : Color.FromRgb(0x10, 0x10, 0x10);
+        // No face fill: the VFO LCD brush on the canvas underlay shows through.
         double faceR = _radius * 1.03;
         var face = new AvEllipse
         {
             Width = faceR * 2,
             Height = faceR * 2,
-            Fill = new RadialGradientBrush
-            {
-                GradientOrigin = new RelativePoint(0.5, 0.35, RelativeUnit.Relative),
-                Center = new RelativePoint(0.5, 0.4, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(faceInner, 0),
-                    new GradientStop(faceOuter, 1)
-                }
-            },
+            Fill = Brushes.Transparent,
             Stroke = new SolidColorBrush(power ? Color.FromRgb(0x40, 0x60, 0x58) : Color.FromRgb(0x50, 0x50, 0x50)),
             StrokeThickness = 1
         };
@@ -615,9 +604,7 @@ public partial class AnalogSMeterControl : UserControl
         {
             StartPoint = new Point(_cx + outer * Math.Sin(rad), _cy - outer * Math.Cos(rad)),
             EndPoint = new Point(_cx + inner * Math.Sin(rad), _cy - inner * Math.Cos(rad)),
-            Stroke = highlight
-                ? Brushes.White
-                : new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0)),
+            Stroke = VfoInk("UiVfoDigitBrush"),
             StrokeThickness = highlight ? 1.4 : (major ? 1.0 : 0.6),
             Opacity = 0.95
         });
@@ -634,7 +621,7 @@ public partial class AnalogSMeterControl : UserControl
             Text = label,
             FontSize = fontSize,
             FontFamily = new FontFamily("Consolas, Courier New, monospace"),
-            Foreground = highlight ? Brushes.White : new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0)),
+            Foreground = VfoInk("UiVfoDigitBrush"),
             FontWeight = highlight ? FontWeight.Bold : FontWeight.Normal
         };
         double tw = label.Length * (smallLabel ? 4.8 : 5.4);
@@ -663,7 +650,7 @@ public partial class AnalogSMeterControl : UserControl
         if (!PowerMode)
         {
             t = "S-METER";
-            c = Color.FromArgb(0xFF, 0xA8, 0xA8, 0xA8);
+            c = InkColor("UiVfoLabelBrush");
         }
         else if (!Fault)
         {
@@ -886,5 +873,22 @@ public partial class AnalogSMeterControl : UserControl
         int u = (int)Math.Floor(main + 0.5);
         if (main > 0.0 && u < 1) u = 1;
         return Math.Clamp(u, 0, (int)MaxSUnit);
+    }
+
+    /// <summary>VFO ink from the app resources, so a later skin can swap the LCD without a hex copy.</summary>
+    private IBrush VfoInk(string key)
+    {
+        if (TryGetResource(key, ActualThemeVariant, out var value) && value is IBrush brush)
+            return brush;
+        if (Application.Current?.TryGetResource(key, ActualThemeVariant, out var app) == true && app is IBrush appBrush)
+            return appBrush;
+        return Brushes.Black;
+    }
+
+    private Color InkColor(string key)
+    {
+        if (VfoInk(key) is SolidColorBrush solid)
+            return solid.Color;
+        return Color.FromRgb(0x5A, 0x54, 0x38);
     }
 }

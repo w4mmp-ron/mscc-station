@@ -131,7 +131,7 @@
     <!-- Tab well: etched groove, light from above (dark line, light line under it). -->
     <SolidColorBrush x:Key="UiFaceEtchDarkBrush" Color="#B0141A22"/>
     <BoxShadows x:Key="UiFaceEtchShadows">inset 0 1 0 0 #26FFFFFF, 0 1 0 0 #40FFFFFF</BoxShadows>
-    <!-- Fluent selected tab uses these. The selected pill is clear, so the header and pipe stay light. -->
+    <!-- Unused after the folder-tab theme. Left in place so a skin file that still names them does not break. -->
     <SolidColorBrush x:Key="TabItemHeaderForegroundSelected" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="TabItemHeaderBackgroundSelected" Color="#00000000"/>
     <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="#FFFFFFFF"/>
@@ -449,6 +449,84 @@
         <Setter Property="Foreground" Value="{DynamicResource UiBarTextDisabledBrush}"/>
       </Style>
     </ControlTheme>
+
+    <!-- Folder tabs. Headers paint above the well so the selected tab can cover its top stroke. -->
+    <ControlTheme x:Key="MsccFolderTabControl" TargetType="TabControl">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="2,0,2,2"/>
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <WrapPanel Orientation="Horizontal"/>
+        </ItemsPanelTemplate>
+      </Setter>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}">
+            <DockPanel>
+              <ItemsPresenter Name="PART_ItemsPresenter"
+                              ItemsPanel="{TemplateBinding ItemsPanel}"
+                              DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                              ZIndex="1"
+                              ClipToBounds="False"/>
+              <Panel>
+                <ContentPresenter Name="PART_SelectedContentHost"
+                                  Margin="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+              </Panel>
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="MsccFolderTabItem" TargetType="TabItem">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="10,4"/>
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Margin" Value="0,0,2,0"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceMutedTextBrush}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="PART_FolderOutline"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
+                  BorderThickness="1"
+                  CornerRadius="4,4,0,0"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Header}"
+                              ContentTemplate="{TemplateBinding HeaderTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Foreground="{TemplateBinding Foreground}"
+                              FontSize="{TemplateBinding FontSize}"
+                              FontWeight="{TemplateBinding FontWeight}"
+                              RecognizesAccessKey="True"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:selected">
+        <Setter Property="Foreground" Value="{DynamicResource UiFaceLabelBrush}"/>
+        <Setter Property="Margin" Value="0,0,2,-1"/>
+        <Setter Property="ZIndex" Value="2"/>
+      </Style>
+      <Style Selector="^:selected /template/ Border#PART_FolderOutline">
+        <Setter Property="BorderThickness" Value="1,1,1,0"/>
+        <Setter Property="Background" Value="Transparent"/>
+      </Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Opacity" Value="0.55"/>
+      </Style>
+    </ControlTheme>
   </Application.Resources>
 
   <Application.Styles>
@@ -756,13 +834,14 @@
       <Setter Property="Padding" Value="4"/>
     </Style>
 
-    <!-- Etched groove around a tab's working area. MAIN keeps the spectrum bezel instead. -->
+    <!-- Etched groove around a tab's working area. Top margin is 0 so the stroke
+         meets the folder tab. MAIN keeps a 1 px hairline instead of this well. -->
     <Style Selector="Border.mscc-tab-well">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="{DynamicResource UiFaceEtchDarkBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="4"/>
-      <Setter Property="Margin" Value="2"/>
+      <Setter Property="Margin" Value="2,0,2,2"/>
       <Setter Property="BoxShadow" Value="{DynamicResource UiFaceEtchShadows}"/>
     </Style>
 
@@ -782,31 +861,12 @@
       <Setter Property="Foreground" Value="{DynamicResource UiFaceLabelBrush}"/>
     </Style>
 
-    <!-- Tab headers — fuller WPF-style labels; room to use more of the bar -->
-    <Style Selector="TabItem">
-      <Setter Property="FontSize" Value="12"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Padding" Value="10,4"/>
-      <Setter Property="MinHeight" Value="26"/>
-      <Setter Property="Margin" Value="0,0,2,0"/>
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Foreground" Value="{DynamicResource UiFaceMutedTextBrush}"/>
-    </Style>
-    <Style Selector="TabItem:selected">
-      <Setter Property="Foreground" Value="{DynamicResource UiFaceLabelBrush}"/>
-    </Style>
-    <!-- Fluent's selected header foreground is for a light pill. The pill is transparent, so paint the header text and the pipe directly. -->
-    <Style Selector="TabItem:selected /template/ TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource UiFaceLabelBrush}"/>
-    </Style>
-    <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
-      <Setter Property="Background" Value="{DynamicResource UiFaceLabelBrush}"/>
-      <Setter Property="IsVisible" Value="True"/>
-      <Setter Property="Opacity" Value="1"/>
-    </Style>
+    <!-- Folder tabs. Keyed themes live in Resources (Styles cannot hold a type-keyed ControlTheme). -->
     <Style Selector="TabControl">
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Padding" Value="2"/>
+      <Setter Property="Theme" Value="{StaticResource MsccFolderTabControl}"/>
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="Theme" Value="{StaticResource MsccFolderTabItem}"/>
     </Style>
   </Application.Styles>
 </Application>
