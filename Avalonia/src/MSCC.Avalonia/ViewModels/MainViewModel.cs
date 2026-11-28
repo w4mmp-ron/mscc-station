@@ -8238,6 +8238,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 s.UiAccent,
                 s.UiAccentRgb);
             SyncAppearanceUiFromSettings();
+            BacklightPercent = Math.Clamp(s.BacklightPercent, 20, 100);
 
             FavoriteBandFilter = NormalizeFavoriteBand(BandText, activeHz);
             AppendLog(
@@ -8402,6 +8403,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             UiPanel = app.UiPanel,
             UiAccent = app.UiAccent,
             UiAccentRgb = app.UiAccentRgb,
+            BacklightPercent = BacklightPercent,
             GenIndexProficio = _genIndexProficio,
             GenIndexGeminus = _genIndexGeminus,
         };
@@ -8475,6 +8477,23 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     partial void OnAutoStartChanged(bool value) => ScheduleSaveClientSettings();
     partial void OnRemotePortTextChanged(string value) => ScheduleSaveClientSettings();
     partial void OnLocalPortTextChanged(string value) => ScheduleSaveClientSettings();
+
+    /// <summary>VFO and meter cream brightness, 20 to 100. Digits stay dark.</summary>
+    [ObservableProperty] private int _backlightPercent = 100;
+
+    public double BacklightDimOpacity => Math.Clamp((100 - BacklightPercent) * 0.006, 0, 0.48);
+
+    partial void OnBacklightPercentChanged(int value)
+    {
+        int p = Math.Clamp(value, 20, 100);
+        if (p != value)
+        {
+            BacklightPercent = p;
+            return;
+        }
+        OnPropertyChanged(nameof(BacklightDimOpacity));
+        ScheduleSaveClientSettings();
+    }
 
     // ----- UI appearance (SETTINGS tab) -----
     public string[] UiBackgroundNames => UiChromeTheme.ColorNames;

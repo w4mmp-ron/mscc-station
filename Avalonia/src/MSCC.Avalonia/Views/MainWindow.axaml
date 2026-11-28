@@ -225,6 +225,9 @@
                   DoubleTapped="VfoAPanel_OnDoubleTapped">
             <Grid>
               <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2" ClipToBounds="True"/>
+              <!-- Cream only. Digits and the band strip stay above this. -->
+              <Border Background="Black" CornerRadius="2" IsHitTestVisible="False"
+                      Opacity="{Binding BacklightDimOpacity}"/>
               <Border BorderThickness="2,2,0,0" BorderBrush="{DynamicResource UiVfoBevelDarkBrush}"
                       CornerRadius="2" IsHitTestVisible="False"/>
               <Border BorderThickness="0,0,2,2" BorderBrush="{DynamicResource UiVfoBevelLightBrush}"
@@ -287,6 +290,8 @@
                   PointerWheelChanged="VfoBPanel_OnPointerWheelChanged">
             <Grid>
               <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2" ClipToBounds="True"/>
+              <Border Background="Black" CornerRadius="2" IsHitTestVisible="False"
+                      Opacity="{Binding BacklightDimOpacity}"/>
               <Border BorderThickness="2,2,0,0" BorderBrush="{DynamicResource UiVfoBevelDarkBrush}"
                       CornerRadius="2" IsHitTestVisible="False"/>
               <Border BorderThickness="0,0,2,2" BorderBrush="{DynamicResource UiVfoBevelLightBrush}"
@@ -1534,6 +1539,24 @@
                       <Button Content="Restore defaults" Classes="mscc-bar" Height="26" Padding="10,0"
                               Command="{Binding RestoreSkinDefaultsCommand}"
                               ToolTip.Tip="Select Steel. BACKGROUND BLACK, PANEL AUTO, BUTTON YELLOW, ACCENT AUTO."/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal"
+                                ToolTip.Tip="Brightness of the backlit VFO and meter faces. 100 % = full; lower dims the face, the digits and scales stay dark.">
+                      <TextBlock Text="BACKLIGHT" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 Width="70" VerticalAlignment="Center"/>
+                      <Slider Classes="mscc-physical" Width="160"
+                              Minimum="20" Maximum="100"
+                              SmallChange="5" LargeChange="10"
+                              IsSnapToTickEnabled="True" TickFrequency="5"
+                              Value="{Binding BacklightPercent}"/>
+                      <Border Background="#FF444444" BorderBrush="#FF888888" BorderThickness="1"
+                              Padding="3,1" MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BacklightPercent, StringFormat={}{0}%}"
+                                   FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiAccentBrush}"
+                                   HorizontalAlignment="Center"/>
+                      </Border>
                     </StackPanel>
                   </StackPanel>
                 </Border>

@@ -197,6 +197,9 @@ public sealed class ClientSettings
     public string UiAccent { get; set; } = "AUTO";
     public string UiAccentRgb { get; set; } = "#00FFAA";
 
+    /// <summary>VFO and meter cream brightness, 20..100. Missing ini key stays 100.</summary>
+    public int BacklightPercent { get; set; } = 100;
+
     // GEN
     public int GenIndexProficio { get; set; } = 7; // USER
     public int GenIndexGeminus { get; set; }
@@ -489,6 +492,7 @@ public static class ClientSettingsStore
             sb.AppendLine($"UI_PANEL={s.UiPanel}");
             sb.AppendLine($"UI_ACCENT={s.UiAccent}");
             sb.AppendLine($"UI_ACCENT_RGB={s.UiAccentRgb}");
+            sb.AppendLine($"BACKLIGHT_PERCENT={s.BacklightPercent}");
             sb.AppendLine();
             sb.AppendLine("# GEN");
             sb.AppendLine($"GEN_INDEX_PROFICIO={s.GenIndexProficio}");
@@ -1045,6 +1049,10 @@ public static class ClientSettingsStore
             case "UI_ACCENT_RGB":
                 if (!string.IsNullOrWhiteSpace(val))
                     s.UiAccentRgb = val.Trim();
+                break;
+            case "BACKLIGHT_PERCENT":
+                if (TryInt(val, out int bl))
+                    s.BacklightPercent = Math.Clamp(bl, 20, 100);
                 break;
 
             case "GEN_INDEX_PROFICIO":

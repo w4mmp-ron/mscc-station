@@ -1,11 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MSCC.Avalonia.ViewModels"
              x:Class="MSCC.Avalonia.Controls.AnalogAlcMeterControl"
              Width="180" Height="120"
              MinWidth="164" MinHeight="110">
   <Border Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
     <Grid>
       <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2" ClipToBounds="True"/>
+      <Border Background="Black" CornerRadius="2" IsHitTestVisible="False"
+              Opacity="{Binding $parent[Window].((vm:MainViewModel)DataContext).BacklightDimOpacity}"/>
       <Border Height="6" VerticalAlignment="Top" Margin="2,2,2,0"
               Background="{DynamicResource UiVfoLcdShadeBrush}" IsHitTestVisible="False"/>
       <Grid RowDefinitions="*,Auto" Margin="3,3,3,2">
