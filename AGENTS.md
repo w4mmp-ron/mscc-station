@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-104 (ubuntu-stew / stew-HP):** Avalonia RX IQ tab refined to a compact WPF-style layout: RECEIVE I/Q heading on its own line so the control row (BAND, FREQ, START, UP 24 kHz, SAVE, APPLY ALL, RESET ALL) fully fits at 1024×600; light-bar buttons (START blue while the session is on); physical 220 px sliders with boxed values; RESET FREQ tooltip added; spectrum fills the rest of the well with no scroll bars. APPLY ALL and RESET ALL confirms unchanged. SETTINGS is the next command. Brief: `.mscc-coord/cmd-104-avalonia-rxiq-tab.md`. Follows cmd-103. WPF read for reference only. No UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
+**Active — cmd-105 (ubuntu-stew / stew-HP):** Avalonia SETTINGS tab: four light-bar skin buttons (Steel selected / Low CPU, Classic·Dark·Olive disabled placeholders), disabled Create Skin…, Restore defaults (Steel + existing ResetUiChromeCommand); 3-column Linux CAT/audio table (ms-sdr client vs digital app; audio app-end is —); SWR block on the faceplate (no dark card); Temps/Status and Connection unchanged. Vertical scroll OK; no horizontal scroll at 1024×600. Brief: `.mscc-coord/cmd-105-avalonia-settings-tab.md`. Follows cmd-104. WPF read for reference only. No UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
