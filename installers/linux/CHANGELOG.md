@@ -5,11 +5,19 @@ Currently shipped in this folder:
 | Package | Version |
 |---------|---------|
 | `mscc` (servers, PortAudio, MSCC Init, Volume, firmware, flash tools) | 1.0.105 |
-| `mscc-avalonia` (client) | 1.7.08 |
+| `mscc-avalonia` (client) | 1.8.0 |
 | `mscc-ui` | retired — replaced by `mscc-avalonia` |
 | `mscc-firmware` | retired — inside `mscc` since 1.0.79 |
 | `mscc-init-gui` | retired — inside `mscc` since 1.0.79 |
 | `mscc-portaudio` | retired — inside `mscc` since 1.0.79 |
+
+## mscc-avalonia 1.8.0 — 2026-11-28
+
+### Changed
+- Folder tabs, backlight, and skins: four built-ins, the Create Skin editor, and Export, Import, and Delete.
+- Compact RX IQ, Settings, S/W, and Log.
+- Spectrum wheel tuning.
+- Servers stay mscc 1.0.105. Installed locally on stew-HP. Not a GitHub release.
 
 ## mscc 1.0.105 / mscc-avalonia 1.7.08 — 2026-11-25 (release R11-25-0)
 
