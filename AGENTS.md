@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-106 (ubuntu-stew / stew-HP):** Avalonia S/W (`SpectrumWaterfallWindow`) and LOG (`DebugLogWindow`) windows: Steel faceplate layers (UiFaceBase/Sheen/Vignette, no texture), mscc-bar buttons, S/W control sliders to mscc-physical with boxed values; Spectrum/Waterfall color lists and cards kept; tighter S/W vertical gaps; log list stays a dark terminal. Brief: `.mscc-coord/cmd-106-avalonia-sw-log-windows.md`. Follows cmd-105. WPF read for reference only. No UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
+**Active — cmd-107 (ubuntu-stew / stew-HP):** Avalonia folder-style main tab headers (1 px UiFaceEtchDarkBrush outline, selected tab joins the well like a manila folder; MAIN joins a 1 px hairline, still no well) and S-meter / ALC faces use the VFO LCD (`UiVfoLcdBrush`). Brief: `.mscc-coord/cmd-107-avalonia-folder-tabs-meter-bg.md`. Follows cmd-106 (Build 62d5d29b). WPF read for reference only. No UiChromeTheme.cs change, no bright/dim meter toggle, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
