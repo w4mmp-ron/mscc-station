@@ -1163,11 +1163,10 @@
           <Border Classes="mscc-tab-well" Padding="8">
             <Grid RowDefinitions="Auto,*">
               <Border Grid.Row="0" Background="Transparent" BorderThickness="0"
-                      CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                      CornerRadius="4" Padding="4,4" Margin="0,0,0,6">
                 <StackPanel Spacing="4">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="RECEIVE I/Q" Classes="mscc-face-heading" FontSize="13"
-                               VerticalAlignment="Center"/>
+                  <TextBlock Text="RECEIVE I/Q" Classes="mscc-face-heading" FontSize="13"/>
+                  <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="BAND" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" VerticalAlignment="Center"/>
                     <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,2" MinWidth="48">
                       <TextBlock Text="{Binding RxIqBandLabel}" Foreground="#00FFAA" FontWeight="Bold"
@@ -1178,67 +1177,68 @@
                       <TextBlock Text="{Binding RxIqFreqDisplay}" FontFamily="Consolas, Courier New, monospace"
                                  Foreground="#00FFAA" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                     </Border>
-                    <Button Content="{Binding RxIqStartButtonText}" Classes="mscc-gold" Width="88" Height="26"
+                    <Button Content="{Binding RxIqStartButtonText}" Classes="mscc-bar" Width="88" Height="26"
                             Command="{Binding StartRxIqCommand}"
                             Classes.mscc-selected="{Binding RxIqSessionActive}"
                             ToolTip.Tip="Start or end receive image balancing on this band."/>
                     <CheckBox Content="UP 24 kHz" IsChecked="{Binding RxIqUp24k}"
                               IsEnabled="{Binding RxIqSessionActive}" Foreground="White" FontSize="11"
-                              VerticalAlignment="Center"
+                              MinWidth="0" VerticalAlignment="Center"
                               ToolTip.Tip="Add +24 kHz to LO (image nulling aid)"/>
-                    <Button Content="SAVE" Classes="mscc-gold" Width="58" Height="26"
+                    <Button Content="SAVE" Classes="mscc-bar" Width="58" Height="26"
                             Command="{Binding ApplyRxIqCommand}"
                             IsEnabled="{Binding RxIqSessionActive}"
                             ToolTip.Tip="Save this balance value for this band (stored in the radio)."/>
-                    <Button Content="APPLY ALL" Classes="mscc-gold" Width="80" Height="26"
+                    <Button Content="APPLY ALL" Classes="mscc-bar" Width="72" Height="26"
                             Command="{Binding ResetAllRxIqCommand}"
                             IsEnabled="{Binding RxIqSessionActive}"
                             ToolTip.Tip="Copy the current I/Q value to all bands (PC files only; use SAVE per band to store it in the radio)."/>
-                    <Button Content="RESET ALL" Classes="mscc-gold" Width="80" Height="26"
+                    <Button Content="RESET ALL" Classes="mscc-bar" Width="72" Height="26" Margin="8,0,0,0"
                             Command="{Binding HardResetRxIqCommand}"
                             ToolTip.Tip="Reset RX I/Q on every band to factory (no correction), in the files AND the radio."/>
                   </StackPanel>
 
-                  <Grid ColumnDefinitions="88,*,Auto,Auto">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                     <TextBlock Text="I/Q OFFSET" Foreground="#00FFAA" FontWeight="Bold" FontSize="11"
-                               VerticalAlignment="Center"/>
-                    <Slider Grid.Column="1" Classes="mscc-slider" Minimum="-200" Maximum="200"
-                            SmallChange="1" PointerWheelChanged="Slider_OnPointerWheelChanged"
+                               Width="88" VerticalAlignment="Center"/>
+                    <Slider Width="220" Classes="mscc-physical" Minimum="-200" Maximum="200"
+                            SmallChange="1" VerticalAlignment="Center"
                             Value="{Binding RxIqOffset}" IsEnabled="{Binding RxIqSessionActive}"
                             ToolTip.Tip="Adjust for the weakest image signal."/>
-                    <Border Grid.Column="2" Background="#444" BorderBrush="#888" BorderThickness="1"
-                            Padding="6,2" Margin="8,0,0,0" MinWidth="48">
-                      <TextBlock Text="{Binding RxIqOffset}" Foreground="#00FFAA" FontWeight="Bold"
-                                 FontSize="11" HorizontalAlignment="Center"/>
+                    <Border Background="#FF444444" BorderBrush="#FF888888" BorderThickness="1"
+                            Padding="3,1" Margin="8,0,0,0" MinWidth="48" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding RxIqOffset}" Foreground="{DynamicResource UiAccentBrush}"
+                                 FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
                     </Border>
-                    <Button Grid.Column="3" Content="ZERO" Classes="mscc-gold" Width="56" Height="24" Margin="8,0,0,0"
+                    <Button Content="ZERO" Classes="mscc-bar" Width="56" Height="24" Margin="8,0,0,0"
                             Command="{Binding ZeroRxIqOffsetCommand}"
                             IsEnabled="{Binding RxIqSessionActive}"
                             ToolTip.Tip="Set the balance to 0 and save."/>
-                  </Grid>
+                  </StackPanel>
 
-                  <Grid ColumnDefinitions="88,*,Auto,Auto">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                     <TextBlock Text="LO FINE (Hz)" Foreground="#00FFAA" FontWeight="Bold" FontSize="11"
-                               VerticalAlignment="Center"/>
-                    <Slider Grid.Column="1" Classes="mscc-slider" Minimum="-1000" Maximum="2009"
-                            SmallChange="1" PointerWheelChanged="Slider_OnPointerWheelChanged"
+                               Width="88" VerticalAlignment="Center"/>
+                    <Slider Width="220" Classes="mscc-physical" Minimum="-1000" Maximum="2009"
+                            SmallChange="1" VerticalAlignment="Center"
                             Value="{Binding RxIqFreqOffsetHz}" IsEnabled="{Binding RxIqSessionActive}"
                             ToolTip.Tip="Fine-tune the receiver during balancing (Hz)."/>
-                    <Border Grid.Column="2" Background="#444" BorderBrush="#888" BorderThickness="1"
-                            Padding="6,2" Margin="8,0,0,0" MinWidth="56">
-                      <TextBlock Text="{Binding RxIqFreqOffsetHz}" Foreground="#00FFAA" FontWeight="Bold"
-                                 FontSize="11" HorizontalAlignment="Center"/>
+                    <Border Background="#FF444444" BorderBrush="#FF888888" BorderThickness="1"
+                            Padding="3,1" Margin="8,0,0,0" MinWidth="56" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding RxIqFreqOffsetHz}" Foreground="{DynamicResource UiAccentBrush}"
+                                 FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
                     </Border>
-                    <Button Grid.Column="3" Content="RESET FREQ" Classes="mscc-gold" Width="88" Height="24" Margin="8,0,0,0"
+                    <Button Content="RESET FREQ" Classes="mscc-bar" Width="88" Height="24" Margin="8,0,0,0"
                             Command="{Binding ResetRxIqFreqCommand}"
-                            IsEnabled="{Binding RxIqSessionActive}"/>
-                  </Grid>
+                            IsEnabled="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Clear LO fine offset and retune base [+24 kHz]"/>
+                  </StackPanel>
 
                   <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding RxIqResetAllPrompt}">
                     <TextBlock Text="Set ALL bands to the current I/Q value?" Foreground="#FFCC66" FontSize="11" VerticalAlignment="Center"/>
-                    <Button Content="Confirm" Classes="mscc-gold" Width="72" Height="24"
+                    <Button Content="Confirm" Classes="mscc-bar" Width="72" Height="24"
                             Command="{Binding ConfirmResetAllRxIqCommand}"/>
-                    <Button Content="Cancel" Classes="mscc-gold" Width="72" Height="24"
+                    <Button Content="Cancel" Classes="mscc-bar" Width="72" Height="24"
                             Command="{Binding CancelResetAllRxIqCommand}"/>
                   </StackPanel>
 
