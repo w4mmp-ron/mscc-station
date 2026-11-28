@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-112 (ubuntu-stew / stew-HP):** Avalonia skin Export, Import, and Delete in SETTINGS (next to Create Skin): standard save/open dialogs, same cmd-111 .skin format; Import warns and falls back on bad or missing keys, adds ' (imported)' on a built-in name, asks Overwrite or Keep both on a custom-name clash; Delete is custom-only with confirmation and falls back to Steel if the active skin is removed. Built-ins stay exactly as they are. Brief: `.mscc-coord/cmd-112-avalonia-skin-export-import-delete.md`. Follows cmd-111 (Build 7c265a65). Settings audio/CAT device pickers are deferred to the Windows port (WPF-style audio and COM selections; Linux keeps mscc-init). No UiChromeTheme.cs edit, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
+**Active — cmd-113 (windows-shack / Shack):** Avalonia on Windows (win-x64): build and run on Shack, config under %LocalAppData%\MSCC-Avalonia, Windows-only SETTINGS Audio and CAT (WPF-style device and COM port selections writing %LocalAppData%\MSCC-NET9, Linux keeps mscc-init unchanged), local server launch via Core when Launch Servers is on; Remote audio disabled on Windows (next cmd). Brief: `.mscc-coord/cmd-113-avalonia-windows-port.md`. Follows cmd-112 (Build 9287507f; Avalonia 1.8.0 pushed, 2a1329dc). Build commits; Stew pushes. No version bump (stays 1.8.0), no installer, no GitHub Release, no firmware, no UiChromeTheme.cs edit, no protocol commands. Leave rpi/, Solidus/, installers/rpi, the WPF tree, and Avalonia-Migration alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
@@ -81,7 +81,7 @@ Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` 
 |---------|---------|----------|
 | `ubuntu-stew` | stew-HP-Notebook | `/home/stew/Documents/GitHub/mscc-station` |
 | `windows-new-hp` | NEW-HP-LAPTOP | `C:\Users\n8vet\OneDrive\Documents\GitHub\mscc-station` |
-| `windows-shack` | Shack | TBD |
+| `windows-shack` | Shack | `C:\Users\n8vet\OneDrive\Documents\github\mscc-station` |
 | `rpi` | raspberrypi | `/home/pi/src/mscc-station` |
 
 Prefer **one Grok Build at a time**.
