@@ -180,6 +180,8 @@ public class UdpRadioService : IRadioService, IDisposable
 
     public bool IsConnected => _started || (_transport?.IsConnected ?? false);
 
+    public long DroppedPackets => _transport?.DroppedPackets ?? 0;
+
     /// <summary>
     /// Store the host and port used by the next Start. Does nothing while a session is running.
     /// Returns true when the stored endpoint changed.
@@ -364,9 +366,10 @@ public class UdpRadioService : IRadioService, IDisposable
         DebugMonitor.MonitorTextBoxText(
             $" UdpRadioService.Stop called. _started={_started}, launchedSubsystems={_launchedSubsystemsThisSession}, transport.IsConnected={_transport?.IsConnected ?? false}");
 
-        // Only send CMD_SET_STOP if THIS client launched the backends (Launch Servers was on at Start).
-        // Connect-only clients (remote GUI or local with Launch Servers off) must leave ms-sdr running
-        // for other sessions / host Start-MsccServers. (Future: ms-sdr session counter for multi-client.)
+        // Launched by this client: send CMD_SET_STOP (0xFF) so those servers exit.
+        // Connect-only (remote, or Launch Servers off) once the session has started: send
+        // CMD_CHECK_GUI_STATUS (0xFE) with 0 so the server releases the session now.
+        // Never send CMD_SET_STOP to a connect-only host.
         bool shouldAttemptStopSend =
             _launchedSubsystemsThisSession &&
             (_started || (_transport?.IsConnected ?? false));
@@ -395,6 +398,23 @@ public class UdpRadioService : IRadioService, IDisposable
         else if (_launchedSubsystemsThisSession)
         {
             DebugMonitor.MonitorTextBoxText(" Stop: skipping STOP send (not started / transport not connected)");
+        }
+        else if (_started && _transport is { IsConnected: true } transport)
+        {
+            try
+            {
+                var sendTask = transport.SendAsync(Opcodes.CMD_CHECK_GUI_STATUS, (short)0);
+                if (!sendTask.Wait(500))
+                {
+                    DebugMonitor.MonitorTextBoxText(" Client-leave send timed out waiting for completion");
+                }
+                else
+                {
+                    DebugMonitor.MonitorTextBoxText(
+                        " Sent CMD_CHECK_GUI_STATUS (0xFE) 0 (client leaving, connect-only session)");
+                }
+            }
+            catch (Exception ex) { DebugMonitor.MonitorTextBoxText($" Client-leave send error: {ex.Message}"); }
         }
         else
         {

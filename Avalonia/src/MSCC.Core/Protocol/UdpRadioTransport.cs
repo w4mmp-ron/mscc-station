@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,10 +20,17 @@ public sealed class UdpRadioTransport : IDisposable
     private CancellationTokenSource? _cts;
     private readonly int _localPort;
     private bool _disposed;
+    private long _droppedPackets;
+    private HashSet<IPAddress>? _localUnicast;
+    private DateTime _localUnicastUtc;
+    private readonly HashSet<IPAddress> _loggedDropSenders = new();
 
     public event EventHandler<RadioPacketReceivedEventArgs>? PacketReceived;
 
     public bool IsConnected { get; private set; }
+
+    /// <summary>Datagrams dropped because the sender was not the connected host.</summary>
+    public long DroppedPackets => Interlocked.Read(ref _droppedPackets);
 
     public UdpRadioTransport(string remoteIp, int remotePort, int localPort = 0)
     {
@@ -98,6 +107,9 @@ public sealed class UdpRadioTransport : IDisposable
             try
             {
                 var result = await _udpClient.ReceiveAsync(token);
+                if (!AcceptSender(result.RemoteEndPoint))
+                    continue;
+
                 var data = result.Buffer;
 
                 if (data.Length >= 1)
@@ -117,6 +129,107 @@ public sealed class UdpRadioTransport : IDisposable
                 DebugMonitor.MonitorTextBoxText($" UdpTransport receive error: {ex.Message}");
             }
         }
+    }
+
+    /// <summary>
+    /// True when the sender is the connected host, or both ends are this computer.
+    /// IP only: the servers reply from more than one socket.
+    /// </summary>
+    private bool AcceptSender(IPEndPoint from)
+    {
+        IPAddress sender = ToV4(from.Address);
+        IPAddress remote = ToV4(_remoteEndPoint.Address);
+        if (sender.Equals(remote))
+            return true;
+
+        if (!IsThisComputer(remote))
+        {
+            NoteDropped(sender, remote);
+            return false;
+        }
+
+        if (IPAddress.IsLoopback(sender) || LocalUnicastContains(sender))
+            return true;
+
+        NoteDropped(sender, remote);
+        return false;
+    }
+
+    private bool IsThisComputer(IPAddress ip)
+    {
+        if (IPAddress.IsLoopback(ip))
+            return true;
+        return LocalUnicastContains(ip);
+    }
+
+    /// <summary>
+    /// Local unicast addresses, built once. Rebuilt only after a miss when the list is older than 30 seconds.
+    /// </summary>
+    private bool LocalUnicastContains(IPAddress ip)
+    {
+        if (_localUnicast == null)
+            _localUnicast = CollectLocalUnicast();
+        if (_localUnicast.Contains(ip))
+            return true;
+        if ((DateTime.UtcNow - _localUnicastUtc).TotalSeconds <= 30)
+            return false;
+
+        _localUnicast = CollectLocalUnicast();
+        return _localUnicast.Contains(ip);
+    }
+
+    private HashSet<IPAddress> CollectLocalUnicast()
+    {
+        var set = new HashSet<IPAddress>();
+        try
+        {
+            foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                IPInterfaceProperties props;
+                try
+                {
+                    props = nic.GetIPProperties();
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach (UnicastIPAddressInformation uni in props.UnicastAddresses)
+                {
+                    IPAddress ip = ToV4(uni.Address);
+                    if (IPAddress.Any.Equals(ip) || IPAddress.IPv6Any.Equals(ip))
+                        continue;
+                    if (IPAddress.None.Equals(ip) || IPAddress.IPv6None.Equals(ip))
+                        continue;
+                    set.Add(ip);
+                }
+            }
+        }
+        catch
+        {
+            // An empty list still accepts an exact remote match and loopback-to-loopback.
+        }
+
+        _localUnicastUtc = DateTime.UtcNow;
+        return set;
+    }
+
+    private static IPAddress ToV4(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6)
+            return address.MapToIPv4();
+        return address;
+    }
+
+    private void NoteDropped(IPAddress sender, IPAddress remote)
+    {
+        Interlocked.Increment(ref _droppedPackets);
+        if (_loggedDropSenders.Count >= 16 || !_loggedDropSenders.Add(sender))
+            return;
+
+        DebugMonitor.MonitorTextBoxText(
+            $" UdpTransport: ignored packets from {sender} (not the connected host {remote})");
     }
 
     /// <summary>
