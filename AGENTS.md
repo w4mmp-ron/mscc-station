@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-110 (ubuntu-stew / stew-HP):** Avalonia mouse wheel over the MAIN spectrum/waterfall tunes the active VFO by GetCurrentStepHz(), quantized, matching WPF. Brief: `.mscc-coord/cmd-110-avalonia-spectrum-wheel-tune.md`. Follows cmd-109 (Build 4192c0ad). No protocol commands, no skin/backlight/layout change, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, UiChromeTheme.cs, and the WPF tree alone.
+**Active — cmd-111 (ubuntu-stew / stew-HP):** Avalonia Create Skin editor: HSB picker (hue/saturation/brightness, hex sync), Skin/Text/Buttons edit list, live samples panel, editor backlight, contrast warning; custom `<name>.skin` files in ~/.config/MSCC-Avalonia/skins (NAME, TAG, FACE, TEXT, BUTTON, BACKLIGHT_PERCENT); SETTINGS Create Skin enabled, custom skins listed after the built-ins, SKIN= selects by name. Brief: `.mscc-coord/cmd-111-avalonia-create-skin-editor.md`. Follows cmd-110 (Build db8276a0). Built-ins unchanged; Export/Import/Delete are the next cmd. No UiChromeTheme.cs edit, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
