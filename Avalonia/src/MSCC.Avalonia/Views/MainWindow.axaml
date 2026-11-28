@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:MSCC.Avalonia.ViewModels"
         xmlns:ctrl="using:MSCC.Avalonia.Controls"
+        xmlns:conv="using:Avalonia.Data.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -124,7 +125,8 @@
                   Command="{Binding ToggleRemoteAudioCommand}"
                   IsEnabled="{Binding IsRemoteAudioAllowed}"
                   Classes.mscc-selected="{Binding RemoteAudio}"
-                  ToolTip.Tip="This PC is the operator. Opens the audio window (Path Phones/Digital there). Disabled if Server is 127.0.0.1 (local CAT). Exit Remote here — main Phones/Digital stay locked until then."/>
+                  ToolTip.Tip="{Binding RemoteAudioTip}"
+                  ToolTip.ShowOnDisabled="True"/>
 
           <!-- Filters (live when connected) -->
           <TextBlock Classes="mscc-section" Text="FILTERS"/>
@@ -1607,8 +1609,9 @@
                   </StackPanel>
                 </Border>
 
-                <!-- Linux only. Windows will be user-selectable devices later. Do not add a device picker here. -->
-                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0">
+                <!-- Linux only. The Windows card follows. Do not add a device picker here. -->
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0"
+                        IsVisible="{Binding ShowMsccInitCard}">
                   <Border.Resources>
                     <vm:HostDeviceTextConverter x:Key="HostDash"/>
                     <vm:HostDeviceLiveConverter x:Key="HostLive"/>
@@ -1683,6 +1686,116 @@
                     <TextBlock Text="{Binding HostAudioIniDir}" FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
                   </StackPanel>
                 </Border>
+
+                <!-- Windows only. Linux keeps the mscc-init card above. -->
+                <ContentControl Content="{Binding WindowsHost}"
+                                IsVisible="{Binding WindowsHost, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Padding="0">
+                  <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:WindowsHostSettingsViewModel">
+                      <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0">
+                        <!-- Drop-down colors follow the skin. A DynamicResource object in Resources
+                             is not an IBrush (Avalonia throws). These styles set the same brushes. -->
+                        <Border.Styles>
+                          <Style Selector="ComboBox">
+                            <Setter Property="Background" Value="{DynamicResource UiValueBoxBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource UiValueBoxBorderBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                            <Setter Property="MaxWidth" Value="360"/>
+                            <Setter Property="Height" Value="24"/>
+                            <Setter Property="FontSize" Value="11"/>
+                            <Setter Property="Padding" Value="6,0"/>
+                          </Style>
+                          <Style Selector="ComboBox:dropdownopen /template/ Border#PopupBorder">
+                            <Setter Property="Background" Value="{DynamicResource UiValueBoxBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource UiValueBoxBorderBrush}"/>
+                          </Style>
+                          <Style Selector="ComboBoxItem">
+                            <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource UiValueBoxBrush}"/>
+                            <Setter Property="FontSize" Value="11"/>
+                          </Style>
+                          <Style Selector="ComboBoxItem /template/ ContentPresenter">
+                            <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource UiValueBoxBrush}"/>
+                          </Style>
+                          <!-- Highlight uses the face text as the bar and the value-box color as the
+                               letters. UiAccentBrush is the same color as the face text, so a
+                               text-on-accent row would be invisible. -->
+                          <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+                            <Setter Property="Foreground" Value="{DynamicResource UiValueBoxBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource UiFaceTextBrush}"/>
+                          </Style>
+                          <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+                            <Setter Property="Foreground" Value="{DynamicResource UiValueBoxBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource UiFaceTextBrush}"/>
+                          </Style>
+                          <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+                            <Setter Property="Foreground" Value="{DynamicResource UiValueBoxBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource UiFaceTextBrush}"/>
+                          </Style>
+                        </Border.Styles>
+                        <StackPanel Spacing="6">
+                          <DockPanel>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Spacing="4">
+                              <Button Content="Refresh" Classes="mscc-bar" Width="72" Height="24"
+                                      Command="{Binding RefreshCommand}"/>
+                              <Button Content="Apply" Classes="mscc-bar" Width="72" Height="24"
+                                      Command="{Binding ApplyCommand}"/>
+                            </StackPanel>
+                            <TextBlock Text="AUDIO AND CAT (WINDOWS)" Classes="mscc-face-heading" FontSize="13"
+                                       VerticalAlignment="Center"/>
+                          </DockPanel>
+                          <TextBlock Text="Writes the files the servers read in %LocalAppData%\MSCC-NET9. Disconnect, then Connect to apply."
+                                     FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                          <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                                ColumnSpacing="8" RowSpacing="4" Margin="0,4,0,0">
+                            <TextBlock Text="Phones Out" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding PhonesOutDevices}"
+                                      SelectedItem="{Binding SelectedPhonesOut}"/>
+
+                            <TextBlock Grid.Row="1" Text="Phones Mic" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding PhonesMicDevices}"
+                                      SelectedItem="{Binding SelectedPhonesMic}"/>
+
+                            <TextBlock Grid.Row="2" Text="Digital Out" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding DigitalOutDevices}"
+                                      SelectedItem="{Binding SelectedDigitalOut}"/>
+
+                            <TextBlock Grid.Row="3" Text="Digital In" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding DigitalInDevices}"
+                                      SelectedItem="{Binding SelectedDigitalIn}"/>
+
+                            <TextBlock Grid.Row="4" Text="COM port" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding ComPorts}"
+                                      SelectedItem="{Binding SelectedComPort}"/>
+
+                            <TextBlock Grid.Row="5" Text="Baud" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding BaudRates}"
+                                      SelectedIndex="{Binding BaudIndex}"/>
+                          </Grid>
+                          <CheckBox Content="PTT via serial pin (PIN=1)"
+                                    IsChecked="{Binding PttViaPin, Mode=TwoWay}"
+                                    FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                          <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                     Foreground="{DynamicResource UiFaceTextBrush}" TextWrapping="Wrap"/>
+                          <TextBlock Text="{Binding SetupLine}" FontSize="10"
+                                     Foreground="{DynamicResource UiFaceWarnTextBrush}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ShowSetupLine}"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ContentControl.ContentTemplate>
+                </ContentControl>
 
                 <!-- External WiFi SWR meter (WPF SwrMeterSettingsPanel port) -->
                 <Border Background="Transparent" BorderThickness="0" CornerRadius="4"

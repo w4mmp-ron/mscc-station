@@ -213,7 +213,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _swrMeter.StatusChanged += st => PostToUi(() => SwrStatusText = st);
         ApplySwrMeterSettings("startup");
         StatusText = IdleStatusText();
-        RefreshHostAudio();
+        if (OperatingSystem.IsWindows())
+            WindowsHost = new WindowsHostSettingsViewModel();
+        if (!OperatingSystem.IsWindows())
+            RefreshHostAudio();
         LoadFavoritesFromStore();
         AppendLog($"Settings: {ClientSettingsStore.StorePath}");
         AppendLog($"Favorites: {FavoritesStore.StorePath}");
@@ -626,12 +629,26 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     {
         get
         {
+            // Remote audio uses Linux PortAudio and a Linux PTY. The button stays off on Windows.
+            if (OperatingSystem.IsWindows())
+                return false;
             string ip = (Host ?? "").Trim();
             if (string.IsNullOrEmpty(ip))
                 return false;
             return !IsLocalHost(ip);
         }
     }
+
+    /// <summary>Remote button tip. The Windows build has no remote-audio engine yet.</summary>
+    public string RemoteAudioTip => OperatingSystem.IsWindows()
+        ? "Remote audio is not in the Windows build yet."
+        : "This PC is the operator. Opens the audio window (Path Phones/Digital there). Disabled if Server is 127.0.0.1 (local CAT). Exit Remote here — main Phones/Digital stay locked until then.";
+
+    /// <summary>Windows audio and COM card. Null on Linux, where mscc-init stays.</summary>
+    public WindowsHostSettingsViewModel? WindowsHost { get; private set; }
+
+    /// <summary>Linux SETTINGS card. Hidden on Windows, where the audio and COM card replaces it.</summary>
+    public bool ShowMsccInitCard => !OperatingSystem.IsWindows();
 
     public bool LaunchOptionEnabled => IsLocalHost(Host) && !IsConnected && !IsBusy;
     public bool AutoOptionEnabled => !IsBusy;
@@ -1929,13 +1946,55 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             CurrentSpectrum = null;
             UpdatePacketStats();
 
+            bool launchSubsystems = false;
             if (LaunchServers && IsLocalHost(Host))
-                await EnsureLocalServersAsync().ConfigureAwait(true);
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    var setup = WindowsHost?.EvaluateLocalSetup();
+                    if (setup == null || setup.Missing.Count > 0)
+                    {
+                        string items = setup == null
+                            ? "Phones Out"
+                            : string.Join(", ", setup.Missing);
+                        AppendLog("Launch: setup needed: " + items);
+                        await MsccDialog.AlertAsync($"Setup needed: {items}. Open SETTINGS.").ConfigureAwait(true);
+                        StatusText = "Setup needed in SETTINGS.";
+                        return;
+                    }
+
+                    string? folder = WindowsServerFolder.Resolve();
+                    if (folder == null)
+                    {
+                        AppendLog("Launch: servers not found");
+                        await MsccDialog.AlertAsync(
+                            "ms-sdr, mscc-recv and Mscc-trans were not found beside MSCC.Avalonia.exe or in C:\\mscc-net9.")
+                            .ConfigureAwait(true);
+                        StatusText = "Servers not found.";
+                        return;
+                    }
+
+                    UdpRadioService.ServerFolder = folder;
+                    launchSubsystems = true;
+                    AppendLog("Launch: " + folder);
+                }
+                else
+                {
+                    await EnsureLocalServersAsync().ConfigureAwait(true);
+                }
+            }
 
             AppendLog($"Connect → {Host}:{remotePort} (RX {localPort})");
             _radio = new UdpRadioService(Host, remotePort, localPort);
             WireRadioEvents(_radio);
-            await _radio.StartAsync(launchSubsystems: false).ConfigureAwait(true);
+            await _radio.StartAsync(launchSubsystems: launchSubsystems).ConfigureAwait(true);
+            if (launchSubsystems)
+            {
+                _serversOurs = true;
+                _launchStartedThisConnect = true;
+                _serversLaunchedUtc = DateTime.UtcNow;
+                _keepAliveGraceUsed = false;
+            }
 
             IsConnected = true;
             StatusText = $"Connected {Host}:{remotePort}";

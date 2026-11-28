@@ -1495,6 +1495,12 @@ public class UdpRadioService : IRadioService, IDisposable
     #region Subsystem launching (matches original Start_subsystem)
 
     /// <summary>
+    /// Folder that holds the server exes. Null uses <see cref="AppContext.BaseDirectory"/>
+    /// (WPF is installed beside them). Avalonia on Windows sets this before launch.
+    /// </summary>
+    public static string? ServerFolder { get; set; }
+
+    /// <summary>
     /// Launches the backend subsystem processes from the same folder where *this application* is running.
     /// This exactly replicates the original WinForms Start_subsystem(1) behavior:
     ///   path = AppDomain.CurrentDomain.BaseDirectory;
@@ -1508,7 +1514,7 @@ public class UdpRadioService : IRadioService, IDisposable
     {
         // Determine the folder from where the current application (our WPF exe) is running.
         // This is what the original does. The binaries must be in the same folder.
-        string baseDir = AppContext.BaseDirectory;
+        string baseDir = ServerFolder ?? AppContext.BaseDirectory;
         DebugMonitor.MonitorTextBoxText($" LaunchSubsystems: baseDir={baseDir} (determined from running application)");
 
         // ms-sdr main binary name varies slightly by hardware variant (MKII, Proficio, etc.).
