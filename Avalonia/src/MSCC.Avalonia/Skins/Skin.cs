@@ -36,6 +36,16 @@ public sealed class Skin
     /// <summary>Solid resource key to color. Applied after the derived brushes.</summary>
     public Dictionary<string, Color> Overrides { get; init; } = new();
 
+    /// <summary>True for a skin loaded from a .skin file. Built-ins stay false.</summary>
+    public bool IsCustom { get; init; }
+
+    /// <summary>Backlight saved with a custom skin. Null on a built-in.</summary>
+    public int? BacklightPercent { get; init; }
+
+    public Color RoleFace => FaceMid;
+    public Color RoleText => Text;
+    public Color RoleButton => BarMid;
+
     public static Color Hex(string hex)
     {
         hex = hex.Trim().TrimStart('#');

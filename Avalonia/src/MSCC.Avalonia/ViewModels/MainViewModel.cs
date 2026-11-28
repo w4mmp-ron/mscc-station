@@ -8246,8 +8246,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 s.UiAccentRgb);
             SyncAppearanceUiFromSettings();
             BacklightPercent = Math.Clamp(s.BacklightPercent, 20, 100);
-            SelectedSkinName = SkinManager.CanonicalName(s.Skin);
-            SkinManager.Apply(SelectedSkinName);
+            // Custom files first, so a saved custom name resolves. The ini backlight wins at startup.
+            SkinManager.LoadCustom();
+            string skinName = SkinManager.CanonicalName(s.Skin);
+            ReloadCustomSkinChoices(skinName);
+            SelectedSkinName = skinName;
+            SkinManager.Apply(skinName);
             SetFreqCalStatusColor("idle");
 
             FavoriteBandFilter = NormalizeFavoriteBand(BandText, activeHz);
@@ -8621,6 +8625,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty] private string _selectedSkinName = "Steel";
 
+    public ObservableCollection<SkinChoice> CustomSkins { get; } = new();
+
+    public bool HasCustomSkins => CustomSkins.Count > 0;
+
     public bool IsSteelSelected => string.Equals(SelectedSkinName, "Steel", StringComparison.Ordinal);
     public bool IsClassicSelected => string.Equals(SelectedSkinName, "Classic", StringComparison.Ordinal);
     public bool IsDarkSelected => string.Equals(SelectedSkinName, "Dark", StringComparison.Ordinal);
@@ -8632,13 +8640,66 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsClassicSelected));
         OnPropertyChanged(nameof(IsDarkSelected));
         OnPropertyChanged(nameof(IsOliveSelected));
+        foreach (var choice in CustomSkins)
+            choice.IsSelected = string.Equals(choice.Name, value, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ReloadCustomSkinChoices(string selectedName)
+    {
+        CustomSkins.Clear();
+        foreach (var skin in SkinManager.CustomSkins)
+        {
+            CustomSkins.Add(new SkinChoice(skin.Name, skin.Tag)
+            {
+                IsSelected = string.Equals(skin.Name, selectedName, StringComparison.OrdinalIgnoreCase),
+            });
+        }
+        OnPropertyChanged(nameof(HasCustomSkins));
+    }
+
+    /// <summary>Save As: remember the skin, select it, apply it, and store its backlight.</summary>
+    public void AcceptCustomSkin(Skin skin)
+    {
+        SkinManager.AddOrReplaceCustom(skin);
+        SkinChoice? existing = null;
+        foreach (var choice in CustomSkins)
+        {
+            if (string.Equals(choice.Name, skin.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                existing = choice;
+                break;
+            }
+        }
+        if (existing != null && !string.Equals(existing.Name, skin.Name, StringComparison.Ordinal))
+        {
+            CustomSkins.Remove(existing);
+            existing = null;
+        }
+        if (existing == null)
+        {
+            var choice = new SkinChoice(skin.Name, skin.Tag);
+            int at = 0;
+            while (at < CustomSkins.Count &&
+                   string.Compare(CustomSkins[at].Name, skin.Name, StringComparison.OrdinalIgnoreCase) < 0)
+                at++;
+            CustomSkins.Insert(at, choice);
+        }
+        OnPropertyChanged(nameof(HasCustomSkins));
+        SelectedSkinName = skin.Name;
+        SkinManager.Apply(skin);
+        if (skin.BacklightPercent is int p)
+            BacklightPercent = p;
+        ScheduleSaveClientSettings();
     }
 
     [RelayCommand]
     private void SelectSkin(string? name)
     {
-        SelectedSkinName = SkinManager.CanonicalName(name);
-        SkinManager.Apply(SelectedSkinName);
+        var skin = SkinManager.Get(name);
+        SelectedSkinName = skin.Name;
+        SkinManager.Apply(skin);
+        if (skin.IsCustom && skin.BacklightPercent is int p)
+            BacklightPercent = p;
         ScheduleSaveClientSettings();
     }
 

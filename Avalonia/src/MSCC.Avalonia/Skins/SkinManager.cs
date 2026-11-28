@@ -13,11 +13,38 @@ public static class SkinManager
     public static event Action? SkinChanged;
 
     private static readonly Skin[] BuiltIn = Build();
+    private static List<Skin> _custom = new();
     private static Skin _current = BuiltIn[0];
     private static bool _hooked;
     private static bool _writing;
 
     public static Skin Current => _current;
+
+    public static IReadOnlyList<Skin> CustomSkins => _custom;
+
+    public static void LoadCustom()
+    {
+        try
+        {
+            _custom = SkinFile.LoadAll().ToList();
+        }
+        catch
+        {
+            _custom = new List<Skin>();
+        }
+    }
+
+    public static void AddOrReplaceCustom(Skin skin)
+    {
+        if (skin.IsCustom == false || SkinFile.IsBuiltInName(skin.Name))
+            return;
+        int at = _custom.FindIndex(s => string.Equals(s.Name, skin.Name, StringComparison.OrdinalIgnoreCase));
+        if (at >= 0)
+            _custom[at] = skin;
+        else
+            _custom.Add(skin);
+        _custom.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+    }
 
     public static string CanonicalName(string? name)
     {
@@ -27,15 +54,25 @@ public static class SkinManager
             if (string.Equals(skin.Name, trimmed, StringComparison.OrdinalIgnoreCase))
                 return skin.Name;
         }
+        foreach (var skin in _custom)
+        {
+            if (string.Equals(skin.Name, trimmed, StringComparison.OrdinalIgnoreCase))
+                return skin.Name;
+        }
         return "Steel";
     }
 
     public static Skin Get(string? name)
     {
-        string canonical = CanonicalName(name);
+        string trimmed = (name ?? "").Trim();
         foreach (var skin in BuiltIn)
         {
-            if (skin.Name == canonical)
+            if (string.Equals(skin.Name, trimmed, StringComparison.OrdinalIgnoreCase))
+                return skin;
+        }
+        foreach (var skin in _custom)
+        {
+            if (string.Equals(skin.Name, trimmed, StringComparison.OrdinalIgnoreCase))
                 return skin;
         }
         return BuiltIn[0];
@@ -62,6 +99,85 @@ public static class SkinManager
         };
     }
 
+    /// <summary>The same key to brush map <see cref="Write"/> puts on the application.</summary>
+    public static IReadOnlyDictionary<string, object?> BuildResources(Skin skin)
+    {
+        var res = new Dictionary<string, object?>();
+        res["UiFaceBaseBrush"] = FaceBase(skin);
+        res["UiFaceSheenBrush"] = skin.SheenAlpha == 0
+            ? new SolidColorBrush(Colors.Transparent)
+            : Sheen(skin.SheenAlpha);
+        res["UiFaceVignetteBrush"] = skin.VignetteAlpha == 0
+            ? new SolidColorBrush(Colors.Transparent)
+            : Vignette(skin.VignetteAlpha);
+        res["UiFaceEtchDarkBrush"] = new SolidColorBrush(skin.Etch);
+        res["UiFaceEtchShadows"] = BoxShadows.Parse($"0 1 0 0 {Argb(skin.EtchLight)}");
+
+        res["UiBarFaceBrush"] = Vertical(skin.BarTop, skin.BarMid, skin.BarBottom);
+        var hover = skin.HoverStops is { Length: 3 } h
+            ? h
+            : new[]
+            {
+                UiChromeTheme.Lighten(skin.BarTop, 0x0E),
+                UiChromeTheme.Lighten(skin.BarMid, 0x0E),
+                UiChromeTheme.Lighten(skin.BarBottom, 0x0E),
+            };
+        res["UiBarFaceHoverBrush"] = Vertical(hover[0], hover[1], hover[2]);
+        var pressed = skin.PressedStops is { Length: 3 } p
+            ? p
+            : new[]
+            {
+                UiChromeTheme.Darken(skin.BarBottom, 0x18),
+                UiChromeTheme.Darken(skin.BarMid, 0x18),
+                UiChromeTheme.Darken(skin.BarTop, 0x18),
+            };
+        res["UiBarFacePressedBrush"] = Vertical(pressed[0], pressed[1], pressed[2]);
+        res["UiBarTextBrush"] = new SolidColorBrush(skin.BarText);
+        res["UiBarSlotOffBrush"] = new SolidColorBrush(skin.BarSlotOff);
+
+        res["UiWellFillBrush"] = new SolidColorBrush(skin.WellFill);
+        res["UiValueBoxBrush"] = new SolidColorBrush(skin.ValueBox);
+        res["UiValueBoxBorderBrush"] = new SolidColorBrush(skin.ValueBoxBorder);
+        res["UiCardBorderBrush"] = new SolidColorBrush(skin.ValueBoxBorder);
+
+        res["UiFaceTextBrush"] = new SolidColorBrush(skin.Text);
+        res["UiFaceLabelBrush"] = new SolidColorBrush(skin.Text);
+        res["UiFaceHeadingBrush"] = new SolidColorBrush(skin.Text);
+        res["UiFaceMutedTextBrush"] = new SolidColorBrush(skin.Text);
+        res["UiPrimaryTextBrush"] = new SolidColorBrush(skin.Text);
+        res["UiMutedTextBrush"] = new SolidColorBrush(skin.Text);
+        res["UiFaceWarnTextBrush"] = new SolidColorBrush(skin.Warn);
+        res["UiFaceOkTextBrush"] = new SolidColorBrush(skin.Ok);
+
+        res["UiFaceHeadingEffect"] = skin.HeadingShadow.A == 0
+            ? null
+            : new DropShadowEffect
+            {
+                OffsetX = 0,
+                OffsetY = 1,
+                BlurRadius = 0,
+                Opacity = 1,
+                Color = skin.HeadingShadow,
+            };
+
+        // Legacy keys AppearanceSettings just wrote. The skin wins.
+        res["UiWindowBackgroundBrush"] = new SolidColorBrush(skin.FaceMid);
+        res["UiPanelBackgroundBrush"] = new SolidColorBrush(skin.FaceMid);
+        res["UiButtonFaceBrush"] = new SolidColorBrush(skin.BarMid);
+        res["UiButtonHoverBrush"] = new SolidColorBrush(UiChromeTheme.Lighten(skin.BarMid, 0x0E));
+        res["UiButtonBorderBrush"] = new SolidColorBrush(Skin.Hex("FF000000"));
+        res["UiButtonSelectedBorderBrush"] = new SolidColorBrush(Skin.Hex("FF000000"));
+        res["UiButtonTextBrush"] = new SolidColorBrush(skin.BarText);
+        res["UiButtonSelectedBrush"] = new SolidColorBrush(Skin.Hex("2E8BFF"));
+        res["UiAccentBrush"] = new SolidColorBrush(skin.Text);
+        res["UiAccentMutedBrush"] = new SolidColorBrush(
+            Color.FromArgb(0x80, skin.Text.R, skin.Text.G, skin.Text.B));
+
+        foreach (var pair in skin.Overrides)
+            res[pair.Key] = new SolidColorBrush(pair.Value);
+        return res;
+    }
+
     private static void Write(Skin skin)
     {
         var app = Application.Current;
@@ -70,79 +186,13 @@ public static class SkinManager
         try
         {
             var res = app.Resources;
-            res["UiFaceBaseBrush"] = FaceBase(skin);
-            res["UiFaceSheenBrush"] = skin.SheenAlpha == 0
-                ? new SolidColorBrush(Colors.Transparent)
-                : Sheen(skin.SheenAlpha);
-            res["UiFaceVignetteBrush"] = skin.VignetteAlpha == 0
-                ? new SolidColorBrush(Colors.Transparent)
-                : Vignette(skin.VignetteAlpha);
-            res["UiFaceEtchDarkBrush"] = new SolidColorBrush(skin.Etch);
-            res["UiFaceEtchShadows"] = BoxShadows.Parse($"0 1 0 0 {Argb(skin.EtchLight)}");
-
-            res["UiBarFaceBrush"] = Vertical(skin.BarTop, skin.BarMid, skin.BarBottom);
-            var hover = skin.HoverStops is { Length: 3 } h
-                ? h
-                : new[]
-                {
-                    UiChromeTheme.Lighten(skin.BarTop, 0x0E),
-                    UiChromeTheme.Lighten(skin.BarMid, 0x0E),
-                    UiChromeTheme.Lighten(skin.BarBottom, 0x0E),
-                };
-            res["UiBarFaceHoverBrush"] = Vertical(hover[0], hover[1], hover[2]);
-            var pressed = skin.PressedStops is { Length: 3 } p
-                ? p
-                : new[]
-                {
-                    UiChromeTheme.Darken(skin.BarBottom, 0x18),
-                    UiChromeTheme.Darken(skin.BarMid, 0x18),
-                    UiChromeTheme.Darken(skin.BarTop, 0x18),
-                };
-            res["UiBarFacePressedBrush"] = Vertical(pressed[0], pressed[1], pressed[2]);
-            res["UiBarTextBrush"] = new SolidColorBrush(skin.BarText);
-            res["UiBarSlotOffBrush"] = new SolidColorBrush(skin.BarSlotOff);
-
-            res["UiWellFillBrush"] = new SolidColorBrush(skin.WellFill);
-            res["UiValueBoxBrush"] = new SolidColorBrush(skin.ValueBox);
-            res["UiValueBoxBorderBrush"] = new SolidColorBrush(skin.ValueBoxBorder);
-            res["UiCardBorderBrush"] = new SolidColorBrush(skin.ValueBoxBorder);
-
-            var text = new SolidColorBrush(skin.Text);
-            res["UiFaceTextBrush"] = text;
-            res["UiFaceLabelBrush"] = new SolidColorBrush(skin.Text);
-            res["UiFaceHeadingBrush"] = new SolidColorBrush(skin.Text);
-            res["UiFaceMutedTextBrush"] = new SolidColorBrush(skin.Text);
-            res["UiPrimaryTextBrush"] = new SolidColorBrush(skin.Text);
-            res["UiMutedTextBrush"] = new SolidColorBrush(skin.Text);
-            res["UiFaceWarnTextBrush"] = new SolidColorBrush(skin.Warn);
-            res["UiFaceOkTextBrush"] = new SolidColorBrush(skin.Ok);
-
-            SetOrClear(res, "UiFaceHeadingEffect", skin.HeadingShadow.A == 0
-                ? null
-                : new DropShadowEffect
-                {
-                    OffsetX = 0,
-                    OffsetY = 1,
-                    BlurRadius = 0,
-                    Opacity = 1,
-                    Color = skin.HeadingShadow,
-                });
-
-            // Legacy keys AppearanceSettings just wrote. The skin wins.
-            res["UiWindowBackgroundBrush"] = new SolidColorBrush(skin.FaceMid);
-            res["UiPanelBackgroundBrush"] = new SolidColorBrush(skin.FaceMid);
-            res["UiButtonFaceBrush"] = new SolidColorBrush(skin.BarMid);
-            res["UiButtonHoverBrush"] = new SolidColorBrush(UiChromeTheme.Lighten(skin.BarMid, 0x0E));
-            res["UiButtonBorderBrush"] = new SolidColorBrush(Skin.Hex("FF000000"));
-            res["UiButtonSelectedBorderBrush"] = new SolidColorBrush(Skin.Hex("FF000000"));
-            res["UiButtonTextBrush"] = new SolidColorBrush(skin.BarText);
-            res["UiButtonSelectedBrush"] = new SolidColorBrush(Skin.Hex("2E8BFF"));
-            res["UiAccentBrush"] = new SolidColorBrush(skin.Text);
-            res["UiAccentMutedBrush"] = new SolidColorBrush(
-                Color.FromArgb(0x80, skin.Text.R, skin.Text.G, skin.Text.B));
-
-            foreach (var pair in skin.Overrides)
-                res[pair.Key] = new SolidColorBrush(pair.Value);
+            foreach (var pair in BuildResources(skin))
+            {
+                if (pair.Value is null)
+                    SetOrClear(res, pair.Key, null);
+                else
+                    res[pair.Key] = pair.Value;
+            }
         }
         finally
         {

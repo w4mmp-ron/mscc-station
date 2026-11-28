@@ -15,6 +15,7 @@ public partial class MainWindow : Window
 {
     private DebugLogWindow? _logWindow;
     private SpectrumWaterfallWindow? _swWindow;
+    private SkinEditorWindow? _skinEditorWindow;
     private bool _closeReady;
     private bool _tabChangeGuard;
 
@@ -475,6 +476,31 @@ public partial class MainWindow : Window
         catch { _swWindow.Show(); }
     }
 
+    /// <summary>Create Skin editor — single instance, same pattern as S/W.</summary>
+    private void CreateSkinButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_skinEditorWindow != null)
+        {
+            _skinEditorWindow.Activate();
+            return;
+        }
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        _skinEditorWindow = new SkinEditorWindow(vm);
+        _skinEditorWindow.Closed += (_, _) => _skinEditorWindow = null;
+        try { _skinEditorWindow.Show(this); }
+        catch { _skinEditorWindow.Show(); }
+    }
+
+    private void CustomSkin_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string name)
+            return;
+        if (DataContext is MainViewModel vm && vm.SelectSkinCommand.CanExecute(name))
+            vm.SelectSkinCommand.Execute(name);
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
         SpectrumDisplay.FrequencyClicked -= OnSpectrumFrequencyClicked;
@@ -488,6 +514,12 @@ public partial class MainWindow : Window
         {
             try { _swWindow.Close(); } catch { /* ignore */ }
             _swWindow = null;
+        }
+
+        if (_skinEditorWindow != null)
+        {
+            try { _skinEditorWindow.Close(); } catch { /* ignore */ }
+            _skinEditorWindow = null;
         }
 
         if (DataContext is MainViewModel vm)

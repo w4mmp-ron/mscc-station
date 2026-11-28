@@ -200,7 +200,7 @@ public sealed class ClientSettings
     /// <summary>VFO and meter cream brightness, 20..100. Missing ini key stays 100.</summary>
     public int BacklightPercent { get; set; } = 100;
 
-    /// <summary>Built-in faceplate. Unknown names load as Steel.</summary>
+    /// <summary>Built-in or custom faceplate name. Unknown names load as Steel.</summary>
     public string Skin { get; set; } = "Steel";
 
     // GEN
@@ -1082,11 +1082,11 @@ public static class ClientSettingsStore
     private static string CanonicalSkin(string? name)
     {
         string trimmed = (name ?? "").Trim();
-        if (trimmed.Equals("Classic", StringComparison.OrdinalIgnoreCase)) return "Classic";
-        if (trimmed.Equals("Dark", StringComparison.OrdinalIgnoreCase)) return "Dark";
-        if (trimmed.Equals("Olive", StringComparison.OrdinalIgnoreCase)) return "Olive";
-        if (trimmed.Equals("Steel", StringComparison.OrdinalIgnoreCase)) return "Steel";
-        return "Steel";
+        if (trimmed.Length == 0)
+            return "Steel";
+        if (trimmed.Length > 32)
+            trimmed = trimmed[..32].Trim();
+        return trimmed.Length == 0 ? "Steel" : trimmed;
     }
 
     /// <summary>SW_BAND_20M=baseline,wfHigh,wfLow,gain,zero</summary>

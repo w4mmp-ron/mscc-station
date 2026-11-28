@@ -1502,7 +1502,7 @@
                 <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0">
                   <StackPanel Spacing="8">
                     <TextBlock Text="SKINS" Classes="mscc-face-heading" FontSize="13"/>
-                    <TextBlock Text="Pick a skin. Create Skin is coming."
+                    <TextBlock Text="Pick a skin, or make your own with Create Skin."
                                FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
                     <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4" RowDefinitions="Auto,Auto">
                       <Button Grid.Column="0" Content="Steel" Classes="mscc-bar" Height="26"
@@ -1538,9 +1538,39 @@
                                  Foreground="{DynamicResource UiFaceMutedTextBrush}"
                                  HorizontalAlignment="Center" Margin="0,2,0,0"/>
                     </Grid>
+                    <ItemsControl ItemsSource="{Binding CustomSkins}"
+                                  IsVisible="{Binding HasCustomSkins}"
+                                  Margin="0,4,0,0">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel ItemWidth="150"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SkinChoice">
+                          <StackPanel Margin="0,0,4,4">
+                            <Button Classes="mscc-bar" Height="26"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Click="CustomSkin_OnClick"
+                                    Tag="{Binding Name}"
+                                    Classes.mscc-selected="{Binding IsSelected}"
+                                    ToolTip.Tip="{Binding Name}">
+                              <TextBlock Text="{Binding Name}"
+                                         TextTrimming="CharacterEllipsis"
+                                         HorizontalAlignment="Center"
+                                         MaxWidth="130"/>
+                            </Button>
+                            <TextBlock Text="{Binding Tag}" FontSize="9"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                       HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Button Content="Create Skin…" Classes="mscc-bar" Height="26" Padding="10,0"
-                              IsEnabled="False" ToolTip.Tip="Skin editor coming."/>
+                              Click="CreateSkinButton_OnClick"
+                              ToolTip.Tip="Open the skin editor."/>
                       <Button Content="Restore defaults" Classes="mscc-bar" Height="26" Padding="10,0"
                               Command="{Binding RestoreSkinDefaultsCommand}"
                               ToolTip.Tip="Select Steel. BACKGROUND BLACK, PANEL AUTO, BUTTON YELLOW, ACCENT AUTO."/>
