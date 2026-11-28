@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-107 (ubuntu-stew / stew-HP):** Avalonia folder-style main tab headers (1 px UiFaceEtchDarkBrush outline, selected tab joins the well like a manila folder; MAIN joins a 1 px hairline, still no well) and S-meter / ALC faces use the VFO LCD (`UiVfoLcdBrush`). Brief: `.mscc-coord/cmd-107-avalonia-folder-tabs-meter-bg.md`. Follows cmd-106 (Build 62d5d29b). WPF read for reference only. No UiChromeTheme.cs change, no bright/dim meter toggle, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
+**Active — cmd-107b (ubuntu-stew / stew-HP):** Avalonia folder-tab fix: tab strip aligned to the well (4 px overhang), strip draws the rail so the selected tab joins the well (Option A; light-bar Option B if not pixel-clean after one screenshot pass). Brief: `.mscc-coord/cmd-107b-avalonia-folder-tab-fix.md`. Follows cmd-107 (Build e881e9c5; meters kept). WPF read for reference only. No tab-body edits, no test windows, no UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
