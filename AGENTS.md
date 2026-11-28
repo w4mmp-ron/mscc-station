@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-109 (ubuntu-stew / stew-HP):** Avalonia global skin layer: Skin model + SkinManager (DynamicResource writes after AppearanceSettings, owns the 12 legacy keys), one text color (green text removed; meter readouts kept), checkbox #2E9E4F, built-ins Steel/Classic/Dark/Olive selectable in SETTINGS with SKIN= persisted. Brief: `.mscc-coord/cmd-109-avalonia-skin-layer.md`. Follows cmd-108 (Build 6399a2ce). Colors only, no layout change. No UiChromeTheme.cs edit, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
+**Active — cmd-110 (ubuntu-stew / stew-HP):** Avalonia mouse wheel over the MAIN spectrum/waterfall tunes the active VFO by GetCurrentStepHz(), quantized, matching WPF. Brief: `.mscc-coord/cmd-110-avalonia-spectrum-wheel-tune.md`. Follows cmd-109 (Build 4192c0ad). No protocol commands, no skin/backlight/layout change, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, UiChromeTheme.cs, and the WPF tree alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
