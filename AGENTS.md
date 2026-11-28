@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-113 (windows-shack / Shack):** Avalonia on Windows (win-x64): build and run on Shack, config under %LocalAppData%\MSCC-Avalonia, Windows-only SETTINGS Audio and CAT (WPF-style device and COM port selections writing %LocalAppData%\MSCC-NET9, Linux keeps mscc-init unchanged), local server launch via Core when Launch Servers is on; Remote audio disabled on Windows (next cmd). Brief: `.mscc-coord/cmd-113-avalonia-windows-port.md`. Follows cmd-112 (Build 9287507f; Avalonia 1.8.0 pushed, 2a1329dc). Build commits; Stew pushes. No version bump (stays 1.8.0), no installer, no GitHub Release, no firmware, no UiChromeTheme.cs edit, no protocol commands. Leave rpi/, Solidus/, installers/rpi, the WPF tree, and Avalonia-Migration alone.
+**Active — cmd-114 (windows-shack / Shack):** Avalonia host-switch fix: the client ignores UDP from any host other than the connected one (source IP filter in Core `UdpRadioTransport`) and sends the existing client-leaving message (0xFE with 0) when a connect-only session ends, so a stale remote server can no longer hijack a local connection. Brief: `.mscc-coord/cmd-114-avalonia-host-switch-fix.md`. Follows cmd-113 (Build 5689534a). Build commits; Stew pushes. No version bump (stays 1.8.0), no installer, no GitHub Release, no firmware, no UiChromeTheme.cs edit, no new protocol commands, do not start the Windows servers on Shack. Leave rpi/, Solidus/, installers/rpi, linux/, the server sources, the WPF tree, and Avalonia-Migration alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
