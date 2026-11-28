@@ -128,9 +128,9 @@
     <SolidColorBrush x:Key="UiFaceMutedTextBrush" Color="#FFD4DCE4"/>
     <SolidColorBrush x:Key="UiFaceWarnTextBrush" Color="#FFFFD08A"/>
     <SolidColorBrush x:Key="UiFaceOkTextBrush" Color="#FFA8EBC8"/>
-    <!-- Tab well: etched groove, light from above (dark line, light line under it). -->
+    <!-- Tab well: etched groove. The top line is the tab strip's rail, so the shadow is the light line under the bottom edge only. -->
     <SolidColorBrush x:Key="UiFaceEtchDarkBrush" Color="#B0141A22"/>
-    <BoxShadows x:Key="UiFaceEtchShadows">inset 0 1 0 0 #26FFFFFF, 0 1 0 0 #40FFFFFF</BoxShadows>
+    <BoxShadows x:Key="UiFaceEtchShadows">0 1 0 0 #40FFFFFF</BoxShadows>
     <!-- Unused after the folder-tab theme. Left in place so a skin file that still names them does not break. -->
     <SolidColorBrush x:Key="TabItemHeaderForegroundSelected" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="TabItemHeaderBackgroundSelected" Color="#00000000"/>
@@ -450,26 +450,32 @@
       </Style>
     </ControlTheme>
 
-    <!-- Folder tabs. Headers paint above the well so the selected tab can cover its top stroke. -->
+    <!-- Folder tabs. The strip draws the top rail. Margin 4 equals TabControl Padding 2
+         plus Border.mscc-tab-well Margin 2; those two numbers must stay in step. -->
     <ControlTheme x:Key="MsccFolderTabControl" TargetType="TabControl">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Padding" Value="2,0,2,2"/>
-      <Setter Property="ItemsPanel">
-        <ItemsPanelTemplate>
-          <WrapPanel Orientation="Horizontal"/>
-        </ItemsPanelTemplate>
-      </Setter>
       <Setter Property="Template">
         <ControlTemplate>
           <Border Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}">
             <DockPanel>
-              <ItemsPresenter Name="PART_ItemsPresenter"
-                              ItemsPanel="{TemplateBinding ItemsPanel}"
-                              DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-                              ZIndex="1"
-                              ClipToBounds="False"/>
+              <Grid DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                    ColumnDefinitions="Auto,*"
+                    Margin="4,0,4,0">
+                <ItemsPresenter Name="PART_ItemsPresenter" Grid.Column="0">
+                  <ItemsPresenter.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                  </ItemsPresenter.ItemsPanel>
+                </ItemsPresenter>
+                <Border Grid.Column="1"
+                        BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
+                        BorderThickness="0,0,0,1"
+                        VerticalAlignment="Stretch"/>
+              </Grid>
               <Panel>
                 <ContentPresenter Name="PART_SelectedContentHost"
                                   Margin="{TemplateBinding Padding}"
@@ -485,46 +491,54 @@
     <ControlTheme x:Key="MsccFolderTabItem" TargetType="TabItem">
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Padding" Value="10,4"/>
+      <!-- 9,4: the 4 px strip inset leaves ~682 px. 10,4 measured 688 and would overflow. -->
+      <Setter Property="Padding" Value="9,4"/>
       <Setter Property="MinHeight" Value="26"/>
       <Setter Property="HorizontalAlignment" Value="Left"/>
       <Setter Property="VerticalAlignment" Value="Top"/>
-      <Setter Property="Margin" Value="0,0,2,0"/>
+      <Setter Property="Margin" Value="0"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource UiFaceMutedTextBrush}"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="Template">
         <ControlTemplate>
-          <Border x:Name="PART_FolderOutline"
-                  Background="{TemplateBinding Background}"
-                  BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
-                  BorderThickness="1"
-                  CornerRadius="4,4,0,0"
-                  Padding="{TemplateBinding Padding}">
-            <ContentPresenter Name="PART_ContentPresenter"
-                              Content="{TemplateBinding Header}"
-                              ContentTemplate="{TemplateBinding HeaderTemplate}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                              Foreground="{TemplateBinding Foreground}"
-                              FontSize="{TemplateBinding FontSize}"
-                              FontWeight="{TemplateBinding FontWeight}"
-                              RecognizesAccessKey="True"/>
-          </Border>
+          <Grid ColumnDefinitions="*,2">
+            <Border x:Name="PART_FolderOutline"
+                    Grid.Column="0"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4,4,0,0"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Header}"
+                                ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Foreground="{TemplateBinding Foreground}"
+                                FontSize="{TemplateBinding FontSize}"
+                                FontWeight="{TemplateBinding FontWeight}"
+                                RecognizesAccessKey="True"/>
+            </Border>
+            <Border x:Name="PART_FolderGap"
+                    Grid.Column="1"
+                    Width="2"
+                    BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
+                    BorderThickness="0,0,0,1"
+                    VerticalAlignment="Stretch"/>
+          </Grid>
         </ControlTemplate>
       </Setter>
       <Style Selector="^:selected">
         <Setter Property="Foreground" Value="{DynamicResource UiFaceLabelBrush}"/>
-        <Setter Property="Margin" Value="0,0,2,-1"/>
-        <Setter Property="ZIndex" Value="2"/>
       </Style>
       <Style Selector="^:selected /template/ Border#PART_FolderOutline">
         <Setter Property="BorderThickness" Value="1,1,1,0"/>
         <Setter Property="Background" Value="Transparent"/>
       </Style>
-      <Style Selector="^:disabled">
-        <Setter Property="Opacity" Value="0.55"/>
+      <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Opacity" Value="0.5"/>
       </Style>
     </ControlTheme>
   </Application.Resources>
@@ -834,13 +848,12 @@
       <Setter Property="Padding" Value="4"/>
     </Style>
 
-    <!-- Etched groove around a tab's working area. Top margin is 0 so the stroke
-         meets the folder tab. MAIN keeps a 1 px hairline instead of this well. -->
+    <!-- Sides and bottom of a tab's working area. The strip draws the top rail. -->
     <Style Selector="Border.mscc-tab-well">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="{DynamicResource UiFaceEtchDarkBrush}"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="BorderThickness" Value="1,0,1,1"/>
+      <Setter Property="CornerRadius" Value="0,0,4,4"/>
       <Setter Property="Margin" Value="2,0,2,2"/>
       <Setter Property="BoxShadow" Value="{DynamicResource UiFaceEtchShadows}"/>
     </Style>
