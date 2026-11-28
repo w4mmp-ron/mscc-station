@@ -12,16 +12,16 @@
   <Application.Resources>
     <SolidColorBrush x:Key="UiWindowBackgroundBrush" Color="#1C1C1C"/>
     <SolidColorBrush x:Key="UiPanelBackgroundBrush" Color="#252525"/>
-    <SolidColorBrush x:Key="UiPrimaryTextBrush" Color="White"/>
-    <SolidColorBrush x:Key="UiMutedTextBrush" Color="#D0D0D0"/>
+    <SolidColorBrush x:Key="UiPrimaryTextBrush" Color="#FFEEF2F6"/>
+    <SolidColorBrush x:Key="UiMutedTextBrush" Color="#FFEEF2F6"/>
     <SolidColorBrush x:Key="UiButtonFaceBrush" Color="#FFCC00"/>
     <SolidColorBrush x:Key="UiButtonBorderBrush" Color="#FFAA00"/>
     <SolidColorBrush x:Key="UiButtonHoverBrush" Color="#FFDD55"/>
     <SolidColorBrush x:Key="UiButtonTextBrush" Color="Black"/>
     <SolidColorBrush x:Key="UiButtonSelectedBrush" Color="#FFAA00"/>
     <SolidColorBrush x:Key="UiButtonSelectedBorderBrush" Color="#FF8800"/>
-    <SolidColorBrush x:Key="UiAccentBrush" Color="#00FFAA"/>
-    <SolidColorBrush x:Key="UiAccentMutedBrush" Color="#006B5A"/>
+    <SolidColorBrush x:Key="UiAccentBrush" Color="#FFEEF2F6"/>
+    <SolidColorBrush x:Key="UiAccentMutedBrush" Color="#80EEF2F6"/>
 
     <!-- Rail sliders only. Settings, S/W, Remote Audio, and cal tabs stay Fluent. -->
     <LinearGradientBrush x:Key="UiSliderTrackFillBrush" StartPoint="0%,0%" EndPoint="0%,100%">
@@ -122,12 +122,19 @@
     </RadialGradientBrush>
     <ImageBrush x:Key="UiFaceTextureBrush" Source="avares://MSCC.Avalonia/Assets/face-brushed.png"
                 TileMode="Tile" Stretch="None" DestinationRect="0,0,256,256" Opacity="0.55"/>
+    <SolidColorBrush x:Key="UiFaceTextBrush" Color="#FFEEF2F6"/>
     <SolidColorBrush x:Key="UiFaceHeadingBrush" Color="#FFEEF2F6"/>
-    <Color x:Key="UiFaceHeadingShadowColor">#C0000000</Color>
-    <SolidColorBrush x:Key="UiFaceLabelBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="UiFaceMutedTextBrush" Color="#FFD4DCE4"/>
+    <DropShadowEffect x:Key="UiFaceHeadingEffect" OffsetX="0" OffsetY="1" BlurRadius="0" Opacity="1" Color="#C0000000"/>
+    <SolidColorBrush x:Key="UiFaceLabelBrush" Color="#FFEEF2F6"/>
+    <SolidColorBrush x:Key="UiFaceMutedTextBrush" Color="#FFEEF2F6"/>
     <SolidColorBrush x:Key="UiFaceWarnTextBrush" Color="#FFFFD08A"/>
     <SolidColorBrush x:Key="UiFaceOkTextBrush" Color="#FFA8EBC8"/>
+    <SolidColorBrush x:Key="UiCheckFillBrush" Color="#FF2E9E4F"/>
+    <SolidColorBrush x:Key="UiCheckBorderBrush" Color="#FF1F7A38"/>
+    <SolidColorBrush x:Key="UiWellFillBrush" Color="#FF222222"/>
+    <SolidColorBrush x:Key="UiValueBoxBrush" Color="#FF444444"/>
+    <SolidColorBrush x:Key="UiValueBoxBorderBrush" Color="#FF888888"/>
+    <SolidColorBrush x:Key="UiCardBorderBrush" Color="#FF444444"/>
     <!-- Tab well: etched groove. The top line is the tab strip's rail, so the shadow is the light line under the bottom edge only. -->
     <SolidColorBrush x:Key="UiFaceEtchDarkBrush" Color="#B0141A22"/>
     <BoxShadows x:Key="UiFaceEtchShadows">0 1 0 0 #40FFFFFF</BoxShadows>
@@ -231,7 +238,7 @@
                          IsVisible="False"
                          HorizontalAlignment="Center"
                          VerticalAlignment="Center">
-                  <Path Stroke="Black"
+                  <Path Stroke="#FFFFFF"
                         StrokeThickness="2"
                         StrokeLineCap="Round"
                         StrokeJoin="Round"
@@ -241,7 +248,7 @@
                         Width="8"
                         Height="8"
                         CornerRadius="1"
-                        Background="Black"
+                        Background="#FFFFFF"
                         IsVisible="False"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"/>
@@ -268,15 +275,15 @@
         <Setter Property="IsVisible" Value="True"/>
       </Style>
       <Style Selector="^:checked /template/ Border#Box">
-        <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource UiCheckFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource UiCheckBorderBrush}"/>
       </Style>
       <Style Selector="^:indeterminate /template/ Border#IndeterminateMark">
         <Setter Property="IsVisible" Value="True"/>
       </Style>
       <Style Selector="^:indeterminate /template/ Border#Box">
-        <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource UiCheckFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource UiCheckBorderBrush}"/>
       </Style>
       <Style Selector="^:pointerover /template/ Border#Box">
         <Setter Property="BorderBrush" Value="White"/>
@@ -299,8 +306,8 @@
       <Setter Property="MinHeight" Value="22"/>
       <Setter Property="Height" Value="22"/>
       <Setter Property="Padding" Value="0"/>
-      <Setter Property="Background" Value="#FF000000"/>
-      <Setter Property="Foreground" Value="#FF00FFAA"/>
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="BorderBrush" Value="#FF666666"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -647,7 +654,7 @@
     <Style Selector="Button.mscc-gold.mscc-selected">
       <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
     </Style>
     <Style Selector="Button.mscc-gold.mscc-selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
@@ -656,7 +663,7 @@
     <Style Selector="Button.mscc-gold.mscc-selected:pointerover">
       <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
     </Style>
     <Style Selector="Button.mscc-gold.mscc-selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
@@ -699,17 +706,13 @@
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="FontSize" Value="10"/>
       <Setter Property="Margin" Value="0,4,0,1"/>
-      <Setter Property="Effect">
-        <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="0" Color="{StaticResource UiFaceHeadingShadowColor}" Opacity="1"/>
-      </Setter>
+      <Setter Property="Effect" Value="{DynamicResource UiFaceHeadingEffect}"/>
     </Style>
     <!-- Tab and card titles: same lettering as mscc-section, keep each title's FontSize. -->
     <Style Selector="TextBlock.mscc-face-heading">
       <Setter Property="Foreground" Value="{DynamicResource UiFaceHeadingBrush}"/>
       <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Effect">
-        <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="0" Color="{StaticResource UiFaceHeadingShadowColor}" Opacity="1"/>
-      </Setter>
+      <Setter Property="Effect" Value="{DynamicResource UiFaceHeadingEffect}"/>
     </Style>
     <!-- Left rail only: spend the freed Step row on the section gaps. SERVER keeps its own margin. -->
     <Style Selector="StackPanel.mscc-left-rail > TextBlock.mscc-section">
@@ -717,7 +720,7 @@
     </Style>
 
     <Style Selector="TextBlock.mscc-label">
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="FontSize" Value="9"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -738,7 +741,7 @@
     </Style>
 
     <Style Selector="TextBlock.mscc-readout">
-      <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="FontSize" Value="10"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
@@ -748,7 +751,7 @@
 
     <!-- Rail slider numbers only. Left-aligned so the 6 px margin is a gap from the thumb. -->
     <Style Selector="TextBlock.mscc-slider-value">
-      <Setter Property="Foreground" Value="{DynamicResource UiSliderValueBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="FontSize" Value="10"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
@@ -781,9 +784,9 @@
       <Setter Property="Height" Value="22"/>
       <Setter Property="MinHeight" Value="22"/>
       <Setter Property="Padding" Value="4,1"/>
-      <Setter Property="Background" Value="#FF000000"/>
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="CaretBrush" Value="White"/>
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="BorderBrush" Value="#FF666666"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="TextAlignment" Value="Left"/>
@@ -792,12 +795,12 @@
       <Setter Property="SelectionBrush" Value="#FFAAAAAA"/>
     </Style>
     <Style Selector="TextBox.mscc-host-ip:pointerover">
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="Background" Value="#FF000000"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
     </Style>
     <Style Selector="TextBox.mscc-host-ip:focus">
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="Background" Value="#FF000000"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
     </Style>
     <Style Selector="ComboBox.mscc-host-pick">
       <Setter Property="Theme" Value="{StaticResource MsccHostPickTheme}"/>
@@ -806,8 +809,8 @@
       <Setter Property="Height" Value="22"/>
       <Setter Property="Width" Value="24"/>
       <Setter Property="Padding" Value="0"/>
-      <Setter Property="Background" Value="#FF000000"/>
-      <Setter Property="Foreground" Value="#FF00FFAA"/>
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="BorderBrush" Value="#FF666666"/>
       <Setter Property="BorderThickness" Value="1"/>
     </Style>
@@ -817,8 +820,8 @@
       <Setter Property="MinHeight" Value="28"/>
       <Setter Property="Height" Value="28"/>
       <Setter Property="Padding" Value="4,2"/>
-      <Setter Property="Background" Value="#FF000000"/>
-      <Setter Property="Foreground" Value="#FF00FFAA"/>
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="BorderBrush" Value="#FF666666"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -831,8 +834,8 @@
       <Setter Property="Height" Value="18"/>
       <Setter Property="MinHeight" Value="18"/>
       <Setter Property="Padding" Value="2,0"/>
-      <Setter Property="Background" Value="#FF333333"/>
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="BorderBrush" Value="#FF666666"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="TextAlignment" Value="Center"/>

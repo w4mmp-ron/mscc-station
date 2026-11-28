@@ -13,6 +13,7 @@ using MSCC.Avalonia.Controls;
 using MSCC.Avalonia.Models;
 using MSCC.Avalonia.RemoteAudio;
 using MSCC.Avalonia.Services;
+using MSCC.Avalonia.Skins;
 using MSCC.Avalonia.Views;
 using MsccDialog = MSCC.Avalonia.MsccDialog;
 using MSCC.Core.Display;
@@ -1064,7 +1065,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public bool FullPower => AmpOn;
     public bool FreqCalAbortDrainPending => _freqCalAbortDrainPending;
     public bool FreqCalAutoCheckEnabled => FreqCalActionsEnabled && !_freqCalAbortDrainPending;
-    public IBrush FreqCalStatusBrush { get; private set; } = new SolidColorBrush(Color.Parse("#00FFAA"));
+    public IBrush FreqCalStatusBrush { get; private set; } = new SolidColorBrush(Color.Parse("#A8EBC8"));
     public string RfPowerBankLabel => ResolveOperatePowerBank();
     public string PowerCalTxButtonText => PowerCalTxOn ? "TX ON" : "TX";
     public string PowerCalCalibrateButtonText => PowerCalCalibrating ? "CALIBRATING" : "CALIBRATE";
@@ -6584,14 +6585,20 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void SetFreqCalStatusColor(string kind)
     {
-        string hex = kind switch
+        FreqCalStatusBrush = kind switch
         {
-            "busy" => "#FFC000",
-            "fail" => "#FF5555",
-            _ => "#00FFAA"
+            "busy" => FaceBrush("UiFaceWarnTextBrush", "#FFD08A"),
+            "fail" => new SolidColorBrush(Color.Parse("#FF5555")),
+            _ => FaceBrush("UiFaceOkTextBrush", "#A8EBC8"),
         };
-        FreqCalStatusBrush = new SolidColorBrush(Color.Parse(hex));
         OnPropertyChanged(nameof(FreqCalStatusBrush));
+    }
+
+    private static IBrush FaceBrush(string key, string fallback)
+    {
+        if (Application.Current?.TryGetResource(key, null, out var value) == true && value is IBrush brush)
+            return brush;
+        return new SolidColorBrush(Color.Parse(fallback));
     }
 
     public async Task<bool> EnterFreqCalTab()
@@ -8239,6 +8246,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 s.UiAccentRgb);
             SyncAppearanceUiFromSettings();
             BacklightPercent = Math.Clamp(s.BacklightPercent, 20, 100);
+            SelectedSkinName = SkinManager.CanonicalName(s.Skin);
+            SkinManager.Apply(SelectedSkinName);
+            SetFreqCalStatusColor("idle");
 
             FavoriteBandFilter = NormalizeFavoriteBand(BandText, activeHz);
             AppendLog(
@@ -8404,6 +8414,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             UiAccent = app.UiAccent,
             UiAccentRgb = app.UiAccentRgb,
             BacklightPercent = BacklightPercent,
+            Skin = SelectedSkinName,
             GenIndexProficio = _genIndexProficio,
             GenIndexGeminus = _genIndexGeminus,
         };
@@ -8610,27 +8621,38 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty] private string _selectedSkinName = "Steel";
 
-    public bool IsSteelSkinSelected => string.Equals(SelectedSkinName, "Steel", StringComparison.Ordinal);
+    public bool IsSteelSelected => string.Equals(SelectedSkinName, "Steel", StringComparison.Ordinal);
+    public bool IsClassicSelected => string.Equals(SelectedSkinName, "Classic", StringComparison.Ordinal);
+    public bool IsDarkSelected => string.Equals(SelectedSkinName, "Dark", StringComparison.Ordinal);
+    public bool IsOliveSelected => string.Equals(SelectedSkinName, "Olive", StringComparison.Ordinal);
 
-    partial void OnSelectedSkinNameChanged(string value) =>
-        OnPropertyChanged(nameof(IsSteelSkinSelected));
-
-    [RelayCommand]
-    private void SelectSteelSkin() => SelectedSkinName = "Steel";
-
-    /// <summary>Restore defaults: Steel stays selected, and the hidden chrome keys go back to the factory set.</summary>
-    [RelayCommand]
-    private void RestoreSkinDefaults()
+    partial void OnSelectedSkinNameChanged(string value)
     {
-        SelectedSkinName = "Steel";
-        ResetUiChrome();
+        OnPropertyChanged(nameof(IsSteelSelected));
+        OnPropertyChanged(nameof(IsClassicSelected));
+        OnPropertyChanged(nameof(IsDarkSelected));
+        OnPropertyChanged(nameof(IsOliveSelected));
     }
+
+    [RelayCommand]
+    private void SelectSkin(string? name)
+    {
+        SelectedSkinName = SkinManager.CanonicalName(name);
+        SkinManager.Apply(SelectedSkinName);
+        ScheduleSaveClientSettings();
+    }
+
+    /// <summary>Restore defaults: Steel, and the hidden chrome keys go back to the factory set.</summary>
+    [RelayCommand]
+    private void RestoreSkinDefaults() => ResetUiChrome();
 
     [RelayCommand]
     private void ResetUiChrome()
     {
         AppearanceSettings.Instance.ResetUiChromeDefaults();
         SyncAppearanceUiFromSettings();
+        SelectedSkinName = "Steel";
+        SkinManager.Apply("Steel");
         ScheduleSaveClientSettings();
     }
 

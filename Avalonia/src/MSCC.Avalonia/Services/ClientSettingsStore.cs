@@ -200,6 +200,9 @@ public sealed class ClientSettings
     /// <summary>VFO and meter cream brightness, 20..100. Missing ini key stays 100.</summary>
     public int BacklightPercent { get; set; } = 100;
 
+    /// <summary>Built-in faceplate. Unknown names load as Steel.</summary>
+    public string Skin { get; set; } = "Steel";
+
     // GEN
     public int GenIndexProficio { get; set; } = 7; // USER
     public int GenIndexGeminus { get; set; }
@@ -493,6 +496,7 @@ public static class ClientSettingsStore
             sb.AppendLine($"UI_ACCENT={s.UiAccent}");
             sb.AppendLine($"UI_ACCENT_RGB={s.UiAccentRgb}");
             sb.AppendLine($"BACKLIGHT_PERCENT={s.BacklightPercent}");
+            sb.AppendLine($"SKIN={s.Skin}");
             sb.AppendLine();
             sb.AppendLine("# GEN");
             sb.AppendLine($"GEN_INDEX_PROFICIO={s.GenIndexProficio}");
@@ -1054,6 +1058,9 @@ public static class ClientSettingsStore
                 if (TryInt(val, out int bl))
                     s.BacklightPercent = Math.Clamp(bl, 20, 100);
                 break;
+            case "SKIN":
+                s.Skin = CanonicalSkin(val);
+                break;
 
             case "GEN_INDEX_PROFICIO":
                 if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out int gp))
@@ -1071,6 +1078,16 @@ public static class ClientSettingsStore
 
     private static bool TryInt(string val, out int v) =>
         int.TryParse(val.TrimEnd(';').Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v);
+
+    private static string CanonicalSkin(string? name)
+    {
+        string trimmed = (name ?? "").Trim();
+        if (trimmed.Equals("Classic", StringComparison.OrdinalIgnoreCase)) return "Classic";
+        if (trimmed.Equals("Dark", StringComparison.OrdinalIgnoreCase)) return "Dark";
+        if (trimmed.Equals("Olive", StringComparison.OrdinalIgnoreCase)) return "Olive";
+        if (trimmed.Equals("Steel", StringComparison.OrdinalIgnoreCase)) return "Steel";
+        return "Steel";
+    }
 
     /// <summary>SW_BAND_20M=baseline,wfHigh,wfLow,gain,zero</summary>
     private static void ApplyBandLevels(ClientSettings s, string band, string val)

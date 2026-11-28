@@ -27,6 +27,13 @@ internal static class MsccDialog
     public static Task<Result> YesNoAsync(string message, string title = "MSCC")
         => ShowAsync(title, message, yesNo: true);
 
+    private static IBrush FaceBrush(string key, string fallback)
+    {
+        if (Application.Current?.TryGetResource(key, null, out var value) == true && value is IBrush brush)
+            return brush;
+        return new SolidColorBrush(Color.Parse(fallback));
+    }
+
     public static Task<Result> YesNoCancelAsync(string message, string title = "MSCC")
         => ShowAsync(title, message, yesNoCancel: true);
 
@@ -52,14 +59,14 @@ internal static class MsccDialog
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             CanResize = false,
             ShowInTaskbar = false,
-            Background = new SolidColorBrush(Color.Parse("#FF2A2A2A")),
+            Background = FaceBrush("UiWellFillBrush", "#FF2A2A2A"),
         };
 
         var text = new TextBlock
         {
             Text = message,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Brushes.White,
+            Foreground = FaceBrush("UiFaceTextBrush", "#FFEEF2F6"),
             FontSize = 13,
             Margin = new Thickness(16, 16, 16, 8),
         };

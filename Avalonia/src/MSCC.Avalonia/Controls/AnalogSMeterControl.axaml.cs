@@ -4,6 +4,7 @@ using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using MSCC.Avalonia.Skins;
 using AvLine = Avalonia.Controls.Shapes.Line;
 using AvEllipse = Avalonia.Controls.Shapes.Ellipse;
 using AvPath = Avalonia.Controls.Shapes.Path;
@@ -124,14 +125,21 @@ public partial class AnalogSMeterControl : UserControl
 
     private void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
     {
+        SkinManager.SkinChanged += OnSkinChanged;
         WireCheckBoxes();
         EnsureBallisticsTimer();
         _firstSample = true;
         QueueBuildFace(forceSample: true);
     }
 
-    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e) =>
+    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        SkinManager.SkinChanged -= OnSkinChanged;
         StopBallisticsTimer();
+    }
+
+    private void OnSkinChanged() =>
+        Dispatcher.UIThread.Post(() => QueueBuildFace(forceSample: false));
 
     private void OnPropChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
