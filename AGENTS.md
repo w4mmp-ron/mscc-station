@@ -60,7 +60,7 @@ carries them once and stays as it is.
 
 ## Current work
 
-**Active — cmd-105 (ubuntu-stew / stew-HP):** Avalonia SETTINGS tab: four light-bar skin buttons (Steel selected / Low CPU, Classic·Dark·Olive disabled placeholders), disabled Create Skin…, Restore defaults (Steel + existing ResetUiChromeCommand); 3-column Linux CAT/audio table (ms-sdr client vs digital app; audio app-end is —); SWR block on the faceplate (no dark card); Temps/Status and Connection unchanged. Vertical scroll OK; no horizontal scroll at 1024×600. Brief: `.mscc-coord/cmd-105-avalonia-settings-tab.md`. Follows cmd-104. WPF read for reference only. No UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
+**Active — cmd-106 (ubuntu-stew / stew-HP):** Avalonia S/W (`SpectrumWaterfallWindow`) and LOG (`DebugLogWindow`) windows: Steel faceplate layers (UiFaceBase/Sheen/Vignette, no texture), mscc-bar buttons, S/W control sliders to mscc-physical with boxed values; Spectrum/Waterfall color lists and cards kept; tighter S/W vertical gaps; log list stays a dark terminal. Brief: `.mscc-coord/cmd-106-avalonia-sw-log-windows.md`. Follows cmd-105. WPF read for reference only. No UiChromeTheme.cs change, no protocol commands, no version bump, no installer, no GitHub Release. Build commits; Stew pushes. Leave rpi/, Solidus/, installers/rpi, and the WPF tree alone.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
