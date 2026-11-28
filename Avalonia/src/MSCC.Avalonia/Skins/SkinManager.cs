@@ -46,6 +46,14 @@ public static class SkinManager
         _custom.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Drop a custom skin from the in-memory list. Built-in and unknown names are a no-op.</summary>
+    public static void RemoveCustom(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || SkinFile.IsBuiltInName(name))
+            return;
+        _custom.RemoveAll(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static string CanonicalName(string? name)
     {
         string trimmed = (name ?? "").Trim();

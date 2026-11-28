@@ -1567,14 +1567,25 @@
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <Button Content="Create Skin…" Classes="mscc-bar" Height="26" Padding="10,0"
+                    <WrapPanel>
+                      <Button Content="Create Skin…" Classes="mscc-bar" Height="26" Padding="10,0" Margin="0,0,8,0"
                               Click="CreateSkinButton_OnClick"
                               ToolTip.Tip="Open the skin editor."/>
+                      <Button Content="Export…" Classes="mscc-bar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="ExportSkinButton_OnClick"
+                              ToolTip.Tip="Export the selected skin to a .skin file."/>
+                      <Button Content="Import…" Classes="mscc-bar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="ImportSkinButton_OnClick"
+                              ToolTip.Tip="Import a .skin file."/>
+                      <Button Content="Delete" Classes="mscc-bar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="DeleteSkinButton_OnClick"
+                              IsEnabled="{Binding IsCustomSkinSelected}"
+                              ToolTip.Tip="{Binding DeleteSkinToolTip}"
+                              ToolTip.ShowOnDisabled="True"/>
                       <Button Content="Restore defaults" Classes="mscc-bar" Height="26" Padding="10,0"
                               Command="{Binding RestoreSkinDefaultsCommand}"
                               ToolTip.Tip="Select Steel. BACKGROUND BLACK, PANEL AUTO, BUTTON YELLOW, ACCENT AUTO."/>
-                    </StackPanel>
+                    </WrapPanel>
                     <StackPanel Orientation="Horizontal"
                                 ToolTip.Tip="Brightness of the backlit VFO and meter faces. 100 % = full; lower dims the face, the digits and scales stay dark.">
                       <TextBlock Text="BACKLIGHT" FontSize="9"

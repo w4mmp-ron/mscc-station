@@ -37,6 +37,13 @@ internal static class MsccDialog
     public static Task<Result> YesNoCancelAsync(string message, string title = "MSCC")
         => ShowAsync(title, message, yesNoCancel: true);
 
+    /// <summary>
+    /// Three captions. The first is the default (Result.Yes), the second is Result.No,
+    /// and the third or the window X is Result.Cancel.
+    /// </summary>
+    public static Task<Result> ChooseAsync(string message, string title, string yes, string no, string cancel)
+        => ShowAsync(title, message, yesNoCancel: true, yesCaption: yes, noCaption: no, cancelCaption: cancel);
+
     public static async Task<bool> OkCancelAsync(string message, string title = "MSCC")
         => await ShowAsync(title, message, okCancel: true) == Result.Ok;
 
@@ -46,7 +53,10 @@ internal static class MsccDialog
         bool ok = false,
         bool yesNo = false,
         bool yesNoCancel = false,
-        bool okCancel = false)
+        bool okCancel = false,
+        string? yesCaption = null,
+        string? noCaption = null,
+        string? cancelCaption = null)
     {
         var owner = Owner();
         var chosen = Result.Cancel;
@@ -107,9 +117,9 @@ internal static class MsccDialog
         }
         else if (yesNoCancel)
         {
-            Add("Yes", Result.Yes, isDefault: true);
-            Add("No", Result.No);
-            Add("Cancel", Result.Cancel, isCancel: true);
+            Add(yesCaption ?? "Yes", Result.Yes, isDefault: true);
+            Add(noCaption ?? "No", Result.No);
+            Add(cancelCaption ?? "Cancel", Result.Cancel, isCancel: true);
         }
         else
         {

@@ -1,11 +1,14 @@
 using System.Globalization;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using MSCC.Avalonia.Skins;
 using MSCC.Avalonia.ViewModels;
 using MsccDialog = MSCC.Avalonia.MsccDialog;
 
@@ -499,6 +502,208 @@ public partial class MainWindow : Window
             return;
         if (DataContext is MainViewModel vm && vm.SelectSkinCommand.CanExecute(name))
             vm.SelectSkinCommand.Execute(name);
+    }
+
+    private async void ExportSkinButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top == null)
+            return;
+        var skin = SkinManager.Get(vm.SelectedSkinName);
+        int backlight = skin.IsCustom ? skin.BacklightPercent ?? 100 : vm.BacklightPercent;
+        var export = SkinDerive.FromRoles(skin.Name, skin.RoleFace, skin.RoleText, skin.RoleButton, backlight);
+        string suggested = (SkinFile.SanitizeStem(skin.Name) ?? "skin") + ".skin";
+        IStorageFile? file;
+        try
+        {
+            file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export Skin",
+                SuggestedFileName = suggested,
+                DefaultExtension = "skin",
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("MSCC skin") { Patterns = new[] { "*.skin" } },
+                },
+            });
+        }
+        catch (Exception ex)
+        {
+            await MsccDialog.AlertAsync(Flat(ex.Message));
+            return;
+        }
+        if (file == null)
+            return;
+        string? path = file.TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path))
+        {
+            if (!SkinFile.TryWrite(path, export, out string? error))
+                await MsccDialog.AlertAsync(string.IsNullOrEmpty(error) ? "Could not save the skin." : error);
+            return;
+        }
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            await writer.WriteAsync(SkinFile.Format(export));
+        }
+        catch (Exception ex)
+        {
+            await MsccDialog.AlertAsync(Flat(ex.Message));
+        }
+    }
+
+    private async void ImportSkinButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top == null)
+            return;
+        IReadOnlyList<IStorageFile> files;
+        try
+        {
+            files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Import Skin",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("MSCC skin") { Patterns = new[] { "*.skin" } },
+                },
+            });
+        }
+        catch (Exception ex)
+        {
+            await MsccDialog.AlertAsync(Flat(ex.Message, "Could not read the skin file."));
+            return;
+        }
+        if (files == null || files.Count == 0)
+            return;
+        await ImportPickedAsync(vm, files[0]);
+    }
+
+    private async void DeleteSkinButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || !vm.IsCustomSkinSelected)
+            return;
+        string name = vm.SelectedSkinName;
+        bool yes = await MsccDialog.ConfirmAsync("Delete the skin \"" + name + "\"? This cannot be undone.", "MSCC");
+        if (!yes)
+            return;
+        if (!SkinFile.TryDelete(name, out string? error))
+        {
+            await MsccDialog.AlertAsync(string.IsNullOrEmpty(error) ? "Could not delete the skin." : error);
+            return;
+        }
+        vm.DeleteCustomSkin(name);
+    }
+
+    private async Task ImportPickedAsync(MainViewModel vm, IStorageFile file)
+    {
+        string? path = file.TryGetLocalPath();
+        SkinFileRead? read;
+        string? error;
+        if (!string.IsNullOrEmpty(path))
+            read = SkinFile.TryRead(path, out error);
+        else
+        {
+            try
+            {
+                await using var stream = await file.OpenReadAsync();
+                using var reader = new StreamReader(stream);
+                var lines = new List<string>();
+                while (await reader.ReadLineAsync() is string line)
+                    lines.Add(line);
+                string stem = Path.GetFileNameWithoutExtension(file.Name);
+                read = SkinFile.TryParse(lines, stem, out error);
+            }
+            catch (Exception ex)
+            {
+                read = null;
+                error = Flat(ex.Message, "Could not read the skin file.");
+            }
+        }
+        if (read == null)
+        {
+            await MsccDialog.AlertAsync(string.IsNullOrEmpty(error) ? "Could not read the skin file." : error);
+            return;
+        }
+        await FinishImportAsync(vm, read, path);
+    }
+
+    private async Task FinishImportAsync(MainViewModel vm, SkinFileRead read, string? sourcePath)
+    {
+        string name = SkinFile.WithImportedSuffix(read.Skin.Name);
+        bool clash = false;
+        foreach (var skin in SkinManager.CustomSkins)
+        {
+            if (string.Equals(skin.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                clash = true;
+                break;
+            }
+        }
+        if (clash)
+        {
+            string? stored = SkinFile.FindFile(name);
+            if (!string.IsNullOrEmpty(sourcePath) && stored != null && SamePath(stored, sourcePath))
+            {
+                if (vm.SelectSkinCommand.CanExecute(name))
+                    vm.SelectSkinCommand.Execute(name);
+                return;
+            }
+            var choice = await MsccDialog.ChooseAsync(
+                "A skin named \"" + name + "\" already exists.",
+                "MSCC",
+                "Overwrite",
+                "Keep both",
+                "Cancel");
+            if (choice != MsccDialog.Result.Yes && choice != MsccDialog.Result.No)
+                return;
+            if (choice == MsccDialog.Result.No)
+            {
+                var names = new List<string>();
+                foreach (var skin in SkinManager.CustomSkins)
+                    names.Add(skin.Name);
+                name = SkinFile.NextCopyName(name, names);
+            }
+        }
+
+        var imported = SkinDerive.FromRoles(
+            name,
+            read.Skin.RoleFace,
+            read.Skin.RoleText,
+            read.Skin.RoleButton,
+            read.Skin.BacklightPercent ?? 100);
+        if (!SkinFile.TrySave(imported, out string? writeError))
+        {
+            await MsccDialog.AlertAsync(string.IsNullOrEmpty(writeError) ? "Could not save the skin." : writeError);
+            return;
+        }
+        vm.AcceptCustomSkin(imported);
+        if (read.Warnings.Count > 0)
+            await MsccDialog.AlertAsync(string.Join("\n", read.Warnings));
+    }
+
+    private static bool SamePath(string a, string b)
+    {
+        try
+        {
+            return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private static string Flat(string? message, string fallback = "Could not save the skin.")
+    {
+        string line = (message ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+        return line.Length == 0 ? fallback : line;
     }
 
     private void OnClosed(object? sender, EventArgs e)

@@ -8634,12 +8634,20 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public bool IsDarkSelected => string.Equals(SelectedSkinName, "Dark", StringComparison.Ordinal);
     public bool IsOliveSelected => string.Equals(SelectedSkinName, "Olive", StringComparison.Ordinal);
 
+    public bool IsCustomSkinSelected => SkinManager.Get(SelectedSkinName).IsCustom;
+
+    public string DeleteSkinToolTip => IsCustomSkinSelected
+        ? "Delete the selected custom skin."
+        : "Built-in skins cannot be deleted.";
+
     partial void OnSelectedSkinNameChanged(string value)
     {
         OnPropertyChanged(nameof(IsSteelSelected));
         OnPropertyChanged(nameof(IsClassicSelected));
         OnPropertyChanged(nameof(IsDarkSelected));
         OnPropertyChanged(nameof(IsOliveSelected));
+        OnPropertyChanged(nameof(IsCustomSkinSelected));
+        OnPropertyChanged(nameof(DeleteSkinToolTip));
         foreach (var choice in CustomSkins)
             choice.IsSelected = string.Equals(choice.Name, value, StringComparison.OrdinalIgnoreCase);
     }
@@ -8690,6 +8698,21 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         if (skin.BacklightPercent is int p)
             BacklightPercent = p;
         ScheduleSaveClientSettings();
+    }
+
+    /// <summary>After the skin file is gone: drop it from the list. The active skin falls back to Steel.</summary>
+    public void DeleteCustomSkin(string name)
+    {
+        bool wasSelected = string.Equals(SelectedSkinName, name, StringComparison.OrdinalIgnoreCase);
+        SkinManager.RemoveCustom(name);
+        for (int i = CustomSkins.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(CustomSkins[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                CustomSkins.RemoveAt(i);
+        }
+        OnPropertyChanged(nameof(HasCustomSkins));
+        if (wasSelected)
+            SelectSkin("Steel");
     }
 
     [RelayCommand]
