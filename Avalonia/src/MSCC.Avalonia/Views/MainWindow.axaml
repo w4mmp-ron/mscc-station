@@ -1483,8 +1483,8 @@
 
         <TabItem Header="SETTINGS">
           <Border Classes="mscc-tab-well">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel Margin="16" Spacing="10" MaxWidth="560">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="16" Spacing="10" MaxWidth="620">
                 <TextBlock Text="Settings" Classes="mscc-face-heading" FontSize="18"/>
                 <TextBlock Text="Connection is on the left SERVER panel. COM / operator audio are set by MSCC Init on this PC (not this UI)."
                            Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
@@ -1492,167 +1492,151 @@
                            Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 <TextBlock Text="{Binding SettingsFilePath}" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
 
-                <!-- UI Appearance (WPF UiAppearancePanel port) -->
+                <!-- Skins. Persisted chrome keys stay in the settings file; the pickers are not on this tab.
+                     Linux host table below reads mscc-init. Windows will be user-selectable devices later. -->
                 <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0">
                   <StackPanel Spacing="8">
-                    <TextBlock Text="UI Appearance" Classes="mscc-face-heading" FontSize="13"/>
-                    <TextBlock Text="Live preview. CUSTOM enables RGB sliders. CUSTOM background forces panel AUTO. ACCENT AUTO is mint on dark backgrounds. Tabs stay mint."
+                    <TextBlock Text="SKINS" Classes="mscc-face-heading" FontSize="13"/>
+                    <TextBlock Text="Steel is the current faceplate. Other skins and the editor are coming."
                                FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                      <StackPanel>
-                        <TextBlock Text="UI BACKGROUND" FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,0,0,2"/>
-                        <ListBox ItemsSource="{Binding UiBackgroundNames}"
-                                 SelectedItem="{Binding SelectedUiBackground}"
-                                 Width="90" Height="130" FontSize="10"
-                                 Background="#111" BorderBrush="#555"/>
-                        <TextBlock Text="{Binding UiBackgroundRgbText}" FontSize="10" Foreground="#00FFAA"
-                                   FontFamily="Consolas" Margin="0,4,0,0"/>
-                        <StackPanel IsVisible="{Binding ShowUiBackgroundRgb}" Spacing="2" Margin="0,4,0,0">
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="R" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiBgR}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiBgR}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="G" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiBgG}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiBgG}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="B" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiBgB}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiBgB}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                        </StackPanel>
-                      </StackPanel>
-                      <StackPanel>
-                        <TextBlock Text="UI PANEL" FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,0,0,2"/>
-                        <ListBox ItemsSource="{Binding UiPanelNames}"
-                                 SelectedItem="{Binding SelectedUiPanel}"
-                                 IsEnabled="{Binding UiPanelListEnabled}"
-                                 Width="90" Height="130" FontSize="10"
-                                 Background="#111" BorderBrush="#555"/>
-                        <TextBlock Text="{Binding UiPanelRgbText}" FontSize="10" Foreground="#00FFAA"
-                                   FontFamily="Consolas" Margin="0,4,0,0"/>
-                      </StackPanel>
-                      <StackPanel>
-                        <TextBlock Text="UI BUTTON" FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,0,0,2"/>
-                        <ListBox ItemsSource="{Binding UiButtonNames}"
-                                 SelectedItem="{Binding SelectedUiButton}"
-                                 Width="90" Height="130" FontSize="10"
-                                 Background="#111" BorderBrush="#555"/>
-                        <TextBlock Text="{Binding UiButtonRgbText}" FontSize="10" Foreground="#00FFAA"
-                                   FontFamily="Consolas" Margin="0,4,0,0"/>
-                        <StackPanel IsVisible="{Binding ShowUiButtonRgb}" Spacing="2" Margin="0,4,0,0">
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="R" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiBtnR}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiBtnR}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="G" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiBtnG}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiBtnG}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="B" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiBtnB}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiBtnB}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                        </StackPanel>
-                      </StackPanel>
-                      <StackPanel>
-                        <TextBlock Text="UI ACCENT" FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,0,0,2"/>
-                        <ListBox ItemsSource="{Binding UiAccentNames}"
-                                 SelectedItem="{Binding SelectedUiAccent}"
-                                 Width="90" Height="130" FontSize="10"
-                                 Background="#111" BorderBrush="#555"/>
-                        <TextBlock Text="{Binding UiAccentRgbText}" FontSize="10" Foreground="#00FFAA"
-                                   FontFamily="Consolas" Margin="0,4,0,0"/>
-                        <StackPanel IsVisible="{Binding ShowUiAccentRgb}" Spacing="2" Margin="0,4,0,0">
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="R" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiAccR}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiAccR}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="G" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiAccG}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiAccG}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                          <Grid ColumnDefinitions="16,*,28">
-                            <TextBlock Text="B" FontSize="9" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding UiAccB}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding UiAccB}" FontSize="9" Foreground="#0FA" HorizontalAlignment="Right"/>
-                          </Grid>
-                        </StackPanel>
-                      </StackPanel>
-                      <StackPanel VerticalAlignment="Top" Width="140" Spacing="8" Margin="4,16,0,0">
-                        <TextBlock Text="RGB shows effective color. CUSTOM bg locks panel to AUTO lift."
-                                   FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
-                        <Button Content="Reset defaults" Classes="mscc-gold" Width="120" Height="26"
-                                Command="{Binding ResetUiChromeCommand}"
-                                ToolTip.Tip="BACKGROUND BLACK, PANEL AUTO, BUTTON YELLOW, ACCENT AUTO"/>
-                      </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4" RowDefinitions="Auto,Auto">
+                      <Button Grid.Column="0" Content="Steel" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              Command="{Binding SelectSteelSkinCommand}"
+                              Classes.mscc-selected="{Binding IsSteelSkinSelected}"
+                              ToolTip.Tip="Steel faceplate (low CPU)."/>
+                      <TextBlock Grid.Column="0" Grid.Row="1" Text="Low CPU" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                      <Button Grid.Column="1" Content="Classic" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              IsEnabled="False"/>
+                      <TextBlock Grid.Column="1" Grid.Row="1" Text="Low CPU · coming" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                                 Margin="0,2,0,0"/>
+                      <Button Grid.Column="2" Content="Dark" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              IsEnabled="False"/>
+                      <TextBlock Grid.Column="2" Grid.Row="1" Text="coming" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                      <Button Grid.Column="3" Content="Olive" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              IsEnabled="False"/>
+                      <TextBlock Grid.Column="3" Grid.Row="1" Text="coming" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Content="Create Skin…" Classes="mscc-bar" Height="26" Padding="10,0"
+                              IsEnabled="False" ToolTip.Tip="Skin editor coming."/>
+                      <Button Content="Restore defaults" Classes="mscc-bar" Height="26" Padding="10,0"
+                              Command="{Binding RestoreSkinDefaultsCommand}"
+                              ToolTip.Tip="Select Steel. BACKGROUND BLACK, PANEL AUTO, BUTTON YELLOW, ACCENT AUTO."/>
                     </StackPanel>
                   </StackPanel>
                 </Border>
 
+                <!-- Linux only. Windows will be user-selectable devices later. Do not add a device picker here. -->
                 <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0">
+                  <Border.Resources>
+                    <vm:HostDeviceTextConverter x:Key="HostDash"/>
+                    <vm:HostDeviceLiveConverter x:Key="HostLive"/>
+                  </Border.Resources>
+                  <Border.Styles>
+                    <Style Selector="TextBlock.host-dev">
+                      <Setter Property="Foreground" Value="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <Setter Property="FontSize" Value="11"/>
+                      <Setter Property="TextWrapping" Value="Wrap"/>
+                      <Setter Property="VerticalAlignment" Value="Center"/>
+                    </Style>
+                    <Style Selector="TextBlock.host-dev.live">
+                      <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+                    </Style>
+                  </Border.Styles>
                   <StackPanel Spacing="6">
                     <DockPanel>
-                      <Button Content="Refresh" Classes="mscc-gold" Width="72" Height="24"
+                      <Button Content="Refresh" Classes="mscc-bar" Width="72" Height="24"
                               Command="{Binding RefreshHostAudioCommand}" DockPanel.Dock="Right"/>
                       <TextBlock Text="Radio host (mscc-init)" Classes="mscc-face-heading" FontSize="13"
                                  VerticalAlignment="Center"/>
                     </DockPanel>
-                    <TextBlock Text="What WSJT-X / flrig should use on this PC. Change with MSCC Init, then Refresh. Digital VirtualA/B are created at server start."
+                    <TextBlock Text="From MSCC Init on this PC. Change it there, then Refresh."
                                FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
-                    <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
-                      <TextBlock Text="CAT (ms-sdr)" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
-                      <TextBlock Grid.Column="1" Text="{Binding HostCatRadio}" FontSize="11" Foreground="#00FFAA" TextWrapping="Wrap"/>
-                      <TextBlock Grid.Row="1" Text="CAT (WSJT-X)" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding HostCatApp}" FontSize="11" Foreground="#00FFAA"
-                                 TextWrapping="Wrap" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="2" Text="Phones speaker" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding HostOperatorSpeaker}" FontSize="11" Foreground="#EEE"
-                                 TextWrapping="Wrap" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="3" Text="Phones mic" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding HostOperatorMic}" FontSize="11" Foreground="#EEE"
-                                 TextWrapping="Wrap" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="4" Text="Digital Output" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding HostDigitalSpeaker}" FontSize="11" Foreground="#00FFAA"
-                                 TextWrapping="Wrap" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="5" Text="Digital Input" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}" Margin="0,4,0,0"/>
-                      <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding HostDigitalMic}" FontSize="11" Foreground="#00FFAA"
-                                 TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="8"
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
+                      <TextBlock Text="Description" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Column="1" Text="ms-sdr (client)" FontSize="10"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Column="2" Text="Digital app" FontSize="10"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+
+                      <TextBlock Grid.Row="1" Text="CAT" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostCatRadio, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostCatRadio, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostCatApp, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostCatApp, Converter={StaticResource HostLive}}"/>
+
+                      <TextBlock Grid.Row="2" Text="Phones Speaker" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostOperatorSpeaker, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostOperatorSpeaker, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="2" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
+
+                      <TextBlock Grid.Row="3" Text="Phones Mic" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostOperatorMic, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostOperatorMic, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="3" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
+
+                      <TextBlock Grid.Row="4" Text="Digital Out" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostDigitalSpeaker, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostDigitalSpeaker, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="4" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
+
+                      <TextBlock Grid.Row="5" Text="Digital In" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="5" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostDigitalMic, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostDigitalMic, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="5" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
                     </Grid>
-                    <TextBlock Text="WSJT-X: Rig=Kenwood TS-2000, Serial port = CAT (WSJT-X). Audio Out = Digital Output (VirtualA). Audio In = Digital Input (VirtualB.monitor)."
+                    <TextBlock Text="WSJT-X: Rig=Kenwood TS-2000, serial port = the Digital app CAT value. Audio Out / In are the Digital ends you set in MSCC Init."
                                FontSize="10" Foreground="#FFCC66" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     <TextBlock Text="{Binding HostAudioIniDir}" FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
                   </StackPanel>
                 </Border>
 
                 <!-- External WiFi SWR meter (WPF SwrMeterSettingsPanel port) -->
-                <Border Background="#FF1A1A1A" BorderBrush="#555" BorderThickness="1" CornerRadius="4"
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4"
                         Padding="10" Margin="0,12,0,0">
                   <StackPanel Spacing="6">
                     <TextBlock Text="SWR METER" Classes="mscc-face-heading" FontSize="13"/>
                     <TextBlock Text="External WiFi SWR (HF/LF). The meter must unicast UDP to this computer, or ms-sdr relays it (SWR_METER_TO_GUI). Profile follows Proficio/Geminus. Only one meter powered at a time. IP is filled in from the first packet."
-                               Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap"/>
+                               Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
                     <CheckBox Content="Enable external SWR meter" IsChecked="{Binding SwrEnabled}"
-                              FontSize="12" Foreground="#CCC"/>
+                              FontSize="12" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="UDP listen port:" Width="110" VerticalAlignment="Center" FontSize="11" Foreground="#CCC"/>
+                      <TextBlock Text="UDP listen port:" Width="110" VerticalAlignment="Center" FontSize="11"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
                       <TextBox Text="{Binding SwrUdpPortText}" Width="70" FontSize="11"/>
-                      <Button Content="Apply listen" Classes="mscc-gold" Width="96" Height="24" FontSize="11"
+                      <Button Content="Apply listen" Classes="mscc-bar" Width="96" Height="24"
                               Command="{Binding ApplySwrListenCommand}"/>
                     </StackPanel>
                     <Grid ColumnDefinitions="*,12,*">
                       <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Text="HF (Proficio)" Classes="mscc-face-heading" FontSize="11"/>
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Text="IP:" Width="24" VerticalAlignment="Center" FontSize="11" Foreground="#CCC"/>
+                          <TextBlock Text="IP:" Width="24" VerticalAlignment="Center" FontSize="11"
+                                     Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
                           <TextBox Text="{Binding SwrHfIp}" Width="140" FontSize="11"
                                    ToolTip.Tip="Filled in automatically. Used to reset the meter after an SWR fault."/>
                         </StackPanel>
@@ -1660,7 +1644,8 @@
                       <StackPanel Grid.Column="2" Spacing="4">
                         <TextBlock Text="LF (Geminus)" Classes="mscc-face-heading" FontSize="11"/>
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Text="IP:" Width="24" VerticalAlignment="Center" FontSize="11" Foreground="#CCC"/>
+                          <TextBlock Text="IP:" Width="24" VerticalAlignment="Center" FontSize="11"
+                                     Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
                           <TextBox Text="{Binding SwrLfIp}" Width="140" FontSize="11"
                                    ToolTip.Tip="Filled in automatically. Used to reset the meter after an SWR fault."/>
                         </StackPanel>

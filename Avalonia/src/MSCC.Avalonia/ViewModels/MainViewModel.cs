@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -8588,6 +8589,24 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             (byte)Math.Clamp(UiAccB, 0, 255));
     }
 
+    [ObservableProperty] private string _selectedSkinName = "Steel";
+
+    public bool IsSteelSkinSelected => string.Equals(SelectedSkinName, "Steel", StringComparison.Ordinal);
+
+    partial void OnSelectedSkinNameChanged(string value) =>
+        OnPropertyChanged(nameof(IsSteelSkinSelected));
+
+    [RelayCommand]
+    private void SelectSteelSkin() => SelectedSkinName = "Steel";
+
+    /// <summary>Restore defaults: Steel stays selected, and the hidden chrome keys go back to the factory set.</summary>
+    [RelayCommand]
+    private void RestoreSkinDefaults()
+    {
+        SelectedSkinName = "Steel";
+        ResetUiChrome();
+    }
+
     [RelayCommand]
     private void ResetUiChrome()
     {
@@ -9416,4 +9435,32 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         SaveClientSettingsNow();
         DisposeRadio();
     }
+}
+
+/// <summary>Settings host table: empty and "(not set…)" placeholders show as an em dash. Does not change the stored value.</summary>
+public sealed class HostDeviceTextConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => Show(value as string);
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+
+    public static string Show(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "—";
+        string t = value.Trim();
+        if (t.StartsWith("(", StringComparison.Ordinal)) return "—";
+        return t;
+    }
+}
+
+/// <summary>True when <see cref="HostDeviceTextConverter.Show"/> is a real device string.</summary>
+public sealed class HostDeviceLiveConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => HostDeviceTextConverter.Show(value as string) != "—";
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
 }
