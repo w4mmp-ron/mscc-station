@@ -244,6 +244,26 @@ public partial class MainWindow : Window
         return vm.GetCurrentStepHz();
     }
 
+    /// <summary>
+    /// Wheel over the MAIN tab (spectrum and waterfall) tunes the active VFO
+    /// by the current Step, quantized. VFO-face handlers set Handled first.
+    /// </summary>
+    private void MainTab_OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        if (e.Handled) return;
+        if (DataContext is not MainViewModel vm) return;
+
+        int direction = WheelDirection(e);
+        if (direction == 0) return;
+
+        _ = vm.NudgeFrequencyByDigitAsync(
+            direction,
+            vm.GetCurrentStepHz(),
+            quantize: true,
+            vfoA: vm.UseVfoA);
+        e.Handled = true;
+    }
+
     private void VfoAFreqText_OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
         HandleDigitWheel(sender, e, vfoA: true);
