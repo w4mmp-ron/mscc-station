@@ -6,15 +6,15 @@ public sealed class RemoteAfEngine : IDisposable
 {
     private readonly JitterBuffer _jitter = new();
     private readonly UdpAudioReceiver _rx;
-    private readonly LinuxPhonePlayer _player;
-    private readonly LinuxMicSender _mic;
+    private readonly IRemotePhonePlayer _player;
+    private readonly IRemoteMicSender _mic;
     private bool _playerArmed;
 
     public RemoteAfEngine()
     {
         _rx = new UdpAudioReceiver(_jitter);
-        _player = new LinuxPhonePlayer(_jitter);
-        _mic = new LinuxMicSender();
+        _player = RemoteAfBackend.CreatePlayer(_jitter);
+        _mic = RemoteAfBackend.CreateMic();
         _rx.Log += s => Log?.Invoke(s);
         _player.Log += s => Log?.Invoke(s);
         _mic.Log += s => Log?.Invoke(s);
@@ -93,14 +93,14 @@ public sealed class RemoteAfEngine : IDisposable
         $"RX: {(_rx.IsRunning ? "on" : "off")}  TX: {(_mic.IsRunning ? "on" : "off")}  buf={_player.BufferedMs} ms";
 
     public static IReadOnlyList<(int Index, string Name, string HostApi, int InCh, int OutCh)> PlayDevices =>
-        LinuxPhonePlayer.ListPlayDevices();
+        RemoteAfBackend.PlayDevices();
     public static IReadOnlyList<(int Index, string Name, string HostApi, int InCh, int OutCh)> MicDevices =>
-        LinuxMicSender.ListCaptureDevices();
+        RemoteAfBackend.MicDevices();
 
-    public void StartRx()
+    public void StartRx(string host)
     {
         _playerArmed = false;
-        _rx.Start(RxPort);
+        _rx.Start(RxPort, host);
     }
 
     public void StartMic(string txHost) => _mic.Start(txHost, TxPort, MicDeviceIndex);

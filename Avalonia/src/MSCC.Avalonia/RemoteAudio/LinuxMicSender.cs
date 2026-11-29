@@ -6,7 +6,7 @@ using MSCC.Core.Protocol;
 
 namespace MSCC.Avalonia.RemoteAudio;
 
-public sealed class LinuxMicSender : IDisposable
+public sealed class LinuxMicSender : IDisposable, IRemoteMicSender
 {
     public const int FramesPerPacket = 480;
     public const int TxSilenceDumpMilliseconds = 400;

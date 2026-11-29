@@ -5,7 +5,7 @@ using MSCC.Core.Protocol;
 namespace MSCC.Avalonia.RemoteAudio;
 
 /// <summary>TS-2000 CAT on Linux PTY (/dev/tnt0 or $HOME/ms-sdr-cat).</summary>
-public sealed class KenwoodCatPort : IDisposable
+public sealed class KenwoodCatPort : IDisposable, IRemoteCat
 {
     private SerialPort? _port;
     private Thread? _thread;

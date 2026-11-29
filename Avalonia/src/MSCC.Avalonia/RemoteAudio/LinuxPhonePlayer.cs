@@ -4,7 +4,7 @@ using MSCC.Core.Protocol;
 namespace MSCC.Avalonia.RemoteAudio;
 
 /// <summary>Play jitter-buffer PCM through PortAudio (Pulse/PipeWire).</summary>
-public sealed class LinuxPhonePlayer : IDisposable
+public sealed class LinuxPhonePlayer : IDisposable, IRemotePhonePlayer
 {
     private readonly JitterBuffer _jitter;
     private IntPtr _stream;

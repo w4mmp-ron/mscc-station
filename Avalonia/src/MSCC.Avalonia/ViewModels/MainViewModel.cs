@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -624,14 +625,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         return false;
     }
 
-    /// <summary>Remote seat only when Connect-only to another host (not 127.0.0.1 / localhost).</summary>
+    /// <summary>Remote seat only when Connect-only to another host (not this PC).</summary>
     public bool IsRemoteAudioAllowed
     {
         get
         {
-            // Remote audio uses Linux PortAudio and a Linux PTY. The button stays off on Windows.
-            if (OperatingSystem.IsWindows())
-                return false;
             string ip = (Host ?? "").Trim();
             if (string.IsNullOrEmpty(ip))
                 return false;
@@ -639,10 +637,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>Remote button tip. The Windows build has no remote-audio engine yet.</summary>
-    public string RemoteAudioTip => OperatingSystem.IsWindows()
-        ? "Remote audio is not in the Windows build yet."
-        : "This PC is the operator. Opens the audio window (Path Phones/Digital there). Disabled if Server is 127.0.0.1 (local CAT). Exit Remote here — main Phones/Digital stay locked until then.";
+    /// <summary>Remote button tip. Same text on Windows and Linux.</summary>
+    public string RemoteAudioTip =>
+        "This PC is the operator. Opens the audio window (Path Phones/Digital there). Disabled if Server is this PC (local servers own audio and CAT). Exit Remote here — main Phones/Digital stay locked until then.";
 
     /// <summary>Windows audio and COM card. Null on Linux, where mscc-init stays.</summary>
     public WindowsHostSettingsViewModel? WindowsHost { get; private set; }
@@ -692,7 +689,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     partial void OnRemoteDigiMicDeviceNameChanged(string value) => ScheduleSaveClientSettings();
 
     internal RemoteAfEngine? RemoteAf { get; private set; }
-    internal KenwoodCatPort? RemoteCat { get; private set; }
+    internal IRemoteCat? RemoteCat { get; private set; }
     public event Action<string>? RemoteAfLog;
     private Views.RemoteAfWindow? _remoteAfWindow;
     private System.Net.IPAddress? _lastRemoteRxHost;
@@ -3212,7 +3209,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         string host = string.IsNullOrWhiteSpace(Host) ? "127.0.0.1" : Host.Trim();
         try
         {
-            RemoteAf.StartRx();
+            RemoteAf.StartRx(host);
             rxOk = true;
         }
         catch (Exception ex)
@@ -3262,7 +3259,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         try
         {
             RemoteCat?.Stop();
+#if MSCC_WINDOWS_AUDIO
+            if (OperatingSystem.IsWindows())
+                RemoteCat = new WindowsKenwoodCat();
+            else
+                RemoteCat = new KenwoodCatPort();
+#else
             RemoteCat = new KenwoodCatPort();
+#endif
             RemoteCat.Log += OnRemoteAfEngineLog;
             var cat = RemoteCat.Engine;
             cat.GetFrequencyHz = () => _frequencyHz;
@@ -3279,12 +3283,25 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             cat.GetTuning = () => TuneMode;
             cat.SetTune = on => Dispatcher.UIThread.Post(() => { if (TuneMode != on) TuneMode = on; });
             RemoteCat.Start();
+#if MSCC_WINDOWS_AUDIO
+            if (OperatingSystem.IsWindows())
+                NoteWindowsCatOpenWarning();
+#endif
         }
         catch (Exception ex)
         {
             AppendLog($"CAT start failed: {ex.Message}");
         }
     }
+
+#if MSCC_WINDOWS_AUDIO
+    [SupportedOSPlatform("windows")]
+    private void NoteWindowsCatOpenWarning()
+    {
+        if (RemoteCat is WindowsKenwoodCat winCat && !string.IsNullOrEmpty(winCat.OpenWarning))
+            StatusText = winCat.OpenWarning;
+    }
+#endif
 
     private void StopRemoteCat()
     {
@@ -3311,8 +3328,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         if (RemoteDigitalAudio)
         {
             RemoteAf.ApplyEq(false, 0, 0, 0);
+#if !MSCC_WINDOWS_AUDIO
             if (!string.IsNullOrEmpty(PortAudioNative.LoadedLibraryPath))
                 AppendLog($"PortAudio: {PortAudioNative.LoadedLibraryPath}");
+#endif
             AppendLog($"R-Digital VAC {DescribeAf(RemoteAfEngine.PlayDevices, play, "play")} | {DescribeAf(RemoteAfEngine.MicDevices, mic, "mic")}");
         }
         else
@@ -3335,6 +3354,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             int i = FindSavedAfDevice(devs, RemoteDigiPlayDeviceName);
             if (i >= 0) return i;
+#if MSCC_WINDOWS_AUDIO
+            if (OperatingSystem.IsWindows())
+                return ResolveWindowsCardDevice(devs, digital: true, play: true);
+#endif
             foreach (string n in DigiPlayDefaults)
             {
                 i = FindNamedAfDevice(devs, n);
@@ -3343,7 +3366,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             return FindNamedAfDevice(devs, LinuxDigitalIni.DigitalSpeaker);
         }
         int p = FindSavedAfDevice(devs, RemotePlayDeviceName);
-        return p >= 0 ? p : RemotePlayDeviceIndex;
+        if (p >= 0) return p;
+#if MSCC_WINDOWS_AUDIO
+        if (OperatingSystem.IsWindows())
+            return ResolveWindowsCardDevice(devs, digital: false, play: true);
+#endif
+        return RemotePlayDeviceIndex;
     }
 
     /// <summary>Capture device for the current Remote path (saved name, then defaults).</summary>
@@ -3354,6 +3382,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             int i = FindSavedAfDevice(devs, RemoteDigiMicDeviceName);
             if (i >= 0) return i;
+#if MSCC_WINDOWS_AUDIO
+            if (OperatingSystem.IsWindows())
+                return ResolveWindowsCardDevice(devs, digital: true, play: false);
+#endif
             foreach (string n in DigiMicDefaults)
             {
                 i = FindNamedAfDevice(devs, n);
@@ -3362,8 +3394,78 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             return FindNamedAfDevice(devs, LinuxDigitalIni.DigitalMic);
         }
         int m = FindSavedAfDevice(devs, RemoteMicDeviceName);
-        return m >= 0 ? m : RemoteMicDeviceIndex;
+        if (m >= 0) return m;
+#if MSCC_WINDOWS_AUDIO
+        if (OperatingSystem.IsWindows())
+            return ResolveWindowsCardDevice(devs, digital: false, play: false);
+#endif
+        return RemoteMicDeviceIndex;
     }
+
+#if MSCC_WINDOWS_AUDIO
+    /// <summary>
+    /// Windows card, then VAC on Digital. Phones falls through to the default device (-1).
+    /// Reads the host INI files. Does not write them.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private static int ResolveWindowsCardDevice(
+        IReadOnlyList<(int Index, string Name, string HostApi, int InCh, int OutCh)> devices,
+        bool digital, bool play)
+    {
+        var card = WindowsAudioConfig.Load();
+        string saved = digital
+            ? (play ? card.DigitalSpeaker : card.DigitalMic)
+            : (play ? card.OperatorSpeaker : card.OperatorMic);
+        int i = FindWindowsNamedAfDevice(devices, saved);
+        if (i >= 0) return i;
+        if (digital)
+        {
+            i = FindVacAfDevice(devices);
+            if (i >= 0) return i;
+        }
+        return -1;
+    }
+
+    /// <summary>WPF FindNamedAfDevice (MainViewModel.cs 1145-1161), on the MME tuple.</summary>
+    [SupportedOSPlatform("windows")]
+    private static int FindWindowsNamedAfDevice(
+        IReadOnlyList<(int Index, string Name, string HostApi, int InCh, int OutCh)> devices,
+        string savedKey)
+    {
+        string want = (savedKey ?? "").Trim();
+        if (string.IsNullOrEmpty(want) || devices == null)
+            return -1;
+        foreach (var d in devices)
+        {
+            if (d.Index < 0) continue;
+            string key = WindowsAudioConfig.ToMatchKey(d.Name);
+            if (string.Equals(key, want, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(d.Name) && d.Name.Contains(want, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrEmpty(key) && want.StartsWith(key, StringComparison.OrdinalIgnoreCase)))
+                return d.Index;
+        }
+        return -1;
+    }
+
+    private static readonly string[] VacNameHints = { "CABLE", "VB-Audio", "Virtual Cable", "VirtualA", "VirtualB" };
+
+    /// <summary>WPF FindVacAfDevice (MainViewModel.cs 1164-1178).</summary>
+    private static int FindVacAfDevice(
+        IReadOnlyList<(int Index, string Name, string HostApi, int InCh, int OutCh)> devices)
+    {
+        if (devices == null) return -1;
+        foreach (var d in devices)
+        {
+            if (d.Index < 0 || string.IsNullOrEmpty(d.Name)) continue;
+            foreach (string hint in VacNameHints)
+            {
+                if (d.Name.Contains(hint, StringComparison.OrdinalIgnoreCase))
+                    return d.Index;
+            }
+        }
+        return -1;
+    }
+#endif
 
     /// <summary>Remember a device picked in the Remote window, by name, for the current path.</summary>
     internal void SaveRemoteDeviceChoice(bool play, int index)
@@ -3428,16 +3530,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         ApplyRemoteAfDevices();
         RemoteAf.MicVolume = RemoteMicVolumeLinear();
         bool rxOk = false, micOk = false;
+        string host = string.IsNullOrWhiteSpace(Host) ? "127.0.0.1" : Host.Trim();
         try
         {
-            RemoteAf.StartRx();
+            RemoteAf.StartRx(host);
             rxOk = true;
         }
         catch (Exception ex)
         {
             AppendLog("RX restart: " + ex.Message);
         }
-        string host = string.IsNullOrWhiteSpace(Host) ? "127.0.0.1" : Host.Trim();
         try
         {
             RemoteAf.StartMic(host);

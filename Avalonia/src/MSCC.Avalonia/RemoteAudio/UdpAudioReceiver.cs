@@ -18,14 +18,24 @@ public sealed class UdpAudioReceiver : IDisposable
     public bool IsRunning { get; private set; }
     public int ListenPort { get; private set; }
     public int BadPackets { get; private set; }
+    public long DroppedPackets => Interlocked.Read(ref _droppedPackets);
+
+    private HostSourceFilter? _filter;
+    private string _hostLabel = "";
+    private long _droppedPackets;
+    private readonly HashSet<IPAddress> _loggedDropSenders = new();
 
     public UdpAudioReceiver(JitterBuffer buffer) => _buffer = buffer;
 
-    public void Start(int port)
+    public void Start(int port, string host)
     {
         Stop();
         ListenPort = port;
         BadPackets = 0;
+        Interlocked.Exchange(ref _droppedPackets, 0);
+        _loggedDropSenders.Clear();
+        _hostLabel = (host ?? "").Trim();
+        _filter = new HostSourceFilter(_hostLabel);
         /* ReuseAddress: MSCC kill→relaunch can leave the port briefly busy. */
         _udp = new UdpClient();
         _udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
@@ -67,6 +77,11 @@ public sealed class UdpAudioReceiver : IDisposable
             try
             {
                 var data = _udp.Receive(ref remote);
+                if (_filter is not null && !_filter.Accept(remote.Address))
+                {
+                    NoteDropped(remote.Address);
+                    continue;
+                }
                 if (!MsccAudioProtocol.TryParseHeader(data, out var hdr))
                 {
                     BadPackets++;
@@ -90,6 +105,16 @@ public sealed class UdpAudioReceiver : IDisposable
                     Log?.Invoke($"Receive error: {ex.Message}");
             }
         }
+    }
+
+    private void NoteDropped(IPAddress sender)
+    {
+        if (sender.IsIPv4MappedToIPv6)
+            sender = sender.MapToIPv4();
+        Interlocked.Increment(ref _droppedPackets);
+        if (_loggedDropSenders.Count >= 16 || !_loggedDropSenders.Add(sender))
+            return;
+        Log?.Invoke($"Audio: ignored packets from {sender} (not the connected host {_hostLabel})");
     }
 
     public void Dispose() => Stop();

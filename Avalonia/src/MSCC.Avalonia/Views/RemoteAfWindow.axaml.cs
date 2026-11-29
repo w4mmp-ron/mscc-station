@@ -76,8 +76,12 @@ public partial class RemoteAfWindow : Window
             ? "WSJT-X: Input = monitor of the RX device above, Output = the device whose monitor is the mic above (e.g. MSCC_Remote_RX / MSCC_Remote_TX)."
             : "";
         VacHint.IsVisible = digi;
-        string catPort = _vm.RemoteCat?.PortName ?? KenwoodCatPort.ResolveLinuxCatPath() ?? "(none)";
+        string? catFallback = OperatingSystem.IsWindows() ? null : KenwoodCatPort.ResolveLinuxCatPath();
+        string catPort = _vm.RemoteCat?.PortName ?? catFallback ?? "(none)";
         bool catOpen = _vm.RemoteCat?.IsOpen == true;
+        string catClosed = OperatingSystem.IsWindows()
+            ? $"CAT: not open ({catPort}). Virtual COM pair needed for WSJT-X."
+            : $"CAT: not open ({catPort}). tty0tty busy if local ms-sdr holds it.";
         CatHint.Text = !digi
             ? "CAT idle — tune and PTT in MSCC."
             : catOpen
@@ -88,7 +92,7 @@ public partial class RemoteAfWindow : Window
                       2 => "PTT: CAT or DTR.",
                       _ => "PTT: CAT (PIN=0 in comm-port.ini).",
                   })
-                : $"CAT: not open ({catPort}). tty0tty busy if local ms-sdr holds it.";
+                : catClosed;
         EqPanel.IsVisible = !digi;
         MuteCheck.Content = digi ? "Mute VAC play" : "Mute phones";
         MicVolumeSlider.IsEnabled = true;

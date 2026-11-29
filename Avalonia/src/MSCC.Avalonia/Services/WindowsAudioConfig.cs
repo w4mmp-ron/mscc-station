@@ -41,6 +41,12 @@ public static class WindowsAudioConfig
         /// <summary>Substring written to the INI (text before the first '(').</summary>
         public string MatchKey { get; init; } = "";
 
+        /// <summary>winmm device number. Not the filtered list position.</summary>
+        public int MmeIndex { get; init; }
+
+        /// <summary>Channel count from the caps call. 0 when unknown.</summary>
+        public int Channels { get; init; }
+
         public override string ToString() => DisplayName;
     }
 
@@ -69,7 +75,7 @@ public static class WindowsAudioConfig
             int n = output ? waveOutGetNumDevs() : waveInGetNumDevs();
             for (int i = 0; i < n; i++)
             {
-                string name = (output ? ReadOutputName(i) : ReadInputName(i)).Trim();
+                string name = (output ? ReadOutputName(i, out int channels) : ReadInputName(i, out channels)).Trim();
                 if (name.Length == 0)
                     name = output ? $"Output {i}" : $"Input {i}";
                 if (IsRadioIqDevice(name))
@@ -78,6 +84,8 @@ public static class WindowsAudioConfig
                 {
                     DisplayName = name,
                     MatchKey = ToMatchKey(name),
+                    MmeIndex = i,
+                    Channels = channels,
                 });
             }
         }
@@ -186,21 +194,23 @@ public static class WindowsAudioConfig
     public static bool SavedKeyMatchesDevice(string savedKey, IReadOnlyList<DeviceChoice> devices) =>
         FindBestIndex(devices, savedKey) >= 0;
 
-    private static string ReadOutputName(int index)
+    private static string ReadOutputName(int index, out int channels)
     {
         var caps = new WaveOutCaps();
         int hr = waveOutGetDevCapsW((IntPtr)index, ref caps, Marshal.SizeOf<WaveOutCaps>());
         if (hr != 0)
             throw new InvalidOperationException("waveOutGetDevCapsW " + hr.ToString());
+        channels = caps.Channels;
         return caps.ProductName ?? "";
     }
 
-    private static string ReadInputName(int index)
+    private static string ReadInputName(int index, out int channels)
     {
         var caps = new WaveInCaps();
         int hr = waveInGetDevCapsW((IntPtr)index, ref caps, Marshal.SizeOf<WaveInCaps>());
         if (hr != 0)
             throw new InvalidOperationException("waveInGetDevCapsW " + hr.ToString());
+        channels = caps.Channels;
         return caps.ProductName ?? "";
     }
 
