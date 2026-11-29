@@ -91,7 +91,12 @@ public partial class UiAppearancePanel : UserControl
         if (UiChromeTheme.IsCustom(name))
         {
             WpfColor start = UiChromeTheme.ResolveBackground();
-            if (!TryPickColor(start, out WpfColor picked))
+            if (!TryPickColor(start, c =>
+                {
+                    SpectrumWaterfallSettings.UiBackground = "CUSTOM";
+                    SpectrumWaterfallSettings.UiBackgroundRgb = UiChromeTheme.ToHex(c);
+                    SpectrumWaterfallSettings.UiPanel = "AUTO";
+                }, out WpfColor picked))
             {
                 if (UiBackgroundList != null && !reopenCustom)
                 {
@@ -146,7 +151,11 @@ public partial class UiAppearancePanel : UserControl
         if (UiChromeTheme.IsCustom(name))
         {
             WpfColor start = UiChromeTheme.ResolveButtonFace();
-            if (!TryPickColor(start, out WpfColor picked))
+            if (!TryPickColor(start, c =>
+                {
+                    SpectrumWaterfallSettings.UiButton = "CUSTOM";
+                    SpectrumWaterfallSettings.UiButtonRgb = UiChromeTheme.ToHex(c);
+                }, out WpfColor picked))
             {
                 if (UiButtonList != null && !reopenCustom)
                 {
@@ -194,7 +203,11 @@ public partial class UiAppearancePanel : UserControl
         {
             WpfColor bg = UiChromeTheme.ResolveBackground();
             WpfColor start = UiChromeTheme.ResolveAccent(bg);
-            if (!TryPickColor(start, out WpfColor picked))
+            if (!TryPickColor(start, c =>
+                {
+                    SpectrumWaterfallSettings.UiAccent = "CUSTOM";
+                    SpectrumWaterfallSettings.UiAccentRgb = UiChromeTheme.ToHex(c);
+                }, out WpfColor picked))
             {
                 if (UiAccentList != null && !reopenCustom)
                 {
@@ -302,10 +315,34 @@ public partial class UiAppearancePanel : UserControl
         if (UiAccentSwatch != null) UiAccentSwatch.Background = new SolidColorBrush(accent);
     }
 
-    private bool TryPickColor(WpfColor start, out WpfColor result)
+    private bool TryPickColor(WpfColor start, out WpfColor result) => TryPickColor(start, null, out result);
+
+    /// <summary>
+    /// Colour chart with live preview (Ron 2026-11-28): every slider move is shown on the real client
+    /// (not saved); Cancel puts all the UI colours back as they were.
+    /// </summary>
+    private bool TryPickColor(WpfColor start, Action<WpfColor>? livePreview, out WpfColor result)
     {
         Window? owner = Window.GetWindow(this) ?? Application.Current?.MainWindow;
-        return ColorPickerWindow.TryPick(owner, start, out result);
+        var saved = (SpectrumWaterfallSettings.UiBackground, SpectrumWaterfallSettings.UiBackgroundRgb,
+                     SpectrumWaterfallSettings.UiPanel, SpectrumWaterfallSettings.UiButton,
+                     SpectrumWaterfallSettings.UiButtonRgb, SpectrumWaterfallSettings.UiAccent,
+                     SpectrumWaterfallSettings.UiAccentRgb);
+        Action<WpfColor>? preview = livePreview == null ? null : c =>
+        {
+            livePreview(c);
+            UiChromeTheme.ApplyToMainWindow();
+        };
+        bool ok = ColorPickerWindow.TryPick(owner, start, preview, out result);
+        if (!ok && livePreview != null)
+        {
+            (SpectrumWaterfallSettings.UiBackground, SpectrumWaterfallSettings.UiBackgroundRgb,
+             SpectrumWaterfallSettings.UiPanel, SpectrumWaterfallSettings.UiButton,
+             SpectrumWaterfallSettings.UiButtonRgb, SpectrumWaterfallSettings.UiAccent,
+             SpectrumWaterfallSettings.UiAccentRgb) = saved;
+            UiChromeTheme.ApplyToMainWindow();
+        }
+        return ok;
     }
 
     private static bool IsClickOnListItemContent(MouseButtonEventArgs e, string content)

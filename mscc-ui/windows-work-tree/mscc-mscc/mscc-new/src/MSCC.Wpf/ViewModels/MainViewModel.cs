@@ -988,7 +988,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             cat.GetTransmitting = () => PttOn || RadioState.IsTransmitting;
             cat.GetSwr = () => SwrValue;   // RM1 reports the SWR the client shows (meter direct or via ms-sdr)
             cat.GetModeDigit = () => KenwoodTs2000.ModeDigitFromName(FormatModeDisplay(RadioState.ActiveVfo.Mode));
-            cat.SetFrequencyHz = hz => RunOnUi(() => TuneToFrequency(hz));
+            cat.SetFrequencyHz = hz => RunOnUi(() =>
+            {
+                string before = RadioState.CurrentBand ?? "";
+                TuneToFrequency(hz);
+                string after = GetBandNameForFrequency(hz);
+                if (!string.IsNullOrEmpty(after) && after != "?" &&
+                    !string.Equals(before, after, StringComparison.OrdinalIgnoreCase))
+                    RequestAutoTune("Remote CAT band change");
+            });
             cat.SetModeDigit = d => RunOnUi(() =>
             {
                 ActiveMode = KenwoodTs2000.ModeNameFromDigit(d, preferDigU: RemoteDigitalAudio);
@@ -1273,6 +1281,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _tuneMode;
     partial void OnTuneModeChanged(bool value)
     {
+        if (!value && _autoTuneRunning) EndAutoTune("TUNE ended");
         UpdateRemoteDigitalTxGuard();
         // 11.2.0: with 2 TONE armed, TUN sends the two-tone test signal in SSB instead of a carrier
         if (value && TwoToneArmed)
@@ -1401,6 +1410,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// PTT button: keys the transmitter (PTT on/off). Uses CMD_SET_TX_ON.
     /// </summary>
     [ObservableProperty] private bool _pttOn;
+    partial void OnPttOnChanging(bool value)
+    {
+        if (value && _autoTuneRunning) EndAutoTune("PTT");
+    }
     partial void OnPttOnChanged(bool value)
     {
         if (_swrTxInhibited && value)
@@ -2216,6 +2229,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _calOrIqTabOpen = value;
             if (value && SplitOn)
                 EndUserSplitNow("cal / IQ tab");
+            if (value) EndAutoTune("cal / IQ tab");
             RefreshVfoRow();
         }
     }
@@ -2238,8 +2252,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         else d.BeginInvoke(Do);
     }
 
+    private DateTime _autoTuneConnectedAt = DateTime.MinValue;
+
     partial void OnIsRadioRunningChanged(bool value)
     {
+        _autoTuneConnectedAt = value ? DateTime.UtcNow : DateTime.MinValue;
+        if (!value) EndAutoTune("disconnected");
         if (!value)
             SplitOn = false;   // lost link / stop: the flag never outlives the session
         RefreshVfoRow();
@@ -4882,6 +4900,114 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanToggleTune))]
     private void ToggleTune() => TuneMode = !TuneMode;
 
+    // ── AUTO TUN (Ron 2026-11-28, from the original MSCC) ───────────────────────────────
+    // Right-click on TUN switches TUN <-> AUTO TUN (saved as AUTO_TUNE in the ini). With AUTO TUN,
+    // a band change from a band button, the Remote CAT port or CAT on the server starts TUNE for
+    // 10 s by itself. Only on the MAIN tab, connected, inside an amateur band, not transmitting,
+    // no SWR fault. Tuning across a band edge (wheel, knob, spectrum click) does not start it.
+
+    public const int AutoTuneSeconds = 10;
+    [ObservableProperty] private bool _autoTuneOnBandChange;
+    [ObservableProperty] private string _tuneButtonText = "TUN";
+    /// <summary>Set by the window: the MAIN tab is the one showing.</summary>
+    public bool MainTabSelected { get; set; } = true;
+
+    private DispatcherTimer? _autoTuneDelayTimer;
+    private DispatcherTimer? _autoTuneTimer;
+    private int _autoTuneLeft;
+    private bool _autoTuneRunning;
+    private string _autoTuneReason = "";
+
+    partial void OnAutoTuneOnBandChangeChanged(bool value)
+    {
+        if (!value) EndAutoTune("AUTO TUN off");
+        UpdateTuneButtonText();
+        SpectrumWaterfallSettings.AutoTuneOnBandChange = value;
+        SpectrumWaterfallSettings.Save();
+        MonitorTextBoxText($" AUTO TUN {(value ? "on" : "off")}");
+    }
+
+    public void ToggleAutoTuneMode() => AutoTuneOnBandChange = !AutoTuneOnBandChange;
+
+    private void UpdateTuneButtonText()
+    {
+        TuneButtonText = _autoTuneRunning ? $"AUTO {_autoTuneLeft}" : AutoTuneOnBandChange ? "AUTO TUN" : "TUN";
+    }
+
+    /// <summary>A band change happened (band button, Remote CAT, server CAT). Starts AUTO TUN if allowed.</summary>
+    public void RequestAutoTune(string reason)
+    {
+        if (!AutoTuneOnBandChange) return;
+        // A new band while the auto tune runs: stop it, then tune again on the new band.
+        if (_autoTuneRunning) EndAutoTune("band changed again");
+        _autoTuneReason = reason;
+        // Let the new band's frequency, mode and filters reach the server first.
+        _autoTuneDelayTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+        _autoTuneDelayTimer.Stop();
+        _autoTuneDelayTimer.Tick -= OnAutoTuneDelay;
+        _autoTuneDelayTimer.Tick += OnAutoTuneDelay;
+        _autoTuneDelayTimer.Start();
+    }
+
+    private void OnAutoTuneDelay(object? sender, EventArgs e)
+    {
+        _autoTuneDelayTimer?.Stop();
+        string? why = AutoTuneBlockedReason();
+        if (why != null)
+        {
+            MonitorTextBoxText($" AUTO TUN ({_autoTuneReason}) not started: {why}");
+            return;
+        }
+        _autoTuneRunning = true;
+        _autoTuneLeft = AutoTuneSeconds;
+        UpdateTuneButtonText();
+        MonitorTextBoxText($" AUTO TUN ({_autoTuneReason}): TUNE for {AutoTuneSeconds} s on {RadioState.ActiveVfo.FrequencyHz} Hz");
+        TuneMode = true;
+        _autoTuneTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _autoTuneTimer.Stop();
+        _autoTuneTimer.Tick -= OnAutoTuneTick;
+        _autoTuneTimer.Tick += OnAutoTuneTick;
+        _autoTuneTimer.Start();
+    }
+
+    private void OnAutoTuneTick(object? sender, EventArgs e)
+    {
+        if (!_autoTuneRunning) { _autoTuneTimer?.Stop(); return; }
+        _autoTuneLeft--;
+        if (_autoTuneLeft <= 0)
+        {
+            EndAutoTune("10 s done");
+            return;
+        }
+        UpdateTuneButtonText();
+    }
+
+    /// <summary>Ends a running auto tune (time up, TUN / PTT pressed, SWR fault, tab, disconnect).</summary>
+    private void EndAutoTune(string why)
+    {
+        _autoTuneDelayTimer?.Stop();
+        if (!_autoTuneRunning) return;
+        _autoTuneRunning = false;
+        _autoTuneTimer?.Stop();
+        if (TuneMode) TuneMode = false;
+        UpdateTuneButtonText();
+        MonitorTextBoxText($" AUTO TUN ended: {why}");
+    }
+
+    private string? AutoTuneBlockedReason()
+    {
+        if (!IsRadioRunning) return "not connected";
+        if (!MainTabSelected) return "MAIN tab not showing";
+        if (CalOrIqTabOpen) return "cal / IQ tab open";
+        if (TuneMode || PttOn) return "already transmitting";
+        if (TxSetByServer || !CanUserControlTransmit) return "server holds transmit";
+        if (_swrTxInhibited || SwrFault) return "SWR fault not reset";
+        long f = RadioState.ActiveVfo.FrequencyHz;
+        string band = GetBandNameForFrequency(f);
+        if (f <= 0 || string.IsNullOrEmpty(band) || band == "?" || band == "gen") return "not inside an amateur band";
+        return null;
+    }
+
     private bool CanToggleTune() => !TxSetByServer;
 
     [RelayCommand(CanExecute = nameof(CanTogglePtt))]
@@ -7255,7 +7381,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         svc.FrequencyReported += freq =>
         {
+            string bandBefore = RadioState.CurrentBand ?? "";
             RadioState.ActiveVfo.FrequencyHz = freq;
+            {
+                // AUTO TUN: a band change reported by the server = CAT on the server (WSJT-X etc.).
+                // Not in the first seconds after Connect (the server reports its start-up frequency then).
+                string bandAfter = GetBandNameForFrequency(freq);
+                if (_autoTuneConnectedAt != DateTime.MinValue &&
+                    (DateTime.UtcNow - _autoTuneConnectedAt).TotalSeconds > 8 &&
+                    !string.IsNullOrEmpty(bandAfter) && bandAfter != "?" && !string.IsNullOrEmpty(bandBefore) &&
+                    !string.Equals(bandBefore, bandAfter, StringComparison.OrdinalIgnoreCase))
+                    RunOnUi(() => RequestAutoTune("server CAT band change"));
+            }
             // CAT / radio band change updates VFO but used to leave the gold band button stale.
             SyncBandHighlightFromFrequency(freq);
             // Do NOT save last-used or RememberLast on this path (would sticky illegal host freq).

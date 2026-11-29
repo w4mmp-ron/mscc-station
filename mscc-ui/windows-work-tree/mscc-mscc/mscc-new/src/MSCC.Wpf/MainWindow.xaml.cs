@@ -82,6 +82,7 @@ public partial class MainWindow : Window
                 vm.TimeDisplayOn = SpectrumWaterfallSettings.TimeDisplayOn;
                 vm.BacklightPercent = SpectrumWaterfallSettings.BacklightPercent;
                 vm.TintOffset = SpectrumWaterfallSettings.TintOffset;
+                vm.AutoTuneOnBandChange = SpectrumWaterfallSettings.AutoTuneOnBandChange;
                 Skins.SkinManager.LoadCustom();
                 Skins.SkinManager.Apply(SpectrumWaterfallSettings.Skin);   // "Off" = today's look
                 // Re-apply after SpectrumWaterfallSettings.Load() in this ctor (VM may have read earlier static load).
@@ -506,6 +507,8 @@ public partial class MainWindow : Window
             ViewModel.RadioState.CurrentBand = bandName;  // switch band first so subsequent freq/mode/filter sets save under the correct band
             ViewModel.LoadLastUsedForBand(bandName, freq);
             ViewModel.MonitorTextBoxText($" Band button clicked: {bandName} @ {freq}");
+            if (!string.Equals(currentBand, bandName, StringComparison.OrdinalIgnoreCase))
+                ViewModel.RequestAutoTune("band button");
 
             UpdateBandButtonVisuals();
         }
@@ -688,6 +691,7 @@ public partial class MainWindow : Window
 
         // A cal / IQ tab turns a user SPLIT off and greys the VFO row (Avalonia cmd-099b).
         ViewModel.CalOrIqTabOpen = nowPwrCal || nowAmpCal || nowTxIq || nowRxIq || nowFreqCal;
+        ViewModel.MainTabSelected = selected != null && string.Equals(selected.Header?.ToString(), "MAIN", StringComparison.Ordinal);
 
         // FREQ CAL leave/block runs before any other cal tab can enter.
         if (nowFreqCal && !_freqCalTabActive)
@@ -1027,6 +1031,19 @@ public partial class MainWindow : Window
     /// Uses the Step value (Step control under CONTROLS) to inc/dec VFO A.
     /// The handler is attached exclusively to the Grid inside the Main TabItem.
     /// </summary>
+    /// <summary>Right-click on TUN: switch TUN / AUTO TUN.</summary>
+    private void TuneButton_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        ViewModel?.ToggleAutoTuneMode();
+        e.Handled = true;
+    }
+
+    /// <summary>VFO row KNOB: the tuning knob window (one at a time).</summary>
+    private void KnobButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null) TuningKnobWindow.ShowFor(this, ViewModel);
+    }
+
     private void MainTab_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (ViewModel == null) return;

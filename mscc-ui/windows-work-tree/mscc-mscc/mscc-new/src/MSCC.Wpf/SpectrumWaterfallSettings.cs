@@ -496,6 +496,11 @@ public static class SpectrumWaterfallSettings
     public static int TintOffset { get; set; } = 0;
     /// <summary>Skin name (SKIN in the ini): "Off" = today's look with the colour pickers, or Steel / Classic / Dark / Olive / a custom skin.</summary>
     public static string Skin { get; set; } = "Off";
+    /// <summary>AUTO TUN on band change (AUTO_TUNE=1/0); right-click on TUN switches it.</summary>
+    public static bool AutoTuneOnBandChange { get; set; } = false;
+    /// <summary>Tuning knob window position (KNOB_LEFT / KNOB_TOP); NaN = centre on the main window.</summary>
+    public static double KnobLeft { get; set; } = double.NaN;
+    public static double KnobTop { get; set; } = double.NaN;
     /// <summary>If true, call Start automatically when the main window loads.</summary>
     public static bool AutoStartServers { get; set; } = false;  // AUTO_START_SERVERS=1/0
 
@@ -894,6 +899,9 @@ public static class SpectrumWaterfallSettings
                     if (line.Contains("TIME_DISPLAY")) TimeDisplayOn = ParseIniBool(line, TimeDisplayOn);
                     if (LineMatchesKey(line, "BACKLIGHT_PERCENT")) BacklightPercent = (int)Math.Clamp(ParseIniLong(line, BacklightPercent), 20, 100);
                     if (LineMatchesKey(line, "SKIN")) { int eq = line.IndexOf('='); if (eq > 0) Skin = line[(eq + 1)..].Trim().TrimEnd(';').Trim(); }
+                    if (LineMatchesKey(line, "AUTO_TUNE")) AutoTuneOnBandChange = ParseIniBool(line, AutoTuneOnBandChange);
+                    if (LineMatchesKey(line, "KNOB_LEFT")) KnobLeft = ParseIniDouble(line, KnobLeft);
+                    if (LineMatchesKey(line, "KNOB_TOP")) KnobTop = ParseIniDouble(line, KnobTop);
                     if (LineMatchesKey(line, "TINT_OFFSET")) TintOffset = (int)Math.Clamp(ParseIniLong(line, TintOffset), 0, 359);
                     if (LineMatchesKey(line, "AUTO_START_SERVERS")) AutoStartServers = ParseIniBool(line, AutoStartServers);
                     if (LineMatchesKey(line, "LAUNCH_SERVERS")) LaunchServersOnStart = ParseIniBool(line, LaunchServersOnStart);
@@ -1226,6 +1234,9 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "TIME_DISPLAY", TimeDisplayOn ? "1" : "0");
         UpdateOrAdd(lines, "BACKLIGHT_PERCENT", BacklightPercent.ToString());
         UpdateOrAdd(lines, "TINT_OFFSET", TintOffset.ToString());
+        if (!double.IsNaN(KnobLeft)) UpdateOrAdd(lines, "KNOB_LEFT", KnobLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (!double.IsNaN(KnobTop)) UpdateOrAdd(lines, "KNOB_TOP", KnobTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        UpdateOrAdd(lines, "AUTO_TUNE", AutoTuneOnBandChange ? "1" : "0");
         UpdateOrAdd(lines, "SKIN", string.IsNullOrWhiteSpace(Skin) ? "Off" : Skin.Trim());
         UpdateOrAdd(lines, "AUTO_START_SERVERS", AutoStartServers ? "1" : "0");
         UpdateOrAdd(lines, "LAUNCH_SERVERS", LaunchServersOnStart ? "1" : "0");

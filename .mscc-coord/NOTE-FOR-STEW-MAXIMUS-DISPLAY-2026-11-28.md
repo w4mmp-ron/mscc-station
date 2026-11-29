@@ -1,6 +1,6 @@
 Stew,
 
-I'd like to get a display into the new Magnus. The screen itself is your area, so here is what the Black Pill can do for it, and a few questions.
+I'd like to get a display into the new Maximus. The screen itself is your area, so here is what the Black Pill can do for it, and a few questions.
 
 The Black Pill can't drive a big colour screen itself. Its spare pins don't include a fast screen connection, and the small screens it could drive (about 2.4 inch) are too small. So my idea is to use the same kind of board as in the SWR meter: an ESP32 with a 3.5 inch colour touch screen built on. That board does all the drawing, and the Black Pill just tells it what to show.
 
@@ -10,11 +10,11 @@ The Black Pill would send short text lines whenever something changes, for examp
 
 Questions:
 
-1. Do you like the idea of that ESP32 screen board inside the Magnus, or do you have a different screen in mind?
+1. Do you like the idea of that ESP32 screen board inside the Maximus, or do you have a different screen in mind?
 2. What should the screen show? Give me your list and I'll make the Black Pill send it.
 3. Should the touch screen control the radio, or only show things, at least to begin with?
 4. Will you write the screen board's program, or would you like me to start one from the SWR meter's display code?
-5. Is there room and a 5 volt supply for it in the Magnus, and how far would the wires run from the Black Pill?
+5. Is there room and a 5 volt supply for it in the Maximus, and how far would the wires run from the Black Pill?
 
 Nothing is built yet. I'll wait for your answers.
 

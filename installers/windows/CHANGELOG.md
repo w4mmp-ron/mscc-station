@@ -2,6 +2,19 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R11-28-2 — 2026-11-28  (WPF 11.28.2; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
+
+### Added
+- **AUTO TUN** (as in the original MSCC): right-click **TUN** to switch between TUN and AUTO TUN (saved). With AUTO TUN, a band change from a band button or from CAT (the Remote Audio CAT port or CAT on the server) tunes for 10 s by itself; the button counts down. Only on the MAIN tab, when connected, inside an amateur band, not while transmitting and not with an SWR fault. A TUN click, PTT, a calibration tab or Disconnect stops it early. Tuning across a band edge with the wheel, knob or spectrum does not start it.
+- **Tuning knob:** **KNOB** on the VFO row opens a window with a big knob and the active VFO's frequency. Drag round it (about 100 steps a turn, faster spin = bigger steps) or roll the wheel over it (Ctrl = 10 steps); each step is the current STEP. It remembers its place.
+- Colour chart (UI BACKGROUND / BUTTON / ACCENT CUSTOM): the client changes live while you move the sliders (Cancel puts the colours back), and **LINK** moves R, G and B together for grey scale.
+
+### Fixed
+- The colour chart window was cut off at the bottom (OK / Cancel hidden).
+
+### Tested
+- Knob, colour chart and AUTO TUN built and the knob drawn on Ron's PC; AUTO TUN not yet tried with the radio.
+
 ## R11-28-1 — 2026-11-28  (WPF 11.28.1; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Added
