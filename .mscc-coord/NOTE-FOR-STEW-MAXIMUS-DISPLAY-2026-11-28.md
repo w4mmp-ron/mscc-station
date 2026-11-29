@@ -41,3 +41,19 @@ B6 and B7 are free on the Black Pill today and are its spare serial port, so not
 B6 and B7 are already used.  Power to display will be through USB jack.  I have 3 jacks on display. UART, SPI and I2C.  I think all I need is data(band, Mode, TX state and what every else is available) sent to display and diplay can handle it from there.
 
 Stew
+---
+
+**Correction, 2026-11-29**
+
+Stew,
+
+Sorry, B6 and B7 were wrong. On the Maximus sheet they are the ATU lines, so please leave them as they are. Use these two instead, which are not connected to anything on the sheet and are not used by the Black Pill program:
+
+1. Black Pill **A15** (PA15) to the display board's serial **receive** pin. This is the Black Pill sending to the display.
+2. Black Pill **A10** (PA10) to the display board's serial **send** pin. This is the display sending to the Black Pill.
+3. **Ground** to ground.
+4. **5 volts** from the board to the display board's 5 V input.
+
+Everything else stays as before: 3.3 volt logic both ends, a 22 to 47 ohm resistor in each of the two signal lines near the Black Pill if there is room, and tell me which header on the display board you plan to use.
+
+73, Ron
