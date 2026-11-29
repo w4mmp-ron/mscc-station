@@ -19,3 +19,5 @@ Questions:
 Nothing is built yet. I'll wait for your answers.
 
 73, Ron
+
+What I need the most is what pins I need to use on the pill so I can finish up the Maximus PCB.  I will use an esp32 display as you suggest, same as the one in our SWR meter.  Yes, I will connect to 5V on PCB.
