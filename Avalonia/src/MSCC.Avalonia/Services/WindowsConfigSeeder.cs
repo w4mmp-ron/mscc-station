@@ -44,11 +44,24 @@ public static class WindowsConfigSeeder
     /// </summary>
     public static SeedResult SeedFromInstall(string configDirectory)
     {
+        SeedResult result;
         string beside = Path.Combine(AppContext.BaseDirectory, "init-files");
         if (Directory.Exists(beside))
-            return Seed(beside, configDirectory);
+            result = Seed(beside, configDirectory);
+        else
+            result = MissingSource();
 
-        return MissingSource();
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(configDirectory))
+                Directory.CreateDirectory(Path.Combine(configDirectory, "logs"));
+        }
+        catch
+        {
+            // Never stop startup. Counts and the seed flag stay as Seed left them.
+        }
+
+        return result;
     }
 
     /// <summary>

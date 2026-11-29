@@ -35,6 +35,28 @@ void print_time() {
     fprintf(G_fp_logfile, "[%02d:%d:%02d:%02d]", now->tm_mday, now->tm_hour, now->tm_min, now->tm_sec);
 }
 
+static void Ensure_log_dir(const char *file_name)
+{
+    char dir[MAX_PATH];
+    size_t n, i;
+    if (file_name == NULL || file_name[0] == '\0') return;
+    strncpy(dir, file_name, sizeof(dir) - 1);
+    dir[sizeof(dir) - 1] = '\0';
+    n = strlen(dir);
+    while (n > 0 && dir[n - 1] != '/' && dir[n - 1] != '\\') n--;
+    if (n < 4) return;
+    dir[n - 1] = '\0';                       /* directory part only */
+    for (i = 3; dir[i] != '\0'; i++) {
+        if (dir[i] == '/' || dir[i] == '\\') {
+            char c = dir[i];
+            dir[i] = '\0';
+            CreateDirectoryA(dir, NULL);     /* parents; errors ignored */
+            dir[i] = c;
+        }
+    }
+    CreateDirectoryA(dir, NULL);             /* the log folder; exists is fine */
+}
+
 int Open_log_file() {
     char file_name[MAX_PATH] = {0};
     int lenght = 0;
@@ -68,6 +90,7 @@ int Open_log_file() {
             fclose(log_file_dir);
         }
 
+        Ensure_log_dir(file_name);
         G_fp_logfile = fopen(file_name, "w");
         if (G_fp_logfile == NULL) {
             printf("[%d] Open_log_file -> File Open Failed: %s\n", line_number++, file_name);

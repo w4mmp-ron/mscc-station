@@ -131,6 +131,13 @@ foreach ($name in $legacyNames) {
     Copy-ListedFile -SrcFile (Join-Path $LegacyAvaloniaDir $name) -DstFile (Join-Path $DestAvaloniaDir $name) -RelativeName $name
 }
 
+$logsDir = Join-Path $Dest "logs"
+if (-not (Test-Path -LiteralPath $logsDir)) {
+    if ($PSCmdlet.ShouldProcess($logsDir, "Create logs")) {
+        New-Item -ItemType Directory -Path $logsDir | Out-Null
+    }
+}
+
 Write-Host ""
 Write-Host "Summary"
 Write-Host "Copied: $($script:copied.Count)"
