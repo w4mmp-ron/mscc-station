@@ -4,7 +4,7 @@ AIEdition=1
 GUID={9CCABAAA-D1E5-41ED-ADEA-3A28460D0730}
 AppName=MSCC Avalonia
 AppEdition=
-AppVersion=1.8.0
+AppVersion=1.8.0+f8c41ae3440d826d9bb43d241490f6d36c6a2f3c
 GetVerFromExe=1
 AppDescription=MSCC Avalonia
 CompanyName=Multus SDR, LLC.
@@ -41,7 +41,7 @@ PackageType=0
 SetupFolder=C:\Users\n8vet\OneDrive\Documents\github\mscc-station\installers\windows
 SetupFileName=mscc-avalonia-1.8.0-install
 IconFile=C:\Users\n8vet\OneDrive\Documents\github\mscc-station\Avalonia\installer-stage\mscc-avalonia.ico
-SourceDir=C:\Users\n8vet\OneDrive\Documents\github\mscc-station\Avalonia\installer-stage
+SourceDir=C:\mscc-avalonia
 InstallDir=<SystemDrive>\mscc-avalonia
 MainExe=<InstallDir>\MSCC.Avalonia.exe
 ProgramGroup=<AppName>
@@ -151,7 +151,7 @@ CalcCompoSize=0
 CompoMustSelect=0
 RestartComputer=0
 LaunchFile=0
-LaunchFileName=<MainExecutable>
+LaunchFileName=<MainExe>
 LaunchFileChecked=0
 LaunchFileAdmin=0
 FinishCurrentDir=0
@@ -167,8 +167,8 @@ OptionSignFile=0
 OptionSignFileAll=0
 OptionSignCommand=/K signtool sign /f MyCert.pfx "%s"
 TotalFiles=1
-SourceDirFiles=315
-SourceDirSize=187094468
+SourceDirFiles=329
+SourceDirSize=163413027
 
 [GUI]
 FontName=Verdana
@@ -194,8 +194,4 @@ LogoCentered=0
 2=<Desktop>*?MSCC Avalonia Folder*?<InstallDir>*?*?*?<InstallDir>*?*?0*?Normal*?No
 3=<ProgramGroup>*?MSCC Avalonia Folder*?<InstallDir>*?*?*?<InstallDir>*?*?0*?Normal*?No
 4=<ProgramGroup>*?Keyer Firmware Update*?<InstallDir>\Keyer Firmware\keyer-flash-gui.exe*?*?*?<InstallDir>\Keyer Firmware*?*?0*?Normal*?No
-
-[FileOptions]
-0=Uninstall.exe?D
-1=Uninstall.ini?D
 
