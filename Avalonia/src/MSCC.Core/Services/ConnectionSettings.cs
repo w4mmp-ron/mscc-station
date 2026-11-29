@@ -23,6 +23,8 @@ public record ConnectionSettings(
     {
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string primaryIni = Path.Combine(appData, "MSCC-NET9", "MSCC_Client.ini");
+        // Install init-files: beside this program first, then C:\mscc-net9.
+        string besideExeIni = Path.Combine(AppContext.BaseDirectory, "init-files", "MSCC_Client.ini");
         string initFilesIni = @"C:\mscc-net9\init-files\MSCC_Client.ini";
 
         if (string.IsNullOrEmpty(iniPath))
@@ -30,6 +32,10 @@ public record ConnectionSettings(
             if (File.Exists(primaryIni))
             {
                 iniPath = primaryIni;
+            }
+            else if (File.Exists(besideExeIni))
+            {
+                iniPath = besideExeIni;
             }
             else if (File.Exists(initFilesIni))
             {

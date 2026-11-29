@@ -17,6 +17,11 @@ public static class DebugMonitor
     private static bool _initialized;
 
     /// <summary>
+    /// True after <see cref="Initialize"/>. First-run seeding checks this so a log line does not create the log file.
+    /// </summary>
+    public static bool IsInitialized => _initialized;
+
+    /// <summary>
     /// Fired for every logged message (prefixed with line number). Consumers should handle thread affinity (e.g. Dispatcher).
     /// </summary>
     public static event Action<string>? LogMessage;

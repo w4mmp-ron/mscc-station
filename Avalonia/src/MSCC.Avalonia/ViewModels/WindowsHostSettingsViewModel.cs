@@ -155,9 +155,10 @@ public partial class WindowsHostSettingsViewModel : ViewModelBase
             status.Warnings.Add("Digital not set");
         }
 
+        bool initFilesMissing = WindowsConfigSeeder.LastResult?.SourceMissing == true;
         string msccIni = Path.Combine(WindowsAudioConfig.ConfigDirectory, "mscc.ini");
-        if (!File.Exists(msccIni))
-            status.Warnings.Add("mscc.ini missing (run the WPF MSCC once; it seeds %LocalAppData%\\MSCC-NET9)");
+        if (initFilesMissing || !File.Exists(msccIni))
+            status.Warnings.Add("init-files not found beside MSCC.Avalonia.exe or in C:\\mscc-net9");
 
         return status;
     }

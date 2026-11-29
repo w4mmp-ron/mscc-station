@@ -1965,7 +1965,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     {
                         AppendLog("Launch: servers not found");
                         await MsccDialog.AlertAsync(
-                            "ms-sdr, mscc-recv and Mscc-trans were not found beside MSCC.Avalonia.exe or in C:\\mscc-net9.")
+                            "ms-sdr, mscc-recv and Mscc-trans were not found beside MSCC.Avalonia.exe (for example C:\\mscc-avalonia) or in C:\\mscc-net9.")
                             .ConfigureAwait(true);
                         StatusText = "Servers not found.";
                         return;

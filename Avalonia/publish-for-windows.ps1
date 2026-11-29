@@ -13,9 +13,11 @@ dotnet publish src\MSCC.Avalonia\MSCC.Avalonia.csproj `
 Write-Host "Building self-contained win-x64 → publish\win-x64-sc" -ForegroundColor Cyan
 dotnet publish src\MSCC.Avalonia\MSCC.Avalonia.csproj `
   -c Release -r win-x64 --self-contained true `
+  -p:DebugType=none -p:DebugSymbols=false `
   -o "$Root\publish\win-x64-sc"
 
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green
 Write-Host "  Framework-dependent: $Root\publish\win-x64      (needs .NET 9)"
 Write-Host "  Self-contained:      $Root\publish\win-x64-sc   (larger; copy the whole folder)"
+Write-Host "Next: powershell -ExecutionPolicy Bypass -File .\deploy-to-working-folder.ps1"
