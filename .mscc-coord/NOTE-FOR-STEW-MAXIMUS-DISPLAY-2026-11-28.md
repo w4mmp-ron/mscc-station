@@ -36,3 +36,8 @@ Here are the pins. Four wires from the Black Pill to the ESP32 display board:
 B6 and B7 are free on the Black Pill today and are its spare serial port, so nothing else moves. Both sides are 3.3 volt logic, so they connect directly, no level shifter. If there is room, put a 22 to 47 ohm resistor in series with each of the two signal lines, near the Black Pill, like the clock lines. On the ESP32 side I'll pick two free pins for its serial port once we know which ones your display board brings out to a connector; tell me which header you plan to use.
 
 73, Ron
+
+
+B6 and B7 are already used.  Power to display will be through USB jack.  I have 3 jacks on display. UART, SPI and I2C.  I think all I need is data(band, Mode, TX state and what every else is available) sent to display and diplay can handle it from there.
+
+Stew
