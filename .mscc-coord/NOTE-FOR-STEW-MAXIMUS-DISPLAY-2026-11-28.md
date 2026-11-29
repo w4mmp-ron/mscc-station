@@ -36,3 +36,20 @@ Here are the pins. Four wires from the Black Pill to the ESP32 display board:
 B6 and B7 are free on the Black Pill today and are its spare serial port, so nothing else moves. Both sides are 3.3 volt logic, so they connect directly, no level shifter. If there is room, put a 22 to 47 ohm resistor in series with each of the two signal lines, near the Black Pill, like the clock lines. On the ESP32 side I'll pick two free pins for its serial port once we know which ones your display board brings out to a connector; tell me which header you plan to use.
 
 73, Ron
+
+---
+
+**Correction, 2026-11-29**
+
+Stew,
+
+Sorry, B6 and B7 were wrong. On the Maximus sheet they are the ATU lines, so please leave them as they are. Use these two instead, which are not connected to anything on the sheet and are not used by the Black Pill program:
+
+1. Black Pill **A15** (PA15) to the display board's serial **receive** pin. This is the Black Pill sending to the display.
+2. Black Pill **A10** (PA10) to the display board's serial **send** pin. This is the display sending to the Black Pill.
+3. **Ground** to ground.
+4. **5 volts** from the board to the display board's 5 V input.
+
+Everything else stays as before: 3.3 volt logic both ends, a 22 to 47 ohm resistor in each of the two signal lines near the Black Pill if there is room, and tell me which header on the display board you plan to use.
+
+73, Ron
