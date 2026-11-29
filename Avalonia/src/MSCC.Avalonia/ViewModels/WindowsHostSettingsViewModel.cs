@@ -23,7 +23,7 @@ public partial class WindowsHostSettingsViewModel : ViewModelBase
 {
     private const string NotDetectedSuffix = " (not detected)";
     private const string SavedStatus = "Saved. Disconnect, then Connect to apply.";
-    private const string FailedStatus = "Save failed. Check %LocalAppData%\\MSCC-NET9 permissions.";
+    private const string FailedStatus = "Save failed. Check %LocalAppData%\\MSCC-Avalonia\\server permissions.";
 
     private int _suppress;
     private WindowsCommPortConfig.Settings _comm = new();
@@ -46,6 +46,18 @@ public partial class WindowsHostSettingsViewModel : ViewModelBase
     [ObservableProperty] private string _setupLine = "";
 
     public bool ShowSetupLine => !string.IsNullOrEmpty(SetupLine);
+
+    /// <summary>
+    /// Setup warning for the host config seed. Null when mscc.ini is present.
+    /// </summary>
+    public static string? ConfigSeedWarning(bool sourceMissing, bool msccIniExists)
+    {
+        if (sourceMissing)
+            return "init-files not found beside MSCC.Avalonia.exe";
+        if (!msccIniExists)
+            return "mscc.ini missing (seeding failed; see the log)";
+        return null;
+    }
 
     public WindowsHostSettingsViewModel()
     {
@@ -155,10 +167,12 @@ public partial class WindowsHostSettingsViewModel : ViewModelBase
             status.Warnings.Add("Digital not set");
         }
 
-        bool initFilesMissing = WindowsConfigSeeder.LastResult?.SourceMissing == true;
         string msccIni = Path.Combine(WindowsAudioConfig.ConfigDirectory, "mscc.ini");
-        if (initFilesMissing || !File.Exists(msccIni))
-            status.Warnings.Add("init-files not found beside MSCC.Avalonia.exe or in C:\\mscc-net9");
+        string? seedWarning = ConfigSeedWarning(
+            WindowsConfigSeeder.LastResult?.SourceMissing == true,
+            File.Exists(msccIni));
+        if (seedWarning != null)
+            status.Warnings.Add(seedWarning);
 
         return status;
     }

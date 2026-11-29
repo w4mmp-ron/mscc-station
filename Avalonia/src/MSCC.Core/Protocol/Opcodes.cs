@@ -142,7 +142,7 @@ public static class Opcodes
     // Panadapter / Spectrum (from backend)
     public const byte CMD_GET_SET_PANADAPTER = 0xD5;
     /// <summary>
-    /// MSCC-Net9: pan resolution index 0=800, 1=1600, 2=3200 bins (forwards as legacy REFRESH opcode).
+    /// Pan resolution index 0=800, 1=1600, 2=3200 bins (forwards as legacy REFRESH opcode).
     /// Legacy refresh values 3–10 adjust SDRcore block count only.
     /// </summary>
     public const byte CMD_GET_SET_PANADAPTER_REFRESH = 0x5F;

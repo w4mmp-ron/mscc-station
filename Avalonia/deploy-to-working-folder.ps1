@@ -5,6 +5,7 @@
 param(
     [string]$Target = "C:\mscc-avalonia",
     [string]$Source = "",
+    [string]$ServerSource = "",
     [switch]$DryRun,
     [switch]$NoShortcut
 )
@@ -42,6 +43,61 @@ foreach ($server in $serverExes) {
     if (-not (Test-Path -LiteralPath (Join-Path $targetFull $server))) {
         throw "Refusing: target is missing $server ($targetFull)."
     }
+}
+
+if ([string]::IsNullOrWhiteSpace($ServerSource)) {
+    $ServerSource = Join-Path (Split-Path -Parent $Root) "mscc-ui\Release\windows-avalonia"
+}
+$serverSourceFull = [System.IO.Path]::GetFullPath($ServerSource).TrimEnd('\')
+Assert-NotNet9 $serverSourceFull
+
+$serverFiles = @(
+    "ms-sdr-MKII.exe",
+    "mscc-recv.exe",
+    "Mscc-trans.exe",
+    "libusb-1.0.dll",
+    "portaudio_x86.dll",
+    "pthreadVC2.dll"
+)
+foreach ($name in $serverFiles) {
+    $serverPath = Join-Path $serverSourceFull $name
+    if (-not (Test-Path -LiteralPath $serverPath)) {
+        throw "Refusing: server source is missing $name ($serverSourceFull)."
+    }
+}
+
+function Test-AvaloniaServerExe([string]$path) {
+    $bytes = [System.IO.File]::ReadAllBytes($path)
+    $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+    $leaf = [System.IO.Path]::GetFileName($path)
+    if ($ascii.IndexOf("MSCC-Avalonia/server", [StringComparison]::Ordinal) -lt 0) {
+        throw "Refusing: $leaf does not contain MSCC-Avalonia/server ($path)."
+    }
+    if ($ascii.IndexOf("MSCC-NET9", [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+        throw "Refusing: $leaf contains MSCC-NET9 ($path)."
+    }
+}
+
+foreach ($exe in $serverExes) {
+    Test-AvaloniaServerExe (Join-Path $serverSourceFull $exe)
+}
+
+$hostDir = Join-Path $Root "windows-host"
+$hostNames = @(
+    "Start-MsccServers.bat",
+    "runhidden.vbs",
+    "Install-MsccServers-AtBoot.bat",
+    "Start-MsccServers-README.txt"
+)
+foreach ($name in $hostNames) {
+    $hostPath = Join-Path $hostDir $name
+    if (-not (Test-Path -LiteralPath $hostPath)) {
+        throw "Refusing: windows-host is missing $name ($hostDir)."
+    }
+}
+$importScript = Join-Path $Root "Import-FromMsccNet9.ps1"
+if (-not (Test-Path -LiteralPath $importScript)) {
+    throw "Refusing: Import-FromMsccNet9.ps1 is missing beside this script."
 }
 
 $avaloniaExe = Join-Path $sourceFull "MSCC.Avalonia.exe"
@@ -83,20 +139,6 @@ Get-CimInstance Win32_Process | ForEach-Object {
 # Names the working folder must keep. A publish that contains one of them is refused
 # so the copy cannot overwrite a server, init-files, factory, or firmware folder.
 $protectedFiles = @(
-    "ms-sdr-MKII.exe",
-    "mscc-recv.exe",
-    "Mscc-trans.exe",
-    "libusb-1.0.dll",
-    "pthreadVC2.dll",
-    "portaudio_x86.dll",
-    "Start-MsccServers.bat",
-    "runhidden.vbs",
-    "Start-MsccServers-README.txt",
-    "Install-MsccServers-AtBoot.bat",
-    "Initialize.bat",
-    "EXTERNAL-KEYER-LOCAL-REMOTE.md",
-    "mscc-remote.ico",
-    "mscc-init.exe",
     "power.ini",
     "power_cal-restore-NEW-HP.ini"
 )
@@ -105,7 +147,8 @@ $protectedDirs = @(
     "factory",
     "Black Pill Firmware",
     "Keyer Firmware",
-    "PSoC Firmware"
+    "PSoC Firmware",
+    "utilities"
 )
 
 function Test-ProtectedName([string]$name, [bool]$isDirectory) {
@@ -117,10 +160,6 @@ function Test-ProtectedName([string]$name, [bool]$isDirectory) {
     }
     foreach ($file in $protectedFiles) {
         if ($name.Equals($file, [StringComparison]::OrdinalIgnoreCase)) { return $true }
-    }
-    if ($name.StartsWith("MSCC-Remote.", [StringComparison]::OrdinalIgnoreCase) -and
-        -not $name.EndsWith(".pdb", [StringComparison]::OrdinalIgnoreCase)) {
-        return $true
     }
     return $false
 }
@@ -157,7 +196,16 @@ $explicitNames = @(
     "MsccRemotePhones.runtimeconfig.json",
     "MsccRemotePhones.pdb",
     "Uninstall.exe",
-    "Uninstall.ini"
+    "Uninstall.ini",
+    "MSCC-Remote.exe",
+    "MSCC-Remote.dll",
+    "MSCC-Remote.deps.json",
+    "MSCC-Remote.runtimeconfig.json",
+    "MSCC-Remote.pdb",
+    "mscc-remote.ico",
+    "mscc-init.exe",
+    "Initialize.bat",
+    "EXTERNAL-KEYER-LOCAL-REMOTE.md"
 )
 
 $removePaths = New-Object System.Collections.Generic.List[string]
@@ -247,10 +295,35 @@ Get-ChildItem -LiteralPath $sourceFull -Recurse -File -Force | ForEach-Object {
 
 $firewallDest = Join-Path $targetFull "Add-MsccFirewall.ps1"
 Assert-NotNet9 $firewallDest
-if (-not $DryRun) {
+if ($DryRun) {
+    Write-Host "Would copy: Add-MsccFirewall.ps1"
+} else {
     Copy-Item -LiteralPath $firewallScript -Destination $firewallDest -Force
+    Write-Host "Copied: Add-MsccFirewall.ps1"
 }
 $copied++
+
+$extraCopies = New-Object System.Collections.Generic.List[object]
+function Add-RootCopy([string]$srcPath, [string]$destName) {
+    $dest = Join-Path $targetFull $destName
+    Assert-NotNet9 $dest
+    if ($DryRun) {
+        Write-Host "Would copy: $destName"
+    } else {
+        Copy-Item -LiteralPath $srcPath -Destination $dest -Force
+        Write-Host "Copied: $destName"
+    }
+    $script:copied++
+    $script:extraCopies.Add([pscustomobject]@{ Src = $srcPath; Dest = $dest; Name = $destName })
+}
+
+foreach ($name in $serverFiles) {
+    Add-RootCopy (Join-Path $serverSourceFull $name) $name
+}
+foreach ($name in $hostNames) {
+    Add-RootCopy (Join-Path $hostDir $name) $name
+}
+Add-RootCopy $importScript "Import-FromMsccNet9.ps1"
 
 $desktop = [Environment]::GetFolderPath("Desktop")
 $shortcut = Join-Path $desktop "MSCC Avalonia.lnk"
@@ -283,6 +356,11 @@ if ($DryRun) {
     $fwOld = [int64]0
     if (Test-Path -LiteralPath $firewallDest) { $fwOld = (Get-Item -LiteralPath $firewallDest -Force).Length }
     $projected += ((Get-Item -LiteralPath $firewallScript).Length - $fwOld)
+    foreach ($extra in $extraCopies) {
+        $old = [int64]0
+        if (Test-Path -LiteralPath $extra.Dest) { $old = (Get-Item -LiteralPath $extra.Dest -Force).Length }
+        $script:projected += ((Get-Item -LiteralPath $extra.Src).Length - $old)
+    }
     $targetBytes = $projected
     $versionExe = $avaloniaExe
 } else {
@@ -300,4 +378,14 @@ Write-Host "Bytes freed: $bytesFreed"
 Write-Host "Target size: $targetBytes"
 Write-Host "Exe version: $($info.FileVersion)"
 Write-Host "Exe timestamp: $stamp"
+Write-Host "Server exe versions:"
+foreach ($exe in $serverExes) {
+    $verPath = if ($DryRun) { Join-Path $serverSourceFull $exe } else { Join-Path $targetFull $exe }
+    $serverInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($verPath)
+    $verText = $serverInfo.FileVersion
+    if ([string]::IsNullOrWhiteSpace($verText)) { $verText = "(no VERSIONINFO resource)" }
+    $verLen = (Get-Item -LiteralPath $verPath).Length
+    Write-Host "  $exe $verText ($verLen bytes)"
+}
+Write-Host "Host scripts copied: $($hostNames -join ', ')"
 Write-Host "Target: $targetFull"

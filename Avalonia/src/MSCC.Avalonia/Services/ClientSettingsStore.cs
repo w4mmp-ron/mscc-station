@@ -241,9 +241,12 @@ public static class ClientSettingsStore
     /// <summary>The shared file used before this client had its own (mscc-ui client).</summary>
     private static string SharedStorePath => Path.Combine(ConfigBase, "MSCC", "mscc-avalonia.ini");
 
-    /// <summary>First start only: copy the shared settings so the operator keeps the current setup.</summary>
+    /// <summary>First start only, Linux: copy the shared settings so the operator keeps the current setup.</summary>
     private static void SeedFromSharedFileOnce(string path)
     {
+        // Windows uses MSCC-Avalonia only and does not read the shared folder.
+        if (OperatingSystem.IsWindows())
+            return;
         try
         {
             if (File.Exists(path) || !File.Exists(SharedStorePath)) return;

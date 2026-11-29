@@ -5,7 +5,7 @@ namespace MSCC.Avalonia.Services;
 /// <summary>
 /// Client-only favorites (never sent to ms-sdr as a blob).
 /// Linux: ~/.config/MSCC/mscc-favorites.ini
-/// Windows: %LocalAppData%\MSCC\mscc-favorites.ini
+/// Windows: %LocalAppData%\MSCC-Avalonia\mscc-favorites.ini
 /// </summary>
 public static class FavoritesStore
 {
@@ -20,7 +20,7 @@ public static class FavoritesStore
             {
                 root = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "MSCC");
+                    "MSCC-Avalonia");
             }
             else
             {

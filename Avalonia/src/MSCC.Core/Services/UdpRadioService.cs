@@ -1526,9 +1526,8 @@ public class UdpRadioService : IRadioService, IDisposable
     ///   path = AppDomain.CurrentDomain.BaseDirectory;
     ///   then construct full paths for ms-sdr-*.exe, mscc-recv.exe, Mscc-trans.exe etc.
     /// 
-    /// The binaries for this project live in C:\mscc-net9. To use them, ensure the built
-    /// MSCC.Wpf.exe is run from a folder that contains those binaries (the app discovers
-    /// its own running directory at startup, just like the original).
+    /// The server binaries live beside this application. Run it from the folder
+    /// that contains those binaries (the app discovers its own directory at startup).
     /// </summary>
     private void LaunchSubsystems()
     {
@@ -1546,7 +1545,7 @@ public class UdpRadioService : IRadioService, IDisposable
             ?? Path.Combine(baseDir, msSdrCandidates[0]);
         DebugMonitor.MonitorTextBoxText($" LaunchSubsystems: using msSdrPath={msSdrPath}");
 
-        // Robust discovery for recv/trans (original used direct paths; we try likely names present in mscc-net9)
+        // Robust discovery for recv/trans (original used direct paths; try the likely names beside this application)
         string[] recvCandidates = { "mscc-recv.exe" };
         string recvPath = recvCandidates
             .Select(name => Path.Combine(baseDir, name))

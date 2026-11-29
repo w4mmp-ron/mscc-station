@@ -1749,7 +1749,7 @@
                             <TextBlock Text="AUDIO AND CAT (WINDOWS)" Classes="mscc-face-heading" FontSize="13"
                                        VerticalAlignment="Center"/>
                           </DockPanel>
-                          <TextBlock Text="Writes the files the servers read in %LocalAppData%\MSCC-NET9. Disconnect, then Connect to apply."
+                          <TextBlock Text="Writes the files the servers read in %LocalAppData%\MSCC-Avalonia\server. Disconnect, then Connect to apply."
                                      FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
                           <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
                                 ColumnSpacing="8" RowSpacing="4" Margin="0,4,0,0">

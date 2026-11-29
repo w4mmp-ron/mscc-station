@@ -1,19 +1,15 @@
 namespace MSCC.Avalonia.Services;
 
 /// <summary>
-/// Where the Windows server exes live. Beside this program first, then C:\mscc-net9.
+/// Where the Windows server exes live. Beside this program.
 /// </summary>
 public static class WindowsServerFolder
 {
-    public const string InstalledFolder = @"C:\mscc-net9";
-
     public static string? Resolve()
     {
         string beside = AppContext.BaseDirectory;
         if (HasServers(beside))
             return beside;
-        if (HasServers(InstalledFolder))
-            return InstalledFolder;
         return null;
     }
 

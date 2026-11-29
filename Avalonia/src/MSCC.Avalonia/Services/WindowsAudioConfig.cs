@@ -17,7 +17,7 @@ public static class WindowsAudioConfig
     public const string DigitalMicFile = "digital-microphone.ini";
 
     /// <summary>
-    /// %LocalAppData%\MSCC-NET9, or MSCC_HOST_CONFIG_DIR when that variable is set.
+    /// %LocalAppData%\MSCC-Avalonia\server, or MSCC_HOST_CONFIG_DIR when that variable is set.
     /// The override is for a save test only. Normal use leaves it unset.
     /// </summary>
     public static string ConfigDirectory
@@ -29,7 +29,7 @@ public static class WindowsAudioConfig
                 return over;
             return Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "MSCC-NET9");
+                "MSCC-Avalonia", "server");
         }
     }
 

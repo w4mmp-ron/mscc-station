@@ -5,8 +5,8 @@ namespace MSCC.Core.Logging;
 
 /// <summary>
 /// Static logger that replicates the original MonitorTextBoxText / LogWrite behavior.
-/// Writes to a log file in LocalApplicationData\MSCC-NET9\logs\mscc.log (with timestamp header per entry).
-/// This matches the folder structure created by initialize.bat in C:\mscc-net9 (which xcopies init-files to %localappdata%\MSCC-NET9 ).
+/// Writes to a log file in LocalApplicationData\MSCC-Avalonia\logs\mscc.log (with timestamp header per entry).
+/// Avalonia's own log folder. Callers may pass a different folder.
 /// Raises LogMessage for UI consumers to display (file write always happens; UI display can be suspended by consumer).
 /// </summary>
 public static class DebugMonitor
@@ -35,7 +35,7 @@ public static class DebugMonitor
 
         string folder = baseFolder ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MSCC-NET9", "logs");
+            "MSCC-Avalonia", "logs");
 
         Directory.CreateDirectory(folder);
         _logFilePath = Path.Combine(folder, "mscc.log");

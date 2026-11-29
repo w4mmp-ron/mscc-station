@@ -9,7 +9,7 @@ namespace MSCC.Avalonia.Services;
 /// </summary>
 public static class WindowsConfigSeeder
 {
-    public const string SeedCompleteFlag = "MSCC_SEED_COMPLETE.flag";
+    public const string SeedCompleteFlag = "MSCC_AVALONIA_SEED_COMPLETE.flag";
     public const string LocalLoopbackHost = "127.0.0.1";
 
     private static readonly string[] RadioCalIniFiles =
@@ -40,17 +40,13 @@ public static class WindowsConfigSeeder
     }
 
     /// <summary>
-    /// init-files beside MSCC.Avalonia.exe first, then C:\mscc-net9\init-files.
+    /// init-files beside MSCC.Avalonia.exe.
     /// </summary>
     public static SeedResult SeedFromInstall(string configDirectory)
     {
         string beside = Path.Combine(AppContext.BaseDirectory, "init-files");
         if (Directory.Exists(beside))
             return Seed(beside, configDirectory);
-
-        string installed = Path.Combine(@"C:\mscc-net9", "init-files");
-        if (Directory.Exists(installed))
-            return Seed(installed, configDirectory);
 
         return MissingSource();
     }
@@ -132,7 +128,7 @@ public static class WindowsConfigSeeder
     private static SeedResult MissingSource()
     {
         var result = new SeedResult { SourceMissing = true };
-        BufferLog("init-files not found beside MSCC.Avalonia.exe or in C:\\mscc-net9");
+        BufferLog("init-files not found beside MSCC.Avalonia.exe");
         LastResult = result;
         return result;
     }

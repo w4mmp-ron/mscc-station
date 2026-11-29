@@ -5,7 +5,7 @@ namespace MSCC.Avalonia.Services;
 
 /// <summary>
 /// Per-band last-used frequency / mode / filters (client-only).
-/// VFO A: ~/.config/MSCC/mscc-lastused.ini (Windows: %LocalAppData%\MSCC\…)
+/// VFO A: ~/.config/MSCC/mscc-lastused.ini (Windows: %LocalAppData%\MSCC-Avalonia\…)
 /// VFO B: mscc-lastused-vfob.ini
 /// Keys: 20M_FREQ, 20M_MODE, 20M_LOWCUT, … (exact KEY= match; no substring bugs).
 /// </summary>
@@ -27,7 +27,7 @@ public static class BandLastUsedStore
         {
             root = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "MSCC");
+                "MSCC-Avalonia");
         }
         else
         {

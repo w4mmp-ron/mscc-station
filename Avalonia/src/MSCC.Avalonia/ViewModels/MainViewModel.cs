@@ -1965,7 +1965,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     {
                         AppendLog("Launch: servers not found");
                         await MsccDialog.AlertAsync(
-                            "ms-sdr, mscc-recv and Mscc-trans were not found beside MSCC.Avalonia.exe (for example C:\\mscc-avalonia) or in C:\\mscc-net9.")
+                            "ms-sdr, mscc-recv and Mscc-trans were not found beside MSCC.Avalonia.exe.")
                             .ConfigureAwait(true);
                         StatusText = "Servers not found.";
                         return;
@@ -3193,7 +3193,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             AppendLog($"Remote AF not started ({reason}): loopback / local CAT");
             return;
         }
-        try { Services.RemotePhonesLauncher.StopAll(); } catch { /* in-UI AF */ }
         RemoteAf ??= new RemoteAfEngine();
         RemoteAf.Log -= OnRemoteAfEngineLog;
         RemoteAf.Log += OnRemoteAfEngineLog;
@@ -9690,7 +9689,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             _ = LeaveFreqCalTab(sendToRadio: false);
         CancelKeyerPlayPttRelease(releasePtt: false);
         _keyerPlayOwnsPtt = false;
-        try { RemotePhonesLauncher.StopAll(); } catch { /* ignore */ }
         try { _swrMeter.Dispose(); } catch { /* ignore */ }
         _clockTimer?.Stop();
         DebugMonitor.LogMessage -= OnDebugLogMessage;
