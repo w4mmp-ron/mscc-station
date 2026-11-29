@@ -248,7 +248,7 @@ Same pattern as existing `SetCwWpmAsync` / `SendAsync(opcode, short)`.
 | Sticky slot on PIC | Last SELECT; client should SELECT on each R/P |
 
 **Recommend:** persist four strings in client settings, e.g.  
-`%LocalAppData%\MSCC-NET9\` → `MSCC_Client.ini` or `cw_messages.ini`:
+`%LocalAppData%\MSCC-Avalonia\server` → `MSCC_Client.ini` or `cw_messages.ini`:
 
 ```ini
 KeyerMem0=CQ CQ CQ DE W4MMP W4MMP W4MMP KN

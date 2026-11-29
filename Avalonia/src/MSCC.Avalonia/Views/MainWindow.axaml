@@ -1885,7 +1885,7 @@
             <Button Content="{Binding AgcButtonText}" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
                     Command="{Binding CycleAgcCommand}"
                     Classes="mscc-bar"
-                    ToolTip.Tip="AGC speed: cycle SLOW → MED → FAST (same as WPF AGC button)"/>
+                    ToolTip.Tip="AGC speed: cycle SLOW → MED → FAST"/>
             <Button Content="AMP" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
                     Command="{Binding ToggleAmpCommand}"
                     Classes="mscc-bar"

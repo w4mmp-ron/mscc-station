@@ -1971,9 +1971,24 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                         return;
                     }
 
-                    UdpRadioService.ServerFolder = folder;
-                    launchSubsystems = true;
-                    AppendLog("Launch: " + folder);
+                    var missingRuntime = WindowsRuntimeCheck.Missing(
+                        folder,
+                        Environment.GetFolderPath(Environment.SpecialFolder.SystemX86));
+                    if (missingRuntime.Count > 0)
+                    {
+                        string msg = "A Windows component the radio servers need is missing: "
+                            + string.Join(", ", missingRuntime)
+                            + ". Reinstall MSCC Avalonia.";
+                        AppendLog(msg);
+                        await MsccDialog.AlertAsync(msg).ConfigureAwait(true);
+                        launchSubsystems = false;
+                    }
+                    else
+                    {
+                        UdpRadioService.ServerFolder = folder;
+                        launchSubsystems = true;
+                        AppendLog("Launch: " + folder);
+                    }
                 }
                 else
                 {
@@ -1985,6 +2000,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             _radio = new UdpRadioService(Host, remotePort, localPort);
             WireRadioEvents(_radio);
             await _radio.StartAsync(launchSubsystems: launchSubsystems).ConfigureAwait(true);
+            if (launchSubsystems && OperatingSystem.IsWindows())
+                await WarnIfServerExitedAsync(_radio).ConfigureAwait(true);
             if (launchSubsystems)
             {
                 _serversOurs = true;
@@ -2022,6 +2039,37 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             NotifyOperateCommands();
             OnPropertyChanged(nameof(ConnectButtonText));
         }
+    }
+
+    private async Task WarnIfServerExitedAsync(UdpRadioService radio)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        UdpRadioService.LaunchedServerState? exited = null;
+        while (true)
+        {
+            foreach (var state in radio.LaunchedServerStates())
+            {
+                if (!state.Exited)
+                    continue;
+                exited = state;
+                break;
+            }
+
+            if (exited != null || DateTime.UtcNow >= deadline)
+                break;
+            await Task.Delay(200).ConfigureAwait(true);
+        }
+
+        if (exited == null)
+            return;
+
+        string dll = exited.Value.ExitCode == -1073741515 ? ": a required DLL is missing" : "";
+        string msg = exited.Value.Name
+            + " exited (code " + exited.Value.ExitCode + ")"
+            + dll
+            + ". Logs: %LocalAppData%\\MSCC-Avalonia\\server\\logs";
+        AppendLog(msg);
+        await MsccDialog.AlertAsync(msg).ConfigureAwait(true);
     }
 
     private bool CanConnect() => !IsConnected && !IsBusy;

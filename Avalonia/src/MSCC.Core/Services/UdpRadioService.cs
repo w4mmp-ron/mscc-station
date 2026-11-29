@@ -1520,6 +1520,41 @@ public class UdpRadioService : IRadioService, IDisposable
     /// </summary>
     public static string? ServerFolder { get; set; }
 
+    /// <summary>One launched server, for the early-exit check. Does not start a process.</summary>
+    public readonly struct LaunchedServerState
+    {
+        public string Name { get; init; }
+        public bool Exited { get; init; }
+        public int ExitCode { get; init; }
+    }
+
+    /// <summary>Snapshot of the three server processes. A null process counts as already exited.</summary>
+    public IReadOnlyList<LaunchedServerState> LaunchedServerStates()
+    {
+        return new[]
+        {
+            SnapshotServer(_sdrcoreTrans, "Mscc-trans"),
+            SnapshotServer(_sdrcoreRecv, "mscc-recv"),
+            SnapshotServer(_msSdr, "ms-sdr"),
+        };
+    }
+
+    private static LaunchedServerState SnapshotServer(Process? process, string name)
+    {
+        if (process == null)
+            return new LaunchedServerState { Name = name, Exited = true, ExitCode = -1 };
+        try
+        {
+            if (!process.HasExited)
+                return new LaunchedServerState { Name = name, Exited = false, ExitCode = 0 };
+            return new LaunchedServerState { Name = name, Exited = true, ExitCode = process.ExitCode };
+        }
+        catch
+        {
+            return new LaunchedServerState { Name = name, Exited = true, ExitCode = -1 };
+        }
+    }
+
     /// <summary>
     /// Launches the backend subsystem processes from the same folder where *this application* is running.
     /// This exactly replicates the original WinForms Start_subsystem(1) behavior:

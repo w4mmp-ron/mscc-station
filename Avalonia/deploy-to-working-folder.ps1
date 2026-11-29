@@ -57,7 +57,9 @@ $serverFiles = @(
     "Mscc-trans.exe",
     "libusb-1.0.dll",
     "portaudio_x86.dll",
-    "pthreadVC2.dll"
+    "pthreadVC2.dll",
+    "msvcr100.dll",
+    "vcruntime140.dll"
 )
 foreach ($name in $serverFiles) {
     $serverPath = Join-Path $serverSourceFull $name
@@ -95,11 +97,6 @@ foreach ($name in $hostNames) {
         throw "Refusing: windows-host is missing $name ($hostDir)."
     }
 }
-$importScript = Join-Path $Root "Import-FromMsccNet9.ps1"
-if (-not (Test-Path -LiteralPath $importScript)) {
-    throw "Refusing: Import-FromMsccNet9.ps1 is missing beside this script."
-}
-
 $avaloniaExe = Join-Path $sourceFull "MSCC.Avalonia.exe"
 $avaloniaDll = Join-Path $sourceFull "MSCC.Avalonia.dll"
 if (-not (Test-Path -LiteralPath $avaloniaExe)) {
@@ -205,7 +202,9 @@ $explicitNames = @(
     "mscc-remote.ico",
     "mscc-init.exe",
     "Initialize.bat",
-    "EXTERNAL-KEYER-LOCAL-REMOTE.md"
+    "EXTERNAL-KEYER-LOCAL-REMOTE.md",
+    "Import-FromMsccNet9.ps1",
+    "Add-MsccFirewall.ps1"
 )
 
 $removePaths = New-Object System.Collections.Generic.List[string]
@@ -272,11 +271,6 @@ if ($removeRuntimes) {
     Write-Host "runtimes kept: source has a runtimes folder."
 }
 
-$firewallScript = Join-Path $Root "Add-MsccFirewall.ps1"
-if (-not (Test-Path -LiteralPath $firewallScript)) {
-    throw "Refusing: Add-MsccFirewall.ps1 is missing beside this script."
-}
-
 $copied = 0
 Get-ChildItem -LiteralPath $sourceFull -Recurse -File -Force | ForEach-Object {
     if ($_.Extension -eq ".pdb") { return }
@@ -292,16 +286,6 @@ Get-ChildItem -LiteralPath $sourceFull -Recurse -File -Force | ForEach-Object {
     }
     $script:copied++
 }
-
-$firewallDest = Join-Path $targetFull "Add-MsccFirewall.ps1"
-Assert-NotNet9 $firewallDest
-if ($DryRun) {
-    Write-Host "Would copy: Add-MsccFirewall.ps1"
-} else {
-    Copy-Item -LiteralPath $firewallScript -Destination $firewallDest -Force
-    Write-Host "Copied: Add-MsccFirewall.ps1"
-}
-$copied++
 
 $extraCopies = New-Object System.Collections.Generic.List[object]
 function Add-RootCopy([string]$srcPath, [string]$destName) {
@@ -323,7 +307,6 @@ foreach ($name in $serverFiles) {
 foreach ($name in $hostNames) {
     Add-RootCopy (Join-Path $hostDir $name) $name
 }
-Add-RootCopy $importScript "Import-FromMsccNet9.ps1"
 
 $desktop = [Environment]::GetFolderPath("Desktop")
 $shortcut = Join-Path $desktop "MSCC Avalonia.lnk"
@@ -353,9 +336,6 @@ if ($DryRun) {
         if (Test-Path -LiteralPath $dest) { $old = (Get-Item -LiteralPath $dest -Force).Length }
         $script:projected += ($_.Length - $old)
     }
-    $fwOld = [int64]0
-    if (Test-Path -LiteralPath $firewallDest) { $fwOld = (Get-Item -LiteralPath $firewallDest -Force).Length }
-    $projected += ((Get-Item -LiteralPath $firewallScript).Length - $fwOld)
     foreach ($extra in $extraCopies) {
         $old = [int64]0
         if (Test-Path -LiteralPath $extra.Dest) { $old = (Get-Item -LiteralPath $extra.Dest -Force).Length }

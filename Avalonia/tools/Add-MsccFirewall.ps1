@@ -1,6 +1,7 @@
 # Inbound Allow rules for MSCC Avalonia and the three Windows servers.
+# Developer-only. Not shipped. Pass -Folder C:\mscc-avalonia when the servers are not beside this script.
 # Run as Administrator. Does not self-elevate. Refuses before any rule change when not admin.
-# Default folder is the folder this script is in, so a copied working folder still works.
+# Default folder is the folder this script is in.
 
 param(
     [string]$Folder = "",

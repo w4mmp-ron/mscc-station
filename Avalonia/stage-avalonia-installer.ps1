@@ -51,10 +51,21 @@ function Test-ForbiddenName([string]$name) {
     if ($name -like "MSCC.Wpf.*") { return $true }
     if ($name -like "MsccRemotePhones.*") { return $true }
     if ($name -eq "EXTERNAL-KEYER-LOCAL-REMOTE.md") { return $true }
-    if ($name -eq "power.ini") { return $true }
-    if ($name -eq "power_cal-restore-NEW-HP.ini") { return $true }
+    if ($name -like "*.ps1") { return $true }
+    if ($name -eq "Import-FromMsccNet9.ps1") { return $true }
+    if ($name -eq "Add-MsccFirewall.ps1") { return $true }
+    if ($name -eq "vcredist_x86.exe") { return $true }
+    if ($name -eq "vcredist_x64.exe") { return $true }
+    if ($name -eq "vc_redist.x86.exe") { return $true }
+    if ($name -eq "vc_redist.x64.exe") { return $true }
     if ($name -like "Uninstall.*") { return $true }
     return $false
+}
+
+function Test-RootOnlyForbidden([string]$rel) {
+    $leaf = [System.IO.Path]::GetFileName($rel)
+    if ($leaf -ne "power.ini" -and $leaf -ne "power_cal-restore-NEW-HP.ini") { return $false }
+    return -not ($rel.Contains("\") -or $rel.Contains("/"))
 }
 
 function Test-AvaloniaServerExe([string]$path) {
@@ -98,7 +109,9 @@ $serverFiles = @(
     "Mscc-trans.exe",
     "libusb-1.0.dll",
     "portaudio_x86.dll",
-    "pthreadVC2.dll"
+    "pthreadVC2.dll",
+    "msvcr100.dll",
+    "vcruntime140.dll"
 )
 $serverExes = @("ms-sdr-MKII.exe", "mscc-recv.exe", "Mscc-trans.exe")
 foreach ($name in $serverFiles) {
@@ -142,14 +155,6 @@ foreach ($name in $hostNames) {
         throw "Refusing: windows-host is missing $name ($hostDir)."
     }
 }
-$importScript = Join-Path $Avalonia "Import-FromMsccNet9.ps1"
-$firewallScript = Join-Path $Avalonia "Add-MsccFirewall.ps1"
-if (-not (Test-Path -LiteralPath $importScript)) {
-    throw "Refusing: Import-FromMsccNet9.ps1 is missing."
-}
-if (-not (Test-Path -LiteralPath $firewallScript)) {
-    throw "Refusing: Add-MsccFirewall.ps1 is missing."
-}
 $iconSrc = Join-Path $Avalonia "src\MSCC.Avalonia\Assets\mscc-avalonia.ico"
 if (-not (Test-Path -LiteralPath $iconSrc)) {
     throw "Refusing: mscc-avalonia.ico is missing ($iconSrc)."
@@ -186,6 +191,10 @@ function Add-Planned([string]$src, [string]$rel) {
             return
         }
     }
+    if (Test-RootOnlyForbidden $rel) {
+        $script:skipped.Add($rel)
+        return
+    }
     $len = [int64](Get-Item -LiteralPath $src).Length
     if ($script:plan.ContainsKey($rel)) {
         $script:bytes -= [int64]$script:plan[$rel].Length
@@ -198,6 +207,10 @@ function Add-Tree([string]$srcRoot, [string]$destRel) {
     $rootFull = Normalize-Dir $srcRoot
     Get-ChildItem -LiteralPath $rootFull -Recurse -File -Force | ForEach-Object {
         $rel = $_.FullName.Substring($rootFull.Length).TrimStart("\")
+        if ($destRel -eq "factory" -and $_.Name -eq "README.md" -and $rel -eq "README.md") {
+            $script:skipped.Add("factory\README.md")
+            return
+        }
         if ([string]::IsNullOrWhiteSpace($destRel)) {
             Add-Planned $_.FullName $rel
         } else {
@@ -214,8 +227,6 @@ foreach ($name in $serverFiles) {
 foreach ($name in $hostNames) {
     Add-Planned (Join-Path $hostDir $name) $name
 }
-Add-Planned $importScript "Import-FromMsccNet9.ps1"
-Add-Planned $firewallScript "Add-MsccFirewall.ps1"
 Add-Planned $iconSrc "mscc-avalonia.ico"
 foreach ($folder in $payloadFolders) {
     Add-Tree (Join-Path $payload $folder) $folder
@@ -223,9 +234,18 @@ foreach ($folder in $payloadFolders) {
 Add-Tree $factory "factory"
 
 foreach ($rel in @($script:plan.Keys)) {
+    if ($rel -like "*.ps1") {
+        throw "Audit failed: plan contains a PowerShell script ($rel)."
+    }
+    if ($rel -eq "factory\README.md") {
+        throw "Audit failed: plan contains factory\README.md."
+    }
     $leaf = [System.IO.Path]::GetFileName($rel)
     if (Test-ForbiddenName $leaf) {
         throw "Audit failed: plan contains forbidden name $rel."
+    }
+    if (Test-RootOnlyForbidden $rel) {
+        throw "Audit failed: plan contains forbidden root name $rel."
     }
     if ($rel -like "*.pdb") {
         throw "Audit failed: plan contains a pdb ($rel)."
@@ -237,15 +257,19 @@ foreach ($name in $serverExes) {
     }
     Test-AvaloniaServerExe $script:plan[$name].Src
 }
+foreach ($name in @("msvcr100.dll", "vcruntime140.dll")) {
+    if (-not $script:plan.ContainsKey($name)) {
+        throw "Audit failed: plan is missing $name."
+    }
+}
 
-$textExt = @(".ini", ".txt", ".md", ".bat", ".ps1", ".json", ".xml", ".cfg", ".cmd", ".vbs")
+$warnExt = @(".txt", ".md", ".rtf", ".bat", ".vbs", ".ini")
 foreach ($rel in ($script:plan.Keys | Sort-Object)) {
-    if (-not $rel.StartsWith("init-files\")) { continue }
     $ext = [System.IO.Path]::GetExtension($rel).ToLowerInvariant()
-    if ($textExt -notcontains $ext) { continue }
+    if ($warnExt -notcontains $ext) { continue }
     $body = [System.IO.File]::ReadAllText($script:plan[$rel].Src)
-    if ($body -match "MSCC-NET9" -or $body -match "mscc-net9") {
-        Write-Host "Warning: $rel contains MSCC-NET9 or mscc-net9."
+    if ($body -match "WPF|MSCC-NET9|mscc-net9|MSCC\.Wpf|MSCC-Remote") {
+        Write-Host "Warning: $rel matches WPF|MSCC-NET9|mscc-net9|MSCC.Wpf|MSCC-Remote."
     }
 }
 
@@ -268,8 +292,12 @@ if ($DryRun) {
         Copy-Item -LiteralPath $script:plan[$rel].Src -Destination $dest -Force
     }
     Get-ChildItem -LiteralPath $outFull -Recurse -Force | ForEach-Object {
+        $rel = $_.FullName.Substring($outFull.Length).TrimStart("\")
         if (Test-ForbiddenName $_.Name) {
             throw "Audit failed: forbidden name $($_.FullName)."
+        }
+        if (-not $_.PSIsContainer -and (Test-RootOnlyForbidden $rel)) {
+            throw "Audit failed: forbidden root name $($_.FullName)."
         }
     }
     $stagedBat = Join-Path $outFull "Start-MsccServers.bat"
@@ -321,7 +349,9 @@ if ($SyncAip) {
 
 Write-Host ""
 Write-Host $(if ($DryRun) { "Dry run summary" } else { "Stage summary" })
+$initCount = @($script:plan.Keys | Where-Object { $_.StartsWith("init-files\") }).Count
 Write-Host "Files: $($script:plan.Count)"
+Write-Host "init-files: $initCount"
 $mb = "{0:N1}" -f ($script:bytes / 1MB)
 Write-Host "Size: $mb MB"
 Write-Host "Skipped forbidden: $($script:skipped.Count)"

@@ -123,6 +123,11 @@ public static class WindowsConfigSeeder
     }
 
     /// <summary>
+    /// Queue one line for the client log. Same buffer as the seeder, so it survives until the logger exists.
+    /// </summary>
+    public static void Note(string line) => BufferLog(line);
+
+    /// <summary>
     /// Write buffered seed lines once the monitor log exists. Does not create the log.
     /// </summary>
     public static void FlushPendingLog()

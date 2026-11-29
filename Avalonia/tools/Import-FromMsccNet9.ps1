@@ -1,7 +1,10 @@
 # Copy calibration and host settings into the Avalonia folders.
+# Developer-only. Not shipped. The in-app copy is
+# Avalonia/src/MSCC.Avalonia/Services/WindowsSettingsMigration.cs.
+# Keep $iniNames and $legacyNames in step with that class.
 # Copy only. Never moves and never overwrites, except -ReplaceSeededDefaults
 # when the destination file is still the seeded init-files template.
-# Does not change -Source. Run before the first Avalonia launch.
+# Does not change -Source.
 
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -56,7 +59,16 @@ $legacyNames = @(
     "mscc-lastused-vfob.ini"
 )
 
-$initFiles = Join-Path $PSScriptRoot "init-files"
+# Templates for -ReplaceSeededDefaults. Repo payload first, else a staged tree.
+$payloadInit = Join-Path $PSScriptRoot "..\..\mscc-ui\installer\windows\payload\init-files"
+$stageInit = Join-Path $PSScriptRoot "..\installer-stage\init-files"
+if (Test-Path -LiteralPath $payloadInit -PathType Container) {
+    $initFiles = [System.IO.Path]::GetFullPath($payloadInit)
+} elseif (Test-Path -LiteralPath $stageInit -PathType Container) {
+    $initFiles = [System.IO.Path]::GetFullPath($stageInit)
+} else {
+    $initFiles = [System.IO.Path]::GetFullPath($payloadInit)
+}
 $script:copied = New-Object System.Collections.Generic.List[string]
 $script:skipped = New-Object System.Collections.Generic.List[string]
 $script:missing = New-Object System.Collections.Generic.List[string]

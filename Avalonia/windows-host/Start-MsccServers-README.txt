@@ -24,5 +24,4 @@ Install-MsccServers-AtBoot.bat
 Settings folder
   %LocalAppData%\MSCC-Avalonia\server
   ms-sdr reads mscc.ini there when the process starts.
-
-No MSCC-Remote. No WPF. This folder is Avalonia only.
+These scripts start and stop the three server programs in this folder.

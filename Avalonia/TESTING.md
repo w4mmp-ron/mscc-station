@@ -39,7 +39,7 @@ If the server’s `mscc.ini` / Multus config has `MSCC_IP` set to another PC’s
 
 ## Option A — Test on Windows first (optional, easy)
 
-Use this if you have Windows servers running (`C:\mscc-net9` or your usual Launch Servers path) **or** you only want to see the window open.
+Use this if you have Windows servers running (`C:\mscc-avalonia` or your usual Launch Servers path) **or** you only want to see the window open.
 
 From a **Developer PowerShell** or normal PowerShell:
 
