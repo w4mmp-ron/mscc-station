@@ -21,3 +21,18 @@ Nothing is built yet. I'll wait for your answers.
 73, Ron
 
 What I need the most is what pins I need to use on the pill so I can finish up the Maximus PCB.  I will use an esp32 display as you suggest, same as the one in our SWR meter.  Yes, I will connect to 5V on PCB.
+
+---
+
+Stew,
+
+Here are the pins. Four wires from the Black Pill to the ESP32 display board:
+
+1. Black Pill **B6** (PB6) to the display board's serial **receive** pin. This is the Black Pill sending to the display.
+2. Black Pill **B7** (PB7) to the display board's serial **send** pin. This is the display sending to the Black Pill (touch commands, later).
+3. **Ground** to ground.
+4. **5 volts** from the board to the display board's 5 V input.
+
+B6 and B7 are free on the Black Pill today and are its spare serial port, so nothing else moves. Both sides are 3.3 volt logic, so they connect directly, no level shifter. If there is room, put a 22 to 47 ohm resistor in series with each of the two signal lines, near the Black Pill, like the clock lines. On the ESP32 side I'll pick two free pins for its serial port once we know which ones your display board brings out to a connector; tell me which header you plan to use.
+
+73, Ron
