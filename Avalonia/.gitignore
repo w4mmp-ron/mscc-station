@@ -5,3 +5,5 @@ bin/
 obj/
 # ...but the package's launcher script is source, not build output
 !packaging/mscc-avalonia/usr/bin/
+# Actual Installer payload (stage-avalonia-installer.ps1)
+installer-stage/

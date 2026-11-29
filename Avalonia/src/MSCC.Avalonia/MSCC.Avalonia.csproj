@@ -10,6 +10,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\mscc-avalonia.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- NAudio and RemoteAudio\Windows compile only for a Windows host. -p:MsccWindowsAudio=false builds the Linux path. -->
