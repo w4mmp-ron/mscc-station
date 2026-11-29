@@ -89,7 +89,7 @@
     </ScrollViewer>
 
     <TextBox x:Name="LogBox" Grid.Row="1" Height="80" MinHeight="60" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
-             Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiFaceTextBrush}" BorderBrush="{DynamicResource UiCardBorderBrush}"
+             BorderBrush="{DynamicResource UiCardBorderBrush}"
              AcceptsReturn="True" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
     <DockPanel Grid.Row="2">

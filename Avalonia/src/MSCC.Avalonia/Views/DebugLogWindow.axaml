@@ -24,14 +24,14 @@
     <TextBlock Text="DEBUG LOG" Classes="mscc-face-heading" FontSize="14" Margin="0,0,0,4"/>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,4">
-      <Button Content="RESET LOGS" Classes="mscc-bar" Width="110"
+      <Button Content="RESET LOGS" Classes="mscc-bar mscc-nobar" Width="110"
               Command="{Binding ClearLogCommand}"
               ToolTip.Tip="Clear on-screen log and start fresh"/>
       <CheckBox Content="Pause"
                 IsChecked="{Binding LogUiPaused}"
                 FontSize="13" VerticalAlignment="Center"
                 ToolTip.Tip="Pause updating the list (file logging continues)"/>
-      <Button Content="CLOSE" Classes="mscc-bar" Width="80"
+      <Button Content="CLOSE" Classes="mscc-bar mscc-nobar" Width="80"
               Click="Close_Click"
               ToolTip.Tip="Close debug log window"/>
     </StackPanel>

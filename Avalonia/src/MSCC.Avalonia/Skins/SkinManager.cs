@@ -182,7 +182,12 @@ public static class SkinManager
             Color.FromArgb(0x80, skin.Text.R, skin.Text.G, skin.Text.B));
 
         foreach (var pair in skin.Overrides)
+        {
+            // Fixed palette in App.axaml. A skin file must not recolor inputs.
+            if (pair.Key.StartsWith("UiInput", StringComparison.Ordinal))
+                continue;
             res[pair.Key] = new SolidColorBrush(pair.Value);
+        }
         return res;
     }
 

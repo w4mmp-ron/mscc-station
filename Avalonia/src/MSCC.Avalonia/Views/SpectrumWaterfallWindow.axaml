@@ -123,12 +123,12 @@
                          ToolTip.Tip="Relative trim ±20 dB around −83.6 absolute"/>
               <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-20" Maximum="20" SmallChange="0.5"
                       Value="{Binding DbCalRelative}" VerticalAlignment="Center"/>
-              <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                       Padding="3,1" MinWidth="40" Margin="4,0,4,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding DbCalRelative, StringFormat={}{0:0.0}}" FontSize="11" FontWeight="Bold"
-                           Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
               </Border>
-              <Button Grid.Column="3" Content="RST" Classes="mscc-bar" Width="32" Height="20" FontSize="9"
+              <Button Grid.Column="3" Content="RST" Classes="mscc-bar mscc-nobar" Width="32" Height="20" FontSize="9"
                       Command="{Binding ResetDbCalCommand}"
                       ToolTip.Tip="Reset dB cal trim to 0"/>
             </Grid>
@@ -136,18 +136,18 @@
             <Grid ColumnDefinitions="60,*,Auto,28,*,Auto">
               <TextBlock Text="GRID MAX" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"/>
               <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-80" Maximum="0" Value="{Binding GridMaxDb}" VerticalAlignment="Center"/>
-              <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                       Padding="3,1" MinWidth="40" Margin="4,0,2,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding GridMaxDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
-                           Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
               </Border>
               <TextBlock Grid.Column="3" Text="MIN" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
                          VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,2,0"/>
               <Slider Grid.Column="4" Classes="mscc-physical" Minimum="-180" Maximum="-40" Value="{Binding GridMinDb}" VerticalAlignment="Center"/>
-              <Border Grid.Column="5" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+              <Border Grid.Column="5" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                       Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding GridMinDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
-                           Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
               </Border>
             </Grid>
 
@@ -164,10 +164,10 @@
               <TextBlock Text="BASELINE" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"
                          ToolTip.Tip="Moves the spectrum floor (GRID MIN): higher = grass lower. Saved per band."/>
               <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100" Value="{Binding Baseline}" VerticalAlignment="Center"/>
-              <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                       Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Baseline}" FontSize="11" FontWeight="Bold"
-                           Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
               </Border>
             </Grid>
 
@@ -186,10 +186,10 @@
               <TextBlock Text="ZOOM" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"/>
               <Slider Grid.Column="1" Classes="mscc-physical" Minimum="1" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True"
                       Value="{Binding ZoomFactor}" VerticalAlignment="Center"/>
-              <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                       Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding ZoomFactor, StringFormat={}{0:0}×}" FontSize="11" FontWeight="Bold"
-                           Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
               </Border>
             </Grid>
 
@@ -208,7 +208,7 @@
                 <TextBlock Text="SPECTRUM RESOLUTION" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" Margin="0,0,0,2"
                            ToolTip.Tip="Bins across 72 kHz. Higher = sharper spectrum, more UDP traffic. Use Normal if remote spectrum stutters."/>
                 <ListBox Width="120" Height="58" FontSize="9"
-                         Background="#111111" Foreground="{DynamicResource UiFaceTextBrush}"
+                         Background="#111111"
                          SelectedIndex="{Binding PanResolutionIndex}"
                          ToolTip.Tip="Normal=800, High=1600, Max=3200 bins across 72 kHz. Display zoom is separate.">
                   <ListBoxItem Content="Normal (800)"/>
@@ -242,40 +242,40 @@
                            ToolTip.Tip="Top of waterfall palette in dBm (after dB CAL)"/>
                 <Grid ColumnDefinitions="*,Auto">
                   <Slider Classes="mscc-physical" Minimum="-100" Maximum="-20" Value="{Binding WaterfallHighDb}"/>
-                  <Border Grid.Column="1" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                           Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding WaterfallHighDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
-                               Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                   </Border>
                 </Grid>
                 <TextBlock Text="WF LOW (cold)" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
                            ToolTip.Tip="Bottom of waterfall palette in dBm"/>
                 <Grid ColumnDefinitions="*,Auto">
                   <Slider Classes="mscc-physical" Minimum="-160" Maximum="-40" Value="{Binding WaterfallLowDb}"/>
-                  <Border Grid.Column="1" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                           Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding WaterfallLowDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
-                               Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                   </Border>
                 </Grid>
                 <TextBlock Text="WF GAIN" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
                            ToolTip.Tip="Waterfall gain 0–100 (50 = mid). Higher = hotter. Saved per band."/>
                 <Grid ColumnDefinitions="*,Auto">
                   <Slider Classes="mscc-physical" Minimum="0" Maximum="100" Value="{Binding WaterfallGain}"/>
-                  <Border Grid.Column="1" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                           Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding WaterfallGain}" FontSize="11" FontWeight="Bold"
-                               Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                   </Border>
                 </Grid>
                 <TextBlock Text="WF ZERO" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
                            ToolTip.Tip="Waterfall zero 0–100 (0 = no offset): lifts the level 0…+30 dB. Saved per band."/>
                 <Grid ColumnDefinitions="*,Auto">
                   <Slider Classes="mscc-physical" Minimum="0" Maximum="100" Value="{Binding WaterfallZero}"/>
-                  <Border Grid.Column="1" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                           Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding WaterfallZero}" FontSize="11" FontWeight="Bold"
-                               Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                   </Border>
                 </Grid>
                 <TextBlock Text="Independent of spectrum GRID. HIGH / LOW / GAIN / ZERO and BASELINE are saved per band."
@@ -283,7 +283,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
                   <TextBlock Text="TIME MARKER" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"
                              ToolTip.Tip="0 = off; 1–5 = a white line with UTC mm:ss every N seconds on the waterfall. Click to change."/>
-                  <Button Content="{Binding TimeMarkerText}" Classes="mscc-bar" Width="32" Height="24"
+                  <Button Content="{Binding TimeMarkerText}" Classes="mscc-bar mscc-nobar" Width="32" Height="24"
                           Command="{Binding CycleTimeMarkerCommand}"
                           ToolTip.Tip="0 = off; 1–5 = a white line with UTC mm:ss every N seconds on the waterfall. Click to change."/>
                 </StackPanel>
@@ -300,10 +300,10 @@
                           TickFrequency="1" IsSnapToTickEnabled="True"
                           Value="{Binding SpectrumSplitPercent}"
                           ToolTip.Tip="Spectrum 20–80 % of the display height (default 40 %)."/>
-                  <Border Grid.Column="1" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                           Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding SpectrumSplitPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
-                               Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center"/>
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                   </Border>
                 </Grid>
               </StackPanel>
@@ -314,7 +314,7 @@
       </StackPanel>
     </ScrollViewer>
 
-    <Button Grid.Row="2" Content="Close" Classes="mscc-bar" HorizontalAlignment="Right"
+    <Button Grid.Row="2" Content="Close" Classes="mscc-bar mscc-nobar" HorizontalAlignment="Right"
             Width="80" Height="26" Margin="0,4,0,0" Click="Close_Click"/>
   </Grid>
   </Panel>

@@ -66,10 +66,7 @@
 
   <Window.Styles>
     <Style Selector="TextBox.hsb">
-      <Setter Property="Background" Value="{DynamicResource UiValueBoxBrush}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource UiValueBoxBorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Padding" Value="3,1"/>
@@ -277,13 +274,13 @@
         <TextBox Grid.Column="2" Classes="hsb" Width="160" MaxLength="32"
                  HorizontalContentAlignment="Left" Padding="6,1"
                  Text="{Binding NameText}"/>
-        <Button Grid.Column="3" Content="Save As" Classes="mscc-bar" Height="26"
+        <Button Grid.Column="3" Content="Save As" Classes="mscc-bar mscc-nobar" Height="26"
                 Margin="8,0,0,0" Padding="10,0"
                 Command="{Binding SaveAsCommand}"/>
-        <Button Grid.Column="4" Content="Apply" Classes="mscc-bar" Height="26"
+        <Button Grid.Column="4" Content="Apply" Classes="mscc-bar mscc-nobar" Height="26"
                 Margin="6,0,0,0" Padding="10,0"
                 Command="{Binding ApplyCommand}"/>
-        <Button Grid.Column="5" Content="Close" Classes="mscc-bar" Height="26"
+        <Button Grid.Column="5" Content="Close" Classes="mscc-bar mscc-nobar" Height="26"
                 Margin="6,0,0,0" Padding="10,0"
                 Click="Close_OnClick"/>
       </Grid>

@@ -450,6 +450,7 @@ public partial class MainWindow : Window
         if (_logWindow != null)
         {
             _logWindow.Activate();
+            LogButton.Classes.Set("mscc-selected", true);
             return;
         }
 
@@ -457,7 +458,12 @@ public partial class MainWindow : Window
         {
             DataContext = DataContext,
         };
-        _logWindow.Closed += (_, _) => _logWindow = null;
+        LogButton.Classes.Set("mscc-selected", true);
+        _logWindow.Closed += (_, _) =>
+        {
+            _logWindow = null;
+            LogButton.Classes.Set("mscc-selected", false);
+        };
 
         try { _logWindow.Show(this); }
         catch { _logWindow.Show(); }
@@ -469,11 +475,17 @@ public partial class MainWindow : Window
         if (_swWindow != null)
         {
             _swWindow.Activate();
+            SwButton.Classes.Set("mscc-selected", true);
             return;
         }
 
         _swWindow = new SpectrumWaterfallWindow(DataContext as MainViewModel);
-        _swWindow.Closed += (_, _) => _swWindow = null;
+        SwButton.Classes.Set("mscc-selected", true);
+        _swWindow.Closed += (_, _) =>
+        {
+            _swWindow = null;
+            SwButton.Classes.Set("mscc-selected", false);
+        };
 
         try { _swWindow.Show(this); }
         catch { _swWindow.Show(); }
@@ -713,12 +725,14 @@ public partial class MainWindow : Window
         {
             try { _logWindow.Close(); } catch { /* ignore */ }
             _logWindow = null;
+            LogButton.Classes.Set("mscc-selected", false);
         }
 
         if (_swWindow != null)
         {
             try { _swWindow.Close(); } catch { /* ignore */ }
             _swWindow = null;
+            SwButton.Classes.Set("mscc-selected", false);
         }
 
         if (_skinEditorWindow != null)

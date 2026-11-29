@@ -69,14 +69,14 @@ internal static class MsccDialog
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             CanResize = false,
             ShowInTaskbar = false,
-            Background = FaceBrush("UiWellFillBrush", "#FF2A2A2A"),
+            Background = new SolidColorBrush(Color.Parse("#FF2B2B2B")),
         };
 
         var text = new TextBlock
         {
             Text = message,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = FaceBrush("UiFaceTextBrush", "#FFEEF2F6"),
+            Foreground = FaceBrush("UiInputTextBrush", "#FFFFFFFF"),
             FontSize = 13,
             Margin = new Thickness(16, 16, 16, 8),
         };
@@ -99,6 +99,8 @@ internal static class MsccDialog
                 IsDefault = isDefault,
                 IsCancel = isCancel,
             };
+            b.Classes.Add("mscc-bar");
+            b.Classes.Add("mscc-nobar");
             b.Click += (_, _) =>
             {
                 chosen = result;
