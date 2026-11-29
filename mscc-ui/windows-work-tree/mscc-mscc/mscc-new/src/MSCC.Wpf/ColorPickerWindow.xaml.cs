@@ -13,8 +13,12 @@ namespace MSCC.Wpf;
 public partial class ColorPickerWindow : Window
 {
     private bool _suppress;
+    private bool _link;   // LINK: grey scale, all three sliders follow the one moved
 
     public Color SelectedColor { get; private set; }
+
+    /// <summary>Live preview (Ron 2026-11-28): called on every change so the real UI follows the sliders.</summary>
+    public Action<Color>? Preview { get; set; }
 
     public ColorPickerWindow(Color initial)
     {
@@ -29,9 +33,12 @@ public partial class ColorPickerWindow : Window
     }
 
     /// <summary>Show as modal dialog; true if OK.</summary>
-    public static bool TryPick(Window? owner, Color initial, out Color result)
+    public static bool TryPick(Window? owner, Color initial, out Color result) => TryPick(owner, initial, null, out result);
+
+    /// <summary>As TryPick, with a live preview callback (the caller puts its old colours back on Cancel).</summary>
+    public static bool TryPick(Window? owner, Color initial, Action<Color>? preview, out Color result)
     {
-        var dlg = new ColorPickerWindow(initial);
+        var dlg = new ColorPickerWindow(initial) { Preview = preview };
         // Owner must already be shown; otherwise WPF throws InvalidOperationException.
         Window? safeOwner = owner;
         if (safeOwner != null && !safeOwner.IsLoaded)
@@ -51,7 +58,36 @@ public partial class ColorPickerWindow : Window
     private void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_suppress) return;
+        if (_link && sender is System.Windows.Controls.Slider moved)
+            SetAll(moved.Value);
         RefreshUiFromSliders();
+    }
+
+    /// <summary>LINK on: all three jump to their average (the nearest grey) and then move together.</summary>
+    private void OnLinkClick(object sender, RoutedEventArgs e)
+    {
+        _link = !_link;
+        if (_link)
+        {
+            // The lit colour lives in the main window's resources, which this dialog can't see.
+            LinkButton.Background = Application.Current?.MainWindow?.TryFindResource("UiButtonSelectedBrush") as Brush
+                                    ?? new SolidColorBrush(Color.FromRgb(0x2E, 0x8B, 0xFF));
+            SetAll(Math.Round((SliderR.Value + SliderG.Value + SliderB.Value) / 3.0));
+            RefreshUiFromSliders();
+        }
+        else
+        {
+            LinkButton.ClearValue(BackgroundProperty);
+        }
+    }
+
+    private void SetAll(double v)
+    {
+        _suppress = true;
+        SliderR.Value = v;
+        SliderG.Value = v;
+        SliderB.Value = v;
+        _suppress = false;
     }
 
     private void RefreshUiFromSliders()
@@ -65,6 +101,7 @@ public partial class ColorPickerWindow : Window
         TextB.Text = b.ToString(CultureInfo.InvariantCulture);
         HexBox.Text = $"#{r:X2}{g:X2}{b:X2}";
         PreviewSwatch.Background = new SolidColorBrush(SelectedColor);
+        Preview?.Invoke(SelectedColor);
     }
 
     private void OnHexLostFocus(object sender, RoutedEventArgs e) => ApplyHexFromBox();
@@ -82,6 +119,8 @@ public partial class ColorPickerWindow : Window
     {
         var parsed = UiChromeTheme.TryParseHex(HexBox.Text);
         if (parsed is not Color c) return;
+        // A typed colour that is not grey turns LINK off (it would turn it grey).
+        if (_link && !(c.R == c.G && c.G == c.B)) { _link = false; LinkButton.ClearValue(BackgroundProperty); }
         _suppress = true;
         SliderR.Value = c.R;
         SliderG.Value = c.G;
