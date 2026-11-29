@@ -76,6 +76,35 @@ PaDeviceIndex G_Pulse_Output_Device = 0;
 
 char G_l_path[MAX_PATH] = { 0 };
 
+/* Create %LocalAppData%\MSCC-Avalonia, then ...\server. Once per process. */
+static void Ensure_config_dir(void) {
+
+    static int done = 0;
+    char parent[MAX_PATH];
+    size_t len;
+    size_t cut;
+    const char suffix[] = "/server";
+
+    if (done)
+        return;
+
+    len = strlen(G_l_path);
+    cut = sizeof(suffix) - 1;
+    if (len <= cut || (len - cut) >= sizeof(parent))
+        return;
+    if (strcmp(G_l_path + (len - cut), suffix) != 0)
+        return;
+
+    memcpy(parent, G_l_path, len - cut);
+    parent[len - cut] = '\0';
+
+    done = 1;
+    if (CreateDirectoryA(parent, NULL) == 0 && GetLastError() != ERROR_ALREADY_EXISTS)
+        return;
+    if (CreateDirectoryA(G_l_path, NULL) == 0 && GetLastError() != ERROR_ALREADY_EXISTS)
+        return;
+}
+
 char* My_getenv(char* myenv) {
 
     //FILE* Multus_ini;
@@ -89,10 +118,11 @@ char* My_getenv(char* myenv) {
     //fprintf("get_serial_number -> Get folder path \n");
     if (SUCCEEDED(hr)) {
         WideCharToMultiByte(CP_ACP, WC_COMPOSITECHECK, lpPath, -1, G_l_path, sizeof(G_l_path), NULL, NULL);
-        strcat(G_l_path, "/MSCC-NET9");
+        strcat(G_l_path, "/MSCC-Avalonia/server");
         //printf("getenv: %s\n", G_l_path);
     }
     //$HOME = G_l_path;
+    Ensure_config_dir();
     return G_l_path;
 }
 
@@ -276,7 +306,7 @@ void Audio_Device_Error(PaError err) {
         fflush(G_fp_logfile);
     }
     /* recv 3.153 (as Pi): tell the client too (pop-up via ms-sdr) */
-    Core_Send_Message("AUDIO START FAILED, STOPPING\nSEE sdrcore-recv.log (MSCC-NET9 folder)", 1);
+    Core_Send_Message("AUDIO START FAILED, STOPPING\nSEE sdrcore-recv.log (MSCC-Avalonia server folder)", 1);
     MessageBoxA(NULL, "SDRcore-recv initialization FAILED.  Send logs to Multus SDR, LLC", "SDRcore-recv",
             MB_OK | MB_ICONEXCLAMATION);
     Pa_Terminate();
