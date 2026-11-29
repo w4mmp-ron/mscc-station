@@ -1,6 +1,7 @@
 <Window x:Class="MSCC.Wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wpf="clr-namespace:MSCC.Wpf"
         xmlns:controls="clr-namespace:MSCC.Wpf.Controls"
         Title="{Binding WindowTitle, FallbackValue=MSCC WPF}" Height="760" Width="1400"
         WindowStartupLocation="Manual"
@@ -92,8 +93,8 @@
 
         <!-- Editable host ComboBox: default Windows chrome keeps a white inner TextBox. -->
         <Style x:Key="MsccHostComboBoxStyle" TargetType="ComboBox">
-            <Setter Property="Background" Value="{DynamicResource UiPanelBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource UiPrimaryTextBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource UiInputFillBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource UiInputTextBrush}"/>
             <Setter Property="BorderBrush" Value="#FF666666"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="12"/>
@@ -105,8 +106,8 @@
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
                     <Style TargetType="ComboBoxItem">
-                        <Setter Property="Background" Value="{DynamicResource UiPanelBackgroundBrush}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource UiPrimaryTextBrush}"/>
+                        <Setter Property="Background" Value="{DynamicResource UiInputFillBrush}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource UiInputTextBrush}"/>
                         <Setter Property="Padding" Value="6,3"/>
                     </Style>
                 </Setter.Value>
@@ -120,15 +121,15 @@
                                 <ColumnDefinition Width="18"/>
                             </Grid.ColumnDefinitions>
                             <Border x:Name="Bd" Grid.ColumnSpan="2"
-                                    Background="{DynamicResource UiPanelBackgroundBrush}"
+                                    Background="{DynamicResource UiInputFillBrush}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"/>
                             <TextBox x:Name="PART_EditableTextBox"
                                      Grid.Column="0"
                                      Margin="2,1,0,1"
-                                     Background="{DynamicResource UiPanelBackgroundBrush}"
-                                     Foreground="{DynamicResource UiPrimaryTextBrush}"
-                                     CaretBrush="{DynamicResource UiPrimaryTextBrush}"
+                                     Background="{DynamicResource UiInputFillBrush}"
+                                     Foreground="{DynamicResource UiInputTextBrush}"
+                                     CaretBrush="{DynamicResource UiInputTextBrush}"
                                      BorderThickness="0"
                                      Padding="2,0"
                                      FontSize="{TemplateBinding FontSize}"
@@ -139,7 +140,7 @@
                                           Background="Transparent" BorderThickness="0"
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                 <Path Data="M 0 0 L 4 4 L 8 0 Z"
-                                      Fill="{DynamicResource UiPrimaryTextBrush}"
+                                      Fill="{DynamicResource UiInputTextBrush}"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </ToggleButton>
                             <Popup Placement="Bottom"
@@ -147,8 +148,8 @@
                                    Focusable="False"
                                    IsOpen="{TemplateBinding IsDropDownOpen}"
                                    PopupAnimation="Slide">
-                                <Border Background="{DynamicResource UiPanelBackgroundBrush}"
-                                        BorderBrush="#FF666666" BorderThickness="1"
+                                <Border Background="{DynamicResource UiInputFillBrush}"
+                                        BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                                         MaxHeight="{TemplateBinding MaxDropDownHeight}">
                                     <ScrollViewer>
@@ -242,19 +243,19 @@
                  Text="{Binding BackendIp, UpdateSourceTrigger=LostFocus}"
                  FontSize="12" FontWeight="SemiBold" Height="26" Padding="4,2"
                  VerticalContentAlignment="Center"
-                 Background="{DynamicResource UiPanelBackgroundBrush}"
-                 Foreground="{DynamicResource UiPrimaryTextBrush}"
-                 CaretBrush="{DynamicResource UiPrimaryTextBrush}"
-                 BorderBrush="#FF666666" BorderThickness="1"
+                 Background="{DynamicResource UiInputFillBrush}"
+                 Foreground="{DynamicResource UiInputTextBrush}"
+                 CaretBrush="{DynamicResource UiInputTextBrush}"
+                 BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                  ToolTip="Server IP address or name. Change applies on the next Start."
                  PreviewKeyDown="ServerAddress_PreviewKeyDown"/>
         <ComboBox Grid.Column="2"
                   ItemsSource="{Binding RecentHosts}"
                   SelectedItem="{Binding BackendIp, Mode=OneWay}"
                   Width="22" Height="26" Padding="0"
-                  Background="{DynamicResource UiPanelBackgroundBrush}"
-                  Foreground="{DynamicResource UiPrimaryTextBrush}"
-                  BorderBrush="#FF666666" BorderThickness="1"
+                  Background="{DynamicResource UiInputFillBrush}"
+                  Foreground="{DynamicResource UiInputTextBrush}"
+                  BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                   ToolTip="Recent hosts"
                   SelectionChanged="HostPick_OnSelectionChanged">
             <ComboBox.ItemContainerStyle>
@@ -272,8 +273,8 @@
         <TextBox Text="{Binding BackendPort, UpdateSourceTrigger=LostFocus}" Width="56"
                  FontSize="12" FontWeight="SemiBold" Height="26" Padding="4,2"
                  VerticalContentAlignment="Center"
-                 Background="{DynamicResource UiPanelBackgroundBrush}" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                 BorderBrush="#FF666666" BorderThickness="1"
+                 Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
+                 BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
                  IsEnabled="{Binding IsRadioRunning, Converter={StaticResource InverseBoolConverter}}"
                  ToolTip="UDP remote port (default 8888)"
                  PreviewKeyDown="ServerAddress_PreviewKeyDown"/>
@@ -284,14 +285,14 @@
     <StackPanel Orientation="Horizontal" Margin="0,0,0,3" VerticalAlignment="Center">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.PVolume, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.PMicGain, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
@@ -303,7 +304,7 @@
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.DVolume, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
@@ -312,7 +313,7 @@
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.DMicGain, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
@@ -362,7 +363,7 @@
             HorizontalAlignment="Left"
             Command="{Binding ToggleRemoteAudioCommand}"
             IsEnabled="{Binding IsRemoteAudioAllowed}"
-            ToolTip="This PC is the operator. Opens the audio window. Disabled if Launch Servers or Server is 127.0.0.1.">
+            ToolTip="This PC is the operator. Opens the Remote audio window; press again to bring the window up.&#x0a;Leave Remote with Phones, Digital or the window's X. Disabled if Launch Servers or Server is 127.0.0.1.">
         <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
                 <Style.Triggers>
@@ -383,15 +384,15 @@
     <TextBlock Text="FILTERS" FontWeight="SemiBold" Margin="0,5,0,3" Foreground="{DynamicResource UiAccentBrush}" FontSize="10"/>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,3" VerticalAlignment="Center">
         <TextBlock Text="Lo" Width="25" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="9"/>
-        <Button Content="{Binding LowCutLabel}" Width="55" Height="20" Command="{Binding CycleLowCutCommand}" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="Low cut filter: 75, 100, 200, 300, 500 Hz."/>
+        <Button wpf:LightBar.NoBar="True" Content="{Binding LowCutLabel}" Width="55" Height="20" Command="{Binding CycleLowCutCommand}" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="Low cut filter: 75, 100, 200, 300, 500 Hz."/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,3" VerticalAlignment="Center">
         <TextBlock Text="Hi" Width="25" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="9"/>
-        <Button Content="{Binding HighCutLabel}" Width="55" Height="20" Command="{Binding CycleHighCutCommand}" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="High cut filter. DIG-U: 1.0k–5.5k (7 steps). Other modes: 2.4k–5.5k."/>
+        <Button wpf:LightBar.NoBar="True" Content="{Binding HighCutLabel}" Width="55" Height="20" Command="{Binding CycleHighCutCommand}" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="High cut filter. DIG-U: 1.0k–5.5k (7 steps). Other modes: 2.4k–5.5k."/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
         <TextBlock Text="CW" Width="25" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="9"/>
-        <Button Content="{Binding CwFilterLabel}" Width="55" Height="20" Command="{Binding CycleCwFilterCommand}" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="CW BANDWIDTH"/>
+        <Button wpf:LightBar.NoBar="True" Content="{Binding CwFilterLabel}" Width="55" Height="20" Command="{Binding CycleCwFilterCommand}" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="CW BANDWIDTH"/>
     </StackPanel>
 
     <!-- Spectrum display zoom (client viewport; no mouse-wheel zoom on spectrum) -->
@@ -404,7 +405,7 @@
                 SmallChange="1" LargeChange="1"
                 Value="{Binding SpectrumZoom, Mode=TwoWay}"
                 PreviewMouseWheel="Slider_PreviewMouseWheel" VerticalAlignment="Center"/>
-        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding SpectrumZoom, StringFormat={}{0:0}×}" FontSize="11" FontWeight="Bold"
                        Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
@@ -427,7 +428,7 @@
             </Style>
         </Button.Style>
     </Button>
-    <Button x:Name="SaveSettingsButton"
+    <Button wpf:LightBar.NoBar="True" x:Name="SaveSettingsButton"
             Content="Save settings"
             Height="22" HorizontalAlignment="Stretch" Margin="0,4,0,0"
             Click="SaveSettings_Click"
@@ -680,13 +681,13 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="A&gt;B"
+                    <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="A&gt;B"
                             Style="{StaticResource VfoRowButton}" Command="{Binding CopyVfoAToBCommand}"
                             ToolTip="Copy VFO A frequency and mode to VFO B.&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, Simplex unchecked)."/>
-                    <Button Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2" Content="B&gt;A"
+                    <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2" Content="B&gt;A"
                             Style="{StaticResource VfoRowButton}" Command="{Binding CopyVfoBToACommand}"
                             ToolTip="Copy VFO B frequency and mode to VFO A.&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, Simplex unchecked)."/>
-                    <Button Grid.Row="0" Grid.Column="4" Grid.ColumnSpan="2" Content="A&lt;&gt;B"
+                    <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="4" Grid.ColumnSpan="2" Content="A&lt;&gt;B"
                             Style="{StaticResource VfoRowButton}" Command="{Binding SwapVfosCommand}"
                             ToolTip="Swap VFO A and VFO B (frequency and mode).&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, Simplex unchecked)."/>
                     <Button Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Content="SPLIT"
@@ -703,9 +704,19 @@
                         </Button.Style>
                     </Button>
                     <Button Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="2" Content="KNOB"
-                            Style="{StaticResource VfoRowButton}" Click="KnobButton_Click"
-                            ToolTip="Open the tuning knob: spin it with the mouse or roll the wheel over it.&#x0a;Each step tunes the active VFO by STEP; about 100 steps a turn, a fast spin goes faster."/>
-                    <Button Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Content="{Binding StepLabel}"
+                            Click="KnobButton_Click"
+                            ToolTip="Open or close the tuning knob (lit while it is open): spin it with the mouse or roll the wheel over it.&#x0a;Each step tunes the active VFO by STEP; about 100 steps a turn, a fast spin goes faster.">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource VfoRowButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding KnobVisible}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button wpf:LightBar.NoBar="True" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Content="{Binding StepLabel}"
                             Style="{StaticResource VfoRowButton}" Command="{Binding CycleStepCommand}"
                             ToolTip="Wheel step over the spectrum / waterfall on the MAIN tab (not over a button or slider). Tunes the active VFO; lower digits go to 0 first.&#x0a;Click to change: 1 Hz, 10 Hz, 100 Hz, 1 kHz, 10 kHz, 100 kHz."/>
                 </Grid>
@@ -894,9 +905,9 @@
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top">
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
                                     <TextBlock Text="KEYER MODE" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="75" ItemsSource="{Binding CwKeyerModeOptions}" SelectedIndex="{Binding CwKeyerMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <ListBox Height="75" ItemsSource="{Binding CwKeyerModeOptions}" SelectedIndex="{Binding CwKeyerMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource MsccInputListItemStyle}">
                                                 <Setter Property="Padding" Value="2,1"/>
                                                 <Setter Property="Margin" Value="0"/>
                                                 <Setter Property="Background" Value="Transparent"/>
@@ -907,9 +918,9 @@
                                 </StackPanel>
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
                                     <TextBlock Text="SPACING" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="60" ItemsSource="{Binding CwSpacingOptions}" SelectedIndex="{Binding CwSpacing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <ListBox Height="60" ItemsSource="{Binding CwSpacingOptions}" SelectedIndex="{Binding CwSpacing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource MsccInputListItemStyle}">
                                                 <Setter Property="Padding" Value="2,1"/>
                                                 <Setter Property="Margin" Value="0"/>
                                                 <Setter Property="Background" Value="Transparent"/>
@@ -920,9 +931,9 @@
                                 </StackPanel>
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
                                     <TextBlock Text="PADDLE" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="60" ItemsSource="{Binding CwPaddleOptions}" SelectedIndex="{Binding CwPaddle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <ListBox Height="60" ItemsSource="{Binding CwPaddleOptions}" SelectedIndex="{Binding CwPaddle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource MsccInputListItemStyle}">
                                                 <Setter Property="Padding" Value="2,1"/>
                                                 <Setter Property="Margin" Value="0"/>
                                                 <Setter Property="Background" Value="Transparent"/>
@@ -933,9 +944,9 @@
                                 </StackPanel>
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
                                     <TextBlock Text="WEIGHT" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="75" ItemsSource="{Binding CwWeightOptions}" SelectedIndex="{Binding CwWeightIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <ListBox Height="75" ItemsSource="{Binding CwWeightOptions}" SelectedIndex="{Binding CwWeightIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource MsccInputListItemStyle}">
                                                 <Setter Property="Padding" Value="2,1"/>
                                                 <Setter Property="Margin" Value="0"/>
                                                 <Setter Property="Background" Value="Transparent"/>
@@ -946,9 +957,9 @@
                                 </StackPanel>
                                 <StackPanel Margin="5,0">
                                     <TextBlock Text="PITCH" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="100" ItemsSource="{Binding CwPitchOptions}" SelectedIndex="{Binding CwPitchIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <ListBox Height="100" ItemsSource="{Binding CwPitchOptions}" SelectedIndex="{Binding CwPitchIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource MsccInputListItemStyle}">
                                                 <Setter Property="Padding" Value="2,1"/>
                                                 <Setter Property="Margin" Value="0"/>
                                                 <Setter Property="Background" Value="Transparent"/>
@@ -962,8 +973,8 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
                                             IsEnabled="{Binding PicKeyerControlsEnabled}">
                                     <TextBlock Text="SPEED" Width="78" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="10"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Padding="3,1" MinWidth="35">
-                                        <TextBlock Text="{Binding CwSpeed}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Padding="3,1" MinWidth="35">
+                                        <TextBlock Text="{Binding CwSpeed}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                     <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwSpeedCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
@@ -987,8 +998,8 @@
                                             IsEnabled="{Binding PicKeyerControlsEnabled}"
                                             ToolTip="Farnsworth spacing. SPEED = letter speed; this opens gaps between letters/words (Off or 5–60). Used for CQ memory play, and for the paddles when PADDLE is ticked.">
                                     <TextBlock Text="FARNSWORTH" Width="78" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="10"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Padding="3,1" MinWidth="35">
-                                        <TextBlock Text="{Binding CwMemTextWpmLabel}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Padding="3,1" MinWidth="35">
+                                        <TextBlock Text="{Binding CwMemTextWpmLabel}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                     <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwMemTextWpmCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
@@ -1013,8 +1024,8 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                     <TextBlock Text="HOLD" Width="78" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="10"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Padding="3,1" MinWidth="35">
-                                        <TextBlock Text="{Binding CwHoldMs}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Padding="3,1" MinWidth="35">
+                                        <TextBlock Text="{Binding CwHoldMs}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"
                                                    ToolTip="Time the radio stays in transmit after the last key-up.&#x0a;Steps of 50 ms, 50 to 2550 ms."/>
                                     </Border>
                                     <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwHoldCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
@@ -1063,17 +1074,17 @@
                             <!-- Slot 0 -->
                             <TextBox Grid.Row="0" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem0, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
-                                     CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
+                                     CaretBrush="White" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 0 message (max 48)"/>
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding KeyerMem0Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
-                            <Button Grid.Row="0" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding RecordKeyerMemCommand}" CommandParameter="0"
                                     IsEnabled="{Binding IsRadioRunning}"
                                     ToolTip="Store this message in the radio's keyer."/>
-                            <Button Grid.Row="0" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding PlayKeyerMemCommand}" CommandParameter="0"
                                     IsEnabled="{Binding IsRadioRunning}"
@@ -1081,17 +1092,17 @@
                             <!-- Slot 1 -->
                             <TextBox Grid.Row="1" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem1, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
-                                     CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
+                                     CaretBrush="White" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 1 message (max 48)"/>
                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding KeyerMem1Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
-                            <Button Grid.Row="1" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="1" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding RecordKeyerMemCommand}" CommandParameter="1"
                                     IsEnabled="{Binding IsRadioRunning}"
                                     ToolTip="Store this message in the radio's keyer."/>
-                            <Button Grid.Row="1" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="1" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding PlayKeyerMemCommand}" CommandParameter="1"
                                     IsEnabled="{Binding IsRadioRunning}"
@@ -1099,17 +1110,17 @@
                             <!-- Slot 2 -->
                             <TextBox Grid.Row="2" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem2, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
-                                     CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
+                                     CaretBrush="White" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 2 message (max 48)"/>
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding KeyerMem2Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
-                            <Button Grid.Row="2" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="2" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding RecordKeyerMemCommand}" CommandParameter="2"
                                     IsEnabled="{Binding IsRadioRunning}"
                                     ToolTip="Store this message in the radio's keyer."/>
-                            <Button Grid.Row="2" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="2" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding PlayKeyerMemCommand}" CommandParameter="2"
                                     IsEnabled="{Binding IsRadioRunning}"
@@ -1117,17 +1128,17 @@
                             <!-- Slot 3 -->
                             <TextBox Grid.Row="3" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem3, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
-                                     CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
+                                     CaretBrush="White" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 3 message (max 48)"/>
                             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding KeyerMem3Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
-                            <Button Grid.Row="3" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="3" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding RecordKeyerMemCommand}" CommandParameter="3"
                                     IsEnabled="{Binding IsRadioRunning}"
                                     ToolTip="Store this message in the radio's keyer."/>
-                            <Button Grid.Row="3" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
+                            <Button wpf:LightBar.NoBar="True" Grid.Row="3" Grid.Column="3" Content="P" Width="32" Height="26" Margin="0,2,0,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
                                     Command="{Binding PlayKeyerMemCommand}" CommandParameter="3"
                                     IsEnabled="{Binding IsRadioRunning}"
@@ -1139,8 +1150,8 @@
                                       ToolTip="P plays the memory over and over.&#x0a;The radio receives during the pause.&#x0a;Tap the paddle to stop. Needs keyer firmware 20261126 or later."/>
                             <TextBlock Text="PAUSE" Foreground="{DynamicResource UiWellGreyABrush}" FontSize="11" VerticalAlignment="Center" Margin="16,0,6,0"/>
                             <TextBox Width="36" Text="{Binding KeyerMemRepeatPause, UpdateSourceTrigger=LostFocus}"
-                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
-                                     CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,2"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
+                                     CaretBrush="White" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="4,2"
                                      HorizontalContentAlignment="Center"
                                      ToolTip="Seconds between plays, 1 to 30."/>
                             <TextBlock Text="s" Foreground="{DynamicResource UiWellGreyABrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
@@ -1173,32 +1184,32 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
                                     <TextBlock Text="Tune Power" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding TunePowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding TunePowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding TunePowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
                                     <TextBlock Text="CW Power" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding CwPowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding CwPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding CwPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
                                     <TextBlock Text="SSB Power" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding SsbPowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding SsbPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding SsbPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
                                     <TextBlock Text="AM Carrier" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding AmCarrierPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding AmCarrierPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding AmCarrierPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
@@ -1207,8 +1218,8 @@
                                                ToolTip="NFM TX drive level (independent of AM carrier)."/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding FmPowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ToolTip="NFM TX drive level (independent of AM carrier)."/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding FmPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding FmPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
@@ -1217,19 +1228,19 @@
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                     <StackPanel Margin="0,0,8,0" Width="70">
                                         <TextBlock Text="LOW" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding LowCutOptions}" SelectedIndex="{Binding LowCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <ListBox ItemContainerStyle="{StaticResource MsccInputListItemStyle}" Height="115" ItemsSource="{Binding LowCutOptions}" SelectedIndex="{Binding LowCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                     <StackPanel Margin="0,0,8,0" Width="70">
                                         <TextBlock Text="HIGH" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding HighCutOptions}" SelectedIndex="{Binding HighCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <ListBox ItemContainerStyle="{StaticResource MsccInputListItemStyle}" Height="115" ItemsSource="{Binding HighCutOptions}" SelectedIndex="{Binding HighCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                     <StackPanel Margin="0,0,8,0" Width="70">
                                         <TextBlock Text="CW" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="80" ItemsSource="{Binding CwFilterOptions}" SelectedIndex="{Binding CwFilterDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <ListBox ItemContainerStyle="{StaticResource MsccInputListItemStyle}" Height="80" ItemsSource="{Binding CwFilterOptions}" SelectedIndex="{Binding CwFilterDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                     <StackPanel Width="70">
                                         <TextBlock Text="TX" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding TxOptions}" SelectedIndex="{Binding TxDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <ListBox ItemContainerStyle="{StaticResource MsccInputListItemStyle}" Height="115" ItemsSource="{Binding TxOptions}" SelectedIndex="{Binding TxDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>
@@ -1254,18 +1265,18 @@
                                             VerticalAlignment="Top">
                                     <StackPanel Width="70" Margin="0,0,12,0">
                                         <TextBlock Text="TX BW" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding TxOptions}"
+                                        <ListBox ItemContainerStyle="{StaticResource MsccInputListItemStyle}" Height="115" ItemsSource="{Binding TxOptions}"
                                                  SelectedIndex="{Binding TxBandwidthIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                 Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}"
+                                                 Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
                                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
 
                                     <!-- AGC: label above box (same font as TX BW); list top aligns with TX BW list -->
                                     <StackPanel Width="70" Margin="0,0,8,0" VerticalAlignment="Top">
                                         <TextBlock Text="AGC" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding AgcOptions}"
+                                        <ListBox ItemContainerStyle="{StaticResource MsccInputListItemStyle}" Height="115" ItemsSource="{Binding AgcOptions}"
                                                  SelectedIndex="{Binding AgcLevel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                 Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}"
+                                                 Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
                                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
 
@@ -1396,18 +1407,18 @@
                             <TextBlock Text="Name" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" Margin="12,0,6,0"/>
                             <TextBox Width="160" Height="26" VerticalContentAlignment="Center"
                                      Text="{Binding FavoriteNameInput, UpdateSourceTrigger=PropertyChanged}"
-                                     MaxLength="32" Background="{DynamicResource UiValueBoxBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
-                                     BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" FontWeight="Bold"
+                                     MaxLength="32" Background="{DynamicResource UiInputFillBrush}" Foreground="{DynamicResource UiInputTextBrush}"
+                                     BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" FontWeight="Bold"
                                      ToolTip="Name for this band only (e.g. FT-8 on 20m and FT-8 on 15m are separate)"/>
-                            <Button Content="SAVE" Width="70" Height="26" Margin="8,0,0,0"
+                            <Button wpf:LightBar.NoBar="True" Content="SAVE" Width="70" Height="26" Margin="8,0,0,0"
                                     Command="{Binding SaveFavoriteCommand}"
                                     Style="{StaticResource MsccGoldButtonStyle}"
                                     ToolTip="Store current conditions under this name for the radio's current band"/>
-                            <Button Content="RECALL" Width="75" Height="26" Margin="6,0,0,0"
+                            <Button wpf:LightBar.NoBar="True" Content="RECALL" Width="75" Height="26" Margin="6,0,0,0"
                                     Command="{Binding RecallFavoriteCommand}"
                                     Style="{StaticResource MsccGoldButtonStyle}"
                                     ToolTip="Apply the selected favorite on this band's list"/>
-                            <Button Content="DELETE" Width="75" Height="26" Margin="6,0,0,0"
+                            <Button wpf:LightBar.NoBar="True" Content="DELETE" Width="75" Height="26" Margin="6,0,0,0"
                                     Command="{Binding DeleteFavoriteCommand}"
                                     Style="{StaticResource MsccGoldButtonStyle}"
                                     ToolTip="Remove the selected favorite from this band only"/>
@@ -1561,8 +1572,8 @@
                                                 IsEnabled="{Binding PowerCalCalibrating}"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Adjust output power while CALIBRATE is on (max 5 W)."/>
-                                        <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="160">
-                                            <TextBlock Text="{Binding PowerCalStepLabel}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12"/>
+                                        <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="160">
+                                            <TextBlock Text="{Binding PowerCalStepLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="12"/>
                                         </Border>
                                     </StackPanel>
 
@@ -1604,7 +1615,7 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="RESET ALL" Width="100" Height="28" Margin="16,0,0,0"
+                                        <Button wpf:LightBar.NoBar="True" Content="RESET ALL" Width="100" Height="28" Margin="16,0,0,0"
                                                 Command="{Binding HardResetPowerCalCommand}"
                                                 Style="{StaticResource MsccGoldButtonStyle}"
                                                 FontSize="12" FontWeight="Bold" Foreground="Black"
@@ -1717,12 +1728,12 @@
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Adjust amplifier drive while CALIBRATE is on."/>
                                         <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="72">
-                                                <TextBlock Text="{Binding AmpCalSliderValue}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold"
+                                            <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="72">
+                                                <TextBlock Text="{Binding AmpCalSliderValue}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
                                                            FontSize="12" HorizontalAlignment="Center"/>
                                             </Border>
-                                            <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="100">
-                                                <TextBlock Text="{Binding AmpCalStepLabel}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold"
+                                            <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="100">
+                                                <TextBlock Text="{Binding AmpCalStepLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
                                                            FontSize="12" HorizontalAlignment="Center"/>
                                             </Border>
                                         </StackPanel>
@@ -1767,7 +1778,7 @@
                                                     </Style>
                                                 </Button.Style>
                                             </Button>
-                                            <Button Content="RESET ALL" Width="100" Height="28" Margin="16,0,0,0"
+                                            <Button wpf:LightBar.NoBar="True" Content="RESET ALL" Width="100" Height="28" Margin="16,0,0,0"
                                                     Command="{Binding HardResetAmpCalCommand}"
                                                     Style="{StaticResource MsccGoldButtonStyle}"
                                                     FontSize="12" FontWeight="Bold" Foreground="Black"
@@ -1801,12 +1812,12 @@
                                 <TextBlock Text="RECEIVE I/Q" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="13" Margin="0,0,0,2"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
                                     <TextBlock Text="BAND" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="48" Margin="0,0,6,0">
-                                        <TextBlock Text="{Binding RxIqBandLabel}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="48" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding RxIqBandLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Text="FREQ" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="110" Margin="0,0,6,0">
-                                        <TextBlock Text="{Binding RxIqFreqDisplay}" FontFamily="Consolas" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="110" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding RxIqFreqDisplay}" FontFamily="Consolas" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                     </Border>
                                     <Button Width="88" Height="26" Margin="0,0,6,0"
                                             Command="{Binding StartRxIqCommand}"
@@ -1833,19 +1844,19 @@
                                               VerticalAlignment="Center" Margin="0,0,6,0"
                                               IsEnabled="{Binding RxIqSessionActive}"
                                               ToolTip="Add +24 kHz to LO (image nulling aid)"/>
-                                    <Button Content="SAVE" Width="58" Height="26" Margin="0,0,4,0"
+                                    <Button wpf:LightBar.NoBar="True" Content="SAVE" Width="58" Height="26" Margin="0,0,4,0"
                                             Command="{Binding ApplyRxIqCommand}"
                                             Style="{StaticResource MsccGoldButtonStyle}"
                                             FontSize="10" FontWeight="Bold" Foreground="Black"
                                             IsEnabled="{Binding RxIqSessionActive}"
                                             ToolTip="Save this balance value for this band (stored in the radio)."/>
-                                    <Button Content="APPLY ALL" Width="72" Height="26"
+                                    <Button wpf:LightBar.NoBar="True" Content="APPLY ALL" Width="72" Height="26"
                                             Command="{Binding ResetAllRxIqCommand}"
                                             Style="{StaticResource MsccGoldButtonStyle}"
                                             FontSize="10" FontWeight="Bold" Foreground="Black"
                                             IsEnabled="{Binding RxIqSessionActive}"
                                             ToolTip="Copy the current I/Q value to all bands (PC files only; use SAVE per band to store it in the radio)."/>
-                                    <Button Content="RESET ALL" Width="72" Height="26" Margin="8,0,0,0"
+                                    <Button wpf:LightBar.NoBar="True" Content="RESET ALL" Width="72" Height="26" Margin="8,0,0,0"
                                             Command="{Binding HardResetRxIqCommand}"
                                             Style="{StaticResource MsccGoldButtonStyle}"
                                             FontSize="10" FontWeight="Bold" Foreground="Black"
@@ -1863,10 +1874,10 @@
                                             VerticalAlignment="Center"
                                             PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ToolTip="Adjust for the weakest image signal."/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="48">
-                                        <TextBlock Text="{Binding RxIqOffset}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="48">
+                                        <TextBlock Text="{Binding RxIqOffset}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
                                     </Border>
-                                    <Button Content="ZERO" Width="56" Height="24" Margin="8,0,0,0"
+                                    <Button wpf:LightBar.NoBar="True" Content="ZERO" Width="56" Height="24" Margin="8,0,0,0"
                                             Command="{Binding ZeroRxIqOffsetCommand}"
                                             Style="{StaticResource MsccGoldButtonStyle}"
                                             FontSize="10" FontWeight="Bold" Foreground="Black"
@@ -1885,10 +1896,10 @@
                                             VerticalAlignment="Center"
                                             PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ToolTip="Fine-tune the receiver during balancing (Hz)."/>
-                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="56">
-                                        <TextBlock Text="{Binding RxIqFreqOffsetHz}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="56">
+                                        <TextBlock Text="{Binding RxIqFreqOffsetHz}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
                                     </Border>
-                                    <Button Content="RESET FREQ" Width="88" Height="24" Margin="8,0,0,0"
+                                    <Button wpf:LightBar.NoBar="True" Content="RESET FREQ" Width="88" Height="24" Margin="8,0,0,0"
                                             Command="{Binding ResetRxIqFreqCommand}"
                                             Style="{StaticResource MsccGoldButtonStyle}"
                                             FontSize="10" FontWeight="Bold" Foreground="Black"
@@ -1979,8 +1990,8 @@
                                                 VerticalAlignment="Center"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Test carrier power."/>
-                                        <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="48">
-                                            <TextBlock Text="{Binding TxIqPower}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="48">
+                                            <TextBlock Text="{Binding TxIqPower}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                         </Border>
                                     </Grid>
 
@@ -1999,8 +2010,8 @@
                                                 VerticalAlignment="Center"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Adjust for the weakest transmit image (while TX is on)."/>
-                                        <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
-                                            <TextBlock Text="{Binding TxIqOffset}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
+                                            <TextBlock Text="{Binding TxIqOffset}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                         </Border>
                                     </Grid>
 
@@ -2020,8 +2031,8 @@
                                                 VerticalAlignment="Center"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="TX I/Q phase, 0.05 degree steps (±5°). Set OFFSET first, then step PHASE one click at a time for the weakest image; recheck OFFSET."/>
-                                        <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
-                                            <TextBlock Text="{Binding TxIqPhaseText}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
+                                            <TextBlock Text="{Binding TxIqPhaseText}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                         </Border>
                                     </Grid>
 
@@ -2044,12 +2055,12 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="SAVE" Width="110" Height="28" Margin="0,0,12,0"
+                                        <Button wpf:LightBar.NoBar="True" Content="SAVE" Width="110" Height="28" Margin="0,0,12,0"
                                                 Command="{Binding ApplyTxIqCommand}"
                                                 Style="{StaticResource MsccGoldButtonStyle}"
                                                 FontSize="12" FontWeight="Bold" Foreground="Black"
                                                 ToolTip="Save this balance value for this band (stored in the radio)."/>
-                                        <Button Content="RESET ALL" Width="110" Height="28"
+                                        <Button wpf:LightBar.NoBar="True" Content="RESET ALL" Width="110" Height="28"
                                                 Command="{Binding ResetAllTxIqCommand}"
                                                 Style="{StaticResource MsccGoldButtonStyle}"
                                                 FontSize="12" FontWeight="Bold" Foreground="Black"
@@ -2095,11 +2106,11 @@
                                         </Style>
                                     </Button.Style>
                                 </Button>
-                                <Button x:Name="FreqCalAutoButton" Style="{StaticResource MsccGoldButtonStyle}" Content="AUTO" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalAutoButton_Click"/>
-                                <Button x:Name="FreqCalManualButton" Style="{StaticResource MsccGoldButtonStyle}" Content="MANUAL" Width="85" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalManualButton_Click"/>
-                                <Button x:Name="FreqCalCheckButton" Style="{StaticResource MsccGoldButtonStyle}" Content="CHECK" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalCheckButton_Click"/>
-                                <Button x:Name="FreqCalResetButton" Style="{StaticResource MsccGoldButtonStyle}" Content="RESET" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalResetButton_Click"/>
-                                <Button x:Name="FreqCalStopButton" Style="{StaticResource MsccGoldButtonStyle}" Content="STOP" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold"
+                                <Button wpf:LightBar.NoBar="True" x:Name="FreqCalAutoButton" Style="{StaticResource MsccGoldButtonStyle}" Content="AUTO" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalAutoButton_Click"/>
+                                <Button wpf:LightBar.NoBar="True" x:Name="FreqCalManualButton" Style="{StaticResource MsccGoldButtonStyle}" Content="MANUAL" Width="85" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalManualButton_Click"/>
+                                <Button wpf:LightBar.NoBar="True" x:Name="FreqCalCheckButton" Style="{StaticResource MsccGoldButtonStyle}" Content="CHECK" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalCheckButton_Click"/>
+                                <Button wpf:LightBar.NoBar="True" x:Name="FreqCalResetButton" Style="{StaticResource MsccGoldButtonStyle}" Content="RESET" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold" Click="FreqCalResetButton_Click"/>
+                                <Button wpf:LightBar.NoBar="True" x:Name="FreqCalStopButton" Style="{StaticResource MsccGoldButtonStyle}" Content="STOP" Width="70" Height="28" Margin="2" FontSize="12" FontWeight="Bold"
                                         IsEnabled="False" Click="FreqCalStopButton_Click"
                                         ToolTip="Stop the AUTO or CHECK run. The calibration is not changed."/>
                             </StackPanel>
@@ -2108,12 +2119,12 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
                                 <TextBlock Text="MANUAL steps:" Width="90" FontSize="12" VerticalAlignment="Center"
                                            ToolTip="Steps taken in MANUAL calibration (not the stored PPM). Use − / + one step at a time."/>
-                                <Button x:Name="FreqCalPPMMinus" Style="{StaticResource MsccGoldButtonStyle}" Content="−" Width="32" Height="26" Margin="2,0" FontSize="14" FontWeight="Bold"
+                                <Button wpf:LightBar.NoBar="True" x:Name="FreqCalPPMMinus" Style="{StaticResource MsccGoldButtonStyle}" Content="−" Width="32" Height="26" Margin="2,0" FontSize="14" FontWeight="Bold"
                                         IsEnabled="False" Click="FreqCalPPMMinus_Click"
                                         ToolTip="Decrease PPM by 1 (rate-limited to protect radio)"/>
                                 <TextBlock x:Name="FreqCalPPMValue" Text="0" Width="36" FontSize="13" FontWeight="Bold"
                                            VerticalAlignment="Center" TextAlignment="Center" Foreground="{DynamicResource UiAccentTextBrush}"/>
-                                <Button x:Name="FreqCalPPMPlus" Style="{StaticResource MsccGoldButtonStyle}" Content="+" Width="32" Height="26" Margin="2,0" FontSize="14" FontWeight="Bold"
+                                <Button wpf:LightBar.NoBar="True" x:Name="FreqCalPPMPlus" Style="{StaticResource MsccGoldButtonStyle}" Content="+" Width="32" Height="26" Margin="2,0" FontSize="14" FontWeight="Bold"
                                         IsEnabled="False" Click="FreqCalPPMPlus_Click"
                                         ToolTip="Increase PPM by 1 (rate-limited to protect radio)"/>
                                 <TextBlock Text="ST:" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -2270,7 +2281,7 @@
                     </Button>
 
                     <!-- Row 1, Col 0: ALC (under PTT) — selected = darker themed -->
-                    <Button Grid.Row="1" Grid.Column="0" Content="{Binding AgcButtonText}" Height="20" HorizontalAlignment="Stretch" Command="{Binding CycleAgcCommand}" Margin="0,2,2,0" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" VerticalAlignment="Center" ToolTip="AGC"/>
+                    <Button wpf:LightBar.NoBar="True" Grid.Row="1" Grid.Column="0" Content="{Binding AgcButtonText}" Height="20" HorizontalAlignment="Stretch" Command="{Binding CycleAgcCommand}" Margin="0,2,2,0" FontSize="9" Style="{StaticResource MsccGoldButtonStyle}" VerticalAlignment="Center" ToolTip="AGC"/>
 
                     <!-- Row 1, Col 1: AMP — alert red when on -->
                     <Button Grid.Row="1" Grid.Column="1" Content="AMP" Height="20" HorizontalAlignment="Stretch" Command="{Binding ToggleAmpCommand}" Margin="2,2,0,0" FontSize="9" VerticalAlignment="Center" ToolTip="AMP on: use the AMP CAL power table to drive an external amplifier (Multus amps need ~75% drive; full 5 W overdrives them). AMP off: normal QRP, up to 5 W.">
@@ -2333,7 +2344,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="100" SmallChange="1"
                             Value="{Binding MainOperatePowerPercent, Mode=TwoWay}"
                             PreviewMouseWheel="Slider_PreviewMouseWheel" VerticalAlignment="Center"/>
-                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
                         <TextBlock Text="{Binding MainOperatePowerPercent, StringFormat={}{0}%}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2349,7 +2360,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="24" SmallChange="1"
                             Value="{Binding CompressionLevel, Mode=TwoWay}"
                             PreviewMouseWheel="Slider_PreviewMouseWheel" VerticalAlignment="Center"/>
-                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
                         <TextBlock Text="{Binding CompressionLevel, StringFormat={}{0}}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2364,7 +2375,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="2000" SmallChange="10"
                             Value="{Binding AgcFastRelease, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
                             VerticalAlignment="Center"/>
-                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="48">
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="48">
                         <TextBlock Text="{Binding AgcFastRelease, StringFormat={}{0} ms}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2550,7 +2561,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="72" Minimum="50" Maximum="510" SmallChange="1" LargeChange="10"
                             Value="{Binding NbPulse, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
                             VerticalAlignment="Center"/>
-                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="40">
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="40">
                         <TextBlock Text="{Binding NbPulse, StringFormat={}{0}}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2679,7 +2690,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Grid.Column="1" Content="{Binding TxBwButtonText}" Height="20" HorizontalAlignment="Stretch"
+                    <Button wpf:LightBar.NoBar="True" Grid.Column="1" Content="{Binding TxBwButtonText}" Height="20" HorizontalAlignment="Stretch"
                             Command="{Binding CycleTxBandwidthCommand}" Margin="3,0,0,0"
                             FontSize="9" Style="{StaticResource MsccGoldButtonStyle}"
                             ToolTip="Cycle TX bandwidth (same as RX/TX list)"/>
@@ -2689,16 +2700,16 @@
                 <TextBlock Text="CW SPEED" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="10"
                            Margin="0,3,0,2" HorizontalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2">
-                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}"
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}"
                             Padding="3,1" MinWidth="36" VerticalAlignment="Center">
                         <TextBlock Text="{Binding CwSpeed}" FontSize="12" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
-                    <Button Content="-" Width="24" Height="22" Margin="4,0,2,0"
+                    <Button wpf:LightBar.NoBar="True" Content="-" Width="24" Height="22" Margin="4,0,2,0"
                             Command="{Binding DecCwSpeedCommand}"
                             Style="{StaticResource MsccGoldButtonStyle}"
                             ToolTip="Decrease CW speed (WPM)"/>
-                    <Button Content="+" Width="24" Height="22" Margin="0,0,4,0"
+                    <Button wpf:LightBar.NoBar="True" Content="+" Width="24" Height="22" Margin="0,0,4,0"
                             Command="{Binding IncCwSpeedCommand}"
                             Style="{StaticResource MsccGoldButtonStyle}"
                             ToolTip="Increase CW speed (WPM)"/>
@@ -2708,7 +2719,7 @@
                 <!-- CW PITCH — copy of CW tab control (cycle; same CwPitchIndex binding) -->
                 <TextBlock Text="CW PITCH" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="10"
                            Margin="0,6,0,2" HorizontalAlignment="Center"/>
-                <Button Content="{Binding CwPitchButtonText}" Width="100" Height="22"
+                <Button wpf:LightBar.NoBar="True" Content="{Binding CwPitchButtonText}" Width="100" Height="22"
                         HorizontalAlignment="Center" Margin="0,0,0,6"
                         Command="{Binding CycleCwPitchCommand}"
                         Style="{StaticResource MsccGoldButtonStyle}"
@@ -2733,11 +2744,11 @@
                            Foreground="{DynamicResource UiAccentBrush}" FontWeight="Bold" FontSize="10"/>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="100" Minimum="-500" Maximum="500" SmallChange="10" Value="{Binding RadioState.ActiveVfo.RitOffsetHz, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="36">
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="36">
                         <TextBlock Text="{Binding RadioState.ActiveVfo.RitOffsetHz, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
                 </StackPanel>
-                <Button Content="Clear RIT" Width="80" Height="22" HorizontalAlignment="Center" Click="ClearRit_Click" Margin="0,0,0,5" FontSize="9" FontWeight="Bold"
+                <Button wpf:LightBar.NoBar="True" Content="Clear RIT" Width="80" Height="22" HorizontalAlignment="Center" Click="ClearRit_Click" Margin="0,0,0,5" FontSize="9" FontWeight="Bold"
                         Style="{StaticResource MsccGoldButtonStyle}" ToolTip="Set the RIT offset to 0 (RIT stays on or off)."/>
             </StackPanel>
         </Border>

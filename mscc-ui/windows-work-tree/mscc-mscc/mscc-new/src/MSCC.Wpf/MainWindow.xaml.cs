@@ -1041,7 +1041,7 @@ public partial class MainWindow : Window
     /// <summary>VFO row KNOB: the tuning knob window (one at a time).</summary>
     private void KnobButton_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel != null) TuningKnobWindow.ShowFor(this, ViewModel);
+        if (ViewModel != null) TuningKnobWindow.Toggle(this, ViewModel);
     }
 
     private void MainTab_PreviewMouseWheel(object sender, MouseWheelEventArgs e)

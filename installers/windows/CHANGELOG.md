@@ -2,6 +2,17 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R11-29-0 — 2026-11-29  (WPF 11.29.0; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
+
+### Changed
+- **Light bar = state.** The bar under a button now only shows on buttons that stay on or pick one of a group (bands, modes, PTT, TUN, AMP, NB, NR, LOG, S/W, KNOB, Remote and the like). Buttons that act once (A>B, B>A, A<>B, Clear RIT, Save settings, filters, Step, AGC, SAVE / RESET buttons, R and P on the CQ slots, the S/W window buttons and so on) have no bar, and their text is centred.
+- **Input boxes:** text boxes, lists and the number boxes next to the sliders are dark grey with white text in every skin (they were white on the light skins). List rows go lighter grey on hover and when picked. The numbers in those boxes are white now (were green).
+- **KNOB** has the light bar again: lit while the knob window is open. Click KNOB again, or close the knob with X, to close it.
+- **Remote** is one of Phones / Digital / Remote: pressing Remote while it is on keeps Remote and brings its window up (it used to switch back to Phones or Digital). Close the Remote window with X, or pick Phones or Digital, to leave Remote.
+
+### Tested
+- On Ron's PC: buttons and input boxes looked at, Remote tried with the radio. KNOB toggle built, not yet tried.
+
 ## R11-28-2 — 2026-11-28  (WPF 11.28.2; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Added

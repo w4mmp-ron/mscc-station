@@ -1,6 +1,7 @@
 <UserControl x:Class="MSCC.Wpf.Controls.UiAppearancePanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wpf="clr-namespace:MSCC.Wpf"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
@@ -14,13 +15,13 @@
                        FontSize="9" Foreground="{DynamicResource UiWellMutedTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
             <WrapPanel x:Name="SkinButtonsPanel" Margin="0,0,0,4"/>
             <WrapPanel Margin="0,0,0,8">
-                <Button Content="Create Skin..." Width="96" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
+                <Button wpf:LightBar.NoBar="True" Content="Create Skin..." Width="96" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
                         Click="OnCreateSkinClick" ToolTip="Make your own skin from three colours: the face, the text and the buttons."/>
-                <Button x:Name="SkinExportButton" Content="Export..." Width="76" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
+                <Button wpf:LightBar.NoBar="True" x:Name="SkinExportButton" Content="Export..." Width="76" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
                         Click="OnExportSkinClick" ToolTip="Save the selected skin to a .skin file (also opens in MSCC Avalonia)."/>
-                <Button Content="Import..." Width="76" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
+                <Button wpf:LightBar.NoBar="True" Content="Import..." Width="76" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
                         Click="OnImportSkinClick" ToolTip="Add a skin from a .skin file (made here or in MSCC Avalonia)."/>
-                <Button x:Name="SkinDeleteButton" Content="Delete" Width="66" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
+                <Button wpf:LightBar.NoBar="True" x:Name="SkinDeleteButton" Content="Delete" Width="66" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
                         Click="OnDeleteSkinClick" ToolTip="Delete the selected custom skin. Built-in skins can't be deleted."/>
             </WrapPanel>
             <TextBlock Text="UI Appearance" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,2" FontSize="13"/>
@@ -115,10 +116,10 @@
                 <Slider Style="{StaticResource MsccPhysicalSlider}" Width="160" PreviewMouseWheel="Slider_PreviewMouseWheel" Minimum="20" Maximum="100"
                         SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="5"
                         Value="{Binding BacklightPercent, Mode=TwoWay}"/>
-                <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="3,1"
+                <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="3,1"
                         MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding BacklightPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
-                               Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
                 </Border>
             </StackPanel>
             <!-- Tint for the VFO and meter faces (2026-11-28) -->

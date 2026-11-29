@@ -737,6 +737,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal event Action<string>? RemoteAfLog;
 
     private RemoteAfWindow? _remoteAfWindow;
+    /// <summary>True while the client itself closes the Remote window (Remote off, Disconnect, exit),
+    /// so only the user's X on the window turns Remote off (2026-11-29, Ron).</summary>
+    private bool _closingRemoteAfByCode;
+    private bool _vmDisposing;
     private bool _suppressAudioDeviceSend;
     private bool _remoteRxSent;
     private System.Net.IPAddress? _lastRemoteRxHost;
@@ -1234,8 +1238,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 if (!_remoteAfWindow.IsLoaded)
                 {
-                    try { _remoteAfWindow.Close(); } catch { /* ignore */ }
-                    _remoteAfWindow = null;
+                    CloseRemoteAfWindow();
                 }
                 else
                 {
@@ -1253,7 +1256,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 if (ReferenceEquals(_remoteAfWindow, window))
                     _remoteAfWindow = null;
-                MonitorTextBoxText(" Remote AF window closed (Remote checkbox still on)");
+                // X on the Remote window = leave Remote (back to the local Phones / Digital path).
+                if (!_closingRemoteAfByCode && !_vmDisposing && RemoteAudio)
+                {
+                    MonitorTextBoxText(" Remote AF window closed with X: Remote off");
+                    RemoteAudio = false;
+                }
+                else
+                {
+                    MonitorTextBoxText(" Remote AF window closed");
+                }
             };
             _remoteAfWindow = window;
             window.Show();
@@ -1264,14 +1276,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             MonitorTextBoxText($" Remote AF window FAILED: {ex.GetType().Name}: {ex.Message}");
             MonitorTextBoxText(" " + ex.StackTrace);
-            try { _remoteAfWindow?.Close(); } catch { /* ignore */ }
-            _remoteAfWindow = null;
+            CloseRemoteAfWindow();
         }
     }
 
     private void CloseRemoteAfWindow()
     {
+        _closingRemoteAfByCode = true;
         try { _remoteAfWindow?.Close(); } catch { /* ignore */ }
+        finally { _closingRemoteAfByCode = false; }
         _remoteAfWindow = null;
     }
 
@@ -1716,6 +1729,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>True while the debug log popup is open (drives LOG button active look).</summary>
     [ObservableProperty] private bool _debugLogVisible;
+
+    /// <summary>True while the tuning knob window is open (drives the KNOB button light bar).</summary>
+    [ObservableProperty] private bool _knobVisible;
 
     /// <summary>Only one Spectrum/Waterfall controls window allowed at a time.</summary>
     private PanadapterControlsWindow? _specWaterfallWindow;
@@ -4890,11 +4906,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    /// <summary>Remote is one of the Phones / Digital / Remote choices (2026-11-29, Ron): pressing it
+    /// while Remote is on keeps Remote and brings the Remote window up (reopens it if needed).
+    /// Leave Remote with Phones, Digital or the window's X.</summary>
     private void ToggleRemoteAudio()
     {
-        if (!RemoteAudio && !IsRemoteAudioAllowed)
+        if (RemoteAudio)
+        {
+            ShowRemoteAfWindow();
             return;
-        RemoteAudio = !RemoteAudio;
+        }
+        if (!IsRemoteAudioAllowed)
+            return;
+        RemoteAudio = true;
     }
 
     [RelayCommand(CanExecute = nameof(CanToggleTune))]
@@ -8148,6 +8172,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _vmDisposing = true;
         try { LeaveFreqCalForShutdown(); } catch { /* ignore */ }
         StopClockTimer();
         if (_alcIdleTimer != null)
