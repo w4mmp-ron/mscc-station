@@ -518,9 +518,33 @@ int parse_record(char *receive_buffer, int size) {
 
             switch (meter_type) {
                 case '1':
-                    // SWR: fixed good match ~1.1 on a 0-30 dot scale
-                    // (low dots = good; 0 = flat, 30 = full scale)
-                    meter_value = 2;
+                    // SWR (Ron 2026-11-28: real SWR to WSJT-X; was a fixed 2 dots).
+                    // While transmitting: WiFi SWR meter if online, else 1.0 (the Pi build has
+                    // no Mensuro meter.c). Receive = 0 dots (1.0).
+                    // Dots from Hamlib's TS-2000 table (rigs/kenwood/ts2000.c TS2000_SWR_CAL,
+                    // read back with linear steps): 0=1.0 4=1.5 8=2.0 12=3.0 20=10.0.
+                    {
+                        static const double swr_pt[]  = {1.0, 1.5, 2.0, 3.0, 10.0};
+                        static const int    dots_pt[] = {0, 4, 8, 12, 20};
+                        double swr = 1.0;
+                        int i;
+
+                        if ((G_TX == TRUE || G_PTT) && G_swr_wifi_online)
+                            swr = G_swr_wifi_swr;
+                        if (swr <= swr_pt[0]) {
+                            meter_value = 0;
+                        } else if (swr >= swr_pt[4]) {
+                            meter_value = dots_pt[4];
+                        } else {
+                            for (i = 0; i < 4; i++) {
+                                if (swr < swr_pt[i + 1]) {
+                                    double f = (swr - swr_pt[i]) / (swr_pt[i + 1] - swr_pt[i]);
+                                    meter_value = (int)(dots_pt[i] + f * (dots_pt[i + 1] - dots_pt[i]) + 0.5);
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     break;
                 case '2':                              // COMP — not instrumented
                 case '3':                              // ALC — not instrumented

@@ -492,6 +492,10 @@ public static class SpectrumWaterfallSettings
     public static bool TimeDisplayOn { get; set; } = false;
     /// <summary>VFO + meter face backlight, 20..100 % (BACKLIGHT_PERCENT in the ini).</summary>
     public static int BacklightPercent { get; set; } = 100;  // persisted via TIME_DISPLAY=1/0 in ini
+    /// <summary>VFO + meter face tint, 0..359 degrees from amber (TINT_OFFSET in the ini).</summary>
+    public static int TintOffset { get; set; } = 0;
+    /// <summary>Skin name (SKIN in the ini): "Off" = today's look with the colour pickers, or Steel / Classic / Dark / Olive / a custom skin.</summary>
+    public static string Skin { get; set; } = "Off";
     /// <summary>If true, call Start automatically when the main window loads.</summary>
     public static bool AutoStartServers { get; set; } = false;  // AUTO_START_SERVERS=1/0
 
@@ -889,6 +893,8 @@ public static class SpectrumWaterfallSettings
                     if (line.Contains("WINDOW_STATE")) WindowState = ParseIniWindowState(line, WindowState);
                     if (line.Contains("TIME_DISPLAY")) TimeDisplayOn = ParseIniBool(line, TimeDisplayOn);
                     if (LineMatchesKey(line, "BACKLIGHT_PERCENT")) BacklightPercent = (int)Math.Clamp(ParseIniLong(line, BacklightPercent), 20, 100);
+                    if (LineMatchesKey(line, "SKIN")) { int eq = line.IndexOf('='); if (eq > 0) Skin = line[(eq + 1)..].Trim().TrimEnd(';').Trim(); }
+                    if (LineMatchesKey(line, "TINT_OFFSET")) TintOffset = (int)Math.Clamp(ParseIniLong(line, TintOffset), 0, 359);
                     if (LineMatchesKey(line, "AUTO_START_SERVERS")) AutoStartServers = ParseIniBool(line, AutoStartServers);
                     if (LineMatchesKey(line, "LAUNCH_SERVERS")) LaunchServersOnStart = ParseIniBool(line, LaunchServersOnStart);
                     if (LineMatchesKey(line, "UI_BACKGROUND")) UiBackground = ParseIniString(line, UiBackground);
@@ -1219,6 +1225,8 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "WINDOW_STATE", WindowState.ToString());
         UpdateOrAdd(lines, "TIME_DISPLAY", TimeDisplayOn ? "1" : "0");
         UpdateOrAdd(lines, "BACKLIGHT_PERCENT", BacklightPercent.ToString());
+        UpdateOrAdd(lines, "TINT_OFFSET", TintOffset.ToString());
+        UpdateOrAdd(lines, "SKIN", string.IsNullOrWhiteSpace(Skin) ? "Off" : Skin.Trim());
         UpdateOrAdd(lines, "AUTO_START_SERVERS", AutoStartServers ? "1" : "0");
         UpdateOrAdd(lines, "LAUNCH_SERVERS", LaunchServersOnStart ? "1" : "0");
         UpdateOrAdd(lines, "UI_BACKGROUND", UiBackground);

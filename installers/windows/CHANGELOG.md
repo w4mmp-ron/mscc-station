@@ -2,6 +2,25 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R11-28-1 — 2026-11-28  (WPF 11.28.1; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
+
+### Added
+- **Skins** (from Stew's Avalonia 1.8.0) in Settings → SKINS: **Off** (the default: today's look, the UI Appearance colours work as before), **Steel**, **Classic**, **Dark**, **Olive**. A skin changes the faceplate, all text to one colour, the buttons, the tabs and the check boxes. While a skin is on, the UI Appearance colours are greyed out. TINT and BACKLIGHT are never changed by a skin.
+- **Create Skin...**: make your own skin from three colours (face, text, buttons) with Hue / Saturation / Brightness or a hex code and a live sample. **Export...**, **Import...** and **Delete** work with `.skin` files, the same files MSCC Avalonia uses (saved in `%LOCALAPPDATA%\MSCC-NET9\skins`).
+- **TINT** slider in Settings → UI Appearance: turns the colour of the backlit VFO and meter faces round the colour wheel (far left = the original amber).
+- Every slider moves with the mouse wheel (Ctrl = bigger steps), including BACKLIGHT, TINT, the colour picker and the Remote Audio window.
+- **Real SWR to WSJT-X** over the Remote Audio CAT port (it always read 1.25): the SWR the client shows from the WiFi meter, on transmit.
+
+### Changed
+- **Disconnect** tells the server the client is leaving, so the session is free at once (it took about 15 s). **Closing the window (X)** now does everything Disconnect does: remote receive audio off and the server back to its own audio, split off, then "leaving".
+- Folder-style tabs: the selected tab joins its panel; the tab row draws the panel's top line. Under a skin the tab panels are see-through with an etched outline.
+- The spectrum (MAIN, RX IQ, FREQ CAL) sits in a dark bezel like the VFOs.
+- RX IQ tab is more compact so RESET ALL stays in view on a 1024-wide window.
+- S/W and LOG windows: light-bar buttons, PowerSDR-style sliders, tighter spacing.
+
+### Tested
+- Ron's PC with the Zero 2 W servers: TINT, SWR 1.5 shown the same on the meter, client and WSJT-X (ATU bypassed), Disconnect and X with remote audio (server log: client leaving, recv remote audio off). Skins, editor, export / import / delete, tabs and spectrum bezel checked by launching the client on the PC (not connected); import / export file windows not tried.
+
 ## R11-28-0 — 2026-11-28  (WPF 11.28.0, now maintained by Ron; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Added

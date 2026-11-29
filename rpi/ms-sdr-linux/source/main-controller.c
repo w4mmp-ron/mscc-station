@@ -146,6 +146,8 @@ struct cfg {
 struct cw_parameters_record cw_record;
 
 struct sockaddr_in si_me, si_other, si_gui;
+/* 3.219: si_gui as set from MSCC_IP at start-up; put back by Session_Release (Stew 2026-11-28). */
+static struct sockaddr_in si_gui_configured;
 int dll_s, gui_s, recv_len;
 socklen_t slen = sizeof (si_other);
 
@@ -199,6 +201,20 @@ void Session_Release(void) {
     memset(&G_session_client, 0, sizeof(G_session_client));
     G_MSCC_Initialized = FALSE;
     G_gui_running = 0;
+    /*
+     * 3.219 (Stew's NOTE-FOR-RON-server-session-release, 2026-11-28): a released server must stop
+     * talking to the last client. Before, si_gui kept the last peer and G_Remote_GUI_Attached stayed
+     * TRUE, so spectrum, meters and keep-alives went on to it, and recv kept sending remote receive
+     * audio (MSA1) to its IP:9100. Now: no GUI sends until the next Session_Claim, si_gui back to
+     * MSCC_IP, and recv told remote receive off (enable bit clear, default port).
+     */
+    G_Remote_GUI_Attached = FALSE;
+    si_gui = si_gui_configured;
+    if (G_network_initialized) {
+        SDRcore_recv_send_param(CMD_SET_REMOTE_RX_CTRL, 9100);
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Session_Release. GUI sends stopped; recv remote RX off\n", line_number++);
+    }
 }
 
 static void Session_Reject(struct sockaddr_in *peer) {
@@ -667,11 +683,12 @@ void Gui_get_param(uint8_t op_code, char *buffer) {
                     if (G_session_client_valid) {
                         pan_dest = &G_session_client;
                         pan_slen = sizeof(G_session_client);
-                    } else {
+                    } else if (G_Remote_GUI_Attached == TRUE) {
                         pan_dest = &si_gui;
                         pan_slen = sizeof(si_gui);
                     }
-                    if (sendto(pan_sock, buffer, recv_len, 0, (struct sockaddr *)pan_dest, pan_slen) == SOCKET_ERROR) {
+                    /* 3.219: no session and released = no panadapter to anyone */
+                    if (pan_dest != NULL && sendto(pan_sock, buffer, recv_len, 0, (struct sockaddr *)pan_dest, pan_slen) == SOCKET_ERROR) {
                         print_time(0);
                         fprintf(G_fp_logfile, "[%d] Gui_get_parm. CMD_GET_SET_PANADAPTER. Sendto failed: %s\n",
                             line_number++, strerror(errno));
@@ -1221,6 +1238,7 @@ void * Command_Processor(void *my_param) {
     si_gui.sin_family = AF_INET;
     si_gui.sin_port = htons(G_gui_port);
     si_gui.sin_addr.s_addr = inet_addr(gui_ip);
+    si_gui_configured = si_gui;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //Set up the SDRcore_recv connection configuration

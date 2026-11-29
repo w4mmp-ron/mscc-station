@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R11-28-0** · 2026-11-28
+**Release R11-28-1** · 2026-11-28
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,9 +11,9 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R11-28-0-install.exe` → `C:\mscc-net9` |
-| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.110_arm64.deb`, `mscc-avalonia_1.7.08_arm64.deb` |
-| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.110+zero1_arm64.deb` instead of `mscc_1.0.110_arm64.deb` |
+| Windows | `mscc-net9-R11-28-1-install.exe` → `C:\mscc-net9` |
+| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.111_arm64.deb`, `mscc-avalonia_1.7.08_arm64.deb` |
+| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.111+zero1_arm64.deb` instead of `mscc_1.0.111_arm64.deb` |
 
 Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
@@ -21,16 +21,16 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 11.28.0 | Avalonia 1.7.08 | Avalonia 1.7.08 |
-| ms-sdr (server) | 3.214 | 3.217 | 3.215 |
+| MSCC client | WPF 11.28.1 | Avalonia 1.7.08 | Avalonia 1.7.08 |
+| ms-sdr (server) | 3.214 | 3.219 | 3.215 |
 | recv (receive server) | 3.155 | 3.158 | 3.157 |
 | trans (transmit server) | 3.159 | 3.165 | 3.163 |
 
 Avalonia 1.7.08 (Pi and Ubuntu): connect keeps the server's settings. LF not yet tested on Geminus.
 
-WPF 11.28.0: backlit VFOs and meters (BACKLIGHT in Settings), VFO row A>B, B>A, A<>B, SPLIT (same band), STEP; CW HOLD in ms with AUTO, REPEAT play. Details: Windows change log.
+WPF 11.28.1: skins (Steel, Classic, Dark, Olive and your own, same .skin files as Avalonia), TINT for the VFO and meter faces, every slider takes the mouse wheel, real SWR to WSJT-X over Remote CAT, Disconnect and close tell the server the client is leaving. Details: Windows change log.
 
-Pi trans 3.165: remote mic buffer `BUFFER_MS=` (Zero: 200, for WiFi). Pi ms-sdr 3.217: tells the client there is no local operator audio (Zero). Pi ms-sdr 3.216, recv 3.158 and trans 3.164: stored CW carrier (Black Pill 3.25+), on with `CW_CARRIER=1;` in the Pi's mscc.ini (Pi install guide). `mscc status` on the Pi lists packages, servers, firmware, and the newest release. Pi ms-sdr 3.214 answers the CAT S-meter read, stops transmit on a WiFi SWR fault until reset (including a CAT key from WSJT-X), and keeps the QRO calibration in Black Pill 3.24 or later. Windows ms-sdr 3.214 uses Zadig or WinUSB; Black Pill 3.17 or later needs no Zadig.
+Pi ms-sdr 3.219: a released session (client left or went quiet) stops all spectrum, meters and remote receive audio to that client. Pi ms-sdr 3.218: real SWR to WSJT-X over CAT (WiFi SWR meter). Pi trans 3.165: remote mic buffer `BUFFER_MS=` (Zero: 200, for WiFi). Pi ms-sdr 3.217: tells the client there is no local operator audio (Zero). Pi ms-sdr 3.216, recv 3.158 and trans 3.164: stored CW carrier (Black Pill 3.25+), on with `CW_CARRIER=1;` in the Pi's mscc.ini (Pi install guide). `mscc status` on the Pi lists packages, servers, firmware, and the newest release. Windows ms-sdr 3.214 uses Zadig or WinUSB; Black Pill 3.17 or later needs no Zadig.
 
 Windows and Pi server numbers differ because each build counts up on its own.
 

@@ -17,14 +17,14 @@ public partial class AnalogAlcMeterControl : UserControl
 {
     // Backlit face (2026-11-27, Ron: "like the VFO back lighting"): cream LCD face from UiVfoLcdBrush,
     // dimmed by UiBacklightDimBrush (Settings -> BACKLIGHT), dark ink for ticks and numbers.
-    private static readonly Brush InkStrong = MeterInk(0x1E, 0x1C, 0x12);
-    private static readonly Brush Ink = MeterInk(0x3C, 0x38, 0x24);
-    private static readonly Brush InkArc = MeterInk(0x6A, 0x64, 0x48);
-    private static Brush MeterInk(byte r, byte g, byte b)
+    // Ink follows Settings -> TINT (LcdTint); the face is rebuilt when the tint changes.
+    private static Brush InkStrong => LcdTint.InkStrong;
+    private static Brush Ink => LcdTint.Ink;
+    private static Brush InkArc => LcdTint.InkArc;
+    private void OnTintChanged(object? sender, EventArgs e)
     {
-        var br = new SolidColorBrush(Color.FromRgb(r, g, b));
-        br.Freeze();
-        return br;
+        BuildFace();
+        UpdateNeedles();
     }
 
     private void AddBacklight(double w, double h)
@@ -117,11 +117,17 @@ public partial class AnalogAlcMeterControl : UserControl
         {
             WireCheckBoxes();
             EnsureBallisticsTimer();
+            LcdTint.Changed -= OnTintChanged;
+            LcdTint.Changed += OnTintChanged;
             BuildFace();
             ApplyRawSample(Value, force: true);
             UpdateNeedles();
         };
-        Unloaded += (_, _) => StopBallisticsTimer();
+        Unloaded += (_, _) =>
+        {
+            StopBallisticsTimer();
+            LcdTint.Changed -= OnTintChanged;
+        };
         SizeChanged += (_, _) =>
         {
             BuildFace();
@@ -371,7 +377,7 @@ public partial class AnalogAlcMeterControl : UserControl
             Text = "ALC",
             FontSize = 11,
             FontFamily = new FontFamily("Consolas"),
-            Foreground = new SolidColorBrush(Color.FromRgb(0x5A, 0x54, 0x38)),
+            Foreground = LcdTint.Legend,
             FontWeight = FontWeights.Bold
         };
         legend.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));

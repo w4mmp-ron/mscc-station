@@ -50,6 +50,9 @@ public partial class UiAppearancePanel : UserControl
 
         UpdateUiChromeRgbLabels();
         UpdatePanelListEnabledState();
+        Skins.SkinManager.SkinChanged -= RebuildSkinButtons;
+        Skins.SkinManager.SkinChanged += RebuildSkinButtons;
+        RebuildSkinButtons();
     }
 
     private void SelectItemByContent(ListBox? list, string content)
@@ -318,5 +321,150 @@ public partial class UiAppearancePanel : UserControl
                 break;
         }
         return false;
+    }
+
+    /// <summary>BACKLIGHT / TINT: one wheel notch = SmallChange (5), Ctrl = LargeChange, while the mouse is over the slider.</summary>
+    private void Slider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not Slider slider || !slider.IsEnabled) return;
+        double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
+            ? (slider.LargeChange > 0 ? slider.LargeChange : 5)
+            : (slider.SmallChange > 0 ? slider.SmallChange : 1);
+        slider.Value = Math.Clamp(slider.Value + (e.Delta > 0 ? step : -step), slider.Minimum, slider.Maximum);
+        e.Handled = true;
+    }
+
+    // ── SKINS (2026-11-28, port of Stew's Avalonia skins) ─────────────────────────────
+
+    /// <summary>One light-bar button per skin: Off, the four built-ins, then custom skins. The current one is lit.</summary>
+    private void RebuildSkinButtons()
+    {
+        if (SkinButtonsPanel == null) return;
+        SkinButtonsPanel.Children.Clear();
+        var names = new List<(string Name, string Tip)>
+        {
+            (Skins.SkinManager.OffName, "Today's MSCC look: the colours chosen below."),
+        };
+        foreach (var s in Skins.SkinManager.BuiltInSkins)
+            names.Add((s.Name, $"Built-in skin ({s.Tag})."));
+        foreach (var s in Skins.SkinManager.CustomSkins)
+            names.Add((s.Name, "Your skin (custom)."));
+        string current = Skins.SkinManager.CurrentName;
+        foreach (var (name, tip) in names)
+        {
+            var b = new Button
+            {
+                Content = name,
+                MinWidth = 66,
+                Height = 24,
+                Padding = new Thickness(8, 0, 8, 0),
+                Margin = new Thickness(0, 0, 6, 4),
+                ToolTip = tip,
+                Tag = name,
+            };
+            b.SetResourceReference(StyleProperty, "MsccGoldButtonStyle");
+            if (string.Equals(name, current, StringComparison.OrdinalIgnoreCase))
+                b.SetResourceReference(BackgroundProperty, "UiButtonSelectedBrush");
+            b.Click += (_, _) => SelectSkin(name);
+            SkinButtonsPanel.Children.Add(b);
+        }
+        bool off = Skins.SkinManager.IsOff;
+        if (ColourPickersPanel != null)
+        {
+            ColourPickersPanel.IsEnabled = off;
+            ColourPickersPanel.ToolTip = off ? null : "These colours apply when the skin is Off.";
+        }
+        if (SkinExportButton != null) SkinExportButton.IsEnabled = !off;
+        if (SkinDeleteButton != null) SkinDeleteButton.IsEnabled = Skins.SkinManager.Current?.IsCustom == true;
+    }
+
+    private static void SelectSkin(string name)
+    {
+        Skins.SkinManager.Apply(name);
+        SpectrumWaterfallSettings.Skin = Skins.SkinManager.CurrentName;
+        SpectrumWaterfallSettings.Save();
+    }
+
+    private void OnCreateSkinClick(object sender, RoutedEventArgs e)
+    {
+        var w = new SkinEditorWindow { Owner = Window.GetWindow(this) };
+        w.Show();
+    }
+
+    private void OnExportSkinClick(object sender, RoutedEventArgs e)
+    {
+        var skin = Skins.SkinManager.Current;
+        if (skin == null) return;
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export skin",
+            FileName = (Skins.SkinFile.SanitizeStem(skin.Name) ?? "skin") + ".skin",
+            Filter = "MSCC skin (*.skin)|*.skin|All files (*.*)|*.*",
+            DefaultExt = ".skin",
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        // Built-ins export as their three role colours, the same file Avalonia writes.
+        var export = Skins.SkinDerive.FromRoles(skin.Name, skin.RoleFace, skin.RoleText, skin.RoleButton,
+                                                SpectrumWaterfallSettings.BacklightPercent);
+        if (!Skins.SkinFile.TryWrite(dlg.FileName, export, out string? error))
+            MessageBox.Show(error ?? "Could not save the skin.", "Export skin", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private void OnImportSkinClick(object sender, RoutedEventArgs e)
+    {
+        var owner = Window.GetWindow(this);
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Import skin",
+            Filter = "MSCC skin (*.skin)|*.skin|All files (*.*)|*.*",
+        };
+        if (dlg.ShowDialog(owner) != true) return;
+        var read = Skins.SkinFile.TryRead(dlg.FileName, out string? error);
+        if (read == null)
+        {
+            MessageBox.Show(owner, error ?? "Could not read the skin file.", "Import skin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (read.Warnings.Count > 0)
+            MessageBox.Show(owner, string.Join(Environment.NewLine, read.Warnings), "Import skin", MessageBoxButton.OK, MessageBoxImage.Information);
+
+        string name = Skins.SkinFile.WithImportedSuffix(read.Skin.Name);
+        if (Skins.SkinManager.IsOffName(name)) name = "Off (imported)";
+        bool clash = Skins.SkinManager.CustomSkins.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (clash)
+        {
+            var r = MessageBox.Show(owner,
+                $"A skin called \"{name}\" already exists.{Environment.NewLine}{Environment.NewLine}Yes = overwrite it{Environment.NewLine}No = keep both (the new one gets a number)",
+                "Import skin", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (r == MessageBoxResult.Cancel) return;
+            if (r == MessageBoxResult.No)
+                name = Skins.SkinFile.NextCopyName(name, Skins.SkinManager.CustomSkins.Select(s => s.Name));
+        }
+        var skin = Skins.SkinDerive.FromRoles(name, read.Skin.RoleFace, read.Skin.RoleText, read.Skin.RoleButton,
+                                              read.Skin.BacklightPercent ?? 100);
+        if (!Skins.SkinFile.TrySave(skin, out error))
+        {
+            MessageBox.Show(owner, error ?? "Could not save the skin.", "Import skin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Skins.SkinManager.AddOrReplaceCustom(skin);
+        SelectSkin(skin.Name);
+    }
+
+    private void OnDeleteSkinClick(object sender, RoutedEventArgs e)
+    {
+        var skin = Skins.SkinManager.Current;
+        if (skin == null || !skin.IsCustom) return;
+        var owner = Window.GetWindow(this);
+        if (MessageBox.Show(owner, $"Delete the skin \"{skin.Name}\"?", "Delete skin",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+        if (!Skins.SkinFile.TryDelete(skin.Name, out string? error))
+        {
+            MessageBox.Show(owner, error ?? "Could not delete the skin.", "Delete skin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Skins.SkinManager.RemoveCustom(skin.Name);
+        SelectSkin(Skins.SkinManager.OffName);
     }
 }

@@ -227,6 +227,8 @@ public partial class AnalogSMeterControl : UserControl
             WireCheckBoxes();
             WireReadingClick();
             EnsureBallisticsTimer();
+            LcdTint.Changed -= OnTintChanged;
+            LcdTint.Changed += OnTintChanged;
             BuildFace();
             if (PowerMode)
                 ApplyPowerSample(force: true);
@@ -234,7 +236,11 @@ public partial class AnalogSMeterControl : UserControl
                 ApplyRawSample(Value, force: true);
             UpdateNeedles();
         };
-        Unloaded += (_, _) => StopBallisticsTimer();
+        Unloaded += (_, _) =>
+        {
+            StopBallisticsTimer();
+            LcdTint.Changed -= OnTintChanged;
+        };
         SizeChanged += (_, _) =>
         {
             BuildFace();
@@ -750,19 +756,19 @@ public partial class AnalogSMeterControl : UserControl
         return tb;
     }
 
-    private static readonly Brush LegendRxBrush = Frozen(Color.FromRgb(0x5A, 0x54, 0x38));      // = UiVfoLabelBrush
+    private static Brush LegendRxBrush => LcdTint.Legend;      // = UiVfoLabelBrush, follows TINT
     private static readonly Brush LegendPowerBrush = Frozen(Color.FromRgb(0x00, 0x6E, 0x50));   // darker green on cream
     private static readonly Brush LegendFaultBrush = Frozen(Color.FromRgb(0xC6, 0x28, 0x28));
     // Backlit face (2026-11-27, Ron: "like the VFO back lighting"): cream LCD face from UiVfoLcdBrush,
     // dimmed by UiBacklightDimBrush (Settings -> BACKLIGHT), dark ink for ticks and numbers.
-    private static readonly Brush InkStrong = MeterInk(0x1E, 0x1C, 0x12);
-    private static readonly Brush Ink = MeterInk(0x3C, 0x38, 0x24);
-    private static readonly Brush InkArc = MeterInk(0x6A, 0x64, 0x48);
-    private static Brush MeterInk(byte r, byte g, byte b)
+    // Ink follows Settings -> TINT (LcdTint); the face is rebuilt when the tint changes.
+    private static Brush InkStrong => LcdTint.InkStrong;
+    private static Brush Ink => LcdTint.Ink;
+    private static Brush InkArc => LcdTint.InkArc;
+    private void OnTintChanged(object? sender, EventArgs e)
     {
-        var br = new SolidColorBrush(Color.FromRgb(r, g, b));
-        br.Freeze();
-        return br;
+        BuildFace();
+        UpdateNeedles();
     }
 
     private void AddBacklight(double w, double h)

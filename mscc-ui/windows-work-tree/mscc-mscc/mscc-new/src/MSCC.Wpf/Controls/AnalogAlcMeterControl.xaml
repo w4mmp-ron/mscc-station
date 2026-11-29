@@ -19,7 +19,7 @@
                     ClipToBounds="True"
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
-                    Background="{StaticResource UiVfoLcdBrush}"/>
+                    Background="{DynamicResource UiVfoLcdBrush}"/>
 
             <!-- HOLD | reading | Peak  (client-side meter ballistics) -->
             <StackPanel Grid.Row="1"

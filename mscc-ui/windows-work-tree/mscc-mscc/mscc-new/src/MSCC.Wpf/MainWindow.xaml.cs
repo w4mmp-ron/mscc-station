@@ -81,6 +81,9 @@ public partial class MainWindow : Window
                 vm.RefreshSetupStatus();
                 vm.TimeDisplayOn = SpectrumWaterfallSettings.TimeDisplayOn;
                 vm.BacklightPercent = SpectrumWaterfallSettings.BacklightPercent;
+                vm.TintOffset = SpectrumWaterfallSettings.TintOffset;
+                Skins.SkinManager.LoadCustom();
+                Skins.SkinManager.Apply(SpectrumWaterfallSettings.Skin);   // "Off" = today's look
                 // Re-apply after SpectrumWaterfallSettings.Load() in this ctor (VM may have read earlier static load).
                 // Set backing preference without relying on property order: assign after load.
                 if (vm.AutoStartServers != SpectrumWaterfallSettings.AutoStartServers)
@@ -389,6 +392,9 @@ public partial class MainWindow : Window
             // Fixed alert red for PTT / TUN / AMP when latched on
             SetResourceBrushColor("UiButtonAlertBrush", Color.FromRgb(0xE5, 0x39, 0x35));
             SetResourceBrushColor("UiButtonAlertBorderBrush", Color.FromRgb(0xB7, 0x1C, 0x1C));
+
+            // A skin (Settings -> SKINS) wins over the colour pickers; Off leaves the picker colours.
+            Skins.SkinManager.ReapplyLegacy(Resources);
 
             // Ensure window background is bound/updated even if style missed it
             if (Resources["UiWindowBackgroundBrush"] is SolidColorBrush winBrush)
@@ -1148,6 +1154,11 @@ public partial class MainWindow : Window
                     vm.LeaveFreqCalForShutdown();
                 vm.StopCalTabsBeforeDisconnect();
                 vm.SaveCurrentVfoBRecord();
+
+                // X = Disconnect first (2026-11-28, Ron): remote receive audio off + server back to its
+                // own audio, split off, "I'm leaving". Dispose below then finds the service already stopped.
+                if (vm.IsRadioRunning)
+                    vm.StopRadioService("window close");
 
                 vm.MonitorTextBoxText(
                     " MainWindow_Closing: Dispose VM (STOP only if this client launched backends; connect-only leaves servers running)");

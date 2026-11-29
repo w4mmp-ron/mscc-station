@@ -275,4 +275,16 @@ public partial class RemoteAfWindow : Window
     {
         try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
     }
+
+    /// <summary>Mouse wheel over a slider: one notch = SmallChange, Ctrl = LargeChange; lands on whole steps.</summary>
+    private void Slider_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Slider slider || !slider.IsEnabled) return;
+        double step = System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control)
+            ? (slider.LargeChange > 0 ? slider.LargeChange : 5)
+            : (slider.SmallChange > 0 ? slider.SmallChange : 1);
+        double v = System.Math.Round((slider.Value + (e.Delta > 0 ? step : -step)) / step) * step;
+        slider.Value = System.Math.Clamp(v, slider.Minimum, slider.Maximum);
+        e.Handled = true;
+    }
 }

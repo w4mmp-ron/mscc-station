@@ -21,6 +21,8 @@ public sealed class KenwoodTs2000
     public Action<bool>? SetTune { get; set; }
     /// <summary>Is the client's TUN on? Lets a tune ended elsewhere (TUN button, fault) be seen.</summary>
     public Func<bool> GetTuning { get; set; } = () => false;
+    /// <summary>SWR shown by the client (WiFi meter, direct or via ms-sdr); used by RM1 while transmitting.</summary>
+    public Func<double> GetSwr { get; set; } = () => 1.0;
     public Action<string>? Trace { get; set; }
 
     /*
@@ -240,11 +242,37 @@ public sealed class KenwoodTs2000
         return sb.ToString();
     }
 
-    private static string FormatRm(string cmd)
+    // Real SWR to WSJT-X (2026-11-28, Ron; was a fixed 2 dots = 1.25). Same as Pi ms-sdr 3.218
+    // comm-port.c: dots from Hamlib's TS-2000 table (rigs/kenwood/ts2000.c TS2000_SWR_CAL, read back
+    // with linear steps): 0=1.0 4=1.5 8=2.0 12=3.0 20=10.0. Receive = 0 dots (1.0).
+    private static readonly double[] SwrPoints = { 1.0, 1.5, 2.0, 3.0, 10.0 };
+    private static readonly int[] SwrDots = { 0, 4, 8, 12, 20 };
+
+    private string FormatRm(string cmd)
     {
         char meter = (cmd.Length >= 3 && cmd[2] is >= '0' and <= '3') ? cmd[2] : '1';
-        int dots = meter == '1' ? 2 : 0;
+        int dots = 0;
+        if (meter == '1')
+        {
+            bool tx = Volatile.Read(ref _pttLatched) != 0 || GetTransmitting() || CatTuneRunning;
+            dots = tx ? SwrToDots(GetSwr()) : 0;
+        }
         return "RM" + meter + dots.ToString("D4", CultureInfo.InvariantCulture) + ";";
+    }
+
+    private static int SwrToDots(double swr)
+    {
+        if (double.IsNaN(swr) || swr <= SwrPoints[0]) return 0;
+        if (swr >= SwrPoints[^1]) return SwrDots[^1];
+        for (int i = 0; i < SwrPoints.Length - 1; i++)
+        {
+            if (swr < SwrPoints[i + 1])
+            {
+                double f = (swr - SwrPoints[i]) / (SwrPoints[i + 1] - SwrPoints[i]);
+                return (int)Math.Round(SwrDots[i] + f * (SwrDots[i + 1] - SwrDots[i]), MidpointRounding.AwayFromZero);
+            }
+        }
+        return SwrDots[^1];
     }
 
     private static string Hz11(long hz)

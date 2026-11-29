@@ -372,6 +372,22 @@ public class UdpRadioService : IRadioService, IDisposable
             (_started || (_transport?.IsConnected ?? false));
         bool stopSent = false;
 
+        // "I'm leaving" (2026-11-28, Ron): CMD_CHECK_GUI_STATUS (0xFE) with 0 tells ms-sdr to free the
+        // session now instead of ~15 s later when the keep-alives stop (Pi 840b648; Windows + Ubuntu
+        // ms-sdr have it too). Only the session owner is obeyed; older servers ignore it.
+        if (_started && (_transport?.IsConnected ?? false))
+        {
+            try
+            {
+                var leaveTask = _transport.SendAsync(Opcodes.CMD_CHECK_GUI_STATUS, (short)0);
+                if (leaveTask.Wait(500))
+                    DebugMonitor.MonitorTextBoxText(" Sent CMD_CHECK_GUI_STATUS (0xFE) with 0 (client leaving)");
+                else
+                    DebugMonitor.MonitorTextBoxText(" Leaving send timed out");
+            }
+            catch (Exception ex) { DebugMonitor.MonitorTextBoxText($" Leaving send error: {ex.Message}"); }
+        }
+
         if (shouldAttemptStopSend)
         {
             try

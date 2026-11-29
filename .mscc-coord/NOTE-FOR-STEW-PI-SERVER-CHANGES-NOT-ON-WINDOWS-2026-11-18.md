@@ -271,6 +271,37 @@ resync), `extern.h` (3.165), `rpi/mscc-init-files-linux/remote-mic.ini` (comment
 **Windows / Ubuntu port:** not done. Their `remote_mic.c` has the same fixed 100 ms
 (`FILL_TARGET 4800u`); the same small change would let a WiFi client or host use 200.
 
+## R11-28-1: Pi ms-sdr 3.218 (real SWR over CAT) and 3.219 (your session release request)
+
+**3.219, your NOTE-FOR-RON-server-session-release:** done on the Pi and the Zero. When the session
+is released (the client says it is leaving with 0xFE 0, or the keep-alives stop for about 15 s),
+`Session_Release()` now also:
+
+1. sets `G_Remote_GUI_Attached = FALSE`, so `Gui_send_param` sends nothing until the next client
+   claims the session;
+2. puts `si_gui` back to the address from `MSCC_IP` (saved at start-up), not the last client;
+3. sends recv `CMD_SET_REMOTE_RX_CTRL` with enable off (port 9100), so the remote receive audio
+   stops (`remote_phones: CTRL enable=0` in the recv log).
+
+The panadapter send also checks `G_Remote_GUI_Attached` now, so with no session nothing goes to
+the old client. recv itself needed no change. The ms-sdr log shows
+`Session_Release. GUI sends stopped; recv remote RX off`.
+
+**Tested (Ron, Zero 2 W):** client with remote audio on, Disconnect: client leaving, session
+released, recv enable=0 twice (once from the client, once from the server). Your two-hosts
+switching test is not done here yet (we have one radio).
+
+**Windows / Ubuntu / Solidus:** not done (your trees). The change is in
+`rpi/ms-sdr-linux/source/main-controller.c` (`Session_Release`, the end of the client address
+set-up, the `CMD_GET_SET_PANADAPTER` send); the same three steps fit the other ms-sdr copies.
+
+**3.218: real SWR to WSJT-X over CAT.** The CAT `RM` reply (meter read) always gave 2 dots,
+which WSJT-X shows as SWR 1.25. Now, while transmitting, it gives the WiFi SWR meter's SWR,
+turned into dots with Hamlib's TS-2000 table (0 = 1.0, 4 = 1.5, 8 = 2.0, 12 = 3.0, 20 = 10.0,
+straight lines in between); receiving, or no meter, gives 0 (1.0). File: `comm-port.c`.
+The Windows ms-sdr has its own SWR from the radio's meter board as well, so it could use that
+when there is no WiFi meter. The WPF client got the same change for its Remote CAT port.
+
 ## FYI: Black Pill 3.23 uses your USB names
 
 The Black Pill now uses the same USB names as your PSoC images: "Multus IQ", "Multus IQ Sound",

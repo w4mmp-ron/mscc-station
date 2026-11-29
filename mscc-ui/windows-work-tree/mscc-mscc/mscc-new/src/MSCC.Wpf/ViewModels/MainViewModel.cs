@@ -986,6 +986,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var cat = RemoteCat.Engine;
             cat.GetFrequencyHz = () => RadioState.ActiveVfo.FrequencyHz;
             cat.GetTransmitting = () => PttOn || RadioState.IsTransmitting;
+            cat.GetSwr = () => SwrValue;   // RM1 reports the SWR the client shows (meter direct or via ms-sdr)
             cat.GetModeDigit = () => KenwoodTs2000.ModeDigitFromName(FormatModeDisplay(RadioState.ActiveVfo.Mode));
             cat.SetFrequencyHz = hz => RunOnUi(() => TuneToFrequency(hz));
             cat.SetModeDigit = d => RunOnUi(() =>
@@ -1645,6 +1646,25 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SpectrumWaterfallSettings.BacklightPercent = p;
         ScheduleBacklightSave();
     }
+
+    /// <summary>VFO + meter face TINT, 0..359 degrees round the colour wheel from amber (Settings -> TINT).</summary>
+    [ObservableProperty] private int _tintOffset;
+    partial void OnTintOffsetChanged(int value)
+    {
+        int t = Math.Clamp(value, 0, 359);
+        if (t != value) { TintOffset = t; return; }
+        LcdTint.Apply(t);
+        var c = LcdTint.FaceColor(t);
+        var sw = new System.Windows.Media.SolidColorBrush(c);
+        sw.Freeze();
+        TintSwatch = sw;
+        SpectrumWaterfallSettings.TintOffset = t;
+        ScheduleBacklightSave();
+    }
+
+    /// <summary>Face colour for the swatch next to the TINT slider.</summary>
+    [ObservableProperty] private System.Windows.Media.Brush _tintSwatch =
+        new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xF4, 0xC4));
 
     private DispatcherTimer? _backlightSaveTimer;
     /// <summary>Slider drags fire many changes: write the ini once, 1 s after the last one.</summary>

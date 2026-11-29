@@ -24,17 +24,17 @@
         <StackPanel Grid.Row="2" Margin="0,0,0,8">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <TextBlock Text="R" Width="20" VerticalAlignment="Center"/>
-                <Slider x:Name="SliderR" Width="220" Minimum="0" Maximum="255" ValueChanged="OnSliderChanged" VerticalAlignment="Center"/>
+                <Slider x:Name="SliderR" Width="220" Minimum="0" Maximum="255" SmallChange="1" LargeChange="10" PreviewMouseWheel="Slider_PreviewMouseWheel" ValueChanged="OnSliderChanged" VerticalAlignment="Center"/>
                 <TextBlock x:Name="TextR" Width="36" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="#00FFAA"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <TextBlock Text="G" Width="20" VerticalAlignment="Center"/>
-                <Slider x:Name="SliderG" Width="220" Minimum="0" Maximum="255" ValueChanged="OnSliderChanged" VerticalAlignment="Center"/>
+                <Slider x:Name="SliderG" Width="220" Minimum="0" Maximum="255" SmallChange="1" LargeChange="10" PreviewMouseWheel="Slider_PreviewMouseWheel" ValueChanged="OnSliderChanged" VerticalAlignment="Center"/>
                 <TextBlock x:Name="TextG" Width="36" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="#00FFAA"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <TextBlock Text="B" Width="20" VerticalAlignment="Center"/>
-                <Slider x:Name="SliderB" Width="220" Minimum="0" Maximum="255" ValueChanged="OnSliderChanged" VerticalAlignment="Center"/>
+                <Slider x:Name="SliderB" Width="220" Minimum="0" Maximum="255" SmallChange="1" LargeChange="10" PreviewMouseWheel="Slider_PreviewMouseWheel" ValueChanged="OnSliderChanged" VerticalAlignment="Center"/>
                 <TextBlock x:Name="TextB" Width="36" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="#00FFAA"/>
             </StackPanel>
         </StackPanel>

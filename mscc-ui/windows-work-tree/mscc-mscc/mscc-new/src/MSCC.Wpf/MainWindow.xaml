@@ -32,100 +32,8 @@
         <!-- Shared themed button: rounded corners + slightly thicker border (raised look).
              Use BasedOn + DataTrigger with UiButtonSelected* or UiButtonAlert* for latched states.
              Template required so CornerRadius is honored (default Button chrome ignores it). -->
-        <!-- Light-bar button (2026-11-27, from Stew's Avalonia MsccLightBarButtonTheme): dark glossy face lit
-             from above, 3 px light slot at the bottom. Key name kept so every BasedOn still works.
-             The slot shows the button's Background: off = UiBarSlotOffBrush (default here); the existing
-             latched DataTriggers set Background to UiButtonSelectedBrush / UiButtonAlertBrush, so the slot
-             lights in the theme's selected colour or red. Text is always light (local Foreground="Black"
-             on some buttons is ignored by the template). -->
-        <LinearGradientBrush x:Key="UiBarFaceBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Offset="0" Color="#FF3C424C"/>
-            <GradientStop Offset="0.5" Color="#FF1C1F24"/>
-            <GradientStop Offset="1" Color="#FF0B0C0E"/>
-        </LinearGradientBrush>
-        <LinearGradientBrush x:Key="UiBarFaceHoverBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Offset="0" Color="#FF4A515C"/>
-            <GradientStop Offset="0.5" Color="#FF262A31"/>
-            <GradientStop Offset="1" Color="#FF15171B"/>
-        </LinearGradientBrush>
-        <LinearGradientBrush x:Key="UiBarFacePressedBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Offset="0" Color="#FF101114"/>
-            <GradientStop Offset="0.5" Color="#FF1A1D22"/>
-            <GradientStop Offset="1" Color="#FF24282E"/>
-        </LinearGradientBrush>
-        <LinearGradientBrush x:Key="UiBarShineBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Offset="0" Color="#55FFFFFF"/>
-            <GradientStop Offset="1" Color="#00FFFFFF"/>
-        </LinearGradientBrush>
-        <SolidColorBrush x:Key="UiBarOutlineBrush" Color="#FF000000"/>
-        <SolidColorBrush x:Key="UiBarEdgeTopBrush" Color="#66707A86"/>
-        <SolidColorBrush x:Key="UiBarEdgeBottomBrush" Color="#CC000000"/>
-        <SolidColorBrush x:Key="UiBarEdgeSideBrush" Color="#59000000"/>
-        <SolidColorBrush x:Key="UiBarSlotOffBrush" Color="#FF3A3D42"/>
-        <SolidColorBrush x:Key="UiBarTextBrush" Color="#FFF0F0F0"/>
-
-        <Style x:Key="MsccGoldButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource UiBarSlotOffBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource UiBarOutlineBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="{StaticResource UiBarTextBrush}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Padding" Value="4,0"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="SnapsToDevicePixels" Value="True"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Face" CornerRadius="3" BorderThickness="1"
-                                BorderBrush="{StaticResource UiBarOutlineBrush}"
-                                Background="{StaticResource UiBarFaceBrush}"
-                                ClipToBounds="True" SnapsToDevicePixels="True">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="0.45*"/>
-                                    <RowDefinition Height="0.55*"/>
-                                </Grid.RowDefinitions>
-                                <Border Grid.RowSpan="2" BorderThickness="1,0,1,0" CornerRadius="2"
-                                        BorderBrush="{StaticResource UiBarEdgeSideBrush}" IsHitTestVisible="False"/>
-                                <Border x:Name="EdgeTop" Grid.RowSpan="2" BorderThickness="0,1,0,0" CornerRadius="2"
-                                        BorderBrush="{StaticResource UiBarEdgeTopBrush}" IsHitTestVisible="False"/>
-                                <Border x:Name="EdgeBottom" Grid.RowSpan="2" BorderThickness="0,0,0,1" CornerRadius="2"
-                                        BorderBrush="{StaticResource UiBarEdgeBottomBrush}" IsHitTestVisible="False"/>
-                                <Border Grid.Row="0" Margin="1,1,1,0" CornerRadius="2,2,0,0"
-                                        Background="{StaticResource UiBarShineBrush}" IsHitTestVisible="False"/>
-                                <ContentPresenter Grid.RowSpan="2" Margin="{TemplateBinding Padding}"
-                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  RecognizesAccessKey="True"
-                                                  TextElement.Foreground="{StaticResource UiBarTextBrush}">
-                                    <ContentPresenter.RenderTransform>
-                                        <TranslateTransform Y="-2"/>
-                                    </ContentPresenter.RenderTransform>
-                                </ContentPresenter>
-                                <Border x:Name="LightBar" Grid.RowSpan="2" Height="3" VerticalAlignment="Bottom"
-                                        Margin="5,0,5,2" CornerRadius="1"
-                                        Background="{TemplateBinding Background}" IsHitTestVisible="False"/>
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="{StaticResource UiBarFaceHoverBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="{StaticResource UiBarFacePressedBrush}"/>
-                                <Setter TargetName="EdgeTop" Property="BorderBrush" Value="{StaticResource UiBarEdgeBottomBrush}"/>
-                                <Setter TargetName="EdgeBottom" Property="BorderBrush" Value="{StaticResource UiBarEdgeTopBrush}"/>
-                            </Trigger>
-                            <!-- Gray-out for radio-model gating (Proficio vs Geminus band sets). -->
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!-- Light-bar button brushes + MsccGoldButtonStyle moved to App.xaml (2026-11-28) so the
+             S/W and LOG windows can use them too. -->
 
         <!-- Tab content fills client area. Header group is laid out in the spectrum (*)
              column only (200px right gutter matches MAIN PTT column) so the tab group
@@ -142,20 +50,31 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <!-- Headers centered in spectrum-column TabControl -->
-                            <TabPanel x:Name="HeaderPanel"
-                                      Grid.Row="0"
-                                      Panel.ZIndex="1"
-                                      IsItemsHost="True"
-                                      KeyboardNavigation.TabIndex="1"
-                                      Background="Transparent"
-                                      HorizontalAlignment="Center"
-                                      Margin="0,0,0,0"/>
+                            <!-- Headers centered. The strip draws the panel's top line (Stew's Avalonia
+                                 cmd-107b): the rails left and right of the tabs and every unselected tab draw it,
+                                 the selected tab does not, so it joins the panel below like a folder tab. -->
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" BorderThickness="0,0,0,1" BorderBrush="{TemplateBinding BorderBrush}"/>
+                                <TabPanel x:Name="HeaderPanel"
+                                          Grid.Column="1"
+                                          Panel.ZIndex="1"
+                                          IsItemsHost="True"
+                                          KeyboardNavigation.TabIndex="1"
+                                          Background="Transparent"
+                                          Margin="0,0,0,0"/>
+                                <Border Grid.Column="2" BorderThickness="0,0,0,1" BorderBrush="{TemplateBinding BorderBrush}"/>
+                            </Grid>
                             <Border x:Name="ContentHost"
                                     Grid.Row="1"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    BorderThickness="1,0,1,1"
+                                    CornerRadius="0,0,4,4"
                                     Padding="{TemplateBinding Padding}"
                                     KeyboardNavigation.TabNavigation="Local"
                                     KeyboardNavigation.DirectionalNavigation="Contained"
@@ -254,6 +173,10 @@
             <ColumnDefinition Width="180"/>  <!-- Left controls (equal to operate right rail) -->
             <ColumnDefinition Width="*"/>    <!-- VFO / bands / tabs -->
         </Grid.ColumnDefinitions>
+        <!-- Faceplate (Stew's Avalonia steel faceplate, no brushed texture = low CPU). Transparent on the Off skin. -->
+        <Border Grid.ColumnSpan="20" Grid.RowSpan="20" Margin="-8" IsHitTestVisible="False" Background="{DynamicResource UiFaceBaseBrush}"/>
+        <Border Grid.ColumnSpan="20" Grid.RowSpan="20" Margin="-8" IsHitTestVisible="False" Background="{DynamicResource UiFaceSheenBrush}"/>
+        <Border Grid.ColumnSpan="20" Grid.RowSpan="20" Margin="-8" IsHitTestVisible="False" Background="{DynamicResource UiFaceVignetteBrush}"/>
 
         <!-- LEFT PANEL: full window height; compact sliders (label→control tight) -->
         <Border Grid.Column="0"
@@ -361,14 +284,14 @@
     <StackPanel Orientation="Horizontal" Margin="0,0,0,3" VerticalAlignment="Center">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.PVolume, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.PMicGain, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
@@ -380,7 +303,7 @@
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.DVolume, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
@@ -389,7 +312,7 @@
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-        <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding RadioState.DMicGain, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
     </StackPanel>
@@ -481,7 +404,7 @@
                 SmallChange="1" LargeChange="1"
                 Value="{Binding SpectrumZoom, Mode=TwoWay}"
                 PreviewMouseWheel="Slider_PreviewMouseWheel" VerticalAlignment="Center"/>
-        <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
             <TextBlock Text="{Binding SpectrumZoom, StringFormat={}{0:0}×}" FontSize="11" FontWeight="Bold"
                        Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
         </Border>
@@ -584,7 +507,7 @@
                         <MouseBinding MouseAction="LeftClick" Command="{Binding SelectVfoACommand}"/>
                     </Border.InputBindings>
                     <Grid>
-                        <Border Background="{StaticResource UiVfoLcdBrush}" CornerRadius="2"/>
+                        <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2"/>
                         <Border Background="{DynamicResource UiBacklightDimBrush}" CornerRadius="2" IsHitTestVisible="False"/>
                         <Border Height="6" VerticalAlignment="Top" Margin="2,2,2,0" CornerRadius="2,2,0,0"
                                 Background="{StaticResource UiVfoLcdShadeBrush}" IsHitTestVisible="False"/>
@@ -610,24 +533,24 @@
                                         </Ellipse.Style>
                                     </Ellipse>
                                     <TextBlock Text="VFO A" FontSize="11" FontWeight="Bold"
-                                               Foreground="{StaticResource UiVfoLabelBrush}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource UiVfoLabelBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding RadioState.VfoA.RitDisplay}" FontSize="12" FontWeight="Bold"
                                                FontFamily="Consolas" Foreground="{StaticResource UiVfoRitBrush}"
                                                Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="RIT offset (Hz)"/>
                                     <TextBlock Text="{Binding RadioState.VfoA.ModeDisplay}" FontSize="13" FontWeight="Bold"
-                                               Foreground="{StaticResource UiVfoModeBrush}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource UiVfoModeBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </DockPanel>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding RadioState.VfoA.FrequencyMhzKhzDisplay}"
                                            FontSize="50" FontWeight="Bold" FontFamily="Consolas"
-                                           Foreground="{StaticResource UiVfoDigitBrush}" VerticalAlignment="Bottom"
+                                           Foreground="{DynamicResource UiVfoDigitBrush}" VerticalAlignment="Bottom"
                                            PreviewMouseWheel="VfoFrequency_PreviewMouseWheel" Tag="A"/>
                                 <TextBlock Text="{Binding RadioState.VfoA.FrequencyHzDisplay}"
                                            FontSize="32" FontWeight="Bold" FontFamily="Consolas"
-                                           Foreground="{StaticResource UiVfoDigitHzBrush}" VerticalAlignment="Bottom"
+                                           Foreground="{DynamicResource UiVfoDigitHzBrush}" VerticalAlignment="Bottom"
                                            Margin="4,0,0,6"
                                            PreviewMouseWheel="VfoFrequency_PreviewMouseWheel" Tag="AHz"/>
                             </StackPanel>
@@ -635,7 +558,7 @@
                                     HorizontalAlignment="Left" Padding="2,0"
                                     Width="{Binding ActualWidth, ElementName=VfoAContent}">
                                 <TextBlock Text="{Binding RadioState.VfoA.BandText}" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{StaticResource UiVfoStripTextBrush}" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource UiVfoStripTextBrush}" HorizontalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding RadioState.VfoA.BandText}"/>
                             </Border>
@@ -672,7 +595,7 @@
                         <MouseBinding MouseAction="LeftClick" Command="{Binding SelectVfoBCommand}"/>
                     </Border.InputBindings>
                     <Grid>
-                        <Border Background="{StaticResource UiVfoLcdBrush}" CornerRadius="2"/>
+                        <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2"/>
                         <Border Background="{DynamicResource UiBacklightDimBrush}" CornerRadius="2" IsHitTestVisible="False"/>
                         <Border Height="5" VerticalAlignment="Top" Margin="2,2,2,0" CornerRadius="2,2,0,0"
                                 Background="{StaticResource UiVfoLcdShadeBrush}" IsHitTestVisible="False"/>
@@ -698,24 +621,24 @@
                                         </Ellipse.Style>
                                     </Ellipse>
                                     <TextBlock Text="VFO B" FontSize="9" FontWeight="Bold"
-                                               Foreground="{StaticResource UiVfoLabelBrush}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource UiVfoLabelBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding RadioState.VfoB.RitDisplay}" FontSize="10" FontWeight="Bold"
                                                FontFamily="Consolas" Foreground="{StaticResource UiVfoRitBrush}"
                                                Margin="4,0,4,0" VerticalAlignment="Center" ToolTip="RIT offset (Hz)"/>
                                     <TextBlock Text="{Binding RadioState.VfoB.ModeDisplay}" FontSize="10" FontWeight="Bold"
-                                               Foreground="{StaticResource UiVfoModeBrush}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource UiVfoModeBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </DockPanel>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <TextBlock Text="{Binding RadioState.VfoB.FrequencyMhzKhzDisplay}"
                                            FontSize="24" FontWeight="Bold" FontFamily="Consolas"
-                                           Foreground="{StaticResource UiVfoDigitBrush}" VerticalAlignment="Bottom"
+                                           Foreground="{DynamicResource UiVfoDigitBrush}" VerticalAlignment="Bottom"
                                            PreviewMouseWheel="VfoFrequency_PreviewMouseWheel" Tag="B"/>
                                 <TextBlock Text="{Binding RadioState.VfoB.FrequencyHzDisplay}"
                                            FontSize="17" FontWeight="Bold" FontFamily="Consolas"
-                                           Foreground="{StaticResource UiVfoDigitHzBrush}" VerticalAlignment="Bottom"
+                                           Foreground="{DynamicResource UiVfoDigitHzBrush}" VerticalAlignment="Bottom"
                                            Margin="2,0,0,2"
                                            PreviewMouseWheel="VfoFrequency_PreviewMouseWheel" Tag="BHz"/>
                             </StackPanel>
@@ -723,7 +646,7 @@
                                     HorizontalAlignment="Left" Padding="2,0"
                                     Width="{Binding ActualWidth, ElementName=VfoBContent}">
                                 <TextBlock Text="{Binding RadioState.VfoB.BandText}" FontSize="9" FontWeight="SemiBold"
-                                           Foreground="{StaticResource UiVfoStripTextBrush}" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource UiVfoStripTextBrush}" HorizontalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding RadioState.VfoB.BandText}"/>
                             </Border>
@@ -836,8 +759,9 @@
         <TabControl x:Name="MainTabControl" Grid.Row="2" Grid.Column="0"
                     FontSize="12" FontWeight="Bold"
                     Style="{StaticResource MsccTabControlStyle}"
-                    Background="#FF1C1C1C"
-                    BorderThickness="0"
+                    Background="{DynamicResource UiTabWellBrush}"
+                    BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
+                    BorderThickness="1"
                     SelectionChanged="MainTabControl_SelectionChanged">
             <TabControl.Resources>
                 <!-- Compact tab headers — more vertical room for MAIN side panels.
@@ -848,32 +772,46 @@
                     <Setter Property="FontWeight" Value="Bold"/>
                     <Setter Property="Padding" Value="7,2"/>
                     <Setter Property="MinHeight" Value="22"/>
-                    <Setter Property="Foreground" Value="White"/>
-                    <Setter Property="Background" Value="#FF333333"/>
+                    <Setter Property="Foreground" Value="{DynamicResource UiTabTextBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource UiTabBrush}"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="TabItem">
-                                <Border x:Name="TabBorder"
-                                        Background="{TemplateBinding Background}"
-                                        BorderBrush="#555"
-                                        BorderThickness="1,1,1,0"
-                                        CornerRadius="3,3,0,0"
-                                        Margin="1,0"
-                                        Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter x:Name="HeaderContent"
-                                                      ContentSource="Header"
-                                                      HorizontalAlignment="Center"
-                                                      VerticalAlignment="Center"
-                                                      TextElement.Foreground="{TemplateBinding Foreground}"/>
-                                </Border>
+                                <Grid>
+                                    <Border x:Name="TabBorder"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
+                                            BorderThickness="1,1,1,0"
+                                            CornerRadius="3,3,0,0"
+                                            Margin="1,0,1,1"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter x:Name="HeaderContent"
+                                                          ContentSource="Header"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center"
+                                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                    <!-- The panel's top line under this tab (hidden when selected; not dimmed when disabled). -->
+                                    <Border x:Name="TabRail" Height="1" VerticalAlignment="Bottom"
+                                            Background="{DynamicResource UiFaceEtchDarkBrush}"/>
+                                </Grid>
                                 <ControlTemplate.Triggers>
+                                    <!-- Folder tab (Stew's Avalonia cmd-107): same grey outline as the panel; the
+                                         selected tab takes the panel colour and hangs 1 px over the panel's top line,
+                                         so it joins the panel like a manila folder. -->
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="TabBorder" Property="Background" Value="#FF2A2A2A"/>
-                                        <Setter TargetName="TabBorder" Property="BorderBrush" Value="#00FFAA"/>
+                                        <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource UiTabWellBrush}"/>
+                                        <Setter TargetName="TabBorder" Property="Margin" Value="1,0,1,0"/>
+                                        <Setter TargetName="TabBorder" Property="Padding" Value="7,2,7,3"/>
+                                        <Setter TargetName="TabRail" Property="Visibility" Value="Hidden"/>
                                     </Trigger>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="TabBorder" Property="Background" Value="#FF3A3A3A"/>
-                                    </Trigger>
+                                    <MultiTrigger>
+                                        <MultiTrigger.Conditions>
+                                            <Condition Property="IsMouseOver" Value="True"/>
+                                            <Condition Property="IsSelected" Value="False"/>
+                                        </MultiTrigger.Conditions>
+                                        <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource UiTabHoverBrush}"/>
+                                    </MultiTrigger>
                                     <!-- Dim disabled tabs (AMP off → AMP CAL grey; AMP on → TRANS CAL / TX IQ grey) -->
                                     <Trigger Property="IsEnabled" Value="False">
                                         <Setter Property="Foreground" Value="#FF666666"/>
@@ -898,7 +836,7 @@
                         </Grid.RowDefinitions>
                         <Border Grid.Row="0" Margin="4,0,4,4" HorizontalAlignment="Stretch"
                                 Visibility="{Binding TimeDisplayOn, Converter={StaticResource BoolToVisibilityConverter}}"
-                                Background="#FF1A1A1A" Padding="4" CornerRadius="2">
+                                Background="{DynamicResource UiWellInnerBrush}" Padding="4" CornerRadius="2">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="LOCAL " Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                 <TextBlock Text="{Binding LocalTimeDisplay}" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="13" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center"/>
@@ -908,23 +846,27 @@
                                 <TextBlock Text="{Binding UtcDateDisplay}" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Row="1" Background="#FF0A0A0A" BorderBrush="#444" BorderThickness="1" CornerRadius="4">
-                            <controls:SpectrumDisplayControl SpectrumUpdate="{Binding CurrentSpectrum}"
+                        <!-- Spectrum in a VFO-style bezel (Stew's Avalonia steel faceplate). -->
+                        <Border Grid.Row="1" Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+                            <Grid>
+                                <Border Background="#FF0A0A12" CornerRadius="2"/>
+                                <controls:SpectrumDisplayControl SpectrumUpdate="{Binding CurrentSpectrum}"
                                                            ZoomFactor="{Binding SpectrumZoom}"
                                                            FrequencyClicked="SpectrumControl_FrequencyClicked"
                                                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                            </Grid>
                         </Border>
                     </Grid>
             </TabItem>
 
             <!-- CW Tab - implements the original mscc CW tab functions (keyer mode, speed, spacing, paddle, weight, pitch, hold, QSK/Potentia) -->
             <TabItem Header="CW" ToolTip="CW KEYER, SPEED, PITCH, HOLD, QSK, CQ MEMORY">
-                <Border Background="#FF1A1A1A" Padding="10">
+                <Border Background="{DynamicResource UiTabBodyInnerBrush}" Padding="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <TextBlock Text="CW CONTROLS" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="#00FFAA"/>
+                        <TextBlock Text="CW CONTROLS" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource UiAccentTextBrush}"/>
                         <CheckBox Content="Use external electronic keyer (legacy)"
-                                  FontSize="12" Foreground="#CCC" Margin="0,0,0,4"
+                                  FontSize="12" Foreground="{DynamicResource UiWellGreyCBrush}" Margin="0,0,0,4"
                                   IsChecked="{Binding ExternalElectronicKeyer, Mode=TwoWay}"
                                   ToolTip="Check if you use an external keyer or a Legacy radio. Grays the built-in keyer controls (HOLD still works). Servers must restart to apply."/>
                         <TextBlock Text="Legacy mode: PIC keyer controls grayed — HOLD stays live. Change applies after Stop/Start (prompted when session is running)."
@@ -948,8 +890,8 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top">
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
-                                    <TextBlock Text="KEYER MODE" Foreground="White" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="75" ItemsSource="{Binding CwKeyerModeOptions}" SelectedIndex="{Binding CwKeyerMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <TextBlock Text="KEYER MODE" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                                    <ListBox Height="75" ItemsSource="{Binding CwKeyerModeOptions}" SelectedIndex="{Binding CwKeyerMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
                                                 <Setter Property="Padding" Value="2,1"/>
@@ -961,8 +903,8 @@
                                     </ListBox>
                                 </StackPanel>
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
-                                    <TextBlock Text="SPACING" Foreground="White" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="60" ItemsSource="{Binding CwSpacingOptions}" SelectedIndex="{Binding CwSpacing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <TextBlock Text="SPACING" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                                    <ListBox Height="60" ItemsSource="{Binding CwSpacingOptions}" SelectedIndex="{Binding CwSpacing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
                                                 <Setter Property="Padding" Value="2,1"/>
@@ -974,8 +916,8 @@
                                     </ListBox>
                                 </StackPanel>
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
-                                    <TextBlock Text="PADDLE" Foreground="White" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="60" ItemsSource="{Binding CwPaddleOptions}" SelectedIndex="{Binding CwPaddle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <TextBlock Text="PADDLE" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                                    <ListBox Height="60" ItemsSource="{Binding CwPaddleOptions}" SelectedIndex="{Binding CwPaddle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
                                                 <Setter Property="Padding" Value="2,1"/>
@@ -987,8 +929,8 @@
                                     </ListBox>
                                 </StackPanel>
                                 <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
-                                    <TextBlock Text="WEIGHT" Foreground="White" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="75" ItemsSource="{Binding CwWeightOptions}" SelectedIndex="{Binding CwWeightIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <TextBlock Text="WEIGHT" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                                    <ListBox Height="75" ItemsSource="{Binding CwWeightOptions}" SelectedIndex="{Binding CwWeightIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
                                                 <Setter Property="Padding" Value="2,1"/>
@@ -1000,8 +942,8 @@
                                     </ListBox>
                                 </StackPanel>
                                 <StackPanel Margin="5,0">
-                                    <TextBlock Text="PITCH" Foreground="White" FontSize="10" HorizontalAlignment="Center"/>
-                                    <ListBox Height="100" ItemsSource="{Binding CwPitchOptions}" SelectedIndex="{Binding CwPitchIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
+                                    <TextBlock Text="PITCH" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                                    <ListBox Height="100" ItemsSource="{Binding CwPitchOptions}" SelectedIndex="{Binding CwPitchIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="False">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
                                                 <Setter Property="Padding" Value="2,1"/>
@@ -1016,11 +958,11 @@
                             <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
                                             IsEnabled="{Binding PicKeyerControlsEnabled}">
-                                    <TextBlock Text="SPEED" Width="78" Foreground="White" VerticalAlignment="Center" FontSize="10"/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Padding="3,1" MinWidth="35">
-                                        <TextBlock Text="{Binding CwSpeed}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="SPEED" Width="78" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="10"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Padding="3,1" MinWidth="35">
+                                        <TextBlock Text="{Binding CwSpeed}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
-                                    <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwSpeedCommand}" Foreground="White" FontSize="9">
+                                    <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwSpeedCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Background" Value="#FF333333"/>
@@ -1028,7 +970,7 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <Button Content="+" Width="18" Height="18" Margin="0,0,2,0" Command="{Binding IncCwSpeedCommand}" Foreground="White" FontSize="9">
+                                    <Button Content="+" Width="18" Height="18" Margin="0,0,2,0" Command="{Binding IncCwSpeedCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Background" Value="#FF333333"/>
@@ -1036,16 +978,16 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <TextBlock Text="WPM" Foreground="#D0D0D0" FontSize="9" VerticalAlignment="Center" Margin="4,0"/>
+                                    <TextBlock Text="WPM" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
                                             IsEnabled="{Binding PicKeyerControlsEnabled}"
                                             ToolTip="Farnsworth spacing. SPEED = letter speed; this opens gaps between letters/words (Off or 5–60). Used for CQ memory play, and for the paddles when PADDLE is ticked.">
-                                    <TextBlock Text="FARNSWORTH" Width="78" Foreground="White" VerticalAlignment="Center" FontSize="10"/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Padding="3,1" MinWidth="35">
-                                        <TextBlock Text="{Binding CwMemTextWpmLabel}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="FARNSWORTH" Width="78" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="10"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Padding="3,1" MinWidth="35">
+                                        <TextBlock Text="{Binding CwMemTextWpmLabel}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
-                                    <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwMemTextWpmCommand}" Foreground="White" FontSize="9">
+                                    <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwMemTextWpmCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Background" Value="#FF333333"/>
@@ -1053,7 +995,7 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <Button Content="+" Width="18" Height="18" Margin="0,0,2,0" Command="{Binding IncCwMemTextWpmCommand}" Foreground="White" FontSize="9">
+                                    <Button Content="+" Width="18" Height="18" Margin="0,0,2,0" Command="{Binding IncCwMemTextWpmCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Background" Value="#FF333333"/>
@@ -1061,18 +1003,18 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <TextBlock Text="WPM" Foreground="#D0D0D0" FontSize="9" VerticalAlignment="Center" Margin="4,0"/>
+                                    <TextBlock Text="WPM" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0"/>
                                     <CheckBox Content="PADDLE" IsChecked="{Binding CwPaddleFarnsworth, Mode=TwoWay}"
-                                              Foreground="White" FontSize="10" VerticalAlignment="Center" Margin="6,0,0,0"
+                                              Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" VerticalAlignment="Center" Margin="6,0,0,0"
                                               ToolTip="Farnsworth on the paddles: key at your own speed. The keyer sends your letters at SPEED with gaps set by FARNSWORTH. If you get 20 letters ahead you hear STP; the paddles pause until it catches up, then RES."/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBlock Text="HOLD" Width="78" Foreground="White" VerticalAlignment="Center" FontSize="10"/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Padding="3,1" MinWidth="35">
-                                        <TextBlock Text="{Binding CwHoldMs}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"
+                                    <TextBlock Text="HOLD" Width="78" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="10"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Padding="3,1" MinWidth="35">
+                                        <TextBlock Text="{Binding CwHoldMs}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"
                                                    ToolTip="Time the radio stays in transmit after the last key-up.&#x0a;Steps of 50 ms, 50 to 2550 ms."/>
                                     </Border>
-                                    <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwHoldCommand}" Foreground="White" FontSize="9">
+                                    <Button Content="-" Width="18" Height="18" Margin="2,0" Command="{Binding DecCwHoldCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Background" Value="#FF333333"/>
@@ -1080,7 +1022,7 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <Button Content="+" Width="18" Height="18" Margin="0,0,2,0" Command="{Binding IncCwHoldCommand}" Foreground="White" FontSize="9">
+                                    <Button Content="+" Width="18" Height="18" Margin="0,0,2,0" Command="{Binding IncCwHoldCommand}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="9">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Background" Value="#FF333333"/>
@@ -1088,20 +1030,20 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <TextBlock Text="ms" Foreground="#D0D0D0" FontSize="11" VerticalAlignment="Center" Margin="4,0"/>
-                                    <CheckBox Content="AUTO" IsChecked="{Binding CwHoldAuto, Mode=TwoWay}" Foreground="White" FontSize="10"
+                                    <TextBlock Text="ms" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0"/>
+                                    <CheckBox Content="AUTO" IsChecked="{Binding CwHoldAuto, Mode=TwoWay}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10"
                                               VerticalAlignment="Center" Margin="6,0,0,0"
                                               ToolTip="Set the hold from SPEED and FARNSWORTH:&#x0a;transmit holds through the gaps between letters&#x0a;and drops to receive at the gaps between words."/>
                                 </StackPanel>
-                                <CheckBox Content="POTENTIA / QSK" IsChecked="{Binding CwQsk, Mode=TwoWay}" Foreground="White" FontSize="10"
+                                <CheckBox Content="POTENTIA / QSK" IsChecked="{Binding CwQsk, Mode=TwoWay}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10"
                                           ToolTip="Potentia 50/100 attached: amp line and PA keyed together (QSK, no amp key delay)."/>
                             </StackPanel>
                         </Grid>
 
                         <!-- CQ / keyer memory: 4×48; R=store 0x9C, P=play 0x9C (see KEYER-MEMORY-GUI-UDP-BEHAVIOR.md) -->
-                        <TextBlock Text="CQ MEMORY" FontWeight="SemiBold" Foreground="#00FFAA" Margin="0,14,0,4"/>
+                        <TextBlock Text="CQ MEMORY" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,14,0,4"/>
                         <TextBlock Text="R stores that slot to the keyer (EEPROM). P plays once (CW: keyer line, not host PTT). Paddle aborts play. Max 48 printable ASCII. Text is sticky in the client only — not read back from the radio."
-                                   FontSize="10" Foreground="#888888" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                   FontSize="10" Foreground="{DynamicResource UiWellGrey8Brush}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                         <Grid IsEnabled="{Binding KeyerMemPanelEnabled}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -1118,10 +1060,10 @@
                             <!-- Slot 0 -->
                             <TextBox Grid.Row="0" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem0, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="#FF222222" Foreground="#00FFAA"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
                                      CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 0 message (max 48)"/>
-                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding KeyerMem0Count}" Foreground="#888888"
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding KeyerMem0Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
                             <Button Grid.Row="0" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
@@ -1136,10 +1078,10 @@
                             <!-- Slot 1 -->
                             <TextBox Grid.Row="1" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem1, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="#FF222222" Foreground="#00FFAA"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
                                      CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 1 message (max 48)"/>
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding KeyerMem1Count}" Foreground="#888888"
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding KeyerMem1Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
                             <Button Grid.Row="1" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
@@ -1154,10 +1096,10 @@
                             <!-- Slot 2 -->
                             <TextBox Grid.Row="2" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem2, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="#FF222222" Foreground="#00FFAA"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
                                      CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 2 message (max 48)"/>
-                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding KeyerMem2Count}" Foreground="#888888"
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding KeyerMem2Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
                             <Button Grid.Row="2" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
@@ -1172,10 +1114,10 @@
                             <!-- Slot 3 -->
                             <TextBox Grid.Row="3" Grid.Column="0" Margin="0,2,6,2" MaxLength="48"
                                      Text="{Binding KeyerMem3, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="12" FontFamily="Consolas" Background="#FF222222" Foreground="#00FFAA"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
                                      CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,3"
                                      ToolTip="Slot 3 message (max 48)"/>
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding KeyerMem3Count}" Foreground="#888888"
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding KeyerMem3Count}" Foreground="{DynamicResource UiWellGrey8Brush}"
                                        FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
                             <Button Grid.Row="3" Grid.Column="2" Content="R" Width="32" Height="26" Margin="0,2,4,2"
                                     FontWeight="Bold" FontSize="11" Style="{StaticResource MsccGoldButtonStyle}"
@@ -1189,22 +1131,22 @@
                                     ToolTip="Send this message once. Touch the paddle to stop."/>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0" IsEnabled="{Binding KeyerMemPanelEnabled}">
-                            <CheckBox Content="REPEAT" IsChecked="{Binding KeyerMemRepeat}" Foreground="White"
+                            <CheckBox Content="REPEAT" IsChecked="{Binding KeyerMemRepeat}" Foreground="{DynamicResource UiWellTextBrush}"
                                       FontSize="11" VerticalAlignment="Center"
                                       ToolTip="P plays the memory over and over.&#x0a;The radio receives during the pause.&#x0a;Tap the paddle to stop. Needs keyer firmware 20261126 or later."/>
-                            <TextBlock Text="PAUSE" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                            <TextBlock Text="PAUSE" Foreground="{DynamicResource UiWellGreyABrush}" FontSize="11" VerticalAlignment="Center" Margin="16,0,6,0"/>
                             <TextBox Width="36" Text="{Binding KeyerMemRepeatPause, UpdateSourceTrigger=LostFocus}"
-                                     FontSize="12" FontFamily="Consolas" Background="#FF222222" Foreground="#00FFAA"
+                                     FontSize="12" FontFamily="Consolas" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
                                      CaretBrush="#00FFAA" BorderBrush="#FF666666" BorderThickness="1" Padding="4,2"
                                      HorizontalContentAlignment="Center"
                                      ToolTip="Seconds between plays, 1 to 30."/>
-                            <TextBlock Text="s" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                            <TextBlock Text="s" Foreground="{DynamicResource UiWellGreyABrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding KeyerMemStatus}" FontSize="10" Foreground="#AAAAAA"
+                        <TextBlock Text="{Binding KeyerMemStatus}" FontSize="10" Foreground="{DynamicResource UiWellGreyABrush}"
                                    TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="16"/>
                         <!-- Prosign legend (keyer 20261126: * ( & added) -->
                         <TextBlock Text="Prosigns:   = BT    + AR    * SK    ( KN    &amp; AS"
-                                   FontSize="12" FontFamily="Consolas" Foreground="#00FFAA" Margin="0,8,0,0"
+                                   FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,8,0,0"
                                    ToolTip="Type one of these characters in a memory to send the prosign.&#x0a;It is sent as one sign, with no gap inside.&#x0a;* ( &amp; need keyer firmware 20261126 or later."/>
                     </StackPanel>
                     </ScrollViewer>
@@ -1213,7 +1155,7 @@
 
             <!-- Rx/Tx Tab (content width = spectrum column; operate panel is window-level to the right) -->
             <TabItem Header="RX/TX" ToolTip="RECEIVE AND TRANSMIT SETTINGS, POWER, NB/NR/AN/AGC">
-                    <Border Background="#FF1A1A1A" Padding="10" Margin="0,0,0,0">
+                    <Border Background="{DynamicResource UiTabBodyInnerBrush}" Padding="10" Margin="0,0,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" /> <!-- Power Levels + Default Filters -->
@@ -1221,77 +1163,77 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Left: Power Levels + Default Filters (former right panel merged here) -->
-                        <Border Grid.Column="0" Background="#FF222222" CornerRadius="4" Padding="8" Margin="0,0,6,0">
+                        <Border Grid.Column="0" Background="{DynamicResource UiWellFillBrush}" CornerRadius="4" Padding="8" Margin="0,0,6,0">
                             <StackPanel>
-                                <TextBlock Text="POWER LEVELS" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="#00FFAA"/>
+                                <TextBlock Text="POWER LEVELS" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource UiAccentTextBrush}"/>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
-                                    <TextBlock Text="Tune Power" Width="90" VerticalAlignment="Center" Foreground="White"/>
+                                    <TextBlock Text="Tune Power" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding TunePowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding TunePowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding TunePowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
-                                    <TextBlock Text="CW Power" Width="90" VerticalAlignment="Center" Foreground="White"/>
+                                    <TextBlock Text="CW Power" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding CwPowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding CwPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding CwPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
-                                    <TextBlock Text="SSB Power" Width="90" VerticalAlignment="Center" Foreground="White"/>
+                                    <TextBlock Text="SSB Power" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding SsbPowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding SsbPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding SsbPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
-                                    <TextBlock Text="AM Carrier" Width="90" VerticalAlignment="Center" Foreground="White"/>
+                                    <TextBlock Text="AM Carrier" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding AmCarrierPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding AmCarrierPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding AmCarrierPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
-                                    <TextBlock Text="FM Power" Width="90" VerticalAlignment="Center" Foreground="White"
+                                    <TextBlock Text="FM Power" Width="90" VerticalAlignment="Center" Foreground="{DynamicResource UiWellTextBrush}"
                                                ToolTip="NFM TX drive level (independent of AM carrier)."/>
                                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding FmPowerPercent, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ToolTip="NFM TX drive level (independent of AM carrier)."/>
-                                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
-                                        <TextBlock Text="{Binding FmPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="#00FFAA" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="5,0,0,0" Padding="3,1" MinWidth="40">
+                                        <TextBlock Text="{Binding FmPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
 
-                                <TextBlock Text="DEFAULT FILTERS" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="#00FFAA"/>
+                                <TextBlock Text="DEFAULT FILTERS" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource UiAccentTextBrush}"/>
                                 <!-- Top row: LOW, HIGH, CW -->
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                     <StackPanel Margin="0,0,8,0" Width="70">
-                                        <TextBlock Text="LOW" Foreground="White" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding LowCutOptions}" SelectedIndex="{Binding LowCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <TextBlock Text="LOW" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                                        <ListBox Height="115" ItemsSource="{Binding LowCutOptions}" SelectedIndex="{Binding LowCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                     <StackPanel Margin="0,0,8,0" Width="70">
-                                        <TextBlock Text="HIGH" Foreground="White" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding HighCutOptions}" SelectedIndex="{Binding HighCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <TextBlock Text="HIGH" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                                        <ListBox Height="115" ItemsSource="{Binding HighCutOptions}" SelectedIndex="{Binding HighCutDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                     <StackPanel Margin="0,0,8,0" Width="70">
-                                        <TextBlock Text="CW" Foreground="White" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="80" ItemsSource="{Binding CwFilterOptions}" SelectedIndex="{Binding CwFilterDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <TextBlock Text="CW" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                                        <ListBox Height="80" ItemsSource="{Binding CwFilterOptions}" SelectedIndex="{Binding CwFilterDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                     <StackPanel Width="70">
-                                        <TextBlock Text="TX" Foreground="White" HorizontalAlignment="Center" FontSize="10"/>
-                                        <ListBox Height="115" ItemsSource="{Binding TxOptions}" SelectedIndex="{Binding TxDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#FF222222" Foreground="White" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                        <TextBlock Text="TX" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                                        <ListBox Height="115" ItemsSource="{Binding TxOptions}" SelectedIndex="{Binding TxDefaultIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <!-- TX Options: TX BW | Processing side-by-side; buttons 2×2 below -->
-                        <Border Grid.Column="1" Background="#FF222222" CornerRadius="4" Padding="8" Margin="0,0,0,0">
+                        <Border Grid.Column="1" Background="{DynamicResource UiWellFillBrush}" CornerRadius="4" Padding="8" Margin="0,0,0,0">
                             <StackPanel>
                                 <!-- Section headers on one row so they line up -->
                                 <Grid Margin="0,0,0,6">
@@ -1300,38 +1242,38 @@
                                         <ColumnDefinition Width="12"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="TX OPTIONS" FontWeight="SemiBold" Foreground="#00FFAA"/>
-                                    <TextBlock Grid.Column="2" Text="PROCESSING" FontWeight="SemiBold" Foreground="#00FFAA"/>
+                                    <TextBlock Grid.Column="0" Text="TX OPTIONS" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}"/>
+                                    <TextBlock Grid.Column="2" Text="PROCESSING" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}"/>
                                 </Grid>
 
                                 <!-- TX BW list | AGC list (tops aligned) | dim notes to the right of AGC -->
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10"
                                             VerticalAlignment="Top">
                                     <StackPanel Width="70" Margin="0,0,12,0">
-                                        <TextBlock Text="TX BW" Foreground="White" HorizontalAlignment="Center" FontSize="10"/>
+                                        <TextBlock Text="TX BW" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
                                         <ListBox Height="115" ItemsSource="{Binding TxOptions}"
                                                  SelectedIndex="{Binding TxBandwidthIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                 Background="#FF222222" Foreground="White"
+                                                 Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}"
                                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
 
                                     <!-- AGC: label above box (same font as TX BW); list top aligns with TX BW list -->
                                     <StackPanel Width="70" Margin="0,0,8,0" VerticalAlignment="Top">
-                                        <TextBlock Text="AGC" Foreground="White" HorizontalAlignment="Center" FontSize="10"/>
+                                        <TextBlock Text="AGC" Foreground="{DynamicResource UiWellTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
                                         <ListBox Height="115" ItemsSource="{Binding AgcOptions}"
                                                  SelectedIndex="{Binding AgcLevel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                 Background="#FF222222" Foreground="White"
+                                                 Background="{DynamicResource UiWellFillBrush}" Foreground="{DynamicResource UiWellTextBrush}"
                                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                                     </StackPanel>
 
                                     <!-- Dim helper text to the right of AGC selection box -->
                                     <StackPanel VerticalAlignment="Top" Margin="0,14,0,0" MaxWidth="200">
                                         <TextBlock Text="NB, NR, and AN controls are on the right operate panel."
-                                                   Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                                   Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                         <TextBlock Text="AGC FAST RELEASE is on the right operate panel."
-                                                   Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                                   Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4"/>
                                         <TextBlock Text="AGC mode (SLO/MED/FAST) is also on the right panel button."
-                                                   Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap"/>
+                                                   Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </StackPanel>
 
@@ -1428,7 +1370,7 @@
 
             <!-- Favorites: per-band client-side snapshots (same name allowed on different bands) -->
             <TabItem Header="FAVORITES" ToolTip="SAVE AND RECALL NAMED OPERATING CONDITIONS BY BAND (CLIENT ONLY)">
-                <Border Background="#FF222222" CornerRadius="4" Padding="10">
+                <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -1438,21 +1380,21 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Text="FAVORITES (BY BAND)"
-                                   FontWeight="SemiBold" Foreground="#00FFAA" FontSize="14" Margin="0,0,0,8"/>
+                                   FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="14" Margin="0,0,0,8"/>
 
                         <!-- Band filter + name + actions -->
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
-                            <TextBlock Text="Band" Foreground="White" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Band" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <ComboBox Width="80" Height="26"
                                       ItemsSource="{Binding FavoriteBandChoices}"
                                       SelectedItem="{Binding FavoriteBandFilter, Mode=TwoWay}"
-                                      Background="#444" Foreground="Black" FontWeight="Bold"
+                                      Background="{DynamicResource UiValueBoxBrush}" Foreground="Black" FontWeight="Bold"
                                       ToolTip="Show favorites for this band only. Same name (e.g. FT-8) can exist on each band."/>
-                            <TextBlock Text="Name" Foreground="White" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                            <TextBlock Text="Name" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" Margin="12,0,6,0"/>
                             <TextBox Width="160" Height="26" VerticalContentAlignment="Center"
                                      Text="{Binding FavoriteNameInput, UpdateSourceTrigger=PropertyChanged}"
-                                     MaxLength="32" Background="#444" Foreground="#00FFAA"
-                                     BorderBrush="#888" BorderThickness="1" FontWeight="Bold"
+                                     MaxLength="32" Background="{DynamicResource UiValueBoxBrush}" Foreground="{DynamicResource UiAccentTextBrush}"
+                                     BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" FontWeight="Bold"
                                      ToolTip="Name for this band only (e.g. FT-8 on 20m and FT-8 on 15m are separate)"/>
                             <Button Content="SAVE" Width="70" Height="26" Margin="8,0,0,0"
                                     Command="{Binding SaveFavoriteCommand}"
@@ -1469,7 +1411,7 @@
                         </StackPanel>
 
                         <!-- List for the selected band only — all stored fields -->
-                        <Border Grid.Row="2" Background="#FF1A1A1A" BorderBrush="#444" BorderThickness="1" CornerRadius="4">
+                        <Border Grid.Row="2" Background="{DynamicResource UiWellInnerBrush}" BorderBrush="#444" BorderThickness="1" CornerRadius="4">
                             <DataGrid ItemsSource="{Binding FavoritesForBand}"
                                       SelectedItem="{Binding SelectedFavorite, Mode=TwoWay}"
                                       AutoGenerateColumns="False"
@@ -1479,8 +1421,8 @@
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal"
                                       HorizontalGridLinesBrush="#333"
-                                      Background="#FF1A1A1A"
-                                      Foreground="White"
+                                      Background="{DynamicResource UiWellInnerBrush}"
+                                      Foreground="{DynamicResource UiWellTextBrush}"
                                       RowBackground="#FF1A1A1A"
                                       AlternatingRowBackground="#FF252525"
                                       BorderThickness="0"
@@ -1523,7 +1465,7 @@
                             </DataGrid>
                         </Border>
 
-                        <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap"
+                        <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap"
                                    Text="Per-band lists: e.g. FT-8 on 20m and FT-8 on 15m are separate. SAVE uses the radio's current band. Client-only (MSCC_Favorites.ini) — not sent to ms-sdr."/>
                     </Grid>
                 </Border>
@@ -1532,19 +1474,19 @@
             <!-- QRP CAL: transceiver (QRP) power calibration. Only active when AMP is off. -->
             <TabItem x:Name="PwrCalTabItem" Header="QRP CAL" ToolTip="QRP / TRANSCEIVER POWER CALIBRATION (AMP must be off)."
                      IsEnabled="{Binding DataContext.IsPowerCalTabEnabled, RelativeSource={RelativeSource AncestorType=Window}}">
-                <Border Background="#FF222222" CornerRadius="4" Padding="10">
+                <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <!-- QRP / transceiver group -->
-                            <Border Background="#FF1A1A1A" BorderBrush="#555" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="QRP / TRANSCEIVER" FontWeight="Bold" Foreground="#00FFAA" FontSize="14" Margin="0,0,0,4"/>
-                                    <TextBlock Text="Turn CALIBRATE off when done and choose Yes to save the band (stored in the radio)." Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                    <TextBlock Text="QRP / TRANSCEIVER" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="14" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Turn CALIBRATE off when done and choose Yes to save the band (stored in the radio)." Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
                                     <!-- CALIBRATION STATUS -->
                                     <Border Background="#FF252525" BorderBrush="#444" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,10">
                                         <StackPanel>
-                                            <TextBlock Text="CALIBRATION STATUS" FontWeight="Bold" Foreground="#00FFAA" FontSize="12" Margin="0,0,0,8"/>
+                                            <TextBlock Text="CALIBRATION STATUS" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="12" Margin="0,0,0,8"/>
                                             <!-- UniformGrid: lamps share width and tighten when the window narrows -->
                                             <ItemsControl ItemsSource="{Binding PowerCalBandStatuses}">
                                                 <ItemsControl.ItemsPanel>
@@ -1555,24 +1497,24 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Vertical" Margin="1,0" HorizontalAlignment="Stretch">
-                                                            <TextBlock Text="{Binding BandLabel}" Foreground="White" FontSize="10" FontWeight="Bold"
+                                                            <TextBlock Text="{Binding BandLabel}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" FontWeight="Bold"
                                                                        HorizontalAlignment="Center" Margin="0,0,0,3"/>
                                                             <Border Width="14" Height="14" CornerRadius="2" HorizontalAlignment="Center"
-                                                                    BorderBrush="#888" BorderThickness="1"
+                                                                    BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
                                                                     Background="{Binding IsCalibrated, Converter={StaticResource BoolToCalStatusBrushConverter}}"/>
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <TextBlock Text="Green = calibrated (client-side status). White = not calibrated."
-                                                       Foreground="#D0D0D0" FontSize="10" Margin="0,8,0,0"/>
+                                                       Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="10" Margin="0,8,0,0"/>
                                         </StackPanel>
                                     </Border>
 
                                     <!-- BAND SELECTION -->
                                     <Border Background="#FF252525" BorderBrush="#444" BorderThickness="1" CornerRadius="4" Padding="8,8" Margin="0,0,0,10">
                                         <StackPanel>
-                                            <TextBlock Text="BAND SELECTION" FontWeight="Bold" Foreground="#00FFAA" FontSize="12" Margin="0,0,0,8"/>
+                                            <TextBlock Text="BAND SELECTION" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="12" Margin="0,0,0,8"/>
                                             <ItemsControl ItemsSource="{Binding PowerCalBandStatuses}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -1608,7 +1550,7 @@
 
                                     <!-- Slider + step label (0xA2 while CALIBRATE session active) -->
                                     <StackPanel Orientation="Horizontal" Margin="0,4,0,10" VerticalAlignment="Center">
-                                        <TextBlock Text="POWER" Foreground="White" VerticalAlignment="Center" Width="60" FontWeight="Bold"/>
+                                        <TextBlock Text="POWER" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" Width="60" FontWeight="Bold"/>
                                         <Slider Style="{StaticResource MsccPhysicalSlider}" Width="320" Minimum="0" Maximum="100" SmallChange="1" LargeChange="5"
                                                 Value="{Binding PowerCalSliderValue, Mode=TwoWay}"
                                                 VerticalAlignment="Center"
@@ -1616,8 +1558,8 @@
                                                 IsEnabled="{Binding PowerCalCalibrating}"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Adjust output power while CALIBRATE is on (max 5 W)."/>
-                                        <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="160">
-                                            <TextBlock Text="{Binding PowerCalStepLabel}" Foreground="#00FFAA" FontWeight="Bold" FontSize="12"/>
+                                        <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="160">
+                                            <TextBlock Text="{Binding PowerCalStepLabel}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12"/>
                                         </Border>
                                     </StackPanel>
 
@@ -1677,18 +1619,18 @@
             <!-- AMP CAL: POWER AMPLIFIER calibration. Only active when AMP is on (original AMP_groupBox3). -->
             <TabItem x:Name="AmpCalTabItem" Header="AMP CAL" ToolTip="POWER AMPLIFIER CALIBRATION (AMP must be on)."
                      IsEnabled="{Binding DataContext.IsAmpCalTabEnabled, RelativeSource={RelativeSource AncestorType=Window}}">
-                <Border Background="#FF222222" CornerRadius="4" Padding="10">
+                <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <Border Background="#FF1A1A1A" BorderBrush="#555" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="POWER AMPLIFIER" FontWeight="Bold" Foreground="#00FFAA" FontSize="14" Margin="0,0,0,4"/>
-                                    <TextBlock Text="When done, press Save settings." Foreground="#D0D0D0" FontSize="11" Margin="0,0,0,10"/>
+                                    <TextBlock Text="POWER AMPLIFIER" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="14" Margin="0,0,0,4"/>
+                                    <TextBlock Text="When done, press Save settings." Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" Margin="0,0,0,10"/>
 
                                     <!-- CALIBRATION STATUS (client-side amp-cal-status.ini AMP_B*) -->
                                     <Border Background="#FF252525" BorderBrush="#444" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,10">
                                         <StackPanel>
-                                            <TextBlock Text="CALIBRATION STATUS" FontWeight="Bold" Foreground="#00FFAA" FontSize="12" Margin="0,0,0,8"/>
+                                            <TextBlock Text="CALIBRATION STATUS" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="12" Margin="0,0,0,8"/>
                                             <ItemsControl ItemsSource="{Binding AmpCalBandStatuses}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -1698,24 +1640,24 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Vertical" Margin="1,0" HorizontalAlignment="Stretch">
-                                                            <TextBlock Text="{Binding BandLabel}" Foreground="White" FontSize="10" FontWeight="Bold"
+                                                            <TextBlock Text="{Binding BandLabel}" Foreground="{DynamicResource UiWellTextBrush}" FontSize="10" FontWeight="Bold"
                                                                        HorizontalAlignment="Center" Margin="0,0,0,3"/>
                                                             <Border Width="14" Height="14" CornerRadius="2" HorizontalAlignment="Center"
-                                                                    BorderBrush="#888" BorderThickness="1"
+                                                                    BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1"
                                                                     Background="{Binding IsCalibrated, Converter={StaticResource BoolToCalStatusBrushConverter}}"/>
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <TextBlock Text="Green = calibrated (client-side status). White = not calibrated."
-                                                       Foreground="#D0D0D0" FontSize="10" Margin="0,8,0,0"/>
+                                                       Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="10" Margin="0,8,0,0"/>
                                         </StackPanel>
                                     </Border>
 
                                     <!-- BAND SELECTION -->
                                     <Border Background="#FF252525" BorderBrush="#444" BorderThickness="1" CornerRadius="4" Padding="8,8" Margin="0,0,0,10">
                                         <StackPanel>
-                                            <TextBlock Text="BAND SELECTION" FontWeight="Bold" Foreground="#00FFAA" FontSize="12" Margin="0,0,0,8"/>
+                                            <TextBlock Text="BAND SELECTION" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="12" Margin="0,0,0,8"/>
                                             <ItemsControl ItemsSource="{Binding AmpCalBandStatuses}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -1761,7 +1703,7 @@
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
 
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="POWER" Foreground="White"
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="POWER" Foreground="{DynamicResource UiWellTextBrush}"
                                                    VerticalAlignment="Center" FontWeight="Bold"/>
                                         <Slider Style="{StaticResource MsccPhysicalSlider}" Grid.Row="0" Grid.Column="1" Minimum="-99" Maximum="0"
                                                 SmallChange="1" LargeChange="5"
@@ -1772,12 +1714,12 @@
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Adjust amplifier drive while CALIBRATE is on."/>
                                         <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="72">
-                                                <TextBlock Text="{Binding AmpCalSliderValue}" Foreground="#00FFAA" FontWeight="Bold"
+                                            <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="72">
+                                                <TextBlock Text="{Binding AmpCalSliderValue}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold"
                                                            FontSize="12" HorizontalAlignment="Center"/>
                                             </Border>
-                                            <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="100">
-                                                <TextBlock Text="{Binding AmpCalStepLabel}" Foreground="#00FFAA" FontWeight="Bold"
+                                            <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="100">
+                                                <TextBlock Text="{Binding AmpCalStepLabel}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold"
                                                            FontSize="12" HorizontalAlignment="Center"/>
                                             </Border>
                                         </StackPanel>
@@ -1841,7 +1783,7 @@
             <!-- RX IQ: controls top (compact), spectrum below — same arrangement idea as FREQ CAL / original. -->
             <TabItem x:Name="RxIqTabItem" Header="RX IQ"
                      ToolTip="RECEIVE I/Q CALIBRATION — controls top, spectrum below">
-                <Border Background="#FF222222" CornerRadius="4" Padding="8">
+                <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="8">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/> <!-- Compact control strip -->
@@ -1849,21 +1791,21 @@
                         </Grid.RowDefinitions>
 
                         <!-- Top control strip -->
-                        <Border Grid.Row="0" Background="#FF1A1A1A" BorderBrush="#555" BorderThickness="1"
-                                CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                        <Border Grid.Row="0" Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1"
+                                CornerRadius="4" Padding="4,4" Margin="0,0,0,6">
                             <StackPanel>
+                                <!-- Heading on its own line so RESET ALL fits at 1024 wide (Stew's Avalonia cmd-104). -->
+                                <TextBlock Text="RECEIVE I/Q" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="13" Margin="0,0,0,2"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
-                                    <TextBlock Text="RECEIVE I/Q" FontWeight="Bold" Foreground="#00FFAA" FontSize="13"
-                                               VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <TextBlock Text="BAND" Foreground="#D0D0D0" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,2" MinWidth="48" Margin="0,0,10,0">
-                                        <TextBlock Text="{Binding RxIqBandLabel}" Foreground="#00FFAA" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="BAND" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="48" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding RxIqBandLabel}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                     </Border>
-                                    <TextBlock Text="FREQ" Foreground="#D0D0D0" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,2" MinWidth="110" Margin="0,0,12,0">
-                                        <TextBlock Text="{Binding RxIqFreqDisplay}" FontFamily="Consolas" Foreground="#00FFAA" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="FREQ" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="110" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding RxIqFreqDisplay}" FontFamily="Consolas" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                     </Border>
-                                    <Button Width="88" Height="26" Margin="0,0,10,0"
+                                    <Button Width="88" Height="26" Margin="0,0,6,0"
                                             Command="{Binding StartRxIqCommand}"
                                             FontSize="11" FontWeight="Bold" Foreground="Black"
                                             ToolTip="Start or end receive image balancing on this band.">
@@ -1884,8 +1826,8 @@
                                     </Button>
                                     <CheckBox Content="UP 24 kHz"
                                               IsChecked="{Binding RxIqUp24k, Mode=TwoWay}"
-                                              Foreground="White" FontWeight="Bold" FontSize="11"
-                                              VerticalAlignment="Center" Margin="0,0,10,0"
+                                              Foreground="{DynamicResource UiWellTextBrush}" FontWeight="Bold" FontSize="11"
+                                              VerticalAlignment="Center" Margin="0,0,6,0"
                                               IsEnabled="{Binding RxIqSessionActive}"
                                               ToolTip="Add +24 kHz to LO (image nulling aid)"/>
                                     <Button Content="SAVE" Width="58" Height="26" Margin="0,0,4,0"
@@ -1909,17 +1851,17 @@
 
                                 <!-- I/Q OFFSET row -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,2" VerticalAlignment="Center">
-                                    <TextBlock Text="I/Q OFFSET" Foreground="#00FFAA" FontWeight="Bold" FontSize="11"
+                                    <TextBlock Text="I/Q OFFSET" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="11"
                                                Width="88" VerticalAlignment="Center"/>
-                                    <Slider Width="220" Minimum="-200" Maximum="200"
+                                    <Slider Style="{StaticResource MsccPhysicalSlider}" Width="220" Minimum="-200" Maximum="200"
                                             SmallChange="1" LargeChange="10"
                                             Value="{Binding RxIqOffset, Mode=TwoWay}"
                                             IsEnabled="{Binding RxIqSessionActive}"
                                             VerticalAlignment="Center"
                                             PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ToolTip="Adjust for the weakest image signal."/>
-                                    <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="48">
-                                        <TextBlock Text="{Binding RxIqOffset}" Foreground="#00FFAA" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="48">
+                                        <TextBlock Text="{Binding RxIqOffset}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
                                     </Border>
                                     <Button Content="ZERO" Width="56" Height="24" Margin="8,0,0,0"
                                             Command="{Binding ZeroRxIqOffsetCommand}"
@@ -1931,17 +1873,17 @@
 
                                 <!-- LO FINE row -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,2" VerticalAlignment="Center">
-                                    <TextBlock Text="LO FINE (Hz)" Foreground="#00FFAA" FontWeight="Bold" FontSize="11"
+                                    <TextBlock Text="LO FINE (Hz)" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="11"
                                                Width="88" VerticalAlignment="Center"/>
-                                    <Slider Width="220" Minimum="-1000" Maximum="2009"
+                                    <Slider Style="{StaticResource MsccPhysicalSlider}" Width="220" Minimum="-1000" Maximum="2009"
                                             SmallChange="1" LargeChange="100"
                                             Value="{Binding RxIqFreqOffsetHz, Mode=TwoWay}"
                                             IsEnabled="{Binding RxIqSessionActive}"
                                             VerticalAlignment="Center"
                                             PreviewMouseWheel="Slider_PreviewMouseWheel"
                                             ToolTip="Fine-tune the receiver during balancing (Hz)."/>
-                                    <Border Background="#444" BorderBrush="#888" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="56">
-                                        <TextBlock Text="{Binding RxIqFreqOffsetHz}" Foreground="#00FFAA" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
+                                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="6,2" Margin="8,0,0,0" MinWidth="56">
+                                        <TextBlock Text="{Binding RxIqFreqOffsetHz}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
                                     </Border>
                                     <Button Content="RESET FREQ" Width="88" Height="24" Margin="8,0,0,0"
                                             Command="{Binding ResetRxIqFreqCommand}"
@@ -1951,16 +1893,20 @@
                                             ToolTip="Clear LO fine offset and retune base [+24 kHz]"/>
                                 </StackPanel>
 
-                                <TextBlock Text="{Binding RxIqStatus}" Foreground="#00FFAA" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding RxIqStatus}" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Spectrum below controls (FREQ CAL style: live feed, no waterfall) -->
-                        <controls:SpectrumDisplayControl Grid.Row="1"
-                                                       SpectrumUpdate="{Binding CurrentSpectrum}"
+                        <Border Grid.Row="1" Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+                            <Grid>
+                                <Border Background="#FF0A0A12" CornerRadius="2"/>
+                                <controls:SpectrumDisplayControl SpectrumUpdate="{Binding CurrentSpectrum}"
                                                        IsInteractive="False"
                                                        ShowWaterfall="False"
                                                        MinHeight="280"/>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Border>
             </TabItem>
@@ -1968,20 +1914,20 @@
             <!-- TX IQ: transmit I/Q balance (manual). QRP only (AMP off). Original IQBD_TX on MFC tab. -->
             <TabItem x:Name="TxIqTabItem" Header="TX IQ" ToolTip="TRANSMIT I/Q BALANCE - QRP only (AMP off)."
                      IsEnabled="{Binding DataContext.IsTxIqTabEnabled, RelativeSource={RelativeSource AncestorType=Window}}">
-                <Border Background="#FF222222" CornerRadius="4" Padding="10">
+                <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <Border Background="#FF1A1A1A" BorderBrush="#555" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="TRANSMIT I/Q BALANCE" FontWeight="Bold" Foreground="#00FFAA" FontSize="14" Margin="0,0,0,4"/>
-                                    <TextBlock Text="SAVE stores the value for the selected band (in the radio)." Foreground="#D0D0D0" FontSize="11" Margin="0,0,0,4"/>
+                                    <TextBlock Text="TRANSMIT I/Q BALANCE" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="14" Margin="0,0,0,4"/>
+                                    <TextBlock Text="SAVE stores the value for the selected band (in the radio)." Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" Margin="0,0,0,4"/>
                                     <TextBlock Text="QRP only (AMP must be off). Select band → set power → TX ON → adjust OFFSET (external RX for image) → SAVE."
-                                               Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                               Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
                                     <!-- BAND SELECTION (same squeeze layout as QRP/AMP CAL) -->
                                     <Border Background="#FF252525" BorderBrush="#444" BorderThickness="1" CornerRadius="4" Padding="8,8" Margin="0,0,0,10">
                                         <StackPanel>
-                                            <TextBlock Text="BAND SELECTION" FontWeight="Bold" Foreground="#00FFAA" FontSize="12" Margin="0,0,0,8"/>
+                                            <TextBlock Text="BAND SELECTION" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="12" Margin="0,0,0,8"/>
                                             <ItemsControl ItemsSource="{Binding TxIqBandItems}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -2023,15 +1969,15 @@
                                             <ColumnDefinition Width="280"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="POWER" Foreground="White" VerticalAlignment="Center" FontWeight="Bold"/>
+                                        <TextBlock Grid.Column="0" Text="POWER" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontWeight="Bold"/>
                                         <Slider Style="{StaticResource MsccPhysicalSlider}" Grid.Column="1" Minimum="0" Maximum="100"
                                                 SmallChange="1" LargeChange="5"
                                                 Value="{Binding TxIqPower, Mode=TwoWay}"
                                                 VerticalAlignment="Center"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Test carrier power."/>
-                                        <Border Grid.Column="2" Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="48">
-                                            <TextBlock Text="{Binding TxIqPower}" Foreground="#00FFAA" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="48">
+                                            <TextBlock Text="{Binding TxIqPower}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                         </Border>
                                     </Grid>
 
@@ -2042,7 +1988,7 @@
                                             <ColumnDefinition Width="280"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="OFFSET" Foreground="White" VerticalAlignment="Center" FontWeight="Bold"/>
+                                        <TextBlock Grid.Column="0" Text="OFFSET" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontWeight="Bold"/>
                                         <Slider Style="{StaticResource MsccPhysicalSlider}" Grid.Column="1" Minimum="-200" Maximum="200"
                                                 SmallChange="1" LargeChange="10"
                                                 Value="{Binding TxIqOffset, Mode=TwoWay}"
@@ -2050,8 +1996,8 @@
                                                 VerticalAlignment="Center"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="Adjust for the weakest transmit image (while TX is on)."/>
-                                        <Border Grid.Column="2" Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
-                                            <TextBlock Text="{Binding TxIqOffset}" Foreground="#00FFAA" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
+                                            <TextBlock Text="{Binding TxIqOffset}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                         </Border>
                                     </Grid>
 
@@ -2062,7 +2008,7 @@
                                             <ColumnDefinition Width="280"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="PHASE" Foreground="White" VerticalAlignment="Center" FontWeight="Bold"/>
+                                        <TextBlock Grid.Column="0" Text="PHASE" Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontWeight="Bold"/>
                                         <Slider Style="{StaticResource MsccPhysicalSlider}" Grid.Column="1" Minimum="-100" Maximum="100"
                                                 SmallChange="1" LargeChange="5"
                                                 Value="{Binding TxIqPhase, Mode=TwoWay}"
@@ -2071,8 +2017,8 @@
                                                 VerticalAlignment="Center"
                                                 PreviewMouseWheel="Slider_PreviewMouseWheel"
                                                 ToolTip="TX I/Q phase, 0.05 degree steps (±5°). Set OFFSET first, then step PHASE one click at a time for the weakest image; recheck OFFSET."/>
-                                        <Border Grid.Column="2" Background="#444" BorderBrush="#888" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
-                                            <TextBlock Text="{Binding TxIqPhaseText}" Foreground="#00FFAA" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Padding="8,4" Margin="12,0,0,0" MinWidth="56">
+                                            <TextBlock Text="{Binding TxIqPhaseText}" Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                                         </Border>
                                     </Grid>
 
@@ -2107,7 +2053,7 @@
                                                 ToolTip="Return all bands to factory values (asks first)."/>
                                     </StackPanel>
 
-                                    <TextBlock Text="{Binding TxIqStatus}" Foreground="#00FFAA" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding TxIqStatus}" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
 
@@ -2120,7 +2066,7 @@
 
             <!-- Freq Cal Tab (recreated from original for Frequency Calibration) -->
             <TabItem x:Name="FreqCalTabItem" Header="FREQ CAL" ToolTip="FREQUENCY CALIBRATION. Reset loads the factory PPM for this radio.">
-                <Border Background="#FF222222" CornerRadius="4" Padding="8">
+                <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="8">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/> <!-- Compact header + buttons + slider -->
@@ -2128,7 +2074,7 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0" Margin="0,0,0,4">
-                            <TextBlock Text="FREQUENCY CALIBRATION" FontWeight="SemiBold" Foreground="#00FFAA" Margin="0,0,0,3" FontSize="14"/>
+                            <TextBlock Text="FREQUENCY CALIBRATION" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,3" FontSize="14"/>
                             <TextBlock Text="The radio must be in CW mode during FREQ CAL. This tab switches to CW; if the mode shows anything else, press CW before AUTO or CHECK."
                                        FontSize="12" Foreground="#FFC000" TextWrapping="Wrap" Margin="0,0,0,4"/>
 
@@ -2163,12 +2109,12 @@
                                         IsEnabled="False" Click="FreqCalPPMMinus_Click"
                                         ToolTip="Decrease PPM by 1 (rate-limited to protect radio)"/>
                                 <TextBlock x:Name="FreqCalPPMValue" Text="0" Width="36" FontSize="13" FontWeight="Bold"
-                                           VerticalAlignment="Center" TextAlignment="Center" Foreground="#00FFAA"/>
+                                           VerticalAlignment="Center" TextAlignment="Center" Foreground="{DynamicResource UiAccentTextBrush}"/>
                                 <Button x:Name="FreqCalPPMPlus" Style="{StaticResource MsccGoldButtonStyle}" Content="+" Width="32" Height="26" Margin="2,0" FontSize="14" FontWeight="Bold"
                                         IsEnabled="False" Click="FreqCalPPMPlus_Click"
                                         ToolTip="Increase PPM by 1 (rate-limited to protect radio)"/>
                                 <TextBlock Text="ST:" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                <TextBlock x:Name="FreqCalStatusLabel" Text="OK" Width="240" FontSize="12" Foreground="#00FFAA" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="FreqCalStatusLabel" Text="OK" Width="240" FontSize="12" Foreground="{DynamicResource UiAccentTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                 <ProgressBar x:Name="FreqCalProgress" Width="80" Height="18" Minimum="0" Maximum="100" Value="0" Margin="4,0"/>
                             </StackPanel>
                             <TextBlock x:Name="FreqCalRunningHint" Text="" FontSize="12" Foreground="#FFC000"
@@ -2176,21 +2122,25 @@
                         </StackPanel>
 
                         <!-- Spectrum - visual only, no waterfall (reduced height to make room for larger controls) -->
-                        <controls:SpectrumDisplayControl Grid.Row="1" 
-                                                       SpectrumUpdate="{Binding CurrentSpectrum}" 
+                        <Border Grid.Row="1" Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+                            <Grid>
+                                <Border Background="#FF0A0A12" CornerRadius="2"/>
+                                <controls:SpectrumDisplayControl SpectrumUpdate="{Binding CurrentSpectrum}" 
                                                        ZoomFactor="{Binding SpectrumZoom}"
                                                        IsInteractive="False"
                                                        ShowWaterfall="False"
                                                        MinHeight="280"/>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Border>
             </TabItem>
             <!-- SETTINGS: UI appearance + future Audio/COM/SWR/keyer + config reset -->
             <TabItem Header="SETTINGS" ToolTip="UI APPEARANCE, COM PORT, AUDIO DEVICES, SWR METER, CONFIGURATION RESET">
-                <Border Background="#FF222222" CornerRadius="4" Padding="10">
+                <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="SETTINGS" FontWeight="Bold" Foreground="#00FFAA" FontSize="14" Margin="0,0,0,10"/>
+                            <TextBlock Text="SETTINGS" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="14" Margin="0,0,0,10"/>
 
                             <!-- UI Appearance (moved from S/W) -->
                             <controls:UiAppearancePanel Margin="0,0,0,12"/>
@@ -2206,11 +2156,11 @@
                                                             ApplyRequested="SwrSettingsPanel_ApplyRequested"/>
 
                             <!-- Radio temperatures / diagnostics (not on main face — MKII uses TCXO) -->
-                            <Border Background="#FF1A1A1A" BorderBrush="#555" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
+                            <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="Radio temperatures" FontWeight="Bold" Foreground="#00FFAA" FontSize="13" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Radio temperatures" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="13" Margin="0,0,0,4"/>
                                     <TextBlock Text="Proficio board temp was used for classic XO drift compensation. MKII TCXO does not need continuous display; kept here for legacy radios and diagnostics. PA temp/current reserved for a future amp-centric UI."
-                                               Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                               Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <TextBlock Text="{Binding ProficioTempC, StringFormat=Proficio: {0:F1} °C}"
                                                Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12"
                                                ToolTip="Transceiver board temperature (°C)."/>
@@ -2241,22 +2191,22 @@
                                                ToolTip="Reserved for a future amplifier."/>
                                     -->
                                     <TextBlock Text="Amplifier temperature and current: reserved for a future amplifier."
-                                               Foreground="#888" FontSize="10" Margin="0,6,0,0"
+                                               Foreground="{DynamicResource UiWellGrey8Brush}" FontSize="10" Margin="0,6,0,0"
                                                ToolTip="Amplifier temperature and current: reserved for a future amplifier."/>
                                 </StackPanel>
                             </Border>
 
                             <!-- Configuration reset -->
-                            <Border Background="#FF1A1A1A" BorderBrush="#664444" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
+                            <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="#664444" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
                                 <StackPanel>
                                     <TextBlock Text="Configuration" FontWeight="Bold" Foreground="#FFAA66" FontSize="13" Margin="0,0,0,4"/>
                                     <TextBlock Text="Reset restores UI/audio/COM templates under %LocalAppData%\MSCC-NET9\ (keeps logs). Radio IQ, freq cal, and QRP are not copied from generic init-files — they reseed from factory tables for the radio connected when servers start. Requires MSCC restart."
-                                               Foreground="#D0D0D0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                               Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <Button Content="Reset configuration to defaults…"
                                             Width="240" Height="28" HorizontalAlignment="Left"
                                             FontSize="12" FontWeight="Bold"
                                             Click="SettingsConfigReset_Click"
-                                            Background="#553333" Foreground="White" BorderBrush="#884444"
+                                            Background="#553333" Foreground="{DynamicResource UiWellTextBrush}" BorderBrush="#884444"
                                             ToolTip="Erase MSCC settings on this PC (logs kept) and close MSCC. Radio calibration reloads from factory values for your radio at the next server start."/>
                                 </StackPanel>
                             </Border>
@@ -2378,7 +2328,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="100" SmallChange="1"
                             Value="{Binding MainOperatePowerPercent, Mode=TwoWay}"
                             PreviewMouseWheel="Slider_PreviewMouseWheel" VerticalAlignment="Center"/>
-                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
+                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
                         <TextBlock Text="{Binding MainOperatePowerPercent, StringFormat={}{0}%}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2394,7 +2344,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="24" SmallChange="1"
                             Value="{Binding CompressionLevel, Mode=TwoWay}"
                             PreviewMouseWheel="Slider_PreviewMouseWheel" VerticalAlignment="Center"/>
-                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
+                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="36">
                         <TextBlock Text="{Binding CompressionLevel, StringFormat={}{0}}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2409,7 +2359,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="2000" SmallChange="10"
                             Value="{Binding AgcFastRelease, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
                             VerticalAlignment="Center"/>
-                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="3,0,0,0" Padding="2,1" MinWidth="48">
+                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="48">
                         <TextBlock Text="{Binding AgcFastRelease, StringFormat={}{0} ms}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2525,7 +2475,7 @@
                 </Grid>
                 <CheckBox Content="Simplex (no offset)" IsChecked="{Binding FmSimplex}"
                           IsEnabled="{Binding IsFmMode}"
-                          Foreground="#CCC" FontSize="10" Margin="0,2,0,4"
+                          Foreground="{DynamicResource UiWellGreyCBrush}" FontSize="10" Margin="0,2,0,4"
                           ToolTip="Checked: TX=RX on VFO-A.&#x0a;Unchecked: on the 10 m repeater outputs (29.610–29.700 MHz) TX goes on VFO-B = A−100 kHz via split. FM anywhere else is always simplex."/>
 
                 <!-- First-wave operate controls (full NB controls live here; NR/MON/TX BW also).
@@ -2595,7 +2545,7 @@
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="72" Minimum="50" Maximum="510" SmallChange="1" LargeChange="10"
                             Value="{Binding NbPulse, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
                             VerticalAlignment="Center"/>
-                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="3,0,0,0" Padding="2,1" MinWidth="40">
+                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="40">
                         <TextBlock Text="{Binding NbPulse, StringFormat={}{0}}" FontSize="10" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
@@ -2734,7 +2684,7 @@
                 <TextBlock Text="CW SPEED" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="10"
                            Margin="0,3,0,2" HorizontalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2">
-                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888"
+                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}"
                             Padding="3,1" MinWidth="36" VerticalAlignment="Center">
                         <TextBlock Text="{Binding CwSpeed}" FontSize="12" FontWeight="Bold"
                                    Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
@@ -2778,7 +2728,7 @@
                            Foreground="{DynamicResource UiAccentBrush}" FontWeight="Bold" FontSize="10"/>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="100" Minimum="-500" Maximum="500" SmallChange="10" Value="{Binding RadioState.ActiveVfo.RitOffsetHz, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-                    <Border Background="#FF444444" BorderThickness="1" BorderBrush="#FF888888" Margin="2,0,0,0" Padding="2,1" MinWidth="36">
+                    <Border Background="{DynamicResource UiValueBoxBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiValueBoxBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="36">
                         <TextBlock Text="{Binding RadioState.ActiveVfo.RitOffsetHz, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
                     </Border>
                 </StackPanel>

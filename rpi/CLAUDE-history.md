@@ -2246,3 +2246,11 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 - Pi trans 3.165: `BUFFER_MS=` in remote-mic.ini (50..300, default 100), resync at target + 150 ms, ring 32768. Built on the Zero (Ron asked; same trixie / glibc 2.41 as proficio). Tested on WiFi with 200: holdups to 109 ms, no empties in transmit, FT8 sends + a real QSO, no cut at the end (WSJT-X unkeys ~13.9 s, audio ends ~13.14 s).
 - Zero package: postinst adds `BUFFER_MS=200` once. Pi mscc 1.0.110 (file-by-file: control, sdrcore-trans, init-files/remote-mic.ini; 128 files), Zero 1.0.110+zero1. Windows R11-26-0 and Pi Avalonia 1.7.08 reused unchanged.
 - Note for Stew: trans 3.165 section in the Pi-server-changes note (Windows / Ubuntu trans have the same fixed 100 ms).
+
+## R11-28-1 (2026-11-28, Ron "cut release")
+
+- Pi ms-sdr 3.218: CAT `RM` (meter read) gives the WiFi SWR meter's SWR while transmitting (was a fixed 2 dots = 1.25 in WSJT-X), dots from Hamlib's TS-2000 table (0=1.0 4=1.5 8=2.0 12=3.0 20=10.0, linear; Hamlib sends `RM;`, reads `RM1nnnn;`). The Pi build has no meter.c (Mensuro SWR is Windows only). comm-port.c.
+- Pi ms-sdr 3.219 (Stew's NOTE-FOR-RON-server-session-release): `Session_Release()` sets G_Remote_GUI_Attached FALSE, puts si_gui back to the MSCC_IP address (si_gui_configured), sends recv CMD_SET_REMOTE_RX_CTRL 9100 (enable off); the panadapter send needs a session or G_Remote_GUI_Attached. Log: "Session_Release. GUI sends stopped; recv remote RX off". Tested on zero2 (Disconnect with remote audio: recv enable=0 twice). Built on zero2 from a /tmp copy of the repo; same binary on proficio (both Debian 13, glibc 2.41). Windows / Ubuntu / Solidus not done (Stew's).
+- WPF 11.28.1 (Ron's client): skins (Off default, Steel / Classic / Dark / Olive, own skins + editor, .skin files as Avalonia), TINT, mouse wheel on every slider, real SWR over Remote CAT, Disconnect and X send "leaving" (0xFE 0) and X does the full Disconnect, folder tabs / etched wells / spectrum bezel / compact RX IQ / S/W + LOG look from Avalonia 1.8.0.
+- Pi mscc 1.0.111 (file-by-file: control + ms-sdr; 128 files), Zero 1.0.111+zero1 (130 files). Windows R11-28-1 (client only). Pi Avalonia 1.7.08 reused (Stew's Avalonia 1.8.0 not built for the Pi).
+- Note for Stew: R11-28-1 section in the Pi-server-changes note (3.218, 3.219).

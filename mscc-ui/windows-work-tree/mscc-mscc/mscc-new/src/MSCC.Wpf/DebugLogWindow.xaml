@@ -5,51 +5,33 @@
         Height="420" Width="720"
         MinHeight="240" MinWidth="400"
         WindowStartupLocation="CenterOwner"
-        Background="#FF1C1C1C" Foreground="White"
+        Background="#FF1C1C1C" Foreground="{DynamicResource UiWellTextBrush}"
         Icon="mscc-icon-1.ico">
-    <Window.Resources>
-        <Style x:Key="LogGoldButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#FFCC00"/>
-            <Setter Property="BorderBrush" Value="#FFAA00"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="Black"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Height" Value="26"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#FFDD55"/>
-                    <Setter Property="BorderBrush" Value="#FFCC00"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#FFAA00"/>
-                    <Setter Property="BorderBrush" Value="#FF4444"/>
-                    <Setter Property="Foreground" Value="White"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-    </Window.Resources>
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+        <!-- Faceplate (skins). Transparent on the Off skin. -->
+        <Border Grid.RowSpan="10" Grid.ColumnSpan="10" Margin="-10" IsHitTestVisible="False" Background="{DynamicResource UiFaceBaseBrush}"/>
+        <Border Grid.RowSpan="10" Grid.ColumnSpan="10" Margin="-10" IsHitTestVisible="False" Background="{DynamicResource UiFaceSheenBrush}"/>
+        <Border Grid.RowSpan="10" Grid.ColumnSpan="10" Margin="-10" IsHitTestVisible="False" Background="{DynamicResource UiFaceVignetteBrush}"/>
 
-        <TextBlock Text="DEBUG LOG" FontWeight="SemiBold" FontSize="14" Foreground="#00FFAA" Margin="0,0,0,8"/>
+        <TextBlock Text="DEBUG LOG" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,8"/>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
-            <Button Content="RESET LOGS" Width="100" Margin="0,0,12,0"
+            <Button Content="RESET LOGS" Width="100" Height="26" Margin="0,0,12,0"
                     Command="{Binding ResetDebugLogsCommand}"
-                    Style="{StaticResource LogGoldButtonStyle}"
+                    Style="{StaticResource MsccGoldButtonStyle}"
                     ToolTip="Clear on-screen log and reset log file"/>
             <CheckBox Content="Pause"
                       IsChecked="{Binding MonitorSuspend, Mode=TwoWay}"
-                      Foreground="White" VerticalAlignment="Center" FontSize="13" Margin="0,0,12,0"
+                      Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="13" Margin="0,0,12,0"
                       ToolTip="Suspend UI display of debug log (file logging continues)"/>
-            <Button Content="EXIT" Width="72"
+            <Button Content="EXIT" Width="72" Height="26"
                     Click="Exit_Click"
-                    Style="{StaticResource LogGoldButtonStyle}"
+                    Style="{StaticResource MsccGoldButtonStyle}"
                     ToolTip="Close debug log window"/>
         </StackPanel>
 
@@ -57,7 +39,7 @@
                 CornerRadius="2" Padding="4">
             <ListBox x:Name="DebugLogListBox"
                      ItemsSource="{Binding DebugLog}"
-                     FontFamily="Consolas" FontSize="12" Foreground="#D0D0D0"
+                     FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource UiWellMutedTextBrush}"
                      Background="Transparent" BorderThickness="0"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
