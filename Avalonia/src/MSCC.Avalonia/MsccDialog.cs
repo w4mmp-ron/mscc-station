@@ -68,6 +68,95 @@ internal static class MsccDialog
     public static async Task<bool> OkCancelAsync(string message, string title = "MSCC")
         => await ShowAsync(title, message, okCancel: true) == Result.Ok;
 
+    /// <summary>OK returns the typed text. Cancel, Esc, or the window X returns null.</summary>
+    public static async Task<string?> PromptAsync(string message, string title = "MSCC", string initial = "")
+    {
+        var owner = Owner();
+        string? result = null;
+
+        var win = new Window
+        {
+            Title = title,
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+            ShowInTaskbar = false,
+            Background = new SolidColorBrush(Color.Parse("#FF2B2B2B")),
+        };
+
+        var text = new TextBlock
+        {
+            Text = message,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = FaceBrush("UiInputTextBrush", "#FFFFFFFF"),
+            FontSize = 13,
+            Margin = new Thickness(16, 16, 16, 8),
+        };
+
+        var box = new TextBox
+        {
+            Text = initial ?? "",
+            Margin = new Thickness(16, 0, 16, 0),
+            Background = FaceBrush("UiInputFillBrush", "#FF1E1E1E"),
+            Foreground = FaceBrush("UiInputTextBrush", "#FFFFFFFF"),
+            BorderBrush = FaceBrush("UiInputBorderBrush", "#FF888888"),
+            CaretBrush = FaceBrush("UiInputTextBrush", "#FFFFFFFF"),
+        };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8,
+            Margin = new Thickness(16, 8, 16, 16),
+        };
+
+        var ok = new Button
+        {
+            Content = "OK",
+            MinWidth = 80,
+            Height = 28,
+            IsDefault = true,
+        };
+        ok.Classes.Add("mscc-bar");
+        ok.Classes.Add("mscc-nobar");
+        ok.Click += (_, _) =>
+        {
+            result = box.Text ?? "";
+            win.Close();
+        };
+
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            MinWidth = 80,
+            Height = 28,
+            IsCancel = true,
+        };
+        cancel.Classes.Add("mscc-bar");
+        cancel.Classes.Add("mscc-nobar");
+        cancel.Click += (_, _) => win.Close();
+
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        win.Content = new StackPanel { Children = { text, box, buttons } };
+        win.Opened += (_, _) => box.Focus();
+
+        if (owner != null)
+            await win.ShowDialog(owner);
+        else
+        {
+            win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            win.Closed += (_, _) => tcs.TrySetResult();
+            win.Show();
+            await tcs.Task.ConfigureAwait(true);
+        }
+
+        return result;
+    }
+
     private static async Task<Result> ShowAsync(
         string title,
         string message,

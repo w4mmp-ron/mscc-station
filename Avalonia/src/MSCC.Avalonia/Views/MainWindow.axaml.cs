@@ -516,6 +516,82 @@ public partial class MainWindow : Window
             vm.SelectSkinCommand.Execute(name);
     }
 
+    private async void SaveSkinSpectrumButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+        var skin = SkinManager.Get(vm.SelectedSkinName);
+        if (skin.IsCustom && !SkinFile.IsBuiltInName(skin.Name))
+        {
+            var stamped = SkinManager.StampLiveSpectrum(skin);
+            if (!SkinFile.TrySave(stamped, out string? error))
+            {
+                await MsccDialog.AlertAsync(string.IsNullOrEmpty(error) ? "Could not save the skin." : error);
+                return;
+            }
+            vm.AcceptCustomSkin(stamped);
+            vm.StatusText = "Saved spectrum colors to skin " + stamped.Name + ".";
+            return;
+        }
+
+        bool saveAs = await MsccDialog.ConfirmAsync(
+            "Built-in skins can't be changed. Save as a new skin?",
+            "MSCC");
+        if (!saveAs)
+            return;
+
+        string? entered = await MsccDialog.PromptAsync("Name for the new skin.", "MSCC");
+        if (entered == null)
+            return;
+        string name = TrimSkinName(entered);
+        if (name.Length == 0 || SkinFile.SanitizeStem(name) == null)
+        {
+            await MsccDialog.AlertAsync("Pick a name.");
+            return;
+        }
+        if (SkinFile.IsBuiltInName(name))
+        {
+            await MsccDialog.AlertAsync($"\"{SkinFile.BuiltInCanonical(name)}\" is a built-in name. Pick another.");
+            return;
+        }
+
+        var existing = new List<string>();
+        foreach (var custom in SkinManager.CustomSkins)
+            existing.Add(custom.Name);
+        foreach (string used in existing)
+        {
+            if (!string.Equals(used, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            string copy = SkinFile.NextCopyName(name, existing);
+            bool useCopy = await MsccDialog.ConfirmAsync(
+                "A skin named \"" + name + "\" already exists. Save as \"" + copy + "\"?",
+                "MSCC");
+            if (!useCopy)
+                return;
+            name = copy;
+            break;
+        }
+
+        int backlight = vm.BacklightPercent;
+        var created = SkinManager.StampLiveSpectrum(
+            SkinDerive.FromRoles(name, skin.RoleFace, skin.RoleText, skin.RoleButton, backlight));
+        if (!SkinFile.TrySave(created, out string? writeError))
+        {
+            await MsccDialog.AlertAsync(string.IsNullOrEmpty(writeError) ? "Could not save the skin." : writeError);
+            return;
+        }
+        vm.AcceptCustomSkin(created);
+        vm.StatusText = "Saved spectrum colors to skin " + created.Name + ".";
+    }
+
+    private static string TrimSkinName(string? name)
+    {
+        string n = (name ?? "").Replace("\r", "").Replace("\n", "").Trim();
+        if (n.Length > 32)
+            n = n[..32].Trim();
+        return n;
+    }
+
     private async void ExportSkinButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm)
@@ -526,6 +602,13 @@ public partial class MainWindow : Window
         var skin = SkinManager.Get(vm.SelectedSkinName);
         int backlight = skin.IsCustom ? skin.BacklightPercent ?? 100 : vm.BacklightPercent;
         var export = SkinDerive.FromRoles(skin.Name, skin.RoleFace, skin.RoleText, skin.RoleButton, backlight);
+        if (skin.HasSpectrumKeys)
+            export = export.WithSpectrumColors(
+                skin.SpectrumBackground,
+                skin.SpectrumBackgroundRgb,
+                skin.SpectrumFill,
+                skin.SpectrumLine,
+                skin.WfPalette);
         string suggested = (SkinFile.SanitizeStem(skin.Name) ?? "skin") + ".skin";
         IStorageFile? file;
         try
@@ -690,6 +773,13 @@ public partial class MainWindow : Window
             read.Skin.RoleText,
             read.Skin.RoleButton,
             read.Skin.BacklightPercent ?? 100);
+        if (read.Skin.HasSpectrumKeys)
+            imported = imported.WithSpectrumColors(
+                read.Skin.SpectrumBackground,
+                read.Skin.SpectrumBackgroundRgb,
+                read.Skin.SpectrumFill,
+                read.Skin.SpectrumLine,
+                read.Skin.WfPalette);
         if (!SkinFile.TrySave(imported, out string? writeError))
         {
             await MsccDialog.AlertAsync(string.IsNullOrEmpty(writeError) ? "Could not save the skin." : writeError);

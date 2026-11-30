@@ -35,6 +35,12 @@
       <Setter Property="Padding" Value="4,1"/>
       <Setter Property="MinHeight" Value="16"/>
       <Setter Property="FontSize" Value="9"/>
+      <Setter Property="Background" Value="#111111"/>
+      <Setter Property="Foreground" Value="#F2F2F2"/>
+    </Style>
+    <Style Selector="ListBox.sw-color ListBoxItem:selected">
+      <Setter Property="Background" Value="#2E5A88"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
     <Style Selector="ListBox.sw-palette">
       <Setter Property="Width" Value="100"/>
@@ -48,6 +54,19 @@
     <Style Selector="ListBox.sw-palette ListBoxItem">
       <Setter Property="Padding" Value="4,2"/>
       <Setter Property="MinHeight" Value="18"/>
+      <Setter Property="Background" Value="#111111"/>
+      <Setter Property="Foreground" Value="#F2F2F2"/>
+    </Style>
+    <Style Selector="ListBox.sw-palette ListBoxItem:selected">
+      <Setter Property="Background" Value="#2E5A88"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
     </Style>
   </Window.Styles>
 
@@ -58,10 +77,15 @@
     <Border Background="{DynamicResource UiFaceVignetteBrush}" IsHitTestVisible="False"/>
 
   <Grid Margin="6" RowDefinitions="Auto,*,Auto">
-    <TextBlock Text="SPECTRUM / WATERFALL CONTROLS"
-               Classes="mscc-face-heading" FontSize="14" Margin="0,0,0,4"/>
+    <StackPanel Grid.Row="0" Spacing="2" Margin="0,0,0,4">
+      <TextBlock Text="SPECTRUM / WATERFALL CONTROLS"
+                 Classes="mscc-face-heading" FontSize="14"/>
+      <TextBlock Text="To keep these colors with a skin, use Save to Skin on Settings."
+                 FontSize="10" TextWrapping="Wrap"
+                 Foreground="{DynamicResource UiFaceTextBrush}"/>
+    </StackPanel>
 
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Grid.Row="1" Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="3">
 
         <!-- ========== SPECTRUM (upper block — WPF layout) ========== -->

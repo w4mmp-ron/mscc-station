@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Media;
+using MSCC.Avalonia.Controls;
 using MSCC.Avalonia.Services;
 
 namespace MSCC.Avalonia.Skins;
@@ -225,7 +226,9 @@ public static class SkinFile
         try
         {
             var parsed = ParseCore(lines, fallbackName, warn: true);
-            var skin = SkinDerive.FromRoles(parsed.Name, parsed.Face, parsed.Text, parsed.Button, parsed.Backlight);
+            var skin = WithParsedSpectrum(
+                SkinDerive.FromRoles(parsed.Name, parsed.Face, parsed.Text, parsed.Button, parsed.Backlight),
+                parsed);
             return new SkinFileRead(skin, parsed.Warnings);
         }
         catch (Exception ex)
@@ -312,7 +315,9 @@ public static class SkinFile
             name = name[..32].Trim();
         if (name.Length == 0)
             return null;
-        return SkinDerive.FromRoles(name, parsed.Face, parsed.Text, parsed.Button, parsed.Backlight);
+        return WithParsedSpectrum(
+            SkinDerive.FromRoles(name, parsed.Face, parsed.Text, parsed.Button, parsed.Backlight),
+            parsed);
     }
 
     private static ParsedSkin ParseCore(IEnumerable<string> lines, string? fallbackName, bool warn)
@@ -374,7 +379,43 @@ public static class SkinFile
                     parsed.LightOk = true;
                 }
             }
+            else if (key.Equals("SPECTRUM_BACKGROUND", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TrySpectrumBackground(val, out string canonical))
+                    parsed.SpectrumBackground = canonical;
+                else if (warn)
+                    parsed.Warnings.Add("SPECTRUM_BACKGROUND was not a valid color; left unchanged.");
+            }
+            else if (key.Equals("SPECTRUM_BACKGROUND_RGB", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryHex(val, out Color rgb))
+                    parsed.SpectrumBackgroundRgb = Hex(rgb);
+                else if (warn)
+                    parsed.Warnings.Add("SPECTRUM_BACKGROUND_RGB was not a valid color; left unchanged.");
+            }
+            else if (key.Equals("SPECTRUM_FILL", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TrySpectrumFill(val, out string canonical))
+                    parsed.SpectrumFill = canonical;
+                else if (warn)
+                    parsed.Warnings.Add("SPECTRUM_FILL was not a valid color; left unchanged.");
+            }
+            else if (key.Equals("SPECTRUM_LINE", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TrySpectrumLine(val, out string canonical))
+                    parsed.SpectrumLine = canonical;
+                else if (warn)
+                    parsed.Warnings.Add("SPECTRUM_LINE was not a valid color; left unchanged.");
+            }
+            else if (key.Equals("WF_PALETTE", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryWaterfallPalette(val, out string canonical))
+                    parsed.WfPalette = canonical;
+                else if (warn)
+                    parsed.Warnings.Add("WF_PALETTE was not a valid palette; left unchanged.");
+            }
             // TAG and unknown keys are ignored. Custom skins are Low CPU.
+            // A missing spectrum key stays absent. Do not fill BLACK, SCOPE, or Enhanced.
         }
 
         if (!parsed.SawName)
@@ -413,10 +454,51 @@ public static class SkinFile
         return parsed;
     }
 
+    public static bool TrySpectrumBackground(string? value, out string canonical) =>
+        TryNamed(value, UiChromeTheme.SpectrumBackgroundNames, out canonical);
+
+    public static bool TrySpectrumFill(string? value, out string canonical) =>
+        TryNamed(value, UiChromeTheme.SpectrumFillNames, out canonical);
+
+    public static bool TrySpectrumLine(string? value, out string canonical) =>
+        TryNamed(value, UiChromeTheme.SpectrumLineNames, out canonical);
+
+    /// <summary>
+    /// Canonical palette name, or false. Unknown text is not turned into Enhanced.
+    /// </summary>
+    public static bool TryWaterfallPalette(string? value, out string canonical)
+    {
+        canonical = "";
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+        string trimmed = value.Trim();
+        foreach (string name in WaterfallPalettes.Names)
+        {
+            if (string.Equals(name, trimmed, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = name;
+                return true;
+            }
+        }
+
+        string upper = trimmed.Replace(" ", "", StringComparison.Ordinal)
+            .Replace("-", "", StringComparison.Ordinal)
+            .ToUpperInvariant();
+        canonical = upper switch
+        {
+            "RED/YELLOW" or "REDYELLOW" or "ORIGINAL" => "Red/Yellow",
+            "ENHANCED" => "Enhanced",
+            "SPECTRAN" => "Spectran",
+            "BLACKWHITE" or "BLACK/WHITE" or "GRAYSCALE" or "GREYSCALE" => "BlackWhite",
+            _ => "",
+        };
+        return canonical.Length > 0;
+    }
+
     public static string Format(Skin skin)
     {
         int bl = skin.BacklightPercent ?? 100;
-        return string.Join("\n", new[]
+        var lines = new List<string>
         {
             "# MSCC Avalonia skin",
             "NAME=" + skin.Name.Trim(),
@@ -425,8 +507,44 @@ public static class SkinFile
             "TEXT=" + Hex(skin.RoleText),
             "BUTTON=" + Hex(skin.RoleButton),
             "BACKLIGHT_PERCENT=" + bl.ToString(CultureInfo.InvariantCulture),
-            "",
-        });
+        };
+        if (skin.SpectrumBackground != null)
+            lines.Add("SPECTRUM_BACKGROUND=" + skin.SpectrumBackground);
+        if (skin.SpectrumBackgroundRgb != null)
+            lines.Add("SPECTRUM_BACKGROUND_RGB=" + skin.SpectrumBackgroundRgb);
+        if (skin.SpectrumFill != null)
+            lines.Add("SPECTRUM_FILL=" + skin.SpectrumFill);
+        if (skin.SpectrumLine != null)
+            lines.Add("SPECTRUM_LINE=" + skin.SpectrumLine);
+        if (skin.WfPalette != null)
+            lines.Add("WF_PALETTE=" + skin.WfPalette);
+        lines.Add("");
+        return string.Join("\n", lines);
+    }
+
+    private static Skin WithParsedSpectrum(Skin skin, ParsedSkin parsed) =>
+        skin.WithSpectrumColors(
+            parsed.SpectrumBackground,
+            parsed.SpectrumBackgroundRgb,
+            parsed.SpectrumFill,
+            parsed.SpectrumLine,
+            parsed.WfPalette);
+
+    private static bool TryNamed(string? value, string[] names, out string canonical)
+    {
+        canonical = "";
+        string trimmed = (value ?? "").Trim();
+        if (trimmed.Length == 0)
+            return false;
+        foreach (string name in names)
+        {
+            if (string.Equals(name, trimmed, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = name;
+                return true;
+            }
+        }
+        return false;
     }
 
     public static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
@@ -476,6 +594,11 @@ public static class SkinFile
         public bool TextOk;
         public bool ButtonOk;
         public bool LightOk;
+        public string? SpectrumBackground;
+        public string? SpectrumBackgroundRgb;
+        public string? SpectrumFill;
+        public string? SpectrumLine;
+        public string? WfPalette;
         public List<string> Warnings { get; } = new();
     }
 }

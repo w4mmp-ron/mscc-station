@@ -1571,6 +1571,9 @@
                       <Button Content="Create Skin…" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
                               Click="CreateSkinButton_OnClick"
                               ToolTip.Tip="Open the skin editor."/>
+                      <Button Content="Save to Skin" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="SaveSkinSpectrumButton_OnClick"
+                              ToolTip.Tip="Saves the current spectrum BACKGROUND (and custom RGB), FILL, LINE, and waterfall palette into the selected skin."/>
                       <Button Content="Export…" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
                               Click="ExportSkinButton_OnClick"
                               ToolTip.Tip="Export the selected skin to a .skin file."/>

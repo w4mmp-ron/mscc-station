@@ -93,7 +93,52 @@ public static class SkinManager
         Hook();
         _current = skin;
         Write(skin);
+        ApplySpectrum(skin);
         SkinChanged?.Invoke();
+    }
+
+    /// <summary>Face stays. The five color keys become the live spectrum colors and palette.</summary>
+    public static Skin StampLiveSpectrum(Skin skin)
+    {
+        var appearance = AppearanceSettings.Instance;
+        return skin.WithSpectrumColors(
+            appearance.SpectrumBackground,
+            appearance.SpectrumBackgroundRgb,
+            appearance.SpectrumFill,
+            appearance.SpectrumLine,
+            SpectrumDisplaySettings.Instance.WaterfallPalette);
+    }
+
+    /// <summary>
+    /// Present keys only. A skin with none of them (built-ins, old files) does not touch
+    /// spectrum colors, the palette, or any slider.
+    /// </summary>
+    private static void ApplySpectrum(Skin skin)
+    {
+        if (!skin.HasSpectrumKeys)
+            return;
+
+        var appearance = AppearanceSettings.Instance;
+        if (SkinFile.TrySpectrumBackground(skin.SpectrumBackground, out string background))
+        {
+            string? rgb = null;
+            if (string.Equals(background, "CUSTOM", StringComparison.OrdinalIgnoreCase)
+                && SkinFile.TryHex(skin.SpectrumBackgroundRgb, out Color custom))
+                rgb = SkinFile.Hex(custom);
+            appearance.SetSpectrumBackground(background, rgb);
+        }
+        else if (skin.SpectrumBackground == null
+                 && SkinFile.TryHex(skin.SpectrumBackgroundRgb, out Color onlyRgb))
+        {
+            appearance.SetSpectrumBackgroundRgb(onlyRgb.R, onlyRgb.G, onlyRgb.B);
+        }
+
+        if (SkinFile.TrySpectrumFill(skin.SpectrumFill, out string fill))
+            appearance.SetSpectrumFill(fill);
+        if (SkinFile.TrySpectrumLine(skin.SpectrumLine, out string line))
+            appearance.SetSpectrumLine(line);
+        if (SkinFile.TryWaterfallPalette(skin.WfPalette, out string palette))
+            SpectrumDisplaySettings.Instance.SetWaterfallPaletteBothBanks(palette);
     }
 
     private static void Hook()

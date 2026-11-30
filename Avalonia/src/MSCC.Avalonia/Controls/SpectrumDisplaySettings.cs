@@ -265,6 +265,23 @@ public sealed class SpectrumDisplaySettings
         Notify();
     }
 
+    /// <summary>
+    /// Live palette plus both HF and LF banks. A skin has one palette.
+    /// Bank levels (baseline, grid, waterfall high / low / gain / zero) are not touched.
+    /// </summary>
+    public void SetWaterfallPaletteBothBanks(string name)
+    {
+        name = WaterfallPalettes.NormalizeName(name);
+        bool changed = !string.Equals(WaterfallPalette, name, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(HfBank.WaterfallPalette, name, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(LfBank.WaterfallPalette, name, StringComparison.OrdinalIgnoreCase);
+        WaterfallPalette = name;
+        HfBank.WaterfallPalette = name;
+        LfBank.WaterfallPalette = name;
+        if (changed)
+            Notify();
+    }
+
     public void SetBaseline(int value)
     {
         value = Math.Clamp(value, 0, 100);

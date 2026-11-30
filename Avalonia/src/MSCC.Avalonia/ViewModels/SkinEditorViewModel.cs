@@ -155,7 +155,8 @@ public partial class SkinEditorViewModel : ViewModelBase
             return;
         }
 
-        var skin = SkinDerive.FromRoles(name, _face, _text, _button, BacklightPercent);
+        var skin = SkinManager.StampLiveSpectrum(
+            SkinDerive.FromRoles(name, _face, _text, _button, BacklightPercent));
         if (!SkinFile.TrySave(skin, out string? error))
         {
             StatusText = error ?? "Could not save the skin.";

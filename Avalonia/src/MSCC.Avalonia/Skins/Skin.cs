@@ -42,6 +42,21 @@ public sealed class Skin
     /// <summary>Backlight saved with a custom skin. Null on a built-in.</summary>
     public int? BacklightPercent { get; init; }
 
+    /// <summary>Optional. Null means the key is not in the file. Never a stand-in default.</summary>
+    public string? SpectrumBackground { get; init; }
+    public string? SpectrumBackgroundRgb { get; init; }
+    public string? SpectrumFill { get; init; }
+    public string? SpectrumLine { get; init; }
+    /// <summary>One live waterfall palette (WF_PALETTE). Not the per-bank keys.</summary>
+    public string? WfPalette { get; init; }
+
+    public bool HasSpectrumKeys =>
+        SpectrumBackground != null
+        || SpectrumBackgroundRgb != null
+        || SpectrumFill != null
+        || SpectrumLine != null
+        || WfPalette != null;
+
     public Color RoleFace => FaceMid;
     public Color RoleText => Text;
     public Color RoleButton => BarMid;
@@ -62,4 +77,45 @@ public sealed class Skin
                 Convert.ToByte(hex[6..8], 16));
         throw new FormatException(hex);
     }
+
+    /// <summary>Same face, with the five color keys replaced. Null leaves that key off the file.</summary>
+    public Skin WithSpectrumColors(
+        string? background,
+        string? backgroundRgb,
+        string? fill,
+        string? line,
+        string? palette) => new()
+    {
+        Name = Name,
+        Tag = Tag,
+        FaceTop = FaceTop,
+        FaceMid = FaceMid,
+        FaceBottom = FaceBottom,
+        SheenAlpha = SheenAlpha,
+        VignetteAlpha = VignetteAlpha,
+        Etch = Etch,
+        EtchLight = EtchLight,
+        Text = Text,
+        HeadingShadow = HeadingShadow,
+        Warn = Warn,
+        Ok = Ok,
+        BarTop = BarTop,
+        BarMid = BarMid,
+        BarBottom = BarBottom,
+        BarText = BarText,
+        BarSlotOff = BarSlotOff,
+        WellFill = WellFill,
+        ValueBox = ValueBox,
+        ValueBoxBorder = ValueBoxBorder,
+        HoverStops = HoverStops,
+        PressedStops = PressedStops,
+        Overrides = new Dictionary<string, Color>(Overrides),
+        IsCustom = IsCustom,
+        BacklightPercent = BacklightPercent,
+        SpectrumBackground = background,
+        SpectrumBackgroundRgb = backgroundRgb,
+        SpectrumFill = fill,
+        SpectrumLine = line,
+        WfPalette = palette,
+    };
 }
