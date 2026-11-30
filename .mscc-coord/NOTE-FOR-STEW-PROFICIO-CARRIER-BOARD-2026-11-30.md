@@ -50,3 +50,13 @@ What do you think? Anything you'd change before I go further?
 
 73,
 Ron
+
+## Update (later the same day): input filter order
+
+I changed the filter order, and the picture is updated. The electrolytic now goes **after** the inductor, on the regulator side, where it damps the filter (ringing at hot-plug, and the buck's negative input resistance):
+
+13.8 V in (fuse and reverse-polarity protection first) → optional common-mode choke (0 Ω bypass links) → C1 10 µF 50 V ceramic, with 0.1 µF beside it → L1 8.2 µH Vishay IHLP2525CZER8R2M01 → C2 100 µF 35 V electrolytic, ESR about 0.3-1 Ω (not a low-ESR polymer) → the buck's own input ceramics at VIN.
+
+I've confirmed the noise is the buck pushing hash back onto the 13.8 V line, so this filter is aimed at the right spot.
+
+Ron
