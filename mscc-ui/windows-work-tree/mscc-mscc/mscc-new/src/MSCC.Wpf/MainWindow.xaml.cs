@@ -109,6 +109,8 @@ public partial class MainWindow : Window
                 vm.SsbPowerPercent = SpectrumWaterfallSettings.SsbPower;
                 vm.AmCarrierPercent = SpectrumWaterfallSettings.AmCarrier;
                 vm.FmPowerPercent = SpectrumWaterfallSettings.FmPower;
+                vm.FmCtcssIndex = SpectrumWaterfallSettings.FmCtcss;
+                vm.FmSquelch = SpectrumWaterfallSettings.FmSquelch;
                 vm.StepIndex = SpectrumWaterfallSettings.StepIndex;
                 vm.MonitorTextBoxText(" MainWindow ctor complete (single VM, XAML DC removed)");
 

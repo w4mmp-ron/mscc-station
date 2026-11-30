@@ -2,6 +2,24 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R11-30-0 — 2026-11-30  (WPF 11.30.0; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
+
+### Added
+- **FM TONE and SQL** (under SIMPLEX, FM only): **TONE** picks a CTCSS tone (67.0 to 254.1 Hz, or TONE off) sent with FM transmit, for repeaters that need one. **SQL** turns the FM noise squelch on or off (lit = on). Both are saved. They need the Pi servers in this release (ms-sdr 3.220, trans 3.167, recv 3.160); the Windows servers don't have them yet, and an older server ignores them.
+- **PTT lit when WSJT-X keys the radio:** when WSJT-X or another CAT program transmits, PTT shows red and the meter shows FWD / SWR. PTT can't be clicked until it goes back to receive.
+
+### Changed
+- **SIMPLEX** is a light-bar button (it was a check box): lit = simplex.
+- **SWR fault:** one SWR METER FAULT window per fault, and it no longer blocks the main window (a meter that kept flipping could stack 20 of them). The fault now clears only when the meter has said "no fault" for 3 seconds (or has gone quiet), not on one packet. RESET stays on the meter face for the whole fault. With two meters on, only the active one counts (LF on Geminus, HF on Proficio) when its IP is filled in Settings. A fault still forces receive, even with the SWR meter unticked in Settings.
+- **Right panel:** the FM buttons show only in FM and CW SPEED / CW PITCH only in CW; NB / NR / AN have a NOISE heading; all headings are on the left. RIT and Clear sit side by side, and LOG moved to the bottom of the right panel.
+- **Remote Audio window:** Playback EQ is in the PHONES RX box; the lower box is MIC TX.
+
+### Fixed
+- **CMP** and the COMPRESSION slider were greyed on Remote Phones when the local audio was left on Digital. They now follow the audio path in use.
+
+### Tested
+- On Ron's PC: SIMPLEX, the new layout and CMP on Remote Phones tried with the radio. TONE / SQL and the SWR fault changes built and installed; Stew tests FM on the air.
+
 ## R11-29-0 — 2026-11-29  (WPF 11.29.0; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Changed
@@ -11,7 +29,7 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 - **Remote** is one of Phones / Digital / Remote: pressing Remote while it is on keeps Remote and brings its window up (it used to switch back to Phones or Digital). Close the Remote window with X, or pick Phones or Digital, to leave Remote.
 
 ### Tested
-- On Ron's PC: buttons and input boxes looked at, Remote tried with the radio. KNOB toggle built, not yet tried.
+- On Ron's PC: buttons and input boxes looked at, Remote and the KNOB toggle tried with the radio.
 
 ## R11-28-2 — 2026-11-28  (WPF 11.28.2; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 

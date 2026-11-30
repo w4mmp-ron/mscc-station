@@ -302,6 +302,44 @@ straight lines in between); receiving, or no meter, gives 0 (1.0). File: `comm-p
 The Windows ms-sdr has its own SWR from the radio's meter board as well, so it could use that
 when there is no WiFi meter. The WPF client got the same change for its Remote CAT port.
 
+## R11-30-0: FM on the Pi: trans 3.166 / 3.167, recv 3.159 / 3.160, ms-sdr 3.220
+
+FM had no audio filtering at all, on transmit or on receive. Not on the air yet: please test FM
+transmit and receive (a repeater with a tone if you can).
+
+**trans 3.166, transmit audio chain** (`dsputils.c` `fm_modulate`): DC remove, 300 Hz high-pass,
+750 us pre-emphasis (gain 1 at 1 kHz, levels off at 6 kHz), x2 and clip (the 5 kHz deviation
+limit), 3 kHz low-pass (4th order), then the modulator. Before, the mic went straight to the clipper
+and the modulator (the SSB filter and the RF FIR are skipped in FM), so the signal had no width
+limit. `fm_modulate_reset()` (called from `main.c` on every non-FM block) starts the filters clean.
+
+**trans 3.167, CTCSS encode:** one of the 50 standard tones (67.0 to 254.1 Hz) is added after the
+3 kHz low-pass at 12% of full deviation (about 600 Hz); the voice is scaled to 88% so the total
+stays at 5 kHz. Only while transmitting FM. `fm_ctcss_set()` in `dsputils.c`.
+
+**recv 3.159, receive audio** (`sdrcore.c` FM block): after de-emphasis, a 300 Hz high-pass (the
+repeater's tone is no longer heard) and a 3 kHz low-pass, 4th order (hiss above speech). Plus a
+noise squelch: the discriminator output above 5 kHz (only noise lives there) averaged over 10 ms;
+opens below 0.15, closes above 0.20 after a 150 ms hang, with a 5 ms fade. It does not depend on
+the signal level. The log shows `FM squelch: noise x` every 5 s in FM, to set the levels if needed.
+`FM_SQUELCH=0;` in mscc.ini turns it off at start (default on). The FM filter is ±7.5 kHz when the
+client's high cut is at its widest (5500); the FM default in `udp_thread.c` is 7500.
+
+**recv 3.160 / ms-sdr 3.220, the client sets tone and squelch** through `CMD_SET_TX_HICUT`
+(0xD3), which already goes client -> ms-sdr -> trans and recv, one byte. Values 0..3 stay the TX
+filter. New: 0x40 = tone off, 0x41..0x72 = the 50 tones in order, 0x80 = squelch off, 0x81 = on.
+- ms-sdr (`user_controls.c`): passes them on but keeps only 0..3 as `User_Controls.TX_hi_cut`.
+- trans (`udp_thread.c`): 0x40..0x72 sets the tone, ignores 0x80/0x81.
+- recv (`udp_thread.c`): 0x80/0x81 sets the squelch, ignores 0x40..0x72, leaves `G_tx_band_pass`.
+- The WPF client (TONE list and SQL button under SIMPLEX, FM only) sends tone, squelch and then
+  the real TX filter index every time, so an old server that saves the odd value as its TX filter
+  gets it put right at once (it just has no tone).
+
+**Windows / Ubuntu / Avalonia / Solidus:** not done (yours). The Windows servers need the same
+four files' worth (trans `dsputils.c` + `udp_thread.c` + `main.c`, recv `sdrcore.c` +
+`udp_thread.c` + `dsputils.c`, ms-sdr `user_controls.c`); Avalonia needs the TONE / SQL controls
+if you want them.
+
 ## FYI: Black Pill 3.23 uses your USB names
 
 The Black Pill now uses the same USB names as your PSoC images: "Multus IQ", "Multus IQ Sound",

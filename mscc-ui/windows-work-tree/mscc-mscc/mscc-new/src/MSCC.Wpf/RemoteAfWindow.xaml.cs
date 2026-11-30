@@ -115,7 +115,7 @@ public partial class RemoteAfWindow : Window
         Title = digi ? "Remote Digital" : "Remote Phones";
         TitleBlock.Text = digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
         RxHeading.Text = digi ? "DIGITAL RX (VAC)" : "PHONES RX";
-        MicHeading.Text = digi ? "DIGITAL MIC TX (VAC)" : "EQ / MIC TX";
+        MicHeading.Text = digi ? "DIGITAL MIC TX (VAC)" : "MIC TX";
         VacHint.Text = digi
             ? "WSJT-X: TS-2000, CAT on the COM in Settings, PTT as on the CAT line below, audio CABLE Output / CABLE Input, Tx ~1500 Hz. Play=CABLE Input, Mic=CABLE Output."
             : "";

@@ -92,14 +92,8 @@
                 <CheckBox Content="Monitor at radio" IsChecked="{Binding RemoteMonitorAtRadio}"
                           Foreground="{DynamicResource UiPrimaryTextBrush}"
                           ToolTip="Keep the shack speaker while remote RX is on (default off)."/>
-            </StackPanel>
-        </Border>
-
-        <Border Grid.Row="2" Background="{DynamicResource UiPanelBackgroundBrush}"
-                BorderBrush="#444" BorderThickness="1" Padding="8" Margin="0,0,0,8">
-            <StackPanel>
-                <TextBlock x:Name="MicHeading" Text="EQ / MIC TX" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,6"/>
-                <StackPanel x:Name="EqPanel">
+                <!-- Playback EQ belongs to the phones RX (Ron 2026-11-30) -->
+                <StackPanel x:Name="EqPanel" Margin="0,6,0,0">
                 <CheckBox x:Name="EqEnableCheck" Content="Playback EQ" Foreground="{DynamicResource UiPrimaryTextBrush}"
                           Margin="0,0,0,4" Checked="Eq_Changed" Unchecked="Eq_Changed"/>
                 <Grid Margin="0,0,0,2">
@@ -120,7 +114,7 @@
                     <Slider x:Name="EqMidSlider" Grid.Column="1" Minimum="-12" Maximum="12" Value="0" SmallChange="1" LargeChange="3" PreviewMouseWheel="Slider_PreviewMouseWheel"
                             ValueChanged="EqSlider_Changed"/>
                 </Grid>
-                <Grid Margin="0,0,0,6">
+                <Grid Margin="0,0,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="*"/>
@@ -130,6 +124,13 @@
                             ValueChanged="EqSlider_Changed"/>
                 </Grid>
                 </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="{DynamicResource UiPanelBackgroundBrush}"
+                BorderBrush="#444" BorderThickness="1" Padding="8" Margin="0,0,0,8">
+            <StackPanel>
+                <TextBlock x:Name="MicHeading" Text="MIC TX" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,6"/>
                 <Grid Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>

@@ -2254,3 +2254,13 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 - WPF 11.28.1 (Ron's client): skins (Off default, Steel / Classic / Dark / Olive, own skins + editor, .skin files as Avalonia), TINT, mouse wheel on every slider, real SWR over Remote CAT, Disconnect and X send "leaving" (0xFE 0) and X does the full Disconnect, folder tabs / etched wells / spectrum bezel / compact RX IQ / S/W + LOG look from Avalonia 1.8.0.
 - Pi mscc 1.0.111 (file-by-file: control + ms-sdr; 128 files), Zero 1.0.111+zero1 (130 files). Windows R11-28-1 (client only). Pi Avalonia 1.7.08 reused (Stew's Avalonia 1.8.0 not built for the Pi).
 - Note for Stew: R11-28-1 section in the Pi-server-changes note (3.218, 3.219).
+
+## R11-30-0 (2026-11-30, Ron "cut release")
+
+- Pi trans 3.166: FM transmit chain in `fm_modulate` (DC remove, 300 Hz HP, 750 us pre-emphasis gain 1 at 1 kHz / 6 kHz ceiling, x2 + clip, 3 kHz LP 4th order); before, FM had no audio filter. `fm_modulate_reset()` from main.c on non-FM blocks.
+- Pi trans 3.167: CTCSS encode, 50 standard tones, 12% deviation after the 3 kHz LP, voice x0.88.
+- Pi recv 3.159: FM receive 300 Hz HP + 3 kHz LP after de-emphasis; noise squelch (disc above 5 kHz, 10 ms average, open < 0.15, close > 0.20, 150 ms hang, 5 ms fade; log line every 5 s); mscc.ini `FM_SQUELCH=0;` = off; FM filter +-7.5 kHz at the widest client high cut, mode-5 default 7500.
+- Pi recv 3.160 / ms-sdr 3.220: `CMD_SET_TX_HICUT` 0xD3 overloaded: 0x40 tone off, 0x41..0x72 tones, 0x80 / 0x81 squelch off / on; ms-sdr keeps only 0..3 as TX_hi_cut; recv leaves G_tx_band_pass.
+- WPF 11.30.0 (Ron's client): FM TONE + SQL, SIMPLEX light-bar button, SWR fault port of Avalonia cmd-121/121b (one non-modal window per latch, 3 s confirmed clear, active-meter IP filter, RESET for the whole latch; forced RX kept with the meter unticked), PTT lit on CAT TX, right panel layout (FM / CW parts by mode, NOISE heading, LOG on the right), CMP follows the active audio path, Remote window Playback EQ in PHONES RX.
+- Pi mscc 1.0.112 (file-by-file: control + 3 servers; 128 files), Zero 1.0.112+zero1 (130 files). Windows R11-30-0 (client only). Pi Avalonia 1.7.08 reused. Not on the air yet (Stew tests FM).
+- Note for Stew: R11-30-0 section in the Pi-server-changes note; SWR forced-RX note pushed separately (c8fec83d).

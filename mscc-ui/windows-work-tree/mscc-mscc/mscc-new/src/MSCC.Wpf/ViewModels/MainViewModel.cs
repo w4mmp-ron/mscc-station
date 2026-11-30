@@ -69,7 +69,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private double _swrReflectedWatts;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SwrFaultShown))]
     private bool _swrFault;
+
+    /// <summary>Meter RESET shown for the whole latch, not only while the latest packet says fault (cmd-121b port).</summary>
+    public bool SwrFaultShown => SwrFault || _swrFaultLatched;
 
     [ObservableProperty]
     private double _swrThreshold = 2.0;
@@ -633,10 +637,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             _ = _radioService.SetCompressionStateAsync(value);
             // Remember preferred state only while on phones (P), not while forced off for digital (D)
-            if (!IsDigitalAudio)
+            if (!ActivePathDigital)
                 _sessionCompressionOn = value;
         }
-        else if (!IsDigitalAudio)
+        else if (!ActivePathDigital)
         {
             // Server report while on P: remember for this session
             _sessionCompressionOn = value;
@@ -664,11 +668,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsRemoteAudioActive))]
     [NotifyPropertyChangedFor(nameof(IsLocalPhonesSelected))]
     [NotifyPropertyChangedFor(nameof(IsLocalDigitalSelected))]
+    [NotifyPropertyChangedFor(nameof(ActivePathDigital))]
     private bool _isDigitalAudio;
 
     /// <summary>Remote-window Phones vs Digital (this PC). Independent of local IsDigitalAudio.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AudioDeviceButtonText))]
+    [NotifyPropertyChangedFor(nameof(ActivePathDigital))]
     private bool _remoteDigitalAudio;
 
     /// <summary>Master: this PC is the operator seat. Do not grey on Digital.</summary>
@@ -678,9 +684,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(DigitalControlsEnabled))]
     [NotifyPropertyChangedFor(nameof(IsLocalPhonesSelected))]
     [NotifyPropertyChangedFor(nameof(IsLocalDigitalSelected))]
+    [NotifyPropertyChangedFor(nameof(ActivePathDigital))]
     private bool _remoteAudio;
 
     public bool IsRemoteAudioActive => RemoteAudio;
+
+    /// <summary>
+    /// The audio path in use is Digital: the Remote choice while Remote is on, else the local one.
+    /// CMP / COMPRESSION grey out only on this (bug 2026-11-30, Ron: Remote Phones greyed CMP when
+    /// the local path was left on Digital).
+    /// </summary>
+    public bool ActivePathDigital => RemoteAudio ? RemoteDigitalAudio : IsDigitalAudio;
+    private bool? _cmpPathDigital;
+
+    /// <summary>Force CMP off entering a digital path, restore the phones preference leaving it.</summary>
+    private void ReapplyCmpForPath()
+    {
+        bool d = ActivePathDigital;
+        if (_cmpPathDigital == d) return;
+        _cmpPathDigital = d;
+        ApplyDigitalCmpRules(enteringDigital: d, leavingDigital: !d);
+    }
 
     /// <summary>The radio's Pi has no local operator audio (0xAD report, Zero build): local
     /// Phones is greyed out and Digital is used. Cleared on disconnect.</summary>
@@ -862,7 +886,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     partial void OnIsDigitalAudioChanged(bool value)
     {
         if (_suppressAudioDeviceSend) return;
-        ApplyDigitalCmpRules(enteringDigital: value, leavingDigital: !value);
+        ReapplyCmpForPath();
         PersistLocalAndRemote();
         OnPropertyChanged(nameof(AudioDeviceButtonText));
         OnPropertyChanged(nameof(IsLocalPhonesSelected));
@@ -880,6 +904,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Keep the Phones / Digital choice across starts (Remote itself still starts off).
         SpectrumWaterfallSettings.RemoteDigital = value;
         try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        ReapplyCmpForPath();
         UpdateRemoteDigitalTxGuard();
         if (!RemoteAudio) return;
         PushAudioToRadio(value ? "R-path→D" : "R-path→P");
@@ -903,6 +928,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             UpdateRemoteDigitalTxGuard();
             return;
         }
+        ReapplyCmpForPath();
         PersistLocalAndRemote();
         if (value)
         {
@@ -1422,7 +1448,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// PTT button: keys the transmitter (PTT on/off). Uses CMD_SET_TX_ON.
     /// </summary>
-    [ObservableProperty] private bool _pttOn;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PttLit))]
+    private bool _pttOn;
+
+    /// <summary>PTT button red: host PTT, or WSJT-X / CAT keyed the radio through ms-sdr (0xBC). Port of Avalonia cmd-121.</summary>
+    public bool PttLit => PttOn || TxSetByServer;
+
     partial void OnPttOnChanging(bool value)
     {
         if (value && _autoTuneRunning) EndAutoTune("PTT");
@@ -1501,7 +1533,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// True when ms-sdr server is controlling TX state (via 0xBC). Disables user PTT/TUN controls.
     /// </summary>
-    [ObservableProperty] private bool _txSetByServer;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PttLit))]
+    private bool _txSetByServer;
 
     [ObservableProperty] private bool _canUserControlTransmit = true;
 
@@ -1510,6 +1544,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         CanUserControlTransmit = !value;
         ToggleTuneCommand.NotifyCanExecuteChanged();
         TogglePttCommand.NotifyCanExecuteChanged();
+        UpdateShowExternalSwrFace();   // cmd-121 port: CAT TX shows the FWD / SWR face too
     }
 
     [ObservableProperty] private bool _ampOn;
@@ -2076,6 +2111,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             MonitorTextBoxText($" ActiveMode set to {FormatModeDisplay(newMode)}");
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsFmMode));
+            OnPropertyChanged(nameof(IsCwMode));
             NotifyMainOperatePower();
             SaveLastUsedForCurrentBand();
             if (!_suppressPersonalityRemember &&
@@ -2088,11 +2124,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 _ = _radioService.SetFmPowerAsync(FmPowerPercent);
                 EndUserSplitNow("FM");   // FM decides split itself (Avalonia cmd-099)
                 _ = ApplyFmOffsetPolicyAsync();
+                _ = SendFmToneSquelchAsync("FM selected");
             }
             else if (oldMode == RadioMode.FM && newMode != RadioMode.FM)
                 _ = ClearFmSplitAsync();
         }
     }
+
+    /// <summary>SIMPLEX light-bar button on the right panel (2026-11-29, Ron).</summary>
+    [RelayCommand]
+    private void ToggleFmSimplex() => FmSimplex = !FmSimplex;
 
     /// <summary>FM Simplex (no TX offset). Default false → −100 kHz split via VFO-B.</summary>
     public bool FmSimplex
@@ -2113,7 +2154,79 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
     private bool _fmSimplex;
 
+    /// <summary>FM CTCSS tone list (index 0 = off, 1..50 = the standard tones; trans 3.167 order).</summary>
+    public IReadOnlyList<string> FmCtcssChoices { get; } = new[]
+    {
+        "TONE off",
+        "67.0", "69.3", "71.9", "74.4", "77.0", "79.7", "82.5", "85.4", "88.5", "91.5",
+        "94.8", "97.4", "100.0", "103.5", "107.2", "110.9", "114.8", "118.8", "123.0", "127.3",
+        "131.8", "136.5", "141.3", "146.2", "151.4", "156.7", "159.8", "162.2", "165.5", "167.9",
+        "171.3", "173.8", "177.3", "179.9", "183.5", "186.2", "189.9", "192.8", "196.6", "199.5",
+        "203.5", "206.5", "210.7", "218.1", "225.7", "229.1", "233.6", "241.8", "250.3", "254.1",
+    };
+
+    /// <summary>FM CTCSS encode (2026-11-29, Ron). 0 = off, 1..50 = tone. Saved in the client ini.</summary>
+    public int FmCtcssIndex
+    {
+        get => _fmCtcssIndex;
+        set
+        {
+            value = Math.Clamp(value, 0, 50);
+            if (_fmCtcssIndex == value) return;
+            _fmCtcssIndex = value;
+            OnPropertyChanged();
+            SpectrumWaterfallSettings.FmCtcss = value;
+            SpectrumWaterfallSettings.Save();
+            _ = SendFmToneSquelchAsync("tone change");
+        }
+    }
+    private int _fmCtcssIndex = Math.Clamp(SpectrumWaterfallSettings.FmCtcss, 0, 50);
+
+    /// <summary>SQL light-bar button: FM noise squelch (recv 3.160+).</summary>
+    [RelayCommand]
+    private void ToggleFmSquelch() => FmSquelch = !FmSquelch;
+
+    public bool FmSquelch
+    {
+        get => _fmSquelch;
+        set
+        {
+            if (_fmSquelch == value) return;
+            _fmSquelch = value;
+            OnPropertyChanged();
+            SpectrumWaterfallSettings.FmSquelch = value;
+            SpectrumWaterfallSettings.Save();
+            _ = SendFmToneSquelchAsync("squelch change");
+        }
+    }
+    private bool _fmSquelch = SpectrumWaterfallSettings.FmSquelch;
+
+    /// <summary>
+    /// Tone and squelch ride on CMD_SET_TX_HICUT 0xD3 (overloaded, ms-sdr 3.220 / trans 3.167 / recv 3.160):
+    /// 0x40 tone off, 0x41..0x72 tones, 0x80 squelch off, 0x81 on. The real TX BW index (0..3) is sent
+    /// last every time, so an older server that stores the odd value as its TX filter gets it put back.
+    /// Sent on connect, on FM select and on each change.
+    /// </summary>
+    private async Task SendFmToneSquelchAsync(string why)
+    {
+        try
+        {
+            if (!IsRadioRunning) return;
+            await _radioService.SetTxBandwidthAsync(0x40 + _fmCtcssIndex).ConfigureAwait(false);
+            await _radioService.SetTxBandwidthAsync(_fmSquelch ? 0x81 : 0x80).ConfigureAwait(false);
+            await _radioService.SetTxBandwidthAsync(TxBandwidthIndex).ConfigureAwait(false);
+            MonitorTextBoxText($" FM tone {FmCtcssChoices[_fmCtcssIndex]}, squelch {(_fmSquelch ? "on" : "off")} sent ({why})");
+        }
+        catch (Exception ex)
+        {
+            MonitorTextBoxText($" FM tone / squelch send failed ({why}): {ex.Message}");
+        }
+    }
+
     public bool IsFmMode => RadioState.ActiveVfo.Mode == RadioMode.FM;
+
+    /// <summary>CW SPEED / CW PITCH on the right panel show only in CW (Ron 2026-11-30, balance).</summary>
+    public bool IsCwMode => RadioState.ActiveVfo.Mode == RadioMode.CW;
 
     private const long FmTxOffsetHz = 100_000;
     private long _fmSavedVfoBHz;
@@ -2276,6 +2389,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (!value) EndAutoTune("disconnected");
         if (!value)
             SplitOn = false;   // lost link / stop: the flag never outlives the session
+        else
+            _ = SendFmToneSquelchAsync("connect");   // servers start with tone off, squelch from their ini
         RefreshVfoRow();
     }
 
@@ -5034,10 +5149,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private bool CanToggleTune() => !TxSetByServer;
 
-    [RelayCommand(CanExecute = nameof(CanTogglePtt))]
-    private void TogglePtt() => PttOn = !PttOn;
-
-    private bool CanTogglePtt() => !TxSetByServer;
+    /// <summary>
+    /// Always "can execute" so the button is never greyed (a disabled button cannot show red while
+    /// WSJT-X / CAT transmits). The lock while the server holds TX: the button is not hit-testable
+    /// (XAML, CanUserControlTransmit) and this refuses (cmd-121 port, 2026-11-30).
+    /// </summary>
+    [RelayCommand]
+    private void TogglePtt()
+    {
+        if (TxSetByServer)
+        {
+            MonitorTextBoxText(" PTT click ignored: WSJT-X / CAT holds transmit");
+            return;
+        }
+        PttOn = !PttOn;
+    }
 
     [RelayCommand] private void CycleAgc() => AgcLevel = (AgcLevel + 1) % 3;
 
@@ -7617,6 +7743,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _swrFromMsSdr = true;
             OnSwrReading(r);
         };
+        // cmd-121b port: with two meters powered, take only the active profile's meter (LF on
+        // Geminus, HF on Proficio). Empty IP in Settings = any meter, as before.
+        svc.SwrMeterIpFilter = () => SwrMeterSettings.ActiveMeterIp(IsGeminusRadioModel);
 
         svc.TxSetByServerReported += v =>
         {
@@ -7741,11 +7870,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         svc.ServerErrorReported += text => RunOnUi(() =>
         {
             LastServerMessage = text;
-            string title = text.StartsWith("SWR METER FAULT", StringComparison.OrdinalIgnoreCase)
-                ? "SWR METER FAULT" : "MSCC server message";
+            if (text.StartsWith("SWR METER FAULT", StringComparison.OrdinalIgnoreCase))
+            {
+                // cmd-121b port: one non-modal window per latch (was one modal box per message).
+                ShowSwrFaultWindow(text);
+                return;
+            }
             // BeginInvoke: the pop-up never holds up the UDP receive path
             Application.Current?.Dispatcher.BeginInvoke(() =>
-                MessageBox.Show(text, title, MessageBoxButton.OK, MessageBoxImage.Warning));
+                MessageBox.Show(text, "MSCC server message", MessageBoxButton.OK, MessageBoxImage.Warning));
         });
         svc.AmpTempReported += t => { AmpTempC = t; };
         svc.AmpCurrentReported += ma => { AmpCurrentMa = ma; MonitorTextBoxText($" AmpCurrent reported: {ma}"); };
@@ -8067,6 +8200,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         RunOnUi(() =>
         {
+            // cmd-121b port: direct listen path, another meter than the active profile's one is ignored.
+            if (!string.IsNullOrWhiteSpace(r.SourceIp))
+            {
+                string active = SwrMeterSettings.ActiveMeterIp(IsGeminusRadioModel);
+                if (!string.IsNullOrWhiteSpace(active) && !string.Equals(active.Trim(), r.SourceIp.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_swrIgnoredIpLogged != r.SourceIp)
+                    {
+                        _swrIgnoredIpLogged = r.SourceIp;
+                        MonitorTextBoxText($" SWR meter: ignoring meter {r.SourceIp} (not the active {(IsGeminusRadioModel ? "LF" : "HF")} meter)");
+                        SwrStatusText = $"Two SWR meters are on. MSCC uses the {(IsGeminusRadioModel ? "LF" : "HF")} meter only.";
+                    }
+                    return;
+                }
+            }
+
             SwrValue = r.Swr;
             SwrForwardWatts = r.ForwardWatts;
             SwrReflectedWatts = r.ReflectedWatts;
@@ -8081,33 +8230,128 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     SwrMeterSettings.SetActiveMeterIp(IsGeminusRadioModel, r.SourceIp);
             }
 
-            bool wasFault = SwrFault;
             SwrFault = r.Fault;
+            _swrLastReportUtc = DateTime.UtcNow;
 
-            if (r.Fault && !wasFault)
+            if (r.Fault)
             {
-                // Rising edge: force RX + inhibit re-key
-                _swrFaultLatched = true;
-                _swrTxInhibited = true;
-                try
+                _swrNoFaultSinceUtc = DateTime.MinValue;
+                if (!_swrFaultLatched)
                 {
-                    if (PttOn) PttOn = false;
-                    if (TuneMode) TuneMode = false;   // TUN button off, mode restored (11.10.11)
-                    if (AutoTune) AutoTune = false;
-                    _ = _radioService.SetTransmitAsync(false);
+                    // First fault of this latch: force RX + inhibit re-key. Kept even with the meter
+                    // unticked in Settings (Ron 2026-11-30: without an amplifier the meter's own relay
+                    // may switch nothing, so MSCC's forced RX can be the only protection).
+                    SetSwrLatched(true);
+                    try
+                    {
+                        if (PttOn) PttOn = false;
+                        if (TuneMode) TuneMode = false;   // TUN button off, mode restored (11.10.11)
+                        if (AutoTune) AutoTune = false;
+                        _ = _radioService.SetTransmitAsync(false);
+                    }
+                    catch { /* ignore */ }
+                    MonitorTextBoxText(" SWR FAULT — forced RX / PTT off (reset meter when RF is low)");
                 }
-                catch { /* ignore */ }
-                MonitorTextBoxText(" SWR FAULT — forced RX / PTT off (reset meter when RF is low)");
             }
-            else if (!r.Fault && wasFault)
+            else if (_swrFaultLatched)
             {
-                _swrFaultLatched = false;
-                _swrTxInhibited = false;
-                MonitorTextBoxText(" SWR fault cleared — TX re-enabled (stay RX until you key)");
+                // cmd-121b port: one "no fault" packet no longer clears; 3 s of no fault does.
+                if (_swrNoFaultSinceUtc == DateTime.MinValue)
+                    _swrNoFaultSinceUtc = DateTime.UtcNow;
+                TryConfirmSwrClear(fromUser: false);
             }
 
             UpdateShowExternalSwrFace();
         });
+    }
+
+    private string? _swrIgnoredIpLogged;
+    private DateTime _swrLastReportUtc = DateTime.MinValue;
+    private DateTime _swrNoFaultSinceUtc = DateTime.MinValue;
+    private static readonly TimeSpan SwrClearConfirm = TimeSpan.FromSeconds(3);
+    private bool _swrFaultDialogOpen;
+    private bool _swrFaultAnnounced;
+
+    private void SetSwrLatched(bool on)
+    {
+        _swrFaultLatched = on;
+        _swrTxInhibited = on;
+        OnPropertyChanged(nameof(SwrFaultShown));
+    }
+
+    /// <summary>
+    /// Clear the latch only when the meter agrees: no fault for 3 s, or the meter has gone quiet
+    /// (no report for 3 s: a dead meter cannot be reset). Runs on each no-fault report, on RESET
+    /// and when the fault window is closed. Returns true when cleared.
+    /// </summary>
+    private bool TryConfirmSwrClear(bool fromUser)
+    {
+        if (!_swrFaultLatched) return true;
+        var now = DateTime.UtcNow;
+        bool quiet = _swrLastReportUtc == DateTime.MinValue || now - _swrLastReportUtc >= SwrClearConfirm;
+        bool steadyClear = !SwrFault && _swrNoFaultSinceUtc != DateTime.MinValue && now - _swrNoFaultSinceUtc >= SwrClearConfirm;
+        if (steadyClear || quiet)
+        {
+            SetSwrLatched(false);
+            SwrFault = false;
+            _swrFaultAnnounced = false;
+            _swrNoFaultSinceUtc = DateTime.MinValue;
+            MonitorTextBoxText(quiet
+                ? " SWR fault cleared (meter quiet) — TX re-enabled"
+                : " SWR fault cleared — TX re-enabled (stay RX until you key)");
+            SwrStatusText = "SWR fault cleared";
+            UpdateShowExternalSwrFace();
+            return true;
+        }
+        if (fromUser)
+            SwrStatusText = "Reset the SWR meter";
+            LastServerMessage = "Reset the SWR meter (RF off, then RESET)";
+        return false;
+    }
+
+    /// <summary>
+    /// One SWR METER FAULT window per latch, never modal (cmd-121b port): MessageBox stacked one
+    /// modal box per server message, ~20 on a flapping meter, and blocked RESET.
+    /// </summary>
+    private void ShowSwrFaultWindow(string text)
+    {
+        if (_swrFaultDialogOpen || _swrFaultAnnounced)
+        {
+            string brief = text.Replace("\r", "").Replace("\n", "  ");
+            LastServerMessage = brief;
+            MonitorTextBoxText(" SWR METER FAULT (window already shown): " + brief);
+            return;
+        }
+        _swrFaultDialogOpen = true;
+        _swrFaultAnnounced = true;
+        var owner = Application.Current?.MainWindow;
+        var ok = new System.Windows.Controls.Button { Content = "OK", Width = 80, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true, IsCancel = true };
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 13 });
+        panel.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            Text = "Turn RF off, then press RESET on the meter face (or the meter's own button).",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), FontSize = 11
+        });
+        panel.Children.Add(ok);
+        var win = new Window
+        {
+            Title = "SWR METER FAULT",
+            Content = panel,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            MaxWidth = 460,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            WindowStartupLocation = owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
+        };
+        if (owner != null && owner.IsLoaded) win.Owner = owner;
+        ok.Click += (_, _) => win.Close();
+        win.Closed += (_, _) =>
+        {
+            _swrFaultDialogOpen = false;
+            TryConfirmSwrClear(fromUser: true);
+        };
+        win.Show();   // owned + non-modal: the main window and its RESET stay usable
     }
 
     private void UpdateShowExternalSwrFace()
@@ -8119,13 +8363,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
         // Keep power face while fault latched even after force-RX (so RESET digital stays usable).
-        bool radioTx = PttOn || AutoTune || RadioState.IsTransmitting;
+        // cmd-121 port: WSJT-X / CAT transmit (0xBC) shows the power face too.
+        bool radioTx = PttOn || AutoTune || RadioState.IsTransmitting || TxSetByServer;
         ShowExternalSwrFace = SwrFault || _swrFaultLatched || SwrTxRf || radioTx;
     }
 
     /// <summary>HTTP reset to active profile meter IP (or last UDP source).</summary>
     public async Task ResetSwrFaultAsync()
     {
+        // The meter resets only with no RF (cmd-121b port).
+        if (PttOn) PttOn = false;
+        if (TuneMode) TuneMode = false;
+        // After the reset is sent, the meter's "no fault" reports clear the latch after 3 s;
+        // check once more a little later and tell the user if the meter still holds the fault.
+        _ = Task.Delay(TimeSpan.FromSeconds(4)).ContinueWith(_ => RunOnUi(() =>
+        {
+            if (!TryConfirmSwrClear(fromUser: true))
+                MonitorTextBoxText(" SWR RESET: meter still reports a fault");
+        }));
         // Meter state came from ms-sdr (0x0F): the meter talks to the server, which may be out
         // of the client's reach (remote / VPN / other subnet). Ask ms-sdr to reset it (0x2E).
         if (_radioService.IsConnected && _radioService.RadioSwrMeterViaServer)

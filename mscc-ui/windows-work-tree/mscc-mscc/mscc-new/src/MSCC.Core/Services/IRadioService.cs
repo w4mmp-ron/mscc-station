@@ -439,6 +439,13 @@ public interface IRadioService : IDisposable
     /// the meter talks to ms-sdr, so RESET should go through ms-sdr (0x2E).</summary>
     bool RadioSwrMeterViaServer { get; }
 
+    /// <summary>
+    /// Active SWR meter IP (cmd-121b port, 2026-11-30). When it returns a non-empty IP, ms-sdr relayed
+    /// readings (0x0B/0x0C/0x0D, then 0x0F with the meter IP) from any other meter are dropped.
+    /// Null or empty = every meter, as before.
+    /// </summary>
+    Func<string?>? SwrMeterIpFilter { get; set; }
+
     /// <summary>SWR meter RESET through ms-sdr (CMD_SWR_METER_RESET 0x2E). False if not sent.</summary>
     Task<bool> SendSwrMeterResetAsync(CancellationToken cancellationToken = default);
 

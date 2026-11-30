@@ -560,6 +560,10 @@ public static class SpectrumWaterfallSettings
     public static int SsbPower { get; set; } = 50;
     public static int AmCarrier { get; set; } = 30;
     public static int FmPower { get; set; } = 50;
+    /// <summary>FM CTCSS tone: 0 = off, 1..50 = standard tones 67.0..254.1 Hz (2026-11-29).</summary>
+    public static int FmCtcss { get; set; } = 0;
+    /// <summary>FM noise squelch on (recv 3.160+), default on (2026-11-29).</summary>
+    public static bool FmSquelch { get; set; } = true;
 
     /// <summary>
     /// cmd-068: spectrum resolution is fixed at Max (3200 bins across 72 kHz). Index kept only
@@ -926,6 +930,8 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "SSB_POWER")) SsbPower = ParseIniInt(line, SsbPower);
                     if (LineMatchesKey(line, "AM_CARRIER")) AmCarrier = ParseIniInt(line, AmCarrier);
                     if (LineMatchesKey(line, "FM_POWER")) FmPower = ParseIniInt(line, FmPower);
+                    if (LineMatchesKey(line, "FM_CTCSS")) FmCtcss = Math.Clamp(ParseIniInt(line, FmCtcss), 0, 50);
+                    if (LineMatchesKey(line, "FM_SQUELCH")) FmSquelch = ParseIniBool(line, FmSquelch);
                     if (LineMatchesKey(line, "STEP_INDEX")) StepIndex = ParseIniInt(line, StepIndex);
                     if (LineMatchesKey(line, "PAN_RESOLUTION"))
                     {
@@ -1261,6 +1267,8 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "SSB_POWER", SsbPower.ToString());
         UpdateOrAdd(lines, "AM_CARRIER", AmCarrier.ToString());
         UpdateOrAdd(lines, "FM_POWER", FmPower.ToString());
+        UpdateOrAdd(lines, "FM_CTCSS", Math.Clamp(FmCtcss, 0, 50).ToString());
+        UpdateOrAdd(lines, "FM_SQUELCH", FmSquelch ? "1" : "0");
         UpdateOrAdd(lines, "STEP_INDEX", StepIndex.ToString());
         UpdateOrAdd(lines, "PAN_RESOLUTION", Math.Clamp(PanResolutionIndex, 0, 2).ToString());
 

@@ -1320,7 +1320,10 @@ int User_Controls_Process(uint8_t command, char *buf, byte extened) {
                 SDRcore_trans_send_param(CMD_SET_TX_HICUT, opcode_data_8_bit);
                 SDRcore_recv_send_param(CMD_SET_TX_HICUT, opcode_data_8_bit);
                 //Spectrum_Waterfall_send_param(CMD_SET_TX_HICUT, opcode_data_8_bit);
-                User_Controls.TX_hi_cut = opcode_data_8_bit;
+                /* 3.220: 0xD3 overloaded for FM: 0x40..0x72 = trans CTCSS, 0x80/0x81 = recv squelch.
+                 * Passed on to both cores above, but not kept as the TX filter (0..3). */
+                if (opcode_data_8_bit < 0x40)
+                    User_Controls.TX_hi_cut = opcode_data_8_bit;
                 print_time(1);
                 fprintf(G_fp_logfile, "[%d] User_Controls_Process . CMD_SET_TX_HICUT: %d \n", line_number++,
                         opcode_data_8_bit);

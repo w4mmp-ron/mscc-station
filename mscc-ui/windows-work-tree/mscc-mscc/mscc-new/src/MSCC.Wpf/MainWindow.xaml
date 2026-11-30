@@ -167,6 +167,72 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Pick-only ComboBox in the fixed input colours (FM TONE, 2026-11-29). -->
+        <Style x:Key="MsccPickComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource UiInputTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource UiInputBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="MaxDropDownHeight" Value="260"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Background" Value="{DynamicResource UiInputFillBrush}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource UiInputTextBrush}"/>
+                        <Setter Property="Padding" Value="6,2"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource UiInputItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource UiInputItemSelectedBrush}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid SnapsToDevicePixels="True">
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{DynamicResource UiInputFillBrush}"
+                                                BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1">
+                                            <Path Data="M 0 0 L 4 4 L 8 0 Z" Fill="{DynamicResource UiInputTextBrush}"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter IsHitTestVisible="False" Margin="4,0,16,0"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                            <Popup Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Slide">
+                                <Border Background="{DynamicResource UiInputFillBrush}"
+                                        BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer>
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid Margin="8">
@@ -411,23 +477,7 @@
         </Border>
     </StackPanel>
 
-    <!-- LOG + Save settings (moved from the right panel, Ron 2026-11-27) -->
-    <Button Content="LOG" Height="22" HorizontalAlignment="Stretch" Margin="0,0,0,0"
-            Command="{Binding ShowDebugLogCommand}"
-            Foreground="Black" FontSize="9" FontWeight="Bold"
-            ToolTip="Open debug log viewer (RESET LOGS / Pause)">
-        <Button.Style>
-            <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding DebugLogVisible}" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
-                        <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
-                        <Setter Property="Foreground" Value="White"/>
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
-        </Button.Style>
-    </Button>
+    <!-- Save settings (LOG moved to the right panel, Ron 2026-11-30) -->
     <Button wpf:LightBar.NoBar="True" x:Name="SaveSettingsButton"
             Content="Save settings"
             Height="22" HorizontalAlignment="Stretch" Margin="0,4,0,0"
@@ -484,7 +534,7 @@
                                               PowerMode="{Binding ShowExternalSwrFace}"
                                               ForwardWatts="{Binding SwrForwardWatts}"
                                               Swr="{Binding SwrValue}"
-                                              Fault="{Binding SwrFault}"
+                                              Fault="{Binding SwrFaultShown}"
                                               SwrThreshold="{Binding SwrThreshold}"
                                               ResetRequested="SwrMeterFace_ResetRequested"/>
 
@@ -683,16 +733,16 @@
                     </Grid.ColumnDefinitions>
                     <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="A&gt;B"
                             Style="{StaticResource VfoRowButton}" Command="{Binding CopyVfoAToBCommand}"
-                            ToolTip="Copy VFO A frequency and mode to VFO B.&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, Simplex unchecked)."/>
+                            ToolTip="Copy VFO A frequency and mode to VFO B.&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, SIMPLEX off)."/>
                     <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2" Content="B&gt;A"
                             Style="{StaticResource VfoRowButton}" Command="{Binding CopyVfoBToACommand}"
-                            ToolTip="Copy VFO B frequency and mode to VFO A.&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, Simplex unchecked)."/>
+                            ToolTip="Copy VFO B frequency and mode to VFO A.&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, SIMPLEX off)."/>
                     <Button wpf:LightBar.NoBar="True" Grid.Row="0" Grid.Column="4" Grid.ColumnSpan="2" Content="A&lt;&gt;B"
                             Style="{StaticResource VfoRowButton}" Command="{Binding SwapVfosCommand}"
-                            ToolTip="Swap VFO A and VFO B (frequency and mode).&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, Simplex unchecked)."/>
+                            ToolTip="Swap VFO A and VFO B (frequency and mode).&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, SIMPLEX off)."/>
                     <Button Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Content="SPLIT"
                             Command="{Binding ToggleSplitCommand}"
-                            ToolTip="Split: receive on VFO A, transmit on VFO B (in VFO A's mode). Same band only.&#x0a;Selecting VFO B, a cal / IQ tab, Disconnect or a band change on either VFO turns it off.&#x0a;Also lit while the FM offset runs split (FM, Simplex unchecked).">
+                            ToolTip="Split: receive on VFO A, transmit on VFO B (in VFO A's mode). Same band only.&#x0a;Selecting VFO B, a cal / IQ tab, Disconnect or a band change on either VFO turns it off.&#x0a;Also lit while the FM offset runs split (FM, SIMPLEX off).">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource VfoRowButton}">
                                 <Style.Triggers>
@@ -2249,11 +2299,12 @@
                     </Grid.RowDefinitions>
 
                     <!-- Row 1, Col 0: PTT — alert red when on -->
-                    <Button Grid.Row="0" Grid.Column="0" Content="PTT" Height="20" Command="{Binding TogglePttCommand}" Margin="0,0,2,2" FontSize="9" VerticalAlignment="Center" HorizontalAlignment="Stretch" IsEnabled="{Binding CanUserControlTransmit}">
+                    <Button Grid.Row="0" Grid.Column="0" Content="PTT" Height="20" Command="{Binding TogglePttCommand}" Margin="0,0,2,2" FontSize="9" VerticalAlignment="Center" HorizontalAlignment="Stretch" IsHitTestVisible="{Binding CanUserControlTransmit}"
+                            ToolTip="Transmit (PTT). Red = transmitting: your PTT, or WSJT-X / CAT keyed the radio (then the button is locked until RX).">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding PttOn}" Value="True">
+                                    <DataTrigger Binding="{Binding PttLit}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource UiButtonAlertBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource UiButtonAlertBorderBrush}"/>
                                         <Setter Property="Foreground" Value="White"/>
@@ -2298,7 +2349,7 @@
                         </Button.Style>
                     </Button>
 
-                    <!-- Row 2, Col 0: CMP — selected darker; disabled when digital audio -->
+                    <!-- Row 2, Col 0: CMP — selected darker; disabled when the audio path in use is digital (local or Remote) -->
                     <Button Grid.Row="2" Grid.Column="0" Content="CMP" Height="20" HorizontalAlignment="Stretch"
                             Command="{Binding ToggleCompressionCommand}" Margin="0,2,2,0" FontSize="9"
                             VerticalAlignment="Center"
@@ -2311,7 +2362,7 @@
                                         <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
                                         <Setter Property="Foreground" Value="White"/>
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsDigitalAudio}" Value="True">
+                                    <DataTrigger Binding="{Binding ActivePathDigital}" Value="True">
                                         <Setter Property="IsEnabled" Value="False"/>
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -2355,7 +2406,7 @@
                            Margin="0,3,0,1" HorizontalAlignment="Left"
                            ToolTip="Speech compression amount (0–24 dB). Phones path only; grayed on Digital."/>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,1" VerticalAlignment="Center"
-                            IsEnabled="{Binding IsDigitalAudio, Converter={StaticResource InverseBoolConverter}}"
+                            IsEnabled="{Binding ActivePathDigital, Converter={StaticResource InverseBoolConverter}}"
                             ToolTip="Speech compression amount (0–24 dB). Phones path only; grayed on Digital.">
                     <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="24" SmallChange="1"
                             Value="{Binding CompressionLevel, Mode=TwoWay}"
@@ -2475,7 +2526,7 @@
                     </Button>
                     <Button Grid.Row="1" Grid.Column="2" Content="FM" Height="22" Margin="1" HorizontalAlignment="Stretch"
                             Command="{Binding SelectModeCommand}" CommandParameter="FM"
-                            FontSize="9" ToolTip="Narrow FM. Uncheck Simplex → VFO-B = A−100 kHz TX (split).">
+                            FontSize="9" ToolTip="Narrow FM. SIMPLEX off on the 10 m repeater outputs → VFO-B = A−100 kHz TX (split).">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
                                 <Style.Triggers>
@@ -2489,15 +2540,64 @@
                         </Button.Style>
                     </Button>
                 </Grid>
-                <CheckBox Content="Simplex (no offset)" IsChecked="{Binding FmSimplex}"
-                          IsEnabled="{Binding IsFmMode}"
-                          Foreground="{DynamicResource UiWellGreyCBrush}" FontSize="10" Margin="0,2,0,4"
-                          ToolTip="Checked: TX=RX on VFO-A.&#x0a;Unchecked: on the 10 m repeater outputs (29.610–29.700 MHz) TX goes on VFO-B = A−100 kHz via split. FM anywhere else is always simplex."/>
+                <!-- FM-only controls: shown only in FM (Ron 2026-11-30, balance). -->
+                <StackPanel Visibility="{Binding IsFmMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <!-- SIMPLEX light-bar toggle (2026-11-29, Ron; was the "Simplex (no offset)" check box). -->
+                    <Button Content="SIMPLEX" Height="22" Margin="1,2,1,4" HorizontalAlignment="Stretch" FontSize="9"
+                            Command="{Binding ToggleFmSimplexCommand}"
+                            IsEnabled="{Binding IsFmMode}"
+                            ToolTip="Lit: FM simplex, TX = RX on VFO-A.&#x0a;Off: on the 10 m repeater outputs (29.610–29.700 MHz) TX goes on VFO-B = A−100 kHz via split. FM anywhere else is always simplex.">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding FmSimplex}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <!-- FM TONE (CTCSS encode) + SQL (noise squelch) (2026-11-29, Ron). -->
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" Height="22" Margin="1" FontSize="9"
+                                  Style="{StaticResource MsccPickComboBoxStyle}"
+                                  ItemsSource="{Binding FmCtcssChoices}"
+                                  SelectedIndex="{Binding FmCtcssIndex, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsFmMode}"
+                                  ToolTip="CTCSS tone sent with FM transmit (Hz), for repeaters that need one. TONE off = none.&#x0a;Needs the Pi servers ms-sdr 3.220 / trans 3.167 or newer."/>
+                        <Button Grid.Column="1" Content="SQL" Height="22" Margin="1" HorizontalAlignment="Stretch" FontSize="9"
+                                Command="{Binding ToggleFmSquelchCommand}"
+                                IsEnabled="{Binding IsFmMode}"
+                                ToolTip="Lit: FM noise squelch on (audio muted when only noise is heard).&#x0a;Off: always open. Needs recv 3.160 or newer.">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FmSquelch}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+                </StackPanel>
 
                 <!-- First-wave operate controls (full NB controls live here; NR/MON/TX BW also).
                      "RX / TX" heading removed 11.10.13 (Ron: not needed). -->
+                <!-- NOISE group heading (Ron 2026-11-30, balance) -->
+                <TextBlock Text="NOISE" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="9"
+                           Margin="0,5,0,2" HorizontalAlignment="Left"
+                           ToolTip="Noise blanker (NB, Pulse, Thr), noise reduction (NR) and automatic notch (AN)."/>
                 <!-- NB | NR | AN -->
-                <Grid HorizontalAlignment="Left" Margin="0,4,0,4">
+                <Grid HorizontalAlignment="Stretch" Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
@@ -2669,7 +2769,7 @@
                 </StackPanel>
 
                 <!-- MON | TX BW (cycle) -->
-                <Grid HorizontalAlignment="Left" Margin="0,0,0,6">
+                <Grid HorizontalAlignment="Stretch" Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
@@ -2696,60 +2796,90 @@
                             ToolTip="Cycle TX bandwidth (same as RX/TX list)"/>
                 </Grid>
 
-                <!-- CW SPEED (WPM) — always available; most useful in CW -->
-                <TextBlock Text="CW SPEED" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="10"
-                           Margin="0,3,0,2" HorizontalAlignment="Center"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2">
-                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}"
-                            Padding="3,1" MinWidth="36" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CwSpeed}" FontSize="12" FontWeight="Bold"
-                                   Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
-                    </Border>
-                    <Button wpf:LightBar.NoBar="True" Content="-" Width="24" Height="22" Margin="4,0,2,0"
-                            Command="{Binding DecCwSpeedCommand}"
+                <!-- CW-only controls: shown only in CW (Ron 2026-11-30, balance). -->
+                <StackPanel Visibility="{Binding IsCwMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <!-- CW SPEED (WPM) — always available; most useful in CW -->
+                    <TextBlock Text="CW SPEED" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="9"
+                               Margin="0,3,0,2" HorizontalAlignment="Left"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,0,2">
+                        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}"
+                                Padding="3,1" MinWidth="36" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CwSpeed}" FontSize="12" FontWeight="Bold"
+                                       Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <Button wpf:LightBar.NoBar="True" Content="-" Width="24" Height="22" Margin="4,0,2,0"
+                                Command="{Binding DecCwSpeedCommand}"
+                                Style="{StaticResource MsccGoldButtonStyle}"
+                                ToolTip="Decrease CW speed (WPM)"/>
+                        <Button wpf:LightBar.NoBar="True" Content="+" Width="24" Height="22" Margin="0,0,4,0"
+                                Command="{Binding IncCwSpeedCommand}"
+                                Style="{StaticResource MsccGoldButtonStyle}"
+                                ToolTip="Increase CW speed (WPM)"/>
+                        <TextBlock Text="WPM" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- CW PITCH — copy of CW tab control (cycle; same CwPitchIndex binding) -->
+                    <TextBlock Text="CW PITCH" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="9"
+                               Margin="0,5,0,2" HorizontalAlignment="Left"/>
+                    <Button wpf:LightBar.NoBar="True" Content="{Binding CwPitchButtonText}" Width="100" Height="22"
+                            HorizontalAlignment="Left" Margin="0,0,0,6"
+                            Command="{Binding CycleCwPitchCommand}"
                             Style="{StaticResource MsccGoldButtonStyle}"
-                            ToolTip="Decrease CW speed (WPM)"/>
-                    <Button wpf:LightBar.NoBar="True" Content="+" Width="24" Height="22" Margin="0,0,4,0"
-                            Command="{Binding IncCwSpeedCommand}"
-                            Style="{StaticResource MsccGoldButtonStyle}"
-                            ToolTip="Increase CW speed (WPM)"/>
-                    <TextBlock Text="WPM" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center"/>
+                            ToolTip="Cycle CW pitch (400 / 600 / 800 / 1000 Hz) — same as CW tab"/>
                 </StackPanel>
 
-                <!-- CW PITCH — copy of CW tab control (cycle; same CwPitchIndex binding) -->
-                <TextBlock Text="CW PITCH" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="10"
-                           Margin="0,6,0,2" HorizontalAlignment="Center"/>
-                <Button wpf:LightBar.NoBar="True" Content="{Binding CwPitchButtonText}" Width="100" Height="22"
-                        HorizontalAlignment="Center" Margin="0,0,0,6"
-                        Command="{Binding CycleCwPitchCommand}"
-                        Style="{StaticResource MsccGoldButtonStyle}"
-                        ToolTip="Cycle CW pitch (400 / 600 / 800 / 1000 Hz) — same as CW tab"/>
+                <!-- RIT (back on the right, Ron 2026-11-30: left got too heavy) -->
+                <TextBlock Text="RIT" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="9" Margin="0,5,0,2"
+                           ToolTip="Receive offset on the active VFO; transmit stays on the VFO frequency."/>
+                <Grid Margin="0,0,0,3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="RIT" Height="22" HorizontalAlignment="Stretch" Margin="0,0,2,0"
+                            FontSize="9" FontWeight="Bold" Click="RitToggle_Click"
+                            ToolTip="RIT on / off: receive offset on the active VFO (transmit stays on the VFO frequency). Lit = on.">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RadioState.ActiveVfo.RitOn}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button wpf:LightBar.NoBar="True" Grid.Column="1" Content="Clear" Height="22" HorizontalAlignment="Stretch" Margin="2,0,0,0"
+                            Click="ClearRit_Click" FontSize="9" FontWeight="Bold"
+                            Style="{StaticResource MsccGoldButtonStyle}" ToolTip="Set the RIT offset to 0 (RIT stays on or off)."/>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center"
+                            ToolTip="RIT offset (Hz)">
+                    <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="-500" Maximum="500" SmallChange="10"
+                            Value="{Binding RadioState.ActiveVfo.RitOffsetHz, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="36">
+                        <TextBlock Text="{Binding RadioState.ActiveVfo.RitOffsetHz, StringFormat={}{0}}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
 
-                <!-- RIT — with the CW controls (Ron 2026-11-27: RIT is mostly a CW control) -->
-                <!-- RIT on/off = light-bar button, lit while RIT is on (was a tick box) -->
-                <Button Content="RIT" Width="80" Height="22" HorizontalAlignment="Center" Margin="0,4,0,4"
-                        FontSize="9" FontWeight="Bold" Click="RitToggle_Click"
-                        ToolTip="RIT on / off: receive offset on the active VFO (transmit stays on the VFO frequency). Lit = on.">
+                <!-- LOG (back on the right, Ron 2026-11-30) -->
+                <Button Content="LOG" Height="22" HorizontalAlignment="Stretch" Margin="0,4,0,4"
+                        Command="{Binding ShowDebugLogCommand}"
+                        Foreground="Black" FontSize="9" FontWeight="Bold"
+                        ToolTip="Open debug log viewer (RESET LOGS / Pause)">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding RadioState.ActiveVfo.RitOn}" Value="True">
+                                <DataTrigger Binding="{Binding DebugLogVisible}" Value="True">
                                     <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
+                                    <Setter Property="Foreground" Value="White"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>
                 </Button>
-                <TextBlock Text="RIT OFFSET" HorizontalAlignment="Center" Margin="0,0,0,2"
-                           Foreground="{DynamicResource UiAccentBrush}" FontWeight="Bold" FontSize="10"/>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <Slider Style="{StaticResource MsccPhysicalSlider}" Width="100" Minimum="-500" Maximum="500" SmallChange="10" Value="{Binding RadioState.ActiveVfo.RitOffsetHz, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
-                    <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="36">
-                        <TextBlock Text="{Binding RadioState.ActiveVfo.RitOffsetHz, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
-                    </Border>
-                </StackPanel>
-                <Button wpf:LightBar.NoBar="True" Content="Clear RIT" Width="80" Height="22" HorizontalAlignment="Center" Click="ClearRit_Click" Margin="0,0,0,5" FontSize="9" FontWeight="Bold"
-                        Style="{StaticResource MsccGoldButtonStyle}" ToolTip="Set the RIT offset to 0 (RIT stays on or off)."/>
             </StackPanel>
         </Border>
         </Grid>

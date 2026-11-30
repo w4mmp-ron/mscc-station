@@ -13,6 +13,8 @@ void doAGC(sp_cplx *samps, int nframes);
 void doPanadapter(sp_cplx *fftbuf, int nframes);
 void doRxCalibrate(sp_cplx *incomplex, int nframes);
 sp_float goertzel_mag(int nsamps, sp_float freq, sp_cplx data[]);
+void fm_squelch_read_ini(void);
+extern int G_fm_squelch_enabled;   /* sdrcore.c; client 0xD3 0x80/0x81, recv 3.160 */   /* sdrcore.c, recv 3.159 */
 void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh);
 void framesToComplex(sp_float *inframes, sp_cplx *incomplex, sp_cplx *outcomplex, int nframes);
 void ifShiftDown(sp_cplx *incomplex, int nframes);

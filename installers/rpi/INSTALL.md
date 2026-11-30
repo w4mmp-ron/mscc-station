@@ -12,9 +12,9 @@ releases stay there for roll-back). Put the `.deb` files in one folder on the Pi
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.111 | required: servers (ms-sdr 3.219, recv 3.158, trans 3.165), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` | 1.0.112 | required: servers (ms-sdr 3.220, recv 3.160, trans 3.167), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
 | `mscc-avalonia` | 1.7.08 | optional: MSCC Avalonia client on the Pi (not needed with the Windows client) |
-| `mscc` (Zero) | 1.0.111+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` (Zero) | 1.0.112+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
 
 ```bash
 cd /path/to/the/downloaded/debs
@@ -79,5 +79,17 @@ with `CW_CARRIER=0;`, the servers work as before. The servers read it only at st
 them after a change. A PSoC radio, or a Black Pill older than 3.25, ignores it (ms-sdr logs "off").
 MSCC Init keeps the line when it rewrites `mscc.ini`. Pi servers only (not the Windows or Ubuntu
 servers).
+
+## FM squelch (on by default)
+
+```bash
+mscc stop
+echo 'FM_SQUELCH=0;' >> ~/.local/mscc/mscc.ini     # only to turn it off at start
+mscc start
+```
+
+In FM the receive server mutes the audio while it hears only noise. The client's **SQL** button
+(FM only) turns it on or off while you operate and wins over this line. The **TONE** list next to
+it sends a CTCSS tone for repeaters. Pi servers only (not the Windows servers yet).
 
 Full how-to: [`../../rpi/mscc-deb/INSTALL-FOR-PI.md`](../../rpi/mscc-deb/INSTALL-FOR-PI.md).

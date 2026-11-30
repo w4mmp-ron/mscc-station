@@ -471,6 +471,94 @@ void ssb_modulate(sp_cplx *samps) {
 #define FM_PEAK_DEV_HZ 5000.0f
 #endif
 
+/*
+ * trans 3.166 (2026-11-29, Ron): FM transmit audio chain, as in a normal FM rig:
+ *   DC remove -> 300 Hz high-pass -> 750 us pre-emphasis (gain 1 at 1 kHz)
+ *   -> x2 + clip (5 kHz deviation limit) -> 3 kHz low-pass (4th order) -> modulator.
+ * Before 3.166 the mic audio went to the clipper and modulator with no audio filter at all
+ * (the SSB voice filter and the RF FIR are both skipped in FM), so the signal had no width
+ * limit and clipping products went straight out. The high-pass also leaves room for CTCSS.
+ */
+typedef struct { double b0, b1, b2, a1, a2; double x1, x2, y1, y2; } fm_biquad;
+
+static fm_biquad fm_hp300, fm_preemph, fm_lp3k_a, fm_lp3k_b;
+static int fm_tx_need_reset = 1;
+static double fm_tx_rate = 0.0;
+
+/*
+ * trans 3.167 (2026-11-29, Ron): CTCSS encode. The client sends CMD_SET_TX_HICUT (0xD3)
+ * with 0x40 = tone off, 0x41..0x72 = the 50 standard tones below (overloaded: 0..3 stay the
+ * TX filter). The tone is added after the 3 kHz low-pass at 12% of full deviation (~600 Hz),
+ * voice scaled to 88% so the total stays at 5 kHz. Only while transmitting FM.
+ */
+static const double fm_ctcss_hz[50] = {
+     67.0,  69.3,  71.9,  74.4,  77.0,  79.7,  82.5,  85.4,  88.5,  91.5,
+     94.8,  97.4, 100.0, 103.5, 107.2, 110.9, 114.8, 118.8, 123.0, 127.3,
+    131.8, 136.5, 141.3, 146.2, 151.4, 156.7, 159.8, 162.2, 165.5, 167.9,
+    171.3, 173.8, 177.3, 179.9, 183.5, 186.2, 189.9, 192.8, 196.6, 199.5,
+    203.5, 206.5, 210.7, 218.1, 225.7, 229.1, 233.6, 241.8, 250.3, 254.1 };
+static double fm_ctcss_freq = 0.0, fm_ctcss_phase = 0.0;
+#define FM_CTCSS_LEVEL 0.12
+
+/* code 0x40 = off, 0x41..0x72 = tone 1..50. Returns the tone in Hz (0 = off). */
+double fm_ctcss_set(int code)
+{
+    int n = code - 0x41;
+    fm_ctcss_freq = (n >= 0 && n < 50) ? fm_ctcss_hz[n] : 0.0;
+    return fm_ctcss_freq;
+}
+
+static double fm_bq_run(fm_biquad *f, double x)
+{
+    double y = f->b0 * x + f->b1 * f->x1 + f->b2 * f->x2 - f->a1 * f->y1 - f->a2 * f->y2;
+    f->x2 = f->x1; f->x1 = x;
+    f->y2 = f->y1; f->y1 = y;
+    return y;
+}
+
+/* RBJ cookbook low / high pass, Butterworth stages by Q. */
+static void fm_bq_pass(fm_biquad *f, int high, double fc, double q, double fs)
+{
+    double w = TPI * fc / fs, cw = cos(w), al = sin(w) / (2.0 * q), a0 = 1.0 + al;
+    if (high) {
+        f->b0 = (1.0 + cw) / 2.0 / a0; f->b1 = -(1.0 + cw) / a0; f->b2 = f->b0;
+    } else {
+        f->b0 = (1.0 - cw) / 2.0 / a0; f->b1 = (1.0 - cw) / a0;  f->b2 = f->b0;
+    }
+    f->a1 = -2.0 * cw / a0; f->a2 = (1.0 - al) / a0;
+}
+
+/* Pre-emphasis (1 + s*750us) / (1 + s*tau2), tau2 = ceiling at 6 kHz, bilinear; scaled to gain 1 at 1 kHz. */
+static void fm_bq_preemph(fm_biquad *f, double fs)
+{
+    double t1 = 750.0e-6, t2 = 1.0 / (TPI * 6000.0), k = 2.0 * fs;
+    double d = 1.0 + k * t2, w = TPI * 1000.0 / fs;
+    double re_n, im_n, re_d, im_d, g;
+    f->b0 = (1.0 + k * t1) / d; f->b1 = (1.0 - k * t1) / d; f->b2 = 0.0;
+    f->a1 = (1.0 - k * t2) / d; f->a2 = 0.0;
+    re_n = f->b0 + f->b1 * cos(w); im_n = -f->b1 * sin(w);
+    re_d = 1.0 + f->a1 * cos(w);   im_d = -f->a1 * sin(w);
+    g = sqrt((re_n * re_n + im_n * im_n) / (re_d * re_d + im_d * im_d));
+    if (g > 0.0) { f->b0 /= g; f->b1 /= g; }
+}
+
+static void fm_tx_filters_init(double fs)
+{
+    fm_biquad z = { 0 };
+    fm_hp300 = z; fm_preemph = z; fm_lp3k_a = z; fm_lp3k_b = z;
+    fm_bq_pass(&fm_hp300, 1, 300.0, 0.70710678, fs);
+    fm_bq_preemph(&fm_preemph, fs);
+    fm_bq_pass(&fm_lp3k_a, 0, 3000.0, 0.54119610, fs);
+    fm_bq_pass(&fm_lp3k_b, 0, 3000.0, 1.30656296, fs);
+    fm_tx_rate = fs;
+}
+
+/* Called for every non-FM block (main.c): the next FM block starts the filters from zero. */
+void fm_modulate_reset(void)
+{
+    fm_tx_need_reset = 1;
+}
+
 void fm_modulate(sp_cplx *samps) {
     int i;
     sp_float gain = 0.85f;
@@ -480,15 +568,33 @@ void fm_modulate(sp_cplx *samps) {
     static int fm_peak_log_skip = 0;
     sp_float peak = 0.0f;
 
+    if (fm_tx_need_reset || fm_tx_rate != (double)mystate.samplerate) {
+        fm_tx_filters_init((double)mystate.samplerate);
+        fm_tx_need_reset = 0;
+    }
+
     for (i = 0; i < mystate.nfft - mystate.filtertaps; i++) {
+        double a;
         sp_float audio = samps[i].real;
         /* Slow DC remove so mic bias does not park the carrier off-frequency. */
         fm_dc += 0.001f * (audio - fm_dc);
         audio -= fm_dc;
-        /* Modest pre-gain so typical mic levels approach ~5 kHz peak. */
-        audio *= 2.0f;
-        if (audio > 1.0f) audio = 1.0f;
-        if (audio < -1.0f) audio = -1.0f;
+        /* 300 Hz high-pass, then 750 us pre-emphasis (1 kHz level unchanged). */
+        a = fm_bq_run(&fm_hp300, (double)audio);
+        a = fm_bq_run(&fm_preemph, a);
+        /* Modest pre-gain so typical mic levels approach ~5 kHz peak; clip = deviation limit. */
+        a *= 2.0;
+        if (a > 1.0) a = 1.0;
+        if (a < -1.0) a = -1.0;
+        /* 3 kHz low-pass after the clipper: removes the clipping products, keeps FM width normal. */
+        a = fm_bq_run(&fm_lp3k_a, a);
+        a = fm_bq_run(&fm_lp3k_b, a);
+        if (fm_ctcss_freq > 0.0) {   /* 3.167 CTCSS */
+            a = a * (1.0 - FM_CTCSS_LEVEL) + FM_CTCSS_LEVEL * sin(fm_ctcss_phase);
+            fm_ctcss_phase += TPI * fm_ctcss_freq / (double)mystate.samplerate;
+            if (fm_ctcss_phase > TPI) fm_ctcss_phase -= TPI;
+        }
+        audio = (sp_float)a;
         if (fabs(audio) > peak) peak = (sp_float)fabs(audio);
 
         fm_audio_phase += dev_inc * audio;

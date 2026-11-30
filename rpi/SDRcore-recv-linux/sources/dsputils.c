@@ -431,6 +431,8 @@ void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh)
                 } else {
                         half = 5500.0f;
                 }
+                /* 3.159: the widest client high-cut (5500) means normal FM: +-7.5 kHz (Carson for +-5 kHz) */
+                if (half >= 5500.0f) half = 7500.0f;
                 if (half < 3000.0f) half = 3000.0f;
                 if (half > 8000.0f) half = 8000.0f;
                 mystate.lastHRFiltLow = 50.0f;

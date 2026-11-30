@@ -160,6 +160,10 @@ public class UdpRadioService : IRadioService, IDisposable
     public string? RadioSwrMeterIp => _radioSwrMeterIp;
     private volatile bool _radioSwrMeterViaServer;   // a 0x0F came from ms-sdr this session
     public bool RadioSwrMeterViaServer => _radioSwrMeterViaServer;
+    public Func<string?>? SwrMeterIpFilter { get; set; }
+    // cmd-121b: with a filter, SWR/FWD/REV wait here for the 0x0F that names their meter.
+    private float? _pendSwr, _pendFwd, _pendRef;
+    private string? _swrDropLoggedIp;
 
     // Frequency Calibration reports (progress 0-100, status 1=success/0=fail, delta Hz from check)
     public event Action<int>? CalProgressReported;
@@ -2398,6 +2402,47 @@ public class UdpRadioService : IRadioService, IDisposable
     /// </summary>
     private bool TryHandleExtendedSwrMeter(byte sub, byte[] payload)
     {
+        string? filterIp = null;
+        try { filterIp = SwrMeterIpFilter?.Invoke()?.Trim(); } catch { filterIp = null; }
+        bool filtering = !string.IsNullOrEmpty(filterIp);
+        if (filtering && sub != Opcodes.EXT_CMD_SET_SWR_FAULT)
+        {
+            // Hold until the 0x0F of the same meter packet says which meter sent it.
+            switch (sub)
+            {
+                case Opcodes.EXT_CMD_SET_SWR:
+                    if (payload.Length >= 2) { _pendSwr = Math.Max(1f, payload[1] / 10f); return true; }
+                    return false;
+                case Opcodes.EXT_CMD_SET_FORWARD_POWER:
+                    if (payload.Length >= 5) { _pendFwd = BitConverter.ToUInt32(payload, 1) / 1000f; return true; }
+                    return false;
+                case Opcodes.EXT_CMD_SET_REVERSE_POWER:
+                    if (payload.Length >= 5) { _pendRef = BitConverter.ToUInt32(payload, 1) / 1000f; return true; }
+                    return false;
+                default:
+                    return false;
+            }
+        }
+        if (filtering && payload.Length >= 3)
+        {
+            bool online0 = payload[2] != 0;
+            string? ip0 = payload.Length >= 7 && (payload[3] | payload[4] | payload[5] | payload[6]) != 0
+                ? $"{payload[3]}.{payload[4]}.{payload[5]}.{payload[6]}" : null;
+            if (online0 && ip0 != null && !string.Equals(ip0, filterIp, StringComparison.OrdinalIgnoreCase))
+            {
+                _pendSwr = _pendFwd = _pendRef = null;
+                if (_swrDropLoggedIp != ip0)
+                {
+                    _swrDropLoggedIp = ip0;
+                    DebugMonitor.MonitorTextBoxText($" SWR meter: ignoring meter {ip0} (not the active meter {filterIp})");
+                }
+                return true;   // handled: dropped
+            }
+            if (_pendSwr.HasValue) _radioSwr = _pendSwr.Value;
+            if (_pendFwd.HasValue) _radioSwrFwd = _pendFwd.Value;
+            if (_pendRef.HasValue) _radioSwrRef = _pendRef.Value;
+            _pendSwr = _pendFwd = _pendRef = null;
+        }
         bool handled = false;
         switch (sub)
         {
