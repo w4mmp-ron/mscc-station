@@ -1771,7 +1771,7 @@
                         Padding="10" Margin="0,12,0,0">
                   <StackPanel Spacing="6">
                     <TextBlock Text="SWR METER" Classes="mscc-face-heading" FontSize="13"/>
-                    <TextBlock Text="External WiFi SWR (HF/LF). The meter must unicast UDP to this computer, or ms-sdr relays it (SWR_METER_TO_GUI). Profile follows Proficio/Geminus. Only one meter powered at a time. IP is filled in from the first packet."
+                    <TextBlock Text="External WiFi SWR (HF/LF). When the servers run on this computer, MSCC turns the server's meter link on or off with this box and the readings come through the server. Otherwise the meter must send UDP to this computer. Profile follows Proficio/Geminus. Only one meter powered at a time. IP is filled in from the first packet."
                                Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
                     <CheckBox Content="Enable external SWR meter" IsChecked="{Binding SwrEnabled}"
                               FontSize="12" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
@@ -1844,8 +1844,8 @@
             <Button Content="PTT" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
                     Command="{Binding TogglePttCommand}"
                     Classes="mscc-bar"
-                    Classes.mscc-tx-on="{Binding PttOn}"
-                    ToolTip.Tip="Transmit (PTT) for voice modes (USB/LSB/AM…). In CW, Proficio keys PA from the keyer/paddle line — host PTT does not drive CW RF. Red = host PTT latched."/>
+                    Classes.mscc-tx-on="{Binding PttLit}"
+                    ToolTip.Tip="Transmit (PTT) for voice modes (USB/LSB/AM...). In CW, Proficio keys PA from the keyer/paddle line; host PTT does not drive CW RF. Red = transmitting: host PTT, or WSJT-X / CAT keyed the radio (then the button is locked until RX)."/>
             <Button Content="TUN" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
                     Command="{Binding ToggleTuneCommand}"
                     Classes="mscc-bar"

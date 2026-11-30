@@ -474,6 +474,11 @@
         <Setter Property="Opacity" Value="0.45"/>
         <Setter Property="Foreground" Value="{DynamicResource UiBarTextDisabledBrush}"/>
       </Style>
+      <!-- Server/CAT TX locks the button (CanUserControlTransmit) but it stays red, bar included. -->
+      <Style Selector="^.mscc-tx-on:disabled">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="Foreground" Value="{DynamicResource UiBarTextTxBrush}"/>
+      </Style>
     </ControlTheme>
 
     <!-- Folder tabs. The strip draws the top rail. Margin 4 equals TabControl Padding 2
