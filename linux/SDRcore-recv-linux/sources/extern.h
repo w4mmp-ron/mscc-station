@@ -26,7 +26,7 @@
  * Month is months from 09/24. Release number 0-9.
  */
 #define VERSION_MAJOR 3
-#define VERSION_MINOR 157   /* 3.157 (2026-11-19): "MSCC-VERSION sdrcore-recv 3.157" tag in the file + log line, for mscc status. 3.156 (2026-11-14): RX I/Q band cleared on band change and by 0x58 band 0 (client leaves the RX IQ session) */
+#define VERSION_MINOR 158   /* 3.158 (2026-11-30): Pi catch-up — stored CW carrier (cw_carrier_rx.c, off unless CW_CARRIER=1); FM receive 300 Hz high-pass + 3 kHz low-pass, noise squelch (FM_SQUELCH, default on), default FM filter +-7.5 kHz; CMD_SET_TX_HICUT 0xD3 0x80/0x81 squelch. 3.157 (2026-11-19): "MSCC-VERSION sdrcore-recv 3.157" tag in the file + log line, for mscc status. 3.156 (2026-11-14): RX I/Q band cleared on band change and by 0x58 band 0 (client leaves the RX IQ session) */
 /* 3.155 (2026-11-13): Linux radio I/Q search: never a .monitor; "Ultimus" product name accepted (Stew) */
 /* 3.154 (2026-11-13): build-warning fixes, CMD_SET_BW_LOCUT unknown value keeps the low cut (as Windows recv 3.154) */
 #define VERSION_MS_SDRCORE_RECV ((((VERSION_MINOR) << 8) & 0xff00) | ((VERSION_MAJOR) & 0x00ff))
