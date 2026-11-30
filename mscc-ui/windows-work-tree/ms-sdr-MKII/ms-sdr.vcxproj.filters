@@ -13,6 +13,7 @@
     <ClCompile Include="source\usbcmd.c" />
     <ClCompile Include="source\main-controller.c" />
     <ClCompile Include="source\amplifier.c" />
+    <ClCompile Include="source\cw_carrier.c" />
     <ClCompile Include="source\calibrate.c" />
     <ClCompile Include="source\comm-port.c" />
     <ClCompile Include="source\crc.c" />

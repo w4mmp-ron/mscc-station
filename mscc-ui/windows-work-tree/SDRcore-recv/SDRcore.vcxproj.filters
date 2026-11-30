@@ -104,6 +104,9 @@
     <ClCompile Include="sources\main.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="sources\cw_carrier_rx.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="sources\remote_phones.c">
       <Filter>Source Files</Filter>
     </ClCompile>

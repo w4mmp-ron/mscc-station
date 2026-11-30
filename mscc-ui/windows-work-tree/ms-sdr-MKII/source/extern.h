@@ -575,6 +575,13 @@ extern void Swr_wifi_tune(int on);          /* TUN flag to the meter (tune allow
 
 void Audio_stats_busy(const char *why);   // Pi 3.195 port: restarts the pill audio stats window
 extern uint8_t G_pill_stats;              // mscc.ini PILL_STATS= (default 0 = off)
+/* cw-carrier (cw_carrier.c): mscc.ini CW_CARRIER= (default 0 = off) */
+extern uint8_t G_cw_carrier_ini;
+extern uint8_t G_cw_carrier_ok;
+void Cw_carrier_startup(void);
+void Cw_carrier_block(const char *msg, int len);
+void Cw_carrier_tick(void);
+void Cw_carrier_stop(void);
 extern void Factory_park_live_settings(void);
 extern const char *Factory_line_from_major(int major);
 extern INT8 G_int;

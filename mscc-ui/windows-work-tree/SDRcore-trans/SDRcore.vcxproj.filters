@@ -63,12 +63,18 @@
     <ClCompile Include="sources\remote_mic.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="sources\cw_carrier.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="sources\commands.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="sources\remote_mic.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="sources\cw_carrier.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="sources\dsputils.h">

@@ -53,7 +53,9 @@
 //								0x10	// V1.4: 
 #define CMD_READ_EEPROM   0x11 // V1.4: Not implemented
 
-#define CMD_SET_IO    0x15
+/* 0x15 reclaimed 2026-11-25 (Pi 0991a328): CMD_SET_CW_CARRIER, defined with CMD_SET_STOP.
+ * Old CMD_SET_IO lived here. The built server does not call it (source/old MFC only). */
+//#define CMD_SET_IO    0x15
 #define CMD_GET_IO    0x16
 #define CMD_SET_FILTER   0x17
 #define CMD_SET_RX_BAND_FILTER 0x18 // V15.12
@@ -470,6 +472,7 @@
 #define CMD_SET_FAN_ON_TEMPERATURE 0xFD
 #define CMD_CHECK_GUI_STATUS 0xFE
 #define CMD_SET_STOP 0xFF
+#define CMD_SET_CW_CARRIER 0x15   /* stored CW carrier, radio + trans + recv (cw_carrier.c; Pi 0991a328) */
 
 //START EXTENDED COMMANDS
 #define CMD_SET_EXTENDED_COMMAND 0x0B
@@ -500,7 +503,7 @@
 // MFC Function Codes
 #define CMD_MFC_AUTO_ZERO 0x13
 #define CMD_MFC_SET_ZERO 0x14
-#define CMD_MFC_SET_BAND 0x15
+//#define CMD_MFC_SET_BAND 0x15  /* reclaimed 2026-11-25: CMD_SET_CW_CARRIER */
 #define CMD_MFC_SET_FAVS 0x16
 #define CMD_MFC_SET_STEP 0x17
 #define CMD_MFC_SET_TUNE 0x18
