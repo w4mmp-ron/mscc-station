@@ -83,9 +83,74 @@ public static class SkinManager
 
     public static string CanonicalName(string? name) => Get(name)?.Name ?? OffName;
 
-    public static void Apply(string? name) => Apply(Get(name));
+    public static void Apply(string? name, bool applySpectrum = true) => Apply(Get(name), applySpectrum);
 
-    public static void Apply(Skin? skin)
+    /// <param name="applySpectrum">False at start-up: the ini already holds the spectrum colours the user had
+    /// (they may have changed them after picking the skin), so only a real skin pick sets them.</param>
+    public static void Apply(Skin? skin, bool applySpectrum = true)
+    {
+        if (applySpectrum && skin != null)
+            ApplySpectrum(skin);
+        ApplyFace(skin);
+    }
+
+    /// <summary>Face stays. The five colour keys become the live spectrum colours and palette (Stew's cmd-122).</summary>
+    public static Skin StampLiveSpectrum(Skin skin) =>
+        skin.WithSpectrumColors(
+            SpectrumWaterfallSettings.SpectrumBackground,
+            SpectrumWaterfallSettings.SpectrumBackgroundRgb,
+            SpectrumWaterfallSettings.SpectrumFill,
+            SpectrumWaterfallSettings.SpectrumLine,
+            SpectrumWaterfallSettings.WaterfallPalette);
+
+    /// <summary>
+    /// Present keys only. A skin with none of them (built-ins, old files) does not touch the spectrum
+    /// colours, the palette, or any slider. The palette goes to the live view and both HF and LF banks.
+    /// </summary>
+    private static void ApplySpectrum(Skin skin)
+    {
+        if (!skin.HasSpectrumKeys)
+            return;
+
+        if (SkinFile.TrySpectrumBackground(skin.SpectrumBackground, out string background))
+        {
+            SpectrumWaterfallSettings.SpectrumBackground = background;
+            if (string.Equals(background, "CUSTOM", StringComparison.OrdinalIgnoreCase)
+                && SkinFile.TryHex(skin.SpectrumBackgroundRgb, out Color custom))
+                SpectrumWaterfallSettings.SpectrumBackgroundRgb = SkinFile.Hex(custom);
+        }
+        else if (skin.SpectrumBackground == null && SkinFile.TryHex(skin.SpectrumBackgroundRgb, out Color onlyRgb))
+        {
+            SpectrumWaterfallSettings.SpectrumBackgroundRgb = SkinFile.Hex(onlyRgb);
+        }
+        SpectrumWaterfallSettings.ApplySpectrumBackgroundToRenderer();
+
+        if (SkinFile.TrySpectrumFill(skin.SpectrumFill, out string fill))
+        {
+            SpectrumWaterfallSettings.SpectrumFill = fill;
+            MSCC.Wpf.Controls.SpectrumColorSettings.SetFill(fill);
+        }
+        if (SkinFile.TrySpectrumLine(skin.SpectrumLine, out string line))
+        {
+            SpectrumWaterfallSettings.SpectrumLine = line;
+            MSCC.Wpf.Controls.SpectrumColorSettings.SetLine(line);
+        }
+        if (SkinFile.TryWaterfallPalette(skin.WfPalette, out string palette))
+        {
+            MSCC.Wpf.Controls.SpectrumColorSettings.SetWaterfallPalette(palette);
+            string canonical = MSCC.Wpf.Controls.SpectrumColorSettings.WaterfallPaletteName;
+            SpectrumWaterfallSettings.WaterfallPalette = canonical;
+            SpectrumWaterfallSettings.WaterfallHfPalette = canonical;
+            SpectrumWaterfallSettings.WaterfallLfPalette = canonical;
+        }
+        SpectrumWaterfallSettings.Save();
+        SpectrumColorsChanged?.Invoke();
+    }
+
+    /// <summary>A skin pick changed the spectrum colours (the S/W window re-selects its lists).</summary>
+    public static event Action? SpectrumColorsChanged;
+
+    private static void ApplyFace(Skin? skin)
     {
         var app = Application.Current;
         if (app == null) return;

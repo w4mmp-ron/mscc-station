@@ -84,7 +84,7 @@ public partial class MainWindow : Window
                 vm.TintOffset = SpectrumWaterfallSettings.TintOffset;
                 vm.AutoTuneOnBandChange = SpectrumWaterfallSettings.AutoTuneOnBandChange;
                 Skins.SkinManager.LoadCustom();
-                Skins.SkinManager.Apply(SpectrumWaterfallSettings.Skin);   // "Off" = today's look
+                Skins.SkinManager.Apply(SpectrumWaterfallSettings.Skin, applySpectrum: false);   // "Off" = today's look; the ini keeps the spectrum colours
                 // Re-apply after SpectrumWaterfallSettings.Load() in this ctor (VM may have read earlier static load).
                 // Set backing preference without relying on property order: assign after load.
                 if (vm.AutoStartServers != SpectrumWaterfallSettings.AutoStartServers)

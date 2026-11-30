@@ -2,6 +2,17 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R11-30-2 — 2026-11-30  (WPF 11.30.2; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
+
+### Added
+- **Save to Skin** (Settings → UI Appearance, next to Create Skin): saves the spectrum BACKGROUND (and its custom colour), FILL, LINE and the waterfall palette into the selected skin. Picking that skin later puts them back (the palette for both Proficio and Geminus). A built-in skin can't change, so it offers to save a new skin under a name you type. Create Skin's Save As keeps the current spectrum colours too, and Export / Import carry them in the .skin file (same file as MSCC Avalonia). Skins without saved colours leave the spectrum alone. Start-up keeps the colours you last used.
+
+### Changed
+- **S/W is a toggle:** the first press opens the Spectrum / Waterfall window and lights the bar, the second press closes it (it used to bring the open window to the front).
+
+### Tested
+- On Ron's PC: Save to Skin tried ("works fine"). The S/W toggle built and installed.
+
 ## R11-30-1 — 2026-11-30  (WPF 11.30.1; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Fixed
@@ -11,7 +22,7 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 - Remote Audio window: "VAC" dropped from the digital labels (DIGITAL RX, DIGITAL MIC TX, Mute digital play).
 
 ### Tested
-- On Ron's PC with the radio: TUN keys and the meter readings are back. A real trip (red RESET) not tried yet.
+- On Ron's PC with the radio: TUN keys, the meter readings are back, and a real trip shows the red RESET and clears with it.
 
 ## R11-30-0 — 2026-11-30  (WPF 11.30.0; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 

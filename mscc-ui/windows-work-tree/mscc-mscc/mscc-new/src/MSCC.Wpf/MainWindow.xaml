@@ -2371,7 +2371,7 @@
                     </Button>
 
                     <!-- Row 2, Col 1: S/W — selected darker when popup open -->
-                    <Button Grid.Row="2" Grid.Column="1" Content="S/W" Height="20" HorizontalAlignment="Stretch" Command="{Binding ShowSpecWaterfallCommand}" Margin="2,2,0,0" FontSize="9" VerticalAlignment="Center" ToolTip="SPECTRUM / WATERFALL CONTROLS">
+                    <Button Grid.Row="2" Grid.Column="1" Content="S/W" Height="20" HorizontalAlignment="Stretch" Command="{Binding ShowSpecWaterfallCommand}" Margin="2,2,0,0" FontSize="9" VerticalAlignment="Center" ToolTip="SPECTRUM / WATERFALL CONTROLS: press to open, press again to close.">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
                                 <Style.Triggers>

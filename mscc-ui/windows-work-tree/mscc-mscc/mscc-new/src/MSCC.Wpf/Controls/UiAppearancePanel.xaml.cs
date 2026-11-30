@@ -412,6 +412,7 @@ public partial class UiAppearancePanel : UserControl
             ColourPickersPanel.ToolTip = off ? null : "These colours apply when the skin is Off.";
         }
         if (SkinExportButton != null) SkinExportButton.IsEnabled = !off;
+        if (SkinSaveSpectrumButton != null) SkinSaveSpectrumButton.IsEnabled = !off;
         if (SkinDeleteButton != null) SkinDeleteButton.IsEnabled = Skins.SkinManager.Current?.IsCustom == true;
     }
 
@@ -441,8 +442,9 @@ public partial class UiAppearancePanel : UserControl
         };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         // Built-ins export as their three role colours, the same file Avalonia writes.
-        var export = Skins.SkinDerive.FromRoles(skin.Name, skin.RoleFace, skin.RoleText, skin.RoleButton,
-                                                SpectrumWaterfallSettings.BacklightPercent);
+        // A custom skin's spectrum keys go with it (cmd-122); a built-in has none.
+        var export = skin.CopySpectrumTo(Skins.SkinDerive.FromRoles(skin.Name, skin.RoleFace, skin.RoleText, skin.RoleButton,
+                                                SpectrumWaterfallSettings.BacklightPercent));
         if (!Skins.SkinFile.TryWrite(dlg.FileName, export, out string? error))
             MessageBox.Show(error ?? "Could not save the skin.", "Export skin", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
@@ -477,8 +479,8 @@ public partial class UiAppearancePanel : UserControl
             if (r == MessageBoxResult.No)
                 name = Skins.SkinFile.NextCopyName(name, Skins.SkinManager.CustomSkins.Select(s => s.Name));
         }
-        var skin = Skins.SkinDerive.FromRoles(name, read.Skin.RoleFace, read.Skin.RoleText, read.Skin.RoleButton,
-                                              read.Skin.BacklightPercent ?? 100);
+        var skin = read.Skin.CopySpectrumTo(Skins.SkinDerive.FromRoles(name, read.Skin.RoleFace, read.Skin.RoleText, read.Skin.RoleButton,
+                                              read.Skin.BacklightPercent ?? 100));
         if (!Skins.SkinFile.TrySave(skin, out error))
         {
             MessageBox.Show(owner, error ?? "Could not save the skin.", "Import skin", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -486,6 +488,110 @@ public partial class UiAppearancePanel : UserControl
         }
         Skins.SkinManager.AddOrReplaceCustom(skin);
         SelectSkin(skin.Name);
+    }
+
+    /// <summary>
+    /// Save to Skin (port of Stew's Avalonia cmd-122): today's spectrum BACKGROUND (+ custom RGB), FILL, LINE and
+    /// waterfall palette go into the selected custom skin. A built-in can't change, so it offers a new skin.
+    /// </summary>
+    private void OnSaveSkinSpectrumClick(object sender, RoutedEventArgs e)
+    {
+        var owner = Window.GetWindow(this);
+        var skin = Skins.SkinManager.Current;
+        if (skin == null) return;   // Off has no skin file (button is greyed then)
+
+        if (skin.IsCustom && !Skins.SkinFile.IsBuiltInName(skin.Name))
+        {
+            var stamped = Skins.SkinManager.StampLiveSpectrum(skin);
+            if (!Skins.SkinFile.TrySave(stamped, out string? error))
+            {
+                MessageBox.Show(owner, error ?? "Could not save the skin.", "Save to Skin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            Skins.SkinManager.AddOrReplaceCustom(stamped);
+            Skins.SkinManager.Apply(stamped, applySpectrum: false);
+            MessageBox.Show(owner, $"Saved the spectrum colours to the skin \"{stamped.Name}\".", "Save to Skin",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (MessageBox.Show(owner, "Built-in skins can't be changed. Save as a new skin?", "Save to Skin",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+        string? entered = PromptForName(owner, "Name for the new skin:", "Save to Skin");
+        if (entered == null) return;
+        string name = entered.Replace("\r", "").Replace("\n", "").Trim();
+        if (name.Length > 32) name = name[..32].Trim();
+        if (name.Length == 0 || Skins.SkinFile.SanitizeStem(name) == null)
+        {
+            MessageBox.Show(owner, "Pick a name.", "Save to Skin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (Skins.SkinFile.IsBuiltInName(name) || Skins.SkinManager.IsOffName(name))
+        {
+            MessageBox.Show(owner, $"\"{Skins.SkinFile.BuiltInCanonical(name)}\" is a built-in name. Pick another.", "Save to Skin",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var existing = Skins.SkinManager.CustomSkins.Select(s => s.Name).ToList();
+        if (existing.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            string copy = Skins.SkinFile.NextCopyName(name, existing);
+            if (MessageBox.Show(owner, $"A skin named \"{name}\" already exists. Save as \"{copy}\"?", "Save to Skin",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            name = copy;
+        }
+        var created = Skins.SkinManager.StampLiveSpectrum(
+            Skins.SkinDerive.FromRoles(name, skin.RoleFace, skin.RoleText, skin.RoleButton, SpectrumWaterfallSettings.BacklightPercent));
+        if (!Skins.SkinFile.TrySave(created, out string? writeError))
+        {
+            MessageBox.Show(owner, writeError ?? "Could not save the skin.", "Save to Skin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Skins.SkinManager.AddOrReplaceCustom(created);
+        Skins.SkinManager.Apply(created, applySpectrum: false);
+        SpectrumWaterfallSettings.Skin = created.Name;
+        SpectrumWaterfallSettings.Save();
+    }
+
+    /// <summary>Small name box: OK returns the text, Cancel / Esc / X returns null.</summary>
+    private static string? PromptForName(Window? owner, string message, string title)
+    {
+        var win = new Window
+        {
+            Title = title,
+            Width = 380,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            WindowStartupLocation = owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
+            Owner = owner,
+            Background = new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B)),
+        };
+        var box = new TextBox { Margin = new Thickness(12, 0, 12, 0), Height = 24, VerticalContentAlignment = VerticalAlignment.Center };
+        box.SetResourceReference(BackgroundProperty, "UiInputFillBrush");
+        box.SetResourceReference(ForegroundProperty, "UiInputTextBrush");
+        box.SetResourceReference(BorderBrushProperty, "UiInputBorderBrush");
+        box.SetResourceReference(TextBox.CaretBrushProperty, "UiInputTextBrush");
+        var ok = new Button { Content = "OK", Width = 76, Height = 24, IsDefault = true, Margin = new Thickness(0, 0, 6, 0) };
+        var cancel = new Button { Content = "Cancel", Width = 76, Height = 24, IsCancel = true };
+        foreach (var b in new[] { ok, cancel })
+        {
+            b.SetResourceReference(StyleProperty, "MsccGoldButtonStyle");
+            MSCC.Wpf.LightBar.SetNoBar(b, true);
+        }
+        ok.Click += (_, _) => win.DialogResult = true;
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12, 10, 12, 12) };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = message, Foreground = Brushes.White, Margin = new Thickness(12, 12, 12, 6), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(box);
+        panel.Children.Add(buttons);
+        win.Content = panel;
+        win.Loaded += (_, _) => box.Focus();
+        return win.ShowDialog() == true ? box.Text ?? "" : null;
     }
 
     private void OnDeleteSkinClick(object sender, RoutedEventArgs e)

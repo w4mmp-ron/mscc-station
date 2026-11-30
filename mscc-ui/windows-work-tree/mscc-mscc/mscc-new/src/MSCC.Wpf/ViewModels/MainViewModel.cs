@@ -5610,15 +5610,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ShowSpecWaterfall()
     {
-        // Single instance only — if already open, bring it to front
+        // Toggle (Ron 2026-11-30): open -> second press closes it (Closed turns the light bar off
+        // and keeps the window position). Single instance only.
         if (_specWaterfallWindow != null)
         {
-            if (_specWaterfallWindow.WindowState == WindowState.Minimized)
-                _specWaterfallWindow.WindowState = WindowState.Normal;
-            _specWaterfallWindow.Activate();
-            _specWaterfallWindow.Focus();
-            SpecWfVisible = true;
-            MonitorTextBoxText(" S/W button pressed - Spectrum/Waterfall controls already open (activated)");
+            MonitorTextBoxText(" S/W button pressed - closing Spectrum/Waterfall controls");
+            _specWaterfallWindow.Close();
             return;
         }
 
