@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R11-30-0** · 2026-11-30
+**Release R11-30-1** · 2026-11-30
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R11-30-0-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R11-30-1-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.112_arm64.deb`, `mscc-avalonia_1.7.08_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.112+zero1_arm64.deb` instead of `mscc_1.0.112_arm64.deb` |
 
@@ -21,14 +21,14 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 11.30.0 | Avalonia 1.7.08 | Avalonia 1.7.08 |
+| MSCC client | WPF 11.30.1 | Avalonia 1.7.08 | Avalonia 1.7.08 |
 | ms-sdr (server) | 3.214 | 3.220 | 3.215 |
 | recv (receive server) | 3.155 | 3.160 | 3.157 |
 | trans (transmit server) | 3.159 | 3.167 | 3.163 |
 
 Avalonia 1.7.08 (Pi and Ubuntu): connect keeps the server's settings. LF not yet tested on Geminus.
 
-WPF 11.30.0: FM TONE (CTCSS) and SQL (squelch) buttons, SIMPLEX button, SWR fault shown once and cleared only when the meter agrees, PTT lit when WSJT-X keys, tidier right panel, CMP usable on Remote Phones. Details: Windows change log.
+WPF 11.30.1: SWR meter entered by name (hf-swr-meter.local) works again. WPF 11.30.0: FM TONE (CTCSS) and SQL (squelch) buttons, SIMPLEX button, SWR fault shown once and cleared only when the meter agrees, PTT lit when WSJT-X keys, tidier right panel, CMP usable on Remote Phones. Details: Windows change log.
 
 Pi FM (trans 3.166 / 3.167, recv 3.159 / 3.160, ms-sdr 3.220): transmit audio 300 Hz to 3 kHz with pre-emphasis, CTCSS tone for repeaters; receive 300 Hz to 3 kHz, noise squelch (`FM_SQUELCH=0;` in the Pi's mscc.ini turns it off), ±7.5 kHz filter. Pi ms-sdr 3.219: a released session gets no more traffic; 3.218: real SWR to WSJT-X over CAT. Pi trans 3.165: remote mic buffer `BUFFER_MS=`. Stored CW carrier: `CW_CARRIER=1;` in the Pi's mscc.ini (Pi install guide). `mscc status` lists packages, servers, firmware and the newest release. Windows ms-sdr 3.214: Zadig or WinUSB (Black Pill 3.17+ needs no Zadig).
 

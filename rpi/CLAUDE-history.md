@@ -2264,3 +2264,8 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 - WPF 11.30.0 (Ron's client): FM TONE + SQL, SIMPLEX light-bar button, SWR fault port of Avalonia cmd-121/121b (one non-modal window per latch, 3 s confirmed clear, active-meter IP filter, RESET for the whole latch; forced RX kept with the meter unticked), PTT lit on CAT TX, right panel layout (FM / CW parts by mode, NOISE heading, LOG on the right), CMP follows the active audio path, Remote window Playback EQ in PHONES RX.
 - Pi mscc 1.0.112 (file-by-file: control + 3 servers; 128 files), Zero 1.0.112+zero1 (130 files). Windows R11-30-0 (client only). Pi Avalonia 1.7.08 reused. Not on the air yet (Stew tests FM).
 - Note for Stew: R11-30-0 section in the Pi-server-changes note; SWR forced-RX note pushed separately (c8fec83d).
+
+## R11-30-1 (2026-11-30, Ron "cut release")
+
+- WPF 11.30.1: fix for 11.30.0's active-meter filter, which compared the Settings meter NAME (hf-swr-meter.local) with the IP from ms-sdr and dropped every report (no readings, no RESET, ms-sdr kept TX blocked after a trip). Names are looked up in the background (5 min cache); no filter if a name can't be looked up. Remote window "VAC" dropped from the digital labels. Ron tested TUN + readings.
+- Pi mscc 1.0.112, Zero 1.0.112+zero1 and Pi Avalonia 1.7.08 reused unchanged. Windows servers unchanged.

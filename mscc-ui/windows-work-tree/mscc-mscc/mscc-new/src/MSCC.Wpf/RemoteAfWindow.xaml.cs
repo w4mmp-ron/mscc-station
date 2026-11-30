@@ -114,8 +114,8 @@ public partial class RemoteAfWindow : Window
         bool digi = _vm.RemoteDigitalAudio;
         Title = digi ? "Remote Digital" : "Remote Phones";
         TitleBlock.Text = digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
-        RxHeading.Text = digi ? "DIGITAL RX (VAC)" : "PHONES RX";
-        MicHeading.Text = digi ? "DIGITAL MIC TX (VAC)" : "MIC TX";
+        RxHeading.Text = digi ? "DIGITAL RX" : "PHONES RX";
+        MicHeading.Text = digi ? "DIGITAL MIC TX" : "MIC TX";
         VacHint.Text = digi
             ? "WSJT-X: TS-2000, CAT on the COM in Settings, PTT as on the CAT line below, audio CABLE Output / CABLE Input, Tx ~1500 Hz. Play=CABLE Input, Mic=CABLE Output."
             : "";
@@ -134,7 +134,7 @@ public partial class RemoteAfWindow : Window
                   })
                 : $"CAT: not open ({catPort}). Check Settings COM.";
         EqPanel.Visibility = digi ? Visibility.Collapsed : Visibility.Visible;
-        MuteCheck.Content = digi ? "Mute VAC play" : "Mute phones";
+        MuteCheck.Content = digi ? "Mute digital play" : "Mute phones";
         MicVolumeSlider.IsEnabled = true;
         int micPct = digi
             ? SpectrumWaterfallSettings.RemoteDigitalMicVolume

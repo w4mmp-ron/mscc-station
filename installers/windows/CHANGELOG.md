@@ -2,6 +2,17 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R11-30-1 — 2026-11-30  (WPF 11.30.1; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
+
+### Fixed
+- **SWR meter entered by name** (for example `hf-swr-meter.local` in Settings): 11.30.0 compared the name with the meter's IP, so it threw away every report from the meter: no FWD / SWR readings, no red RESET after a trip, and the server kept transmit blocked (TUN did not key) until the meter was reset by hand. The name is now looked up first; if it can't be, every meter is taken, as before.
+
+### Changed
+- Remote Audio window: "VAC" dropped from the digital labels (DIGITAL RX, DIGITAL MIC TX, Mute digital play).
+
+### Tested
+- On Ron's PC with the radio: TUN keys and the meter readings are back. A real trip (red RESET) not tried yet.
+
 ## R11-30-0 — 2026-11-30  (WPF 11.30.0; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Added
