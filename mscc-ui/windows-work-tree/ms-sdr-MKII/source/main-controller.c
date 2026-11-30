@@ -152,6 +152,8 @@ struct cfg {
 struct cw_parameters_record cw_record;
 
 struct sockaddr_in si_me, si_other, si_gui;
+/* 3.219: si_gui as set from MSCC_IP at start-up; put back by Session_Release (Stew 2026-11-28). */
+static struct sockaddr_in si_gui_configured;
 int dll_s, gui_s, recv_len;
 int slen = sizeof (si_other);
 
@@ -205,6 +207,20 @@ void Session_Release(void) {
     memset(&G_session_client, 0, sizeof(G_session_client));
     G_MSCC_Initialized = FALSE;
     G_gui_running = 0;
+    /*
+     * 3.219 (Pi 0e53e025, Stew 2026-11-28): a released server must stop talking to the last
+     * client. Before, si_gui kept the last peer and G_Remote_GUI_Attached stayed TRUE, so
+     * spectrum, meters and keep-alives went on to it, and recv kept sending remote receive
+     * audio to its IP:9100. Now: no GUI sends until the next Session_Claim, si_gui back to
+     * MSCC_IP, and recv told remote receive off (enable bit clear, default port).
+     */
+    G_Remote_GUI_Attached = FALSE;
+    si_gui = si_gui_configured;
+    if (G_network_initialized) {
+        SDRcore_recv_send_param(CMD_SET_REMOTE_RX_CTRL, 9100);
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Session_Release. GUI sends stopped; recv remote RX off\n", line_number++);
+    }
 }
 
 static void Session_Reject(struct sockaddr_in *peer) {
@@ -286,6 +302,7 @@ void Stop_all(uint8_t up_date_transceiver, uint8_t shutdown_status) {
     fprintf(G_fp_logfile, "[%d] Stop_all Called. update_transceiver: %d, shutdown_status: %d\n",
             line_number++, up_date_transceiver, shutdown_status);
     G_Shutdown_Status = shutdown_status;
+    Cw_carrier_stop();   /* cw-carrier: clear the radio's stored carrier first */
     if (G_network_initialized == TRUE) {
         if (G_delete_SDRcore_init_files == 1) {
             print_time(0);
@@ -666,11 +683,12 @@ void Gui_get_param(uint8_t op_code, char *buffer) {
                     if (G_session_client_valid) {
                         pan_dest = &G_session_client;
                         pan_slen = sizeof(G_session_client);
-                    } else {
+                    } else if (G_Remote_GUI_Attached == TRUE) {
                         pan_dest = &si_gui;
                         pan_slen = sizeof(si_gui);
                     }
-                    if (sendto(pan_sock, buffer, recv_len, 0, (struct sockaddr *)pan_dest, pan_slen) == SOCKET_ERROR) {
+                    /* 3.219: no session and released = no panadapter to anyone */
+                    if (pan_dest != NULL && sendto(pan_sock, buffer, recv_len, 0, (struct sockaddr *)pan_dest, pan_slen) == SOCKET_ERROR) {
                         print_time(0);
                         fprintf(G_fp_logfile, "[%d] Gui_get_parm. CMD_GET_SET_PANADAPTER. Sendto failed: %s\n",
                             line_number++, strerror(errno));
@@ -1233,6 +1251,7 @@ void * Command_Processor(void *my_param) {
     si_gui.sin_family = AF_INET;
     si_gui.sin_port = htons(G_gui_port);
     si_gui.sin_addr.s_addr = inet_addr(gui_ip);
+    si_gui_configured = si_gui;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //Set up the SDRcore_recv connection configuration
@@ -1904,6 +1923,10 @@ void * Command_Processor(void *my_param) {
         case CMD_GET_SET_SDRCORE_RECV_VERSION:
             /* Legacy Windows cores still pulse keep-alive via version opcodes. */
             G_sdrcore_recv_keep_alive++;
+            break;
+
+        case CMD_SET_CW_CARRIER:   /* cw-carrier: [0x15][384 bytes] block from trans */
+            Cw_carrier_block(G_receive_buf, recv_len);
             break;
 
         case CMD_SET_KEEP_ALIVE:
@@ -2919,6 +2942,17 @@ void Parse_mscc_record(char *record) {
         G_pill_stats = (cmd_value != 0) ? TRUE : FALSE;
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. PILL_STATS: %d\n", line_number++, (int) G_pill_stats);
+        status = 1;
+    }
+
+    /* cw-carrier: CW_CARRIER=1 -> stored CW carrier in the radio, streams stopped while
+     * not needed (cw_carrier.c). Default 0 (off) when the key is missing. */
+    parameter = strstr(record, "CW_CARRIER=");
+    if (parameter != NULL) {
+        cmd_value = atoi(&parameter[strlen("CW_CARRIER=")]);
+        G_cw_carrier_ini = (cmd_value != 0) ? TRUE : FALSE;
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Parse_mscc_record. CW_CARRIER: %d\n", line_number++, (int) G_cw_carrier_ini);
         status = 1;
     }
 

@@ -53,7 +53,9 @@
 //								0x10	// V1.4: 
 #define CMD_READ_EEPROM   0x11 // V1.4: Not implemented
 
-#define CMD_SET_IO    0x15
+/* 0x15 reclaimed 2026-11-25 (Pi 0991a328): CMD_SET_CW_CARRIER, defined with CMD_SET_STOP.
+ * Old CMD_SET_IO lived here. The built server does not call it (source/old MFC only). */
+//#define CMD_SET_IO    0x15
 #define CMD_GET_IO    0x16
 #define CMD_SET_FILTER   0x17
 #define CMD_SET_RX_BAND_FILTER 0x18 // V15.12
@@ -181,6 +183,7 @@
 #define FW 11
 #define KS 12
 #define RM 13
+#define SM 14
 #define NO_COMMAND_FOUND 100
 
 #define CMD_GET_SET_COMM_PORT 0x40
@@ -346,7 +349,15 @@
 #define CMD_SET_BAND_VOLUME_DEFAULTS 0xAA
 #define CMD_CALIBRATION_MASTER_RESET 0xAB
 #define CMD_CALIBRATION_TUNE 0xAC
-#define CMD_SET_COMMIT_POWER_VALUES 0xAD
+/* 0xAD (2026-11-26, Ron, Pi 52b8a1f2): CMD_SERVER_REPORT, ms-sdr -> client only. One opcode for many
+ * small server facts: payload byte 0 = sub-code, byte 1 = value
+ * (Gui_send_param(CMD_SERVER_REPORT, SERVER_REPORT(sub, value))). Clients that do not know 0xAD
+ * ignore it. Sub-code 1 SERVER_REPORT_NO_OPERATOR_AUDIO is the Pi Zero path. Windows has a real
+ * sound card, so this tree reserves 0xAD and does not send it.
+ * (Was CMD_SET_COMMIT_POWER_VALUES.) */
+#define CMD_SERVER_REPORT 0xAD
+#define SERVER_REPORT(sub, value) ((int)(((sub) & 0xFF) | (((value) & 0xFF) << 8)))
+#define SERVER_REPORT_NO_OPERATOR_AUDIO 1
 #define CMD_SET_STANDARD_CARRIER 0xAF
 
 
@@ -450,7 +461,10 @@
 #define CMD_GET_SET_MSSDR_STATUS 0xF5
 #define CMD_SET_BAND 0xF6
 #define CMD_SET_PA_BYPASS 0xF7
-#define CMD_SET_AMPLIFIER 0xF8
+/* 2026-11-19 (was CMD_SET_AMPLIFIER): ms-sdr -> sdrcore-trans only. One band's QRO
+ * cal read from the radio at startup: int32 = record (bits 0-7, 0 = 160 m ... 11 = 2200 m)
+ * | int16 value << 8. Trans keeps it and saves amplifier_cal.ini. */
+#define CMD_SET_AMPLIFIER_CAL_RECORD 0xF8
 #define CMD_SET_AMPLIFIER_INITIALIZE 0xF9  
 #define CMD_SET_AMPLIFIER_POWER 0xFA
 #define CMD_GET_AMPLIFIER_POWER 0xFB
@@ -458,6 +472,7 @@
 #define CMD_SET_FAN_ON_TEMPERATURE 0xFD
 #define CMD_CHECK_GUI_STATUS 0xFE
 #define CMD_SET_STOP 0xFF
+#define CMD_SET_CW_CARRIER 0x15   /* stored CW carrier, radio + trans + recv (cw_carrier.c; Pi 0991a328) */
 
 //START EXTENDED COMMANDS
 #define CMD_SET_EXTENDED_COMMAND 0x0B
@@ -488,7 +503,7 @@
 // MFC Function Codes
 #define CMD_MFC_AUTO_ZERO 0x13
 #define CMD_MFC_SET_ZERO 0x14
-#define CMD_MFC_SET_BAND 0x15
+//#define CMD_MFC_SET_BAND 0x15  /* reclaimed 2026-11-25: CMD_SET_CW_CARRIER */
 #define CMD_MFC_SET_FAVS 0x16
 #define CMD_MFC_SET_STEP 0x17
 #define CMD_MFC_SET_TUNE 0x18

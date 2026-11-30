@@ -413,6 +413,12 @@ extern void Radio_cal_reset_all(int kind);   /* Pi 3.197 port: CMD_SET_CAL_RESET
 extern void Radio_cal_load_iq(void);
 extern void Radio_cal_startup_load(const char *who);   /* 3.202 (Pi 3.194): once per run, startup or first connect */
 extern void Radio_cal_send_status(void);   /* 3.189: 0x2D to the client */
+/* 2026-11-19: QRO (amplifier) cal in the radio, pill 3.24+ only (power_calibration.c, amplifier.c) */
+extern int Radio_has_qro_store(void);
+extern void Radio_cal_store_qro(int record, int value);
+extern void Radio_cal_load_qro(void);
+extern int Amplifier_cal_value(int record);
+extern void Amplifier_cal_set_value(int record, int value);
 extern void IQ_report_value(int value);
 extern void IQ_report_phase(int value);
 extern uint8_t G_Radio_Cal_Save_Pending;
@@ -555,6 +561,10 @@ extern double G_swr_wifi_swr;
 extern double G_swr_wifi_v;
 extern int G_swr_wifi_fault;
 extern uint8_t G_swr_wifi_online;
+/* 2026-11-19 (Ron): 1 = WiFi SWR meter fault latched: ms-sdr dropped TX and refuses new TX
+ * (Set_PTT / Tune_button) until the meter reports the fault clear or goes offline.
+ * Not G_TX_Inhibit (that is the Solidus QRP/QRO switch). */
+extern volatile uint8_t G_swr_fault_tx_block;
 extern char G_swr_wifi_learned_ip[64];
 extern void *Swr_wifi_meter_main(void *param);
 extern int Start_swr_wifi_meter_thread(void);
@@ -565,6 +575,13 @@ extern void Swr_wifi_tune(int on);          /* TUN flag to the meter (tune allow
 
 void Audio_stats_busy(const char *why);   // Pi 3.195 port: restarts the pill audio stats window
 extern uint8_t G_pill_stats;              // mscc.ini PILL_STATS= (default 0 = off)
+/* cw-carrier (cw_carrier.c): mscc.ini CW_CARRIER= (default 0 = off) */
+extern uint8_t G_cw_carrier_ini;
+extern uint8_t G_cw_carrier_ok;
+void Cw_carrier_startup(void);
+void Cw_carrier_block(const char *msg, int len);
+void Cw_carrier_tick(void);
+void Cw_carrier_stop(void);
 extern void Factory_park_live_settings(void);
 extern const char *Factory_line_from_major(int major);
 extern INT8 G_int;

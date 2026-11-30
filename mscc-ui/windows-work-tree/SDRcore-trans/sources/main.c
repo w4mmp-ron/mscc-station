@@ -9,6 +9,7 @@
 #endif
 #include "extern.h"
 #include "remote_mic.h"
+#include "cw_carrier.h"
 //#include "sdrcoretx.h"
 //#include "dsputils.h"
 //#include "commands.h"
@@ -58,6 +59,7 @@ pthread_t p_ALC_Meter_thread;
 int ALC_Meter_thread_rc;
 
 pthread_t p_Drive_thread;
+pthread_t p_CW_Carrier_thread;   /* cw-carrier (Pi 0991a328) */
 int Drive_thread_rc;
 
 FILE *G_fp_logfile;
@@ -229,6 +231,8 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         doMicProc(incplx, framesPerBuffer);
     }
     //if ((G_tx_mode == 1) || G_QSK) {
+    if (mystate.opmode != MODE_FM)
+        fm_modulate_reset();   /* 3.166: FM filters start clean on the next FM block */
     if (G_mode != 'T' && G_null_count++ < MAX_NULL) {
         null_modulate(incplx); // no mode, zero out IQ stream for no output
         fastconv(incplx, outcplx, (int) framesPerBuffer);
@@ -269,6 +273,9 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         *outbuffer = oq;
         outbuffer++;
     }
+    /* cw-carrier (Pi 0991a328): steady CW carrier (not the null-modulated start) -> 96-frame ring */
+    if (mystate.opmode == MODE_CW && !(G_mode != 'T' && G_null_count <= MAX_NULL))
+        cw_carrier_capture((const float *)outputBuffer, framesPerBuffer);
     G_DSP_Busy = FALSE;
     return paContinue;
 }
@@ -283,7 +290,26 @@ int mic_dev(const struct input_devices *t, int idx, int *ch) {
     return t[idx].device_index;
 }
 
+/* cw-carrier (Pi 0991a328): the null-modulated flush after transmit (MAX_NULL callbacks) is done.
+ * The stream runs until then, so the flush stays after transmit and the next transmit
+ * doesn't start with it. */
+int trans_null_flush_done(void) {
+    return (G_mode == 'T') || (G_null_count > MAX_NULL);
+}
+
+static int manage_stream_locked(int start_stop, int device, int channels);
+
+/* cw-carrier (Pi 0991a328): every stream open / close holds g_stream_lock
+ * (CW_Carrier_thread starts / stops the same stream). */
 int manage_stream(int start_stop, int device, int channels) {
+    int status;
+    pthread_mutex_lock(&g_stream_lock);
+    status = manage_stream_locked(start_stop, device, channels);
+    pthread_mutex_unlock(&g_stream_lock);
+    return status;
+}
+
+static int manage_stream_locked(int start_stop, int device, int channels) {
     PaError err = 0;
     int status = 0;
     static int stream_running = FALSE;
@@ -468,6 +494,13 @@ char* My_getenv(char* myenv) {
 }
 
 /************************************* MAIN *********************************************/
+/* 2026-11-19 (Pi fb60810e): version tag for mscc status, which reads it from the file.
+ * Same text in the log. */
+#define MSCC_VSTR_(x) #x
+#define MSCC_VSTR(x) MSCC_VSTR_(x)
+static const char mscc_version_tag[] =
+    "MSCC-VERSION sdrcore-trans " MSCC_VSTR(VERSION_MAJOR) "." MSCC_VSTR(VERSION_MINOR);
+
 int main(int argc, char **argv) {
 
     PaError err;
@@ -513,6 +546,8 @@ int main(int argc, char **argv) {
     print_time();
     fprintf(G_fp_logfile, "[%d] Main Thread - sdrcore-trans. starting. Compile Date %s, Compile Time %s (digital line 2.5, mic 1.3, USB=TUNE, remote lerp, alc dB)\n", line_number++,
             COMPILE_DATE, COMPILE_TIME);
+    print_time();
+    fprintf(G_fp_logfile, "[%d] Main Thread - %s\n", line_number++, mscc_version_tag);
 
     power_ini_status = check_for_power_ini_file();
     if (power_ini_status == 1) {
@@ -556,6 +591,11 @@ int main(int argc, char **argv) {
     }
     print_time();
     fprintf(G_fp_logfile, "[%d] Main Thread. SDRcore Starting Drive_Manager Thread\n", line_number++);
+    /* cw-carrier (Pi 0991a328): idle until ms-sdr sends CMD_SET_CW_CARRIER 1 */
+    if (pthread_create(&p_CW_Carrier_thread, NULL, CW_Carrier_thread, NULL) != 0) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] Main Thread. Start up of CW_Carrier thread failed\n", line_number++);
+    }
     Drive_thread_rc = pthread_create(&p_Drive_thread, NULL, Drive_Manager, (void *) t);
     if (Drive_thread_rc) {
         print_time();

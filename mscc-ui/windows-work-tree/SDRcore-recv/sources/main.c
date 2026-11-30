@@ -1,5 +1,6 @@
 #include "extern.h"
 #include "remote_phones.h"
+#include "cw_carrier_rx.h"
 
 
 #define _CRT_SECURE_NO_WARNINGS 1
@@ -42,6 +43,7 @@ int UDP_thread_rc;
 
 //For the flusher Thread
 pthread_t p_Flusher_thread;
+pthread_t p_CW_Carrier_RX_thread;   /* cw-carrier (Pi 0991a328) */
 int Flusher_thread_rc;
 
 //For the S_meter Thread
@@ -313,7 +315,19 @@ void Audio_Device_Error(PaError err) {
     exit(1);
 }
 
+static int manage_stream_locked(int start_stop, int device, int channels);
+
+/* cw-carrier (Pi 0991a328): every stream open / close holds g_stream_lock
+ * (CW_Carrier_RX_thread stops / starts the same receive stream during transmit). */
 int manage_stream(int start_stop, int device, int channels) {
+    int status;
+    pthread_mutex_lock(&g_stream_lock);
+    status = manage_stream_locked(start_stop, device, channels);
+    pthread_mutex_unlock(&g_stream_lock);
+    return status;
+}
+
+static int manage_stream_locked(int start_stop, int device, int channels) {
     PaError err = 0;
     int status = 0;
     static int started = FALSE;
@@ -453,6 +467,13 @@ int manage_stream(int start_stop, int device, int channels) {
 }*/
 
 /************************************* MAIN *********************************************/
+/* 2026-11-19 (Pi fb60810e): version tag for mscc status, which reads it from the file.
+ * Same text in the log. */
+#define MSCC_VSTR_(x) #x
+#define MSCC_VSTR(x) MSCC_VSTR_(x)
+static const char mscc_version_tag[] =
+    "MSCC-VERSION sdrcore-recv " MSCC_VSTR(VERSION_MAJOR) "." MSCC_VSTR(VERSION_MINOR);
+
 int main(int argc, char **argv) {
     //PaStreamParameters inputParameters, outputParameters;
     //PaStream *stream;
@@ -508,6 +529,8 @@ int main(int argc, char **argv) {
     print_time(0);
     fprintf(G_fp_logfile, "[%d] sdrcore-recv -> starting -> Compile Date %s, Compile Time %s \n",
             line_number++, COMPILE_DATE, COMPILE_TIME);
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] sdrcore-recv -> %s\n", line_number++, mscc_version_tag);
     //Now start the UDP Thread
     print_time();
     fprintf(G_fp_logfile, "[%d] main -> Starting UDP Thread\n", line_number++);
@@ -519,6 +542,11 @@ int main(int argc, char **argv) {
     }
     print_time();
     fprintf(G_fp_logfile, "[%d] main -> Starting Flusher Thread\n", line_number++);
+    /* cw-carrier (Pi 0991a328): idle until ms-sdr sends CMD_SET_CW_CARRIER 1 */
+    if (pthread_create(&p_CW_Carrier_RX_thread, NULL, CW_Carrier_RX_thread, NULL) != 0) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] Start up of CW_Carrier_RX thread failed\n", line_number++);
+    }
     Flusher_thread_rc = pthread_create(&p_Flusher_thread, NULL, Flusher_thread, (void *) t);
     if (Flusher_thread_rc) {
         print_time();
@@ -552,6 +580,7 @@ int main(int argc, char **argv) {
 
     /* Optional: post-DSP AF → MsccRemotePhones (MSA1 UDP) */
     remote_phones_init();
+    fm_squelch_read_ini();   /* 3.159: mscc.ini FM_SQUELCH */
 
     /*delete_ini_file();
     ini_status = check_for_sound_ini_file();

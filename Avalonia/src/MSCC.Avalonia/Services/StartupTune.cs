@@ -105,4 +105,56 @@ public static class StartupTune
 
     public static string LogLine(long frequencyHz, string mode) =>
         "Startup tune sent: " + frequencyHz.ToString(CultureInfo.InvariantCulture) + " " + mode + " (connect)";
+
+    public readonly record struct ConnectFlags(bool StartupTuneSent, bool ModelKnown, bool IllegalEpisodeSent);
+
+    public readonly record struct IllegalCorrection(bool SendBand, string? BandKey, ConnectFlags Next);
+
+    /// <summary>
+    /// Band key the band buttons already take (2200, 630, 160, …).
+    /// Same ranges as the band-name table. Null when the Hz is outside those segments.
+    /// </summary>
+    public static string? BandKeyForFrequency(long hz) => hz switch
+    {
+        >= 135_000 and < 138_000 => "2200",
+        >= 470_000 and < 480_000 => "630",
+        >= 1_800_000 and < 2_000_000 => "160",
+        >= 3_500_000 and < 4_000_000 => "80",
+        >= 5_000_000 and < 5_500_000 => "60",
+        >= 7_000_000 and < 7_300_000 => "40",
+        >= 10_100_000 and < 10_150_000 => "30",
+        >= 14_000_000 and < 14_350_000 => "20",
+        >= 18_068_000 and < 18_168_000 => "17",
+        >= 21_000_000 and < 21_450_000 => "15",
+        >= 24_890_000 and < 24_990_000 => "12",
+        >= 28_000_000 and < 29_700_000 => "10",
+        _ => null
+    };
+
+    /// <summary>
+    /// After the startup tune has been sent, an illegal report asks for one SelectBandAsync
+    /// of the legal target's band. A later illegal report in that episode does not.
+    /// A legal report clears the episode. Before the startup tune, this sends nothing.
+    /// </summary>
+    public static IllegalCorrection OnReportedFrequency(
+        ConnectFlags flags,
+        bool geminus,
+        long reportedHz,
+        long legalTargetHz)
+    {
+        if (!flags.StartupTuneSent)
+            return new IllegalCorrection(false, null, flags);
+
+        if (!IsIllegal(geminus, reportedHz))
+            return new IllegalCorrection(false, null, flags with { IllegalEpisodeSent = false });
+
+        if (flags.IllegalEpisodeSent)
+            return new IllegalCorrection(false, null, flags);
+
+        string? key = BandKeyForFrequency(legalTargetHz);
+        if (key == null)
+            return new IllegalCorrection(false, null, flags);
+
+        return new IllegalCorrection(true, key, flags with { IllegalEpisodeSent = true });
+    }
 }

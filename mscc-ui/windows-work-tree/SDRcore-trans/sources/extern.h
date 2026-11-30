@@ -34,7 +34,7 @@
 // Release number is in the range of 0 to 9
 
 #define VERSION_MAJOR 3
-#define VERSION_MINOR 161   /* 3.161 (2026-11-29): servers create the logs folder before opening the log file */
+#define VERSION_MINOR 162   /* 3.162 (2026-11-30): Pi catch-up — FM/CTCSS, cal files written once (5 s, skip unchanged), QRO cal record 0xF8, remote mic BUFFER_MS, stored CW carrier (off unless CW_CARRIER=1), MSCC-VERSION tag. 3.161 (2026-11-29): servers create the logs folder before opening the log file */
 #define VERSION_MS_SDRCORE_TRANS ((((VERSION_MINOR) << 8) & 0xff00) | ((VERSION_MAJOR) & 0x00ff))
 
 /* Local DIGITAL/OPERATOR only. Discard this much mic audio after TX 0->1
@@ -183,10 +183,13 @@ extern int delete_iq_ini_file();
 extern void Init_Proficio_User_power();
 extern int Init_Proficio_calibration(uint8_t send_to_transceiver);
 extern int Update_power_cal_file(void);
-#define POWER_CAL_SAVE_DELAY 500 /* Drive_Manager loops (~1 ms each) before power_cal.ini is saved */
+#define POWER_CAL_SAVE_DELAY 5000 /* Drive_Manager loops (~1 ms each) before power_cal.ini / amplifier_cal.ini are saved.
+                                   * 3.162 (Pi c9c22429): was 500 (0.5 s), so every short pause during a
+                                   * calibration rewrote the file; 5 s = once per calibration. Flushed at stop. */
 extern volatile int G_power_cal_save_countdown;
 extern volatile int G_amp_cal_save_countdown;
 extern void Flush_pending_cal_saves(void);
+extern int File_content_same(const char *path, const char *text); /* 3.162 */
 extern volatile int G_drive_recalc;
 extern int Init_amplifier_calibration();
 extern int Update_amplifier_calibration();

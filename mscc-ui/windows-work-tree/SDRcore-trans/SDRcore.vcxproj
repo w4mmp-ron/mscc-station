@@ -178,6 +178,7 @@ xcopy /y /f "$(ProjectDir)LIBS\portaudio_x86.dll"  "$(OutDir)"</Command>
     <ClCompile Include="sources\overdriven.c" />
     <ClCompile Include="sources\print-utils.c" />
     <ClCompile Include="sources\remote_mic.c" />
+    <ClCompile Include="sources\cw_carrier.c" />
     <ClCompile Include="sources\sdrcoretx.c" />
     <ClCompile Include="sources\power.c" />
     <ClCompile Include="sources\udp_thread.c" />

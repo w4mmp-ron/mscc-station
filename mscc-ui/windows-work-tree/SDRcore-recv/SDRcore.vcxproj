@@ -95,6 +95,7 @@ xcopy /y /f "$(ProjectDir)LIBS\portaudio_x86.dll"  "$(OutDir)"</Command>
     <ClCompile Include="sources\panadapter.c" />
     <ClCompile Include="sources\print-utils.c" />
     <ClCompile Include="sources\remote_phones.c" />
+    <ClCompile Include="sources\cw_carrier_rx.c" />
     <ClCompile Include="sources\sdrcore.c" />
     <ClCompile Include="sources\output-devices.c" />
     <ClCompile Include="sources\tonegen.c" />
