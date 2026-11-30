@@ -64,6 +64,8 @@ both sides in the same release:
    **Virus check:** `bash rpi/mscc-deb/scan-debs.sh <all three Pi .debs>` (ClamAV in WSL, after
    `sudo freshclam`) must say "no threats" for each; release notes line "Pi packages scanned with
    ClamAV (definitions <date>): no threats."
+   If `clamscan` is missing on this host, install it first, once: in WSL
+   `sudo apt install clamav clamav-freshclam`, then `sudo freshclam` (about 200 MB of definitions).
 3. Windows: the WPF client number = the R number (`ClientVersion.txt` counts up on every build:
    the first build of a day gives M.D.0; build once per R number). `stage.ps1`, then
    `git status mscc-ui/installer/windows/payload`: only this release's files may change (restore
