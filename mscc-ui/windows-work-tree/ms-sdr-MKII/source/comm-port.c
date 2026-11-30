@@ -4,6 +4,12 @@
 #include "usbavrcmd.h"
 #include "version.h"
 
+/* Board SWR is owned by meter.c. That file is not in this vcxproj, and
+ * Start_meter_thread() is commented out, so the link had no SWR.
+ * 0.0 means no board reading: CAT RM stays at 1.0 (0 dots) when the
+ * WiFi meter is offline. */
+double SWR = 0.0;
+
 
 int open_comm_port();
 void *Comms_port_thread(void *myparam);
