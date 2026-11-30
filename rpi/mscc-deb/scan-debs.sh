@@ -1,5 +1,6 @@
 #!/bin/bash
-# Virus check of the Pi packages before a release (Ron 2026-11-30), in WSL or on a Pi:
+# Virus check of the Pi packages before a release (Ron 2026-11-30), in any Linux shell
+# with dpkg-deb (WSL, Ubuntu, a Pi):
 #   bash rpi/mscc-deb/scan-debs.sh installers/rpi/mscc_VER_arm64.deb installers/rpi/zero/mscc_VER+zeroN_arm64.deb
 # Needs ClamAV (sudo apt install clamav; definitions: sudo freshclam). Scans each .deb as it is,
 # then every file unpacked from it. Prints "no threats" and exits 0, or names what it found and

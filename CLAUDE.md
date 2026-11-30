@@ -99,7 +99,8 @@ both sides in the same release:
        (WSL; N = 1 for a new mscc version, +1 for a rebuild) -> `installers/rpi/zero/`. Against the
        normal .deb only control, conffiles, the PipeWire .conf, MSCC Init `devices.py` and the
        postinst differ (2 files more).
-     - **Virus check of the Pi packages (Ron 2026-11-30):** in WSL,
+     - **Virus check of the Pi packages (Ron 2026-11-30):** in any Linux shell with `dpkg-deb`
+       (WSL, Ubuntu or a Pi; ClamAV: `sudo apt install clamav clamav-freshclam` once),
        `bash rpi/mscc-deb/scan-debs.sh <mscc .deb> <Zero .deb> <mscc-avalonia .deb>` (ClamAV; run
        `sudo freshclam` first for fresh definitions). Each must say "no threats"; if not, stop and
        tell the owner. Release notes line: "Pi packages scanned with ClamAV (definitions <date>): no

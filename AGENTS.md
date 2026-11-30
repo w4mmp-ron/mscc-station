@@ -61,10 +61,10 @@ both sides in the same release:
    `installers/rpi/old/`.
 2. **Check each new .deb file by file** against the last one (`dpkg-deb -R` both, md5sum every
    file, diff): only the control file and the changed programs may differ, same file count.
-   **Virus check:** `bash rpi/mscc-deb/scan-debs.sh <all three Pi .debs>` (ClamAV in WSL, after
-   `sudo freshclam`) must say "no threats" for each; release notes line "Pi packages scanned with
+   **Virus check:** `bash rpi/mscc-deb/scan-debs.sh <all three Pi .debs>` (ClamAV, in any Linux
+   shell with `dpkg-deb`: WSL, Ubuntu or a Pi; after `sudo freshclam`) must say "no threats" for each; release notes line "Pi packages scanned with
    ClamAV (definitions <date>): no threats."
-   If `clamscan` is missing on this host, install it first, once: in WSL
+   If `clamscan` is missing there, install it first, once (Debian / Ubuntu / Pi OS / WSL):
    `sudo apt install clamav clamav-freshclam`, then `sudo freshclam` (about 200 MB of definitions).
 3. Windows: the WPF client number = the R number (`ClientVersion.txt` counts up on every build:
    the first build of a day gives M.D.0; build once per R number). `stage.ps1`, then
