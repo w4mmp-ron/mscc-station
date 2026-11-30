@@ -75,6 +75,12 @@ both sides in the same release:
    - Windows: build the servers and/or the client, run `pwsh mscc-ui/installer/windows/stage.ps1`,
      set `AppVersion` and `SetupFileName` in `MSCC.aip`, run
      `"C:\Program Files (x86)\Actual Installer\actinst.exe" /S MSCC.aip` -> `installers/windows/`.
+     - **Virus check (Ron 2026-11-30):** the installer is not signed, so scan it before the release:
+       `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File <installer.exe> -DisableRemediation`
+       (PowerShell). It must say "found no threats"; if not, stop and tell the owner. The release
+       notes get one line: "Windows installer scanned with Windows Defender (definitions <date>):
+       no threats." (date from `(Get-MpComputerStatus).AntivirusSignatureLastUpdated`). Nothing is
+       uploaded to VirusTotal or any other site unless the owner says so.
      - **Client number = R number** (R11-19-1 -> 11.19.1). `ClientVersion.txt` counts itself on
        every build: the first build of a day gives M.D.0, each later build +1. **Build the client
        once** per R number (a second build bumps it again); if the number is off, set

@@ -66,6 +66,10 @@ both sides in the same release:
    `git status mscc-ui/installer/windows/payload`: only this release's files may change (restore
    the rest from git). `AppVersion` + `SetupFileName` in `MSCC.aip`, then actinst **from
    PowerShell** (`/S`); if it sits at 0 % CPU it is showing a hidden "newsletter?" box: answer No.
+   Then the **virus check** (the installer is not signed): `MpCmdRun.exe -Scan -ScanType 3 -File
+   <installer.exe> -DisableRemediation` (Windows Defender, PowerShell) must say "found no threats";
+   the release notes get "Windows installer scanned with Windows Defender (definitions <date>): no
+   threats." Never upload it to VirusTotal or elsewhere unless the owner says so.
 4. Docs: the Addendum (+ PDF, 2 pages), `installers/windows/CHANGELOG.md`, both `INSTALL.md`.
    Server changes the other platform doesn't have yet: a section in the note for the other person
    (`.mscc-coord/NOTE-FOR-STEW-PI-SERVER-CHANGES-NOT-ON-WINDOWS-2026-11-18.md` for Pi changes;
