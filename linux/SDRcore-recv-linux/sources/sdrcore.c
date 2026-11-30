@@ -37,6 +37,76 @@ static sp_float fm_deemp = 0.0f;
 static sp_float fm_dc_x1 = 0.0f;
 static sp_float fm_dc_y1 = 0.0f;
 static int fm_demod_inited = 0;
+
+/*
+ * Pi recv 3.159 (884e1219): FM receive audio after the discriminator + de-emphasis:
+ * 300 Hz high-pass (repeater CTCSS tone out) and 3 kHz low-pass, 4th order,
+ * plus a noise squelch. Noise above 5 kHz. Opens below 0.15, closes above 0.20
+ * after a 150 ms hang; 5 ms fade. mscc.ini FM_SQUELCH=0; turns it off.
+ */
+typedef struct { double b0, b1, b2, a1, a2; double x1, x2, y1, y2; } fm_rx_bq;
+static fm_rx_bq fm_rx_hp300, fm_rx_lp3k_a, fm_rx_lp3k_b, fm_sq_hp5k;
+static double fm_sq_np = 0.0, fm_sq_gain = 0.0;
+static int fm_sq_open = 0, fm_sq_hang = 0, fm_sq_log_count = 0;
+int G_fm_squelch_enabled = 1;
+#define FM_SQ_OPEN   0.15
+#define FM_SQ_CLOSE  0.20
+#define FM_SQ_HANG_S 0.150
+#define FM_SQ_AVG_S  0.010
+#define FM_SQ_FADE_S 0.005
+
+static double fm_rx_bq_run(fm_rx_bq *f, double x)
+{
+        double y = f->b0 * x + f->b1 * f->x1 + f->b2 * f->x2 - f->a1 * f->y1 - f->a2 * f->y2;
+        f->x2 = f->x1; f->x1 = x;
+        f->y2 = f->y1; f->y1 = y;
+        return y;
+}
+
+static void fm_rx_bq_pass(fm_rx_bq *f, int high, double fc, double q, double fs)
+{
+        double w = TPI * fc / fs, cw = cos(w), al = sin(w) / (2.0 * q), a0 = 1.0 + al;
+        fm_rx_bq z = { 0 };
+        *f = z;
+        if (high) {
+                f->b0 = (1.0 + cw) / 2.0 / a0; f->b1 = -(1.0 + cw) / a0; f->b2 = f->b0;
+        } else {
+                f->b0 = (1.0 - cw) / 2.0 / a0; f->b1 = (1.0 - cw) / a0;  f->b2 = f->b0;
+        }
+        f->a1 = -2.0 * cw / a0; f->a2 = (1.0 - al) / a0;
+}
+
+static void fm_rx_filters_init(double fs)
+{
+        fm_rx_bq_pass(&fm_rx_hp300, 1, 300.0, 0.70710678, fs);
+        fm_rx_bq_pass(&fm_rx_lp3k_a, 0, 3000.0, 0.54119610, fs);
+        fm_rx_bq_pass(&fm_rx_lp3k_b, 0, 3000.0, 1.30656296, fs);
+        fm_rx_bq_pass(&fm_sq_hp5k, 1, 5000.0, 0.70710678, fs);
+        fm_sq_np = FM_SQ_CLOSE * FM_SQ_CLOSE * 2.0;   /* start closed */
+        fm_sq_open = 0; fm_sq_hang = 0; fm_sq_gain = 0.0; fm_sq_log_count = 0;
+}
+
+/* mscc.ini FM_SQUELCH=0; = squelch off (default on). Read once at start-up (main.c). */
+void fm_squelch_read_ini(void)
+{
+        char path[PATH_MAX], line[256];
+        const char *home = getenv("HOME");
+        FILE *fp;
+        if (!home || !home[0])
+                return;
+        snprintf(path, sizeof(path), "%s/.local/mscc/mscc.ini", home);
+        fp = fopen(path, "r");
+        if (fp) {
+                while (fgets(line, sizeof(line), fp)) {
+                        if (strncmp(line, "FM_SQUELCH=", 11) == 0)
+                                G_fm_squelch_enabled = (atoi(line + 11) != 0);
+                }
+                fclose(fp);
+        }
+        print_time();
+        fprintf(G_fp_logfile, "[%d] FM squelch %s (mscc.ini FM_SQUELCH)\n", line_number++,
+                G_fm_squelch_enabled ? "ON" : "OFF");
+}
 /* AM envelope DC block: removes the carrier level (0.999 = -3 dB at ~15 Hz at 96 kHz) */
 #define AM_DC_BLOCK_A 0.999f
 static sp_float am_dc_x1 = 0.0f;
@@ -198,12 +268,14 @@ void fastconv(sp_cplx *in, sp_cplx *out, int frames)
                         sp_float disc;
                         sp_float alpha;
                         sp_float af;
+                        double sq_n, sq_rms, fsr = (double)mystate.samplerate;
                         if (!fm_demod_inited) {
                                 fm_prev_i = ii;
                                 fm_prev_q = qq;
                                 fm_deemp = 0.0f;
                                 fm_dc_x1 = 0.0f;
                                 fm_dc_y1 = 0.0f;
+                                fm_rx_filters_init(fsr);
                                 fm_demod_inited = 1;
                         }
                         disc = atan2f(fm_prev_i * qq - fm_prev_q * ii,
@@ -213,11 +285,37 @@ void fastconv(sp_cplx *in, sp_cplx *out, int frames)
                         disc *= 0.85f;
                         if (disc > 1.0f) disc = 1.0f;
                         if (disc < -1.0f) disc = -1.0f;
+                        /* Pi 3.159 noise squelch: noise above 5 kHz, 10 ms average */
+                        sq_n = fm_rx_bq_run(&fm_sq_hp5k, (double)disc);
+                        fm_sq_np += (sq_n * sq_n - fm_sq_np) / (FM_SQ_AVG_S * fsr);
+                        sq_rms = sqrt(fm_sq_np);
+                        if (!G_fm_squelch_enabled || sq_rms < FM_SQ_OPEN) {
+                                fm_sq_open = 1;
+                                fm_sq_hang = (int)(FM_SQ_HANG_S * fsr);
+                        } else if (sq_rms > FM_SQ_CLOSE) {
+                                if (fm_sq_hang > 0) fm_sq_hang--;
+                                else fm_sq_open = 0;
+                        }
+                        fm_sq_gain += ((fm_sq_open ? 1.0 : 0.0) - fm_sq_gain) / (FM_SQ_FADE_S * fsr);
+                        if (++fm_sq_log_count >= (int)(5.0 * fsr)) {
+                                fm_sq_log_count = 0;
+                                print_time();
+                                fprintf(G_fp_logfile, "[%d] FM squelch: noise %.3f (open < %.2f, close > %.2f) %s%s\n",
+                                        line_number++, sq_rms, FM_SQ_OPEN, FM_SQ_CLOSE,
+                                        fm_sq_open ? "OPEN" : "closed", G_fm_squelch_enabled ? "" : " (squelch off)");
+                        }
                         alpha = 1.0f / (1.0f + (mystate.samplerate * 750.0e-6f));
                         fm_deemp += alpha * (disc - fm_deemp);
                         af = fm_deemp - fm_dc_x1 + 0.995f * fm_dc_y1;
                         fm_dc_x1 = fm_deemp;
                         fm_dc_y1 = af;
+                        /* Pi 3.159: 300 Hz high-pass + 3 kHz low-pass, then the squelch fade */
+                        {
+                                double a = fm_rx_bq_run(&fm_rx_hp300, (double)af);
+                                a = fm_rx_bq_run(&fm_rx_lp3k_a, a);
+                                a = fm_rx_bq_run(&fm_rx_lp3k_b, a);
+                                af = (sp_float)(a * fm_sq_gain);
+                        }
                         if (af > 1.0f) af = 1.0f;
                         if (af < -1.0f) af = -1.0f;
                         samp[i].real = af;

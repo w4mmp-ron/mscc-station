@@ -924,6 +924,7 @@ int main(int argc, char **argv) {
 
     /* Optional: post-DSP AF → Windows MsccRemotePhones (MSA1 UDP) */
     remote_phones_init();
+    fm_squelch_read_ini();   /* Pi 3.159: mscc.ini FM_SQUELCH */
 
     /*delete_ini_file();
     ini_status = check_for_sound_ini_file();

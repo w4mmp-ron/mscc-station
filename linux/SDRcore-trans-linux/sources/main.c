@@ -399,6 +399,8 @@ static void process_mic_to_iq(const SAMPLE *in, SAMPLE *out, unsigned long frame
     if (two_tone)
         twoToneAudio(incplx, (int)framesPerBuffer, G_tx_mode == TRUE);
 
+    if (mystate.opmode != MODE_FM)
+        fm_modulate_reset();   /* Pi 3.166: FM filters start clean on the next FM block */
     if (G_mode != 'T' && G_null_count++ < MAX_NULL) {
         null_modulate(incplx);
         fastconv(incplx, outcplx, (int)framesPerBuffer);
