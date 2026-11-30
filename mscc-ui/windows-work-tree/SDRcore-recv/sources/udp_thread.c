@@ -869,6 +869,16 @@ void *UDP_Thread(void *my_param) {
                 break;
 
             case CMD_SET_TX_HICUT:
+                /* 3.160: overloaded. 0x80 / 0x81 = FM squelch off / on; 0x40..0x72 = trans CTCSS (ignored here). */
+                if (t_opcode_data >= 0x40) {
+                    if (t_opcode_data == 0x80 || t_opcode_data == 0x81) {
+                        G_fm_squelch_enabled = (t_opcode_data == 0x81);
+                        print_time();
+                        fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_TX_HICUT 0x%X: FM squelch %s (client)\n",
+                                line_number++, t_opcode_data, G_fm_squelch_enabled ? "ON" : "OFF");
+                    }
+                    break;
+                }
                 G_tx_band_pass = t_opcode_data;
                 print_time();
                 fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_TX_HICUT . G_tx_band_pass: %d\n",
@@ -1536,7 +1546,7 @@ void *UDP_Thread(void *my_param) {
                         mystate.opmode = MODE_FM;
                         /* Real FIR 50…5500 → both ± sidebands (wsfirBP cannot take fc1<0). */
                         mystate.lastHRFiltLow = 50;
-                        mystate.lastHRFiltHigh = 5500;
+                        mystate.lastHRFiltHigh = 7500;   /* 3.159: was 5500 */
                         break;
                     case 6:
                         G_mode = 'D';

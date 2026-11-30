@@ -229,6 +229,8 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         doMicProc(incplx, framesPerBuffer);
     }
     //if ((G_tx_mode == 1) || G_QSK) {
+    if (mystate.opmode != MODE_FM)
+        fm_modulate_reset();   /* 3.166: FM filters start clean on the next FM block */
     if (G_mode != 'T' && G_null_count++ < MAX_NULL) {
         null_modulate(incplx); // no mode, zero out IQ stream for no output
         fastconv(incplx, outcplx, (int) framesPerBuffer);

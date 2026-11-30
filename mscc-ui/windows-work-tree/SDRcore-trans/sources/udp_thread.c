@@ -1310,6 +1310,16 @@ void *UDP_Thread(void *my_param) {
                 break;
 
             case CMD_SET_TX_HICUT:
+                /* 3.167: overloaded. 0x40..0x72 = CTCSS (off / 50 tones); 0x80 / 0x81 = recv FM squelch (ignored here). */
+                if (t_opcode_data >= 0x40) {
+                    if (t_opcode_data <= 0x72) {
+                        double hz = fm_ctcss_set(t_opcode_data);
+                        print_time();
+                        fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_TX_HICUT 0x%X: CTCSS %s %.1f Hz\n",
+                                line_number++, t_opcode_data, hz > 0.0 ? "ON" : "OFF", hz);
+                    }
+                    break;
+                }
                 switch (t_opcode_data) {
                     case 0:
                         high_cut = 2400.0f;
