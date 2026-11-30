@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R11-28-2** · 2026-11-28
+**Release R11-29-0** · 2026-11-29
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R11-28-2-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R11-29-0-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.111_arm64.deb`, `mscc-avalonia_1.7.08_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.111+zero1_arm64.deb` instead of `mscc_1.0.111_arm64.deb` |
 
@@ -21,14 +21,14 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 11.28.2 | Avalonia 1.7.08 | Avalonia 1.7.08 |
+| MSCC client | WPF 11.29.0 | Avalonia 1.7.08 | Avalonia 1.7.08 |
 | ms-sdr (server) | 3.214 | 3.219 | 3.215 |
 | recv (receive server) | 3.155 | 3.158 | 3.157 |
 | trans (transmit server) | 3.159 | 3.165 | 3.163 |
 
 Avalonia 1.7.08 (Pi and Ubuntu): connect keeps the server's settings. LF not yet tested on Geminus.
 
-WPF 11.28.2: AUTO TUN on band change, tuning knob, skins, TINT, real SWR to WSJT-X over Remote CAT. Details: Windows change log.
+WPF 11.29.0: light bar only on buttons that hold a state, dark grey input boxes in every skin, KNOB and Remote buttons reworked; AUTO TUN, tuning knob, skins and TINT as before. Details: Windows change log.
 
 Pi ms-sdr 3.219: a released session (client left or went quiet) stops all spectrum, meters and remote receive audio to that client. Pi ms-sdr 3.218: real SWR to WSJT-X over CAT (WiFi SWR meter). Pi trans 3.165: remote mic buffer `BUFFER_MS=` (Zero: 200, for WiFi). Pi ms-sdr 3.217: tells the client there is no local operator audio (Zero). Pi ms-sdr 3.216, recv 3.158 and trans 3.164: stored CW carrier (Black Pill 3.25+), on with `CW_CARRIER=1;` in the Pi's mscc.ini (Pi install guide). `mscc status` on the Pi lists packages, servers, firmware, and the newest release. Windows ms-sdr 3.214 uses Zadig or WinUSB; Black Pill 3.17 or later needs no Zadig.
 

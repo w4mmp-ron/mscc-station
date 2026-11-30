@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:converters="clr-namespace:MSCC.Wpf.Converters"
+             xmlns:wpf="clr-namespace:MSCC.Wpf"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
@@ -201,7 +202,7 @@
                                         BorderBrush="{DynamicResource UiBarEdgeBottomBrush}" IsHitTestVisible="False"/>
                                 <Border Grid.Row="0" Margin="1,1,1,0" CornerRadius="2,2,0,0"
                                         Background="{DynamicResource UiBarShineBrush}" IsHitTestVisible="False"/>
-                                <ContentPresenter Grid.RowSpan="2" Margin="{TemplateBinding Padding}"
+                                <ContentPresenter x:Name="BarContent" Grid.RowSpan="2" Margin="{TemplateBinding Padding}"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   RecognizesAccessKey="True"
                                                   TextElement.Foreground="{DynamicResource UiBarTextBrush}">
@@ -215,6 +216,15 @@
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <!-- One-shot buttons (wpf:LightBar.NoBar, LightBar.cs): no bar, text centred (Stew's cmd-120 rule). -->
+                            <Trigger Property="wpf:LightBar.NoBar" Value="True">
+                                <Setter TargetName="LightBar" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="BarContent" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <TranslateTransform Y="0"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource UiBarFaceHoverBrush}"/>
                             </Trigger>
@@ -226,6 +236,43 @@
                             <!-- Gray-out for radio-model gating (Proficio vs Geminus band sets). -->
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Input palette (2026-11-29, port of Stew's Avalonia cmd-120): fixed, NOT part of any skin
+             (SkinManager never writes UiInput*). Text boxes, lists and number boxes are dark grey with white
+             text in every skin, so typing and list rows stay readable on light skins too. -->
+        <SolidColorBrush x:Key="UiInputFillBrush" Color="#FF444444"/>
+        <SolidColorBrush x:Key="UiInputBorderBrush" Color="#FF888888"/>
+        <SolidColorBrush x:Key="UiInputTextBrush" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="UiInputItemHoverBrush" Color="#FF5C5C5C"/>
+        <SolidColorBrush x:Key="UiInputItemSelectedBrush" Color="#FF6E6E6E"/>
+        <Style x:Key="MsccInputListItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource UiInputTextBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="2,1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource UiInputItemHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource UiInputItemSelectedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

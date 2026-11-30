@@ -1,6 +1,7 @@
 <Window x:Class="MSCC.Wpf.DebugLogWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wpf="clr-namespace:MSCC.Wpf"
         Title="Debug Log"
         Height="420" Width="720"
         MinHeight="240" MinWidth="400"
@@ -21,7 +22,7 @@
         <TextBlock Text="DEBUG LOG" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,8"/>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
-            <Button Content="RESET LOGS" Width="100" Height="26" Margin="0,0,12,0"
+            <Button wpf:LightBar.NoBar="True" Content="RESET LOGS" Width="100" Height="26" Margin="0,0,12,0"
                     Command="{Binding ResetDebugLogsCommand}"
                     Style="{StaticResource MsccGoldButtonStyle}"
                     ToolTip="Clear on-screen log and reset log file"/>
@@ -29,7 +30,7 @@
                       IsChecked="{Binding MonitorSuspend, Mode=TwoWay}"
                       Foreground="{DynamicResource UiWellTextBrush}" VerticalAlignment="Center" FontSize="13" Margin="0,0,12,0"
                       ToolTip="Suspend UI display of debug log (file logging continues)"/>
-            <Button Content="EXIT" Width="72" Height="26"
+            <Button wpf:LightBar.NoBar="True" Content="EXIT" Width="72" Height="26"
                     Click="Exit_Click"
                     Style="{StaticResource MsccGoldButtonStyle}"
                     ToolTip="Close debug log window"/>

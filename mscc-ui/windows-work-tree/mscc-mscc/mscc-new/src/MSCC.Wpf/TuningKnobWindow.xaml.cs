@@ -31,6 +31,13 @@ public partial class TuningKnobWindow : Window
     private int _pendingSteps;
     private VfoState? _watched;
 
+    /// <summary>KNOB button: opens the knob, or closes it when it is already open.</summary>
+    public static void Toggle(Window owner, MainViewModel vm)
+    {
+        if (_open != null) { _open.Close(); return; }
+        ShowFor(owner, vm);
+    }
+
     public static void ShowFor(Window owner, MainViewModel vm)
     {
         if (_open != null)
@@ -41,6 +48,7 @@ public partial class TuningKnobWindow : Window
         }
         _open = new TuningKnobWindow(vm) { Owner = owner };
         _open.Show();
+        vm.KnobVisible = true;
     }
 
     private TuningKnobWindow(MainViewModel vm)
@@ -85,6 +93,7 @@ public partial class TuningKnobWindow : Window
             SpectrumWaterfallSettings.KnobTop = Top;
             SpectrumWaterfallSettings.Save();
             _open = null;
+            _vm.KnobVisible = false;   // X, KNOB again or main window closing: bar off
         };
     }
 

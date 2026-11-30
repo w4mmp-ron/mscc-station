@@ -1,6 +1,7 @@
 <Window x:Class="MSCC.Wpf.PanadapterControlsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wpf="clr-namespace:MSCC.Wpf"
         Title="Spectrum / Waterfall Controls (S/W)"
         Height="560" Width="500"
         WindowStartupLocation="CenterScreen"
@@ -82,20 +83,20 @@
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                             <TextBlock Text="BASELINE" FontSize="10" Foreground="{DynamicResource UiWellMutedTextBrush}" Width="60" VerticalAlignment="Center"
                                        ToolTip="Raises or lowers the noise floor on the display. 50 = neutral."/>
-                            <Button Style="{StaticResource MsccGoldButtonStyle}" Content="&lt;" Width="20" Height="18" Click="BaselineLeft_Click" FontSize="8"/>
+                            <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="&lt;" Width="20" Height="18" Click="BaselineLeft_Click" FontSize="8"/>
                             <!-- ValueChanged attached in code AFTER Value restore (XAML wire clobberes INI on open). -->
                             <Slider Style="{StaticResource MsccPhysicalSlider}" x:Name="BaselineSlider" Width="100" Minimum="0" Maximum="100" Margin="2,0"
                                     SmallChange="1" LargeChange="5" Value="50"
                                     PreviewMouseWheel="OnSliderPreviewMouseWheel"
                                     ToolTip="Raises or lowers the noise floor on the display. 50 = neutral."/>
-                            <Button Style="{StaticResource MsccGoldButtonStyle}" Content="&gt;" Width="20" Height="18" Click="BaselineRight_Click" FontSize="8"/>
+                            <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="&gt;" Width="20" Height="18" Click="BaselineRight_Click" FontSize="8"/>
                         </StackPanel>
                         <!-- Phase-1 spectrum dB cal: one global offset for HF+LF (inject known level, align label) -->
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
                                     ToolTip="Trims the spectrum dB scale (±20 dB). 0 = factory center.">
                             <TextBlock Text="dB CAL" FontSize="10" Foreground="{DynamicResource UiWellMutedTextBrush}" Width="60" VerticalAlignment="Center"
                                        ToolTip="Relative trim around center cal. 0 = spot-on center; − lowers display; + raises. Same for Proficio and Geminus."/>
-                            <Button Style="{StaticResource MsccGoldButtonStyle}" Content="&lt;" Width="20" Height="18" Click="DbCalLeft_Click" FontSize="8"
+                            <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="&lt;" Width="20" Height="18" Click="DbCalLeft_Click" FontSize="8"
                                     ToolTip="−1 dB (lower the display)"/>
                             <!-- Relative −20…+20; ValueChanged attached in code after restore (avoid INI clobber). -->
                             <Slider Style="{StaticResource MsccPhysicalSlider}" x:Name="DbCalSlider" Width="120" Minimum="-20" Maximum="20" Margin="2,0"
@@ -103,12 +104,12 @@
                                     TickFrequency="5" IsSnapToTickEnabled="False"
                                     PreviewMouseWheel="OnSliderPreviewMouseWheel"
                                     ToolTip="dB cal trim (±20). 0 = center (−83.6 absolute)."/>
-                            <Button Style="{StaticResource MsccGoldButtonStyle}" Content="&gt;" Width="20" Height="18" Click="DbCalRight_Click" FontSize="8"
+                            <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="&gt;" Width="20" Height="18" Click="DbCalRight_Click" FontSize="8"
                                     ToolTip="+1 dB (raise the display)"/>
                             <TextBlock x:Name="DbCalValueText" Text="0.0" FontSize="9" FontWeight="Bold"
                                        Foreground="{DynamicResource UiAccentTextBrush}" Width="44" Margin="6,0,0,0" VerticalAlignment="Center"
                                        ToolTip="Relative trim (0 = center). Absolute offset shown in tooltip when open."/>
-                            <Button Style="{StaticResource MsccGoldButtonStyle}" Content="RST" Width="28" Height="18" Margin="4,0,0,0" FontSize="8"
+                            <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="RST" Width="28" Height="18" Margin="4,0,0,0" FontSize="8"
                                     Click="DbCalReset_Click" ToolTip="Reset dB cal trim to 0 (center −83.6)"/>
                         </StackPanel>
                         <!-- PowerSDR-style spectrum dBm window (view range; independent of dB CAL) -->
@@ -132,7 +133,7 @@
                                     ToolTip="Spectrum bottom dBm (−160…−90). Default −155 (full grass near −140)."/>
                             <TextBlock x:Name="GridMinValueText" Text="-155" FontSize="9" FontWeight="Bold"
                                        Foreground="{DynamicResource UiAccentTextBrush}" Width="40" Margin="4,0,0,0" VerticalAlignment="Center"/>
-                            <Button Style="{StaticResource MsccGoldButtonStyle}" Content="RST" Width="28" Height="18" Margin="6,0,0,0" FontSize="8"
+                            <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="RST" Width="28" Height="18" Margin="6,0,0,0" FontSize="8"
                                     Click="GridRangeReset_Click" ToolTip="Reset grid to −20 … −155"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -255,7 +256,7 @@
                                             ToolTip="Palette floor dBm (−160…−90). Raise slightly if background is milky."/>
                                     <TextBlock x:Name="WaterfallLowValueText" Text="-150" FontSize="10" FontWeight="Bold"
                                                Foreground="{DynamicResource UiAccentTextBrush}" Width="40" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                    <Button Style="{StaticResource MsccGoldButtonStyle}" Content="RST" Width="28" Height="18" Margin="6,0,0,0" FontSize="8"
+                                    <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="RST" Width="28" Height="18" Margin="6,0,0,0" FontSize="8"
                                             Click="WaterfallRangeReset_Click"
                                             ToolTip="Reset waterfall to the ship window (HF −40/−115, LF −35/−105)"/>
                                 </StackPanel>
@@ -285,7 +286,7 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="TIME MARKER" FontSize="10" Foreground="{DynamicResource UiWellMutedTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                ToolTip="0=off; 1–5 = white time line every N seconds (UTC mm:ss)"/>
-                                    <Button Style="{StaticResource MsccGoldButtonStyle}" x:Name="WaterfallTimeMarkerButton" Content="0" Width="32" Height="26"
+                                    <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" x:Name="WaterfallTimeMarkerButton" Content="0" Width="32" Height="26"
                                             FontSize="12" FontWeight="Bold"
                                                                                         Click="OnWaterfallTimeMarkerClick"
                                             ToolTip="Click to cycle 0→1→2→3→4→5→0 (interval in seconds; 0=off)"/>
@@ -317,7 +318,7 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
-            <Button Style="{StaticResource MsccGoldButtonStyle}" Content="Close" Width="80" Click="CloseButton_Click" Margin="4,0,0,0"/>
+            <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="Close" Width="80" Click="CloseButton_Click" Margin="4,0,0,0"/>
         </StackPanel>
     </Grid>
 </Window>
