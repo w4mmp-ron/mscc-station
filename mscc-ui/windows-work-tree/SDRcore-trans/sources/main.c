@@ -470,6 +470,13 @@ char* My_getenv(char* myenv) {
 }
 
 /************************************* MAIN *********************************************/
+/* 2026-11-19 (Pi fb60810e): version tag for mscc status, which reads it from the file.
+ * Same text in the log. */
+#define MSCC_VSTR_(x) #x
+#define MSCC_VSTR(x) MSCC_VSTR_(x)
+static const char mscc_version_tag[] =
+    "MSCC-VERSION sdrcore-trans " MSCC_VSTR(VERSION_MAJOR) "." MSCC_VSTR(VERSION_MINOR);
+
 int main(int argc, char **argv) {
 
     PaError err;
@@ -515,6 +522,8 @@ int main(int argc, char **argv) {
     print_time();
     fprintf(G_fp_logfile, "[%d] Main Thread - sdrcore-trans. starting. Compile Date %s, Compile Time %s (digital line 2.5, mic 1.3, USB=TUNE, remote lerp, alc dB)\n", line_number++,
             COMPILE_DATE, COMPILE_TIME);
+    print_time();
+    fprintf(G_fp_logfile, "[%d] Main Thread - %s\n", line_number++, mscc_version_tag);
 
     power_ini_status = check_for_power_ini_file();
     if (power_ini_status == 1) {

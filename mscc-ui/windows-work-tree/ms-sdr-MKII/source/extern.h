@@ -413,6 +413,12 @@ extern void Radio_cal_reset_all(int kind);   /* Pi 3.197 port: CMD_SET_CAL_RESET
 extern void Radio_cal_load_iq(void);
 extern void Radio_cal_startup_load(const char *who);   /* 3.202 (Pi 3.194): once per run, startup or first connect */
 extern void Radio_cal_send_status(void);   /* 3.189: 0x2D to the client */
+/* 2026-11-19: QRO (amplifier) cal in the radio, pill 3.24+ only (power_calibration.c, amplifier.c) */
+extern int Radio_has_qro_store(void);
+extern void Radio_cal_store_qro(int record, int value);
+extern void Radio_cal_load_qro(void);
+extern int Amplifier_cal_value(int record);
+extern void Amplifier_cal_set_value(int record, int value);
 extern void IQ_report_value(int value);
 extern void IQ_report_phase(int value);
 extern uint8_t G_Radio_Cal_Save_Pending;

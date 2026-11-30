@@ -347,7 +347,15 @@
 #define CMD_SET_BAND_VOLUME_DEFAULTS 0xAA
 #define CMD_CALIBRATION_MASTER_RESET 0xAB
 #define CMD_CALIBRATION_TUNE 0xAC
-#define CMD_SET_COMMIT_POWER_VALUES 0xAD
+/* 0xAD (2026-11-26, Ron, Pi 52b8a1f2): CMD_SERVER_REPORT, ms-sdr -> client only. One opcode for many
+ * small server facts: payload byte 0 = sub-code, byte 1 = value
+ * (Gui_send_param(CMD_SERVER_REPORT, SERVER_REPORT(sub, value))). Clients that do not know 0xAD
+ * ignore it. Sub-code 1 SERVER_REPORT_NO_OPERATOR_AUDIO is the Pi Zero path. Windows has a real
+ * sound card, so this tree reserves 0xAD and does not send it.
+ * (Was CMD_SET_COMMIT_POWER_VALUES.) */
+#define CMD_SERVER_REPORT 0xAD
+#define SERVER_REPORT(sub, value) ((int)(((sub) & 0xFF) | (((value) & 0xFF) << 8)))
+#define SERVER_REPORT_NO_OPERATOR_AUDIO 1
 #define CMD_SET_STANDARD_CARRIER 0xAF
 
 
@@ -451,7 +459,10 @@
 #define CMD_GET_SET_MSSDR_STATUS 0xF5
 #define CMD_SET_BAND 0xF6
 #define CMD_SET_PA_BYPASS 0xF7
-#define CMD_SET_AMPLIFIER 0xF8
+/* 2026-11-19 (was CMD_SET_AMPLIFIER): ms-sdr -> sdrcore-trans only. One band's QRO
+ * cal read from the radio at startup: int32 = record (bits 0-7, 0 = 160 m ... 11 = 2200 m)
+ * | int16 value << 8. Trans keeps it and saves amplifier_cal.ini. */
+#define CMD_SET_AMPLIFIER_CAL_RECORD 0xF8
 #define CMD_SET_AMPLIFIER_INITIALIZE 0xF9  
 #define CMD_SET_AMPLIFIER_POWER 0xFA
 #define CMD_GET_AMPLIFIER_POWER 0xFB
