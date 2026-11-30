@@ -24,3 +24,8 @@ Nothing else changes: the messages are still the JSON lines from the screen-mess
 field list is still yours to fill in when you're ready.
 
 Ron
+
+I don't care about protocal, I just need to know what header to plug into on display.  this it the display link.  https://www.lcdwiki.com/3.5inch_ESP32-32E_Display    
+the serial port(UART) shows this "Serial port 	1.25mm 4P connector.It can be used for serial debugging, downloading, and communication. An external USB to serial port module is required."
+
+Stew
