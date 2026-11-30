@@ -42,6 +42,62 @@ public sealed class Skin
     /// <summary>Backlight saved with a custom skin. Null on a built-in.</summary>
     public int? BacklightPercent { get; init; }
 
+    // Spectrum colours + waterfall palette (port of Stew's Avalonia cmd-122, 7328d19e).
+    // Optional. Null means the key is not in the file. Never a stand-in default.
+    public string? SpectrumBackground { get; init; }
+    public string? SpectrumBackgroundRgb { get; init; }
+    public string? SpectrumFill { get; init; }
+    public string? SpectrumLine { get; init; }
+    /// <summary>One live waterfall palette (WF_PALETTE). Not the per-bank keys.</summary>
+    public string? WfPalette { get; init; }
+
+    public bool HasSpectrumKeys =>
+        SpectrumBackground != null
+        || SpectrumBackgroundRgb != null
+        || SpectrumFill != null
+        || SpectrumLine != null
+        || WfPalette != null;
+
+    /// <summary>Same face, with the five colour keys replaced. Null leaves that key off the file.</summary>
+    public Skin WithSpectrumColors(string? background, string? backgroundRgb, string? fill, string? line, string? palette) => new()
+    {
+        Name = Name,
+        Tag = Tag,
+        FaceTop = FaceTop,
+        FaceMid = FaceMid,
+        FaceBottom = FaceBottom,
+        SheenAlpha = SheenAlpha,
+        VignetteAlpha = VignetteAlpha,
+        Etch = Etch,
+        EtchLight = EtchLight,
+        Text = Text,
+        HeadingShadow = HeadingShadow,
+        Warn = Warn,
+        Ok = Ok,
+        BarTop = BarTop,
+        BarMid = BarMid,
+        BarBottom = BarBottom,
+        BarText = BarText,
+        BarSlotOff = BarSlotOff,
+        WellFill = WellFill,
+        ValueBox = ValueBox,
+        ValueBoxBorder = ValueBoxBorder,
+        HoverStops = HoverStops,
+        PressedStops = PressedStops,
+        Overrides = new Dictionary<string, Color>(Overrides),
+        IsCustom = IsCustom,
+        BacklightPercent = BacklightPercent,
+        SpectrumBackground = background,
+        SpectrumBackgroundRgb = backgroundRgb,
+        SpectrumFill = fill,
+        SpectrumLine = line,
+        WfPalette = palette,
+    };
+
+    /// <summary>Copy of this skin's five colour keys onto another skin (export / import).</summary>
+    public Skin CopySpectrumTo(Skin target) =>
+        HasSpectrumKeys ? target.WithSpectrumColors(SpectrumBackground, SpectrumBackgroundRgb, SpectrumFill, SpectrumLine, WfPalette) : target;
+
     public Color RoleFace => FaceMid;
     public Color RoleText => Text;
     public Color RoleButton => BarMid;

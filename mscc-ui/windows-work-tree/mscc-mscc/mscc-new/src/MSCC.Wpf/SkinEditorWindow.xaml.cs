@@ -41,7 +41,7 @@ public partial class SkinEditorWindow : Window
         Loaded += (_, _) => { LoadPicker(CurrentColor()); UpdateEditButtons(); UpdatePreview(); };
         Closed += (_, _) =>
         {
-            if (_appliedDraft) SkinManager.Apply(SpectrumWaterfallSettings.Skin);
+            if (_appliedDraft) SkinManager.Apply(SpectrumWaterfallSettings.Skin, applySpectrum: false);
         };
     }
 
@@ -187,10 +187,12 @@ public partial class SkinEditorWindow : Window
             StatusLine.Text = $"\"{name}\" is a built-in name. Pick another.";
             return;
         }
-        var skin = SkinDerive.FromRoles(name, _face, _text, _button, SpectrumWaterfallSettings.BacklightPercent);
+        // cmd-122: Save As also keeps today's spectrum colours and waterfall palette in the skin.
+        var skin = SkinManager.StampLiveSpectrum(
+            SkinDerive.FromRoles(name, _face, _text, _button, SpectrumWaterfallSettings.BacklightPercent));
         if (!SkinFile.TrySave(skin, out string? error)) { StatusLine.Text = error ?? "Could not save the skin."; return; }
         SkinManager.AddOrReplaceCustom(skin);
-        SkinManager.Apply(skin.Name);
+        SkinManager.Apply(skin.Name, applySpectrum: false);
         SpectrumWaterfallSettings.Skin = skin.Name;
         SpectrumWaterfallSettings.Save();
         _appliedDraft = false;

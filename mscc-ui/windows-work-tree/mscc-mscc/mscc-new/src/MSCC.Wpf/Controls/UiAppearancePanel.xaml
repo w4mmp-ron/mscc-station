@@ -17,6 +17,8 @@
             <WrapPanel Margin="0,0,0,8">
                 <Button wpf:LightBar.NoBar="True" Content="Create Skin..." Width="96" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
                         Click="OnCreateSkinClick" ToolTip="Make your own skin from three colours: the face, the text and the buttons."/>
+                <Button wpf:LightBar.NoBar="True" x:Name="SkinSaveSpectrumButton" Content="Save to Skin" Width="96" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
+                        Click="OnSaveSkinSpectrumClick" ToolTip="Saves the current spectrum BACKGROUND (and custom RGB), FILL, LINE and waterfall palette into the selected skin. Picking that skin later puts them back. A built-in skin is saved as a new skin."/>
                 <Button wpf:LightBar.NoBar="True" x:Name="SkinExportButton" Content="Export..." Width="76" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"
                         Click="OnExportSkinClick" ToolTip="Save the selected skin to a .skin file (also opens in MSCC Avalonia)."/>
                 <Button wpf:LightBar.NoBar="True" Content="Import..." Width="76" Height="24" Margin="0,0,6,4" Style="{StaticResource MsccGoldButtonStyle}"

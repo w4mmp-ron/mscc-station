@@ -21,6 +21,7 @@ public partial class PanadapterControlsWindow : Window
         InitializeComponent();
         SourceInitialized += OnSourceInitialized;
         Closed += OnWindowClosed;
+        Skins.SkinManager.SpectrumColorsChanged += OnSkinSpectrumColorsChanged;
 
         // For now, simple data context with some demo values.
         // In future, bind to MainViewModel or a dedicated SpectrumWaterfallSettings.
@@ -246,8 +247,29 @@ public partial class PanadapterControlsWindow : Window
         }
     }
 
+    /// <summary>A skin pick set the spectrum colours / palette (cmd-122): show them in the lists, no handlers fire.</summary>
+    private void OnSkinSpectrumColorsChanged()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            SuppressListSelectionHandlers(true);
+            try
+            {
+                SelectItemByContent(FillList, SpectrumWaterfallSettings.SpectrumFill);
+                SelectItemByContent(BackgroundList, SpectrumWaterfallSettings.SpectrumBackground);
+                SelectItemByContent(LineList, SpectrumWaterfallSettings.SpectrumLine);
+                SelectItemByContent(WaterfallPaletteList, SpectrumColorSettings.WaterfallPaletteName);
+            }
+            finally
+            {
+                SuppressListSelectionHandlers(false);
+            }
+        });
+    }
+
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        Skins.SkinManager.SpectrumColorsChanged -= OnSkinSpectrumColorsChanged;
         if (WindowState == WindowState.Normal)
         {
             s_left = Left;
