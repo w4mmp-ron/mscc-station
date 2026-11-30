@@ -46,8 +46,11 @@ disagree on these points, `CLAUDE.md` wins.
 releases and Stew's releases use the same routine (below) and carry everything current from
 both sides in the same release:
 - Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
-- Stew's: Avalonia (Pi `mscc-avalonia`, Windows, Ubuntu), the Windows servers (inside the Windows
-  installer) and the Ubuntu servers, when Stew is ready to ship them.
+- Stew's: the Windows servers (inside the Windows installer) and the Ubuntu servers, when Stew is
+  ready to ship them.
+- **No Avalonia in a release (Ron 2026-11-30).** No Pi `mscc-avalonia` .deb, no Windows or Ubuntu
+  Avalonia files, no Avalonia rows in the version table, Downloads lines or the Addendum installer
+  list. Avalonia is not built or attached at "cut release".
 - Whatever the other side has not changed is carried over unchanged from the last release (the
   same files, marked "unchanged" in the version table). Never a separate release for "my part".
 - When Stew ships Ubuntu packages, they go in this same release (table rows + Downloads lines);
@@ -61,7 +64,7 @@ both sides in the same release:
    `installers/rpi/old/`.
 2. **Check each new .deb file by file** against the last one (`dpkg-deb -R` both, md5sum every
    file, diff): only the control file and the changed programs may differ, same file count.
-   **Virus check:** `bash rpi/mscc-deb/scan-debs.sh <all three Pi .debs>` (ClamAV, in any Linux
+   **Virus check:** `bash rpi/mscc-deb/scan-debs.sh <mscc .deb> <Zero .deb>` (ClamAV, in any Linux
    shell with `dpkg-deb`: WSL, Ubuntu or a Pi; after `sudo freshclam`) must say "no threats" for each; release notes line "Pi packages scanned with
    ClamAV (definitions <date>): no threats."
    If `clamscan` is missing there, install it first, once (Debian / Ubuntu / Pi OS / WSL):
@@ -79,8 +82,7 @@ both sides in the same release:
    Server changes the other platform doesn't have yet: a section in the note for the other person
    (`.mscc-coord/NOTE-FOR-STEW-PI-SERVER-CHANGES-NOT-ON-WINDOWS-2026-11-18.md` for Pi changes;
    Stew's Windows / Ubuntu server or Avalonia changes the Pi doesn't have: a `NOTE-FOR-RON-*.md`).
-   Avalonia changed: build its packages too (Pi `mscc-avalonia` .deb, Windows Avalonia
-   installer, Ubuntu .deb), Addendum client row updated.
+   No Avalonia packages are built or attached (no Avalonia in a release, Ron 2026-11-30).
 5. One commit (specific paths), push, GitHub Release with all installers (below), delete older
    releases. The commit message ends with the open list for the other person (Ron's: "With
    Stew", copied from the last release and only changed when the owner says).
@@ -88,14 +90,15 @@ both sides in the same release:
 **GitHub Release layout (Ron and Stew agreed 2026-11-19)**
 
 1. **Every release carries ALL the installers**, changed or not: the Windows installer, the Pi
-   (arm64) `mscc` and `mscc-avalonia` .debs, and the Pi **Zero 2 W** `mscc_<ver>+zero<N>_arm64.deb`
-   (since 2026-11-26), plus Stew's Avalonia and Ubuntu files once he ships them. The newest release is always the complete current set.
+   (arm64) `mscc` .deb, and the Pi **Zero 2 W** `mscc_<ver>+zero<N>_arm64.deb`
+   (since 2026-11-26), plus Stew's Ubuntu server files once he ships them. No Avalonia files (Ron
+   2026-11-30). The newest release is always the complete current set.
 2. **The notes start with a short version table** (each package, the computer it's for, its
    version, changed or unchanged), then what changed, then **"Downloads: which file do I need?"**
    (one line per file), then links to the Windows and Pi install guides and the Addendum PDF.
    Use links, not repo paths. Downloads lines: Windows PC = client + servers + firmware, installs
    over, settings kept; `mscc_*.deb` = Raspberry Pi 4 / 5, required; the Zero .deb = Pi Zero 2 W
-   without a sound card, use it instead of `mscc_*.deb`; `mscc-avalonia_*.deb` = Pi, optional.
+   without a sound card, use it instead of `mscc_*.deb`.
 3. **Check the uploaded file sizes** against the local files.
 4. **Keep only the newest release and one earlier one.** After publishing, delete every older
    release, whoever made it: `gh release delete R.. -R w4mmp-ron/mscc-station --yes`. Keep the

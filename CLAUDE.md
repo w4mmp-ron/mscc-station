@@ -62,8 +62,11 @@ The Pi and Windows servers do the same job and are kept functionally identical (
 releases and Stew's releases use the same routine (below) and carry everything current from
 both sides in the same release:
 - Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
-- Stew's: Avalonia (Pi `mscc-avalonia`, Windows, Ubuntu), the Windows servers (inside the Windows
-  installer) and the Ubuntu servers, when Stew is ready to ship them.
+- Stew's: the Windows servers (inside the Windows installer) and the Ubuntu servers, when Stew is
+  ready to ship them.
+- **No Avalonia in a release (Ron 2026-11-30).** No Pi `mscc-avalonia` .deb, no Windows or Ubuntu
+  Avalonia files, no Avalonia rows in the version table, Downloads lines or the Addendum installer
+  list. Avalonia is not built or attached at "cut release".
 - Whatever the other side has not changed is carried over unchanged from the last release (the
   same files, marked "unchanged" in the version table). Never a separate release for "my part".
 - When Stew ships Ubuntu packages, they go in this same release (table rows + Downloads lines);
@@ -93,15 +96,15 @@ both sides in the same release:
        pushed build), restore those payload files from git.
    - Pi: new server binaries into `rpi/mscc-binaries/`, bump `Version:` in
      `rpi/mscc-deb/packaging/DEBIAN/control`, build the .deb, compare it file by file with the last
-     one -> `installers/rpi/` (old one to `installers/rpi/old/`). `mscc-avalonia` only if the
-     client changed.
+     one -> `installers/rpi/` (old one to `installers/rpi/old/`). No `mscc-avalonia` .deb (no
+     Avalonia in a release).
      - **Pi Zero 2 W .deb, every release:** `rpi/mscc-zero/make-zero-deb.sh <mscc_VER_arm64.deb> 1`
        (WSL; N = 1 for a new mscc version, +1 for a rebuild) -> `installers/rpi/zero/`. Against the
        normal .deb only control, conffiles, the PipeWire .conf, MSCC Init `devices.py` and the
        postinst differ (2 files more).
      - **Virus check of the Pi packages (Ron 2026-11-30):** in any Linux shell with `dpkg-deb`
        (WSL, Ubuntu or a Pi; ClamAV: `sudo apt install clamav clamav-freshclam` once),
-       `bash rpi/mscc-deb/scan-debs.sh <mscc .deb> <Zero .deb> <mscc-avalonia .deb>` (ClamAV; run
+       `bash rpi/mscc-deb/scan-debs.sh <mscc .deb> <Zero .deb>` (ClamAV; run
        `sudo freshclam` first for fresh definitions). Each must say "no threats"; if not, stop and
        tell the owner. Release notes line: "Pi packages scanned with ClamAV (definitions <date>): no
        threats." (the date is in the first line the script prints).
@@ -119,9 +122,9 @@ both sides in the same release:
 5. **GitHub Release** `R<month>-<day>-<n>` (e.g. R11-13-2):
    `gh release create R.. --title R.. --target main --notes-file notes.md <installers>`.
    **Every release carries ALL the installers** (Ron and Stew, 2026-11-19), changed or not: the
-   Windows installer, the Pi (arm64) `mscc` and `mscc-avalonia` .debs and the Pi Zero 2 W
-   `mscc_<ver>+zero<N>` .deb, plus Stew's Avalonia and Ubuntu files once he ships them (one
-   release, see the top of this checklist). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
+   Windows installer, the Pi (arm64) `mscc` .deb and the Pi Zero 2 W
+   `mscc_<ver>+zero<N>` .deb, plus Stew's Ubuntu server files once he ships them (one
+   release, see the top of this checklist). No Avalonia files (Ron 2026-11-30). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
    unchanged), then what changed, then **"Downloads: which file do I need?"** (one line per file, what
    computer it's for), then the links:
    [Windows install guide](https://github.com/w4mmp-ron/mscc-station/blob/main/installers/windows/INSTALL.md) ·
