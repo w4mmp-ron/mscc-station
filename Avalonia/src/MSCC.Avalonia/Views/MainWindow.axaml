@@ -203,7 +203,7 @@
                                     PowerMode="{Binding ShowExternalSwrFace}"
                                     ForwardWatts="{Binding SwrForwardWatts}"
                                     Swr="{Binding SwrValue}"
-                                    Fault="{Binding SwrFault}"
+                                    Fault="{Binding SwrFaultShown}"
                                     SwrThreshold="{Binding SwrThreshold}"
                                     ToolTip.Tip="S-meter (live). Click the reading for S units / dBm. On TX with the SWR meter on: FWD power needle + SWR digital; a fault shows a red RESET."/>
 

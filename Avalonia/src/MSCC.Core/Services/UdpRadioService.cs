@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -160,6 +161,30 @@ public class UdpRadioService : IRadioService, IDisposable
     public string? RadioSwrMeterIp => _radioSwrMeterIp;
     private volatile bool _radioSwrMeterViaServer;   // a 0x0F came from ms-sdr this session
     public bool RadioSwrMeterViaServer => _radioSwrMeterViaServer;
+    private string? _swrMeterIpFilter;
+    private float _swrHoldFwd;
+    private float _swrHoldRef;
+    private float _swrHoldSwr = 1f;
+    private bool _swrHoldDirty;
+    private HashSet<string>? _swrIgnoredIps;
+
+    /// <summary>
+    /// Active profile meter. When set, 0x0D/0x0B/0x0C are held and one reading is published at the
+    /// matching 0x0F. A 0x0F from any other IP is dropped. Empty keeps today's per-sub publish.
+    /// </summary>
+    public string? SwrMeterIpFilter
+    {
+        get => _swrMeterIpFilter;
+        set
+        {
+            string? next = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (string.Equals(next, _swrMeterIpFilter, StringComparison.Ordinal))
+                return;
+            _swrMeterIpFilter = next;
+            _swrIgnoredIps?.Clear();
+            _swrHoldDirty = false;
+        }
+    }
 
     // Frequency Calibration reports (progress 0-100, status 1=success/0=fail, delta Hz from check)
     public event Action<int>? CalProgressReported;
@@ -2419,6 +2444,9 @@ public class UdpRadioService : IRadioService, IDisposable
     /// </summary>
     private bool TryHandleExtendedSwrMeter(byte sub, byte[] payload)
     {
+        if (!string.IsNullOrWhiteSpace(_swrMeterIpFilter))
+            return TryHandleFilteredSwrMeter(sub, payload);
+
         bool handled = false;
         switch (sub)
         {
@@ -2474,6 +2502,111 @@ public class UdpRadioService : IRadioService, IDisposable
         if (!handled)
             return false;
 
+        PublishSwrReading(null);
+        return true;
+    }
+
+    /// <summary>
+    /// Filter on: hold FWD/REV/SWR and publish one reading at the 0x0F of the active meter.
+    /// A 0x0F from any other IP drops the held values and the fault packet.
+    /// </summary>
+    private bool TryHandleFilteredSwrMeter(byte sub, byte[] payload)
+    {
+        switch (sub)
+        {
+            case Opcodes.EXT_CMD_SET_SWR:
+                if (payload.Length < 2)
+                    return false;
+                _swrHoldSwr = payload[1] / 10f;
+                if (_swrHoldSwr < 1f) _swrHoldSwr = 1f;
+                _swrHoldDirty = true;
+                return true;
+            case Opcodes.EXT_CMD_SET_FORWARD_POWER:
+                if (payload.Length < 5)
+                    return false;
+                _swrHoldFwd = BitConverter.ToUInt32(payload, 1) / 1000f;
+                _swrHoldDirty = true;
+                return true;
+            case Opcodes.EXT_CMD_SET_REVERSE_POWER:
+                if (payload.Length < 5)
+                    return false;
+                _swrHoldRef = BitConverter.ToUInt32(payload, 1) / 1000f;
+                _swrHoldDirty = true;
+                return true;
+            case Opcodes.EXT_CMD_SET_SWR_FAULT:
+                if (payload.Length < 3)
+                    return false;
+                return PublishFilteredFault(payload);
+            default:
+                return false;
+        }
+    }
+
+    private bool PublishFilteredFault(byte[] payload)
+    {
+        _radioSwrMeterViaServer = true;
+        string? ip = null;
+        if (payload.Length >= 7 && (payload[3] | payload[4] | payload[5] | payload[6]) != 0)
+            ip = $"{payload[3]}.{payload[4]}.{payload[5]}.{payload[6]}";
+
+        if (!MeterIpMatchesFilter(ip))
+        {
+            _swrHoldFwd = 0f;
+            _swrHoldRef = 0f;
+            _swrHoldSwr = 1f;
+            _swrHoldDirty = false;
+            NoteIgnoredSwrMeter(ip);
+            return true;
+        }
+
+        if (_swrHoldDirty)
+        {
+            _radioSwrFwd = _swrHoldFwd;
+            _radioSwrRef = _swrHoldRef;
+            _radioSwr = _swrHoldSwr;
+            _swrHoldDirty = false;
+        }
+
+        bool fault = payload[1] != 0;
+        bool online = payload[2] != 0;
+        if (!string.IsNullOrWhiteSpace(ip))
+            _radioSwrMeterIp = ip;
+        if (!online)
+        {
+            fault = false;
+            _radioSwrFwd = 0f;
+            _radioSwrRef = 0f;
+            _radioSwr = 1f;
+        }
+        if (fault != _radioSwrFault || !online)
+            DebugMonitor.MonitorTextBoxText($" SWR meter (ms-sdr 0x0F): fault={(fault ? 1 : 0)} online={(online ? 1 : 0)} ip={_radioSwrMeterIp ?? "?"}");
+        _radioSwrFault = fault;
+        PublishSwrReading(ip);
+        return true;
+    }
+
+    private bool MeterIpMatchesFilter(string? ip)
+    {
+        string filter = (_swrMeterIpFilter ?? "").Trim();
+        if (filter.Length == 0)
+            return true;
+        if (string.IsNullOrWhiteSpace(ip))
+            return false;
+        return string.Equals(ip.Trim(), filter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void NoteIgnoredSwrMeter(string? ip)
+    {
+        string shown = string.IsNullOrWhiteSpace(ip) ? "?" : ip.Trim();
+        _swrIgnoredIps ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!_swrIgnoredIps.Add(shown))
+            return;
+        DebugMonitor.MonitorTextBoxText(
+            $"SWR meter: ignoring meter {shown} (not the active LF/HF meter)");
+    }
+
+    private void PublishSwrReading(string? sourceIp)
+    {
         RadioSwrMeterReported?.Invoke(new SwrMeterReading
         {
             ForwardWatts = _radioSwrFwd,
@@ -2483,10 +2616,9 @@ public class UdpRadioService : IRadioService, IDisposable
             Fault = _radioSwrFault,
             Tx = _radioSwrFwd > 0.05f,
             SwrThreshold = 2f,
-            SourceIp = null,
+            SourceIp = sourceIp,
             Utc = DateTime.UtcNow
         });
-        return true;
     }
 
     private int _panIncompleteStreak;

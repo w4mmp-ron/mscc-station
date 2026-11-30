@@ -9,6 +9,12 @@ namespace MSCC.Avalonia;
 /// <summary>Simple owner-centered Yes/No/Cancel dialogs (WPF MessageBox stand-in).</summary>
 internal static class MsccDialog
 {
+    /// <summary>
+    /// Tests supply a stand-in so no window opens. Production leaves this null.
+    /// Assigned here so the field is not an unused-null warning; tests replace it by reflection.
+    /// </summary>
+    internal static Func<string, string, Task>? AlertNonModalForTest = null;
+
     public enum Result
     {
         Cancel = 0,
@@ -19,6 +25,21 @@ internal static class MsccDialog
 
     public static Task AlertAsync(string message, string title = "MSCC")
         => ShowAsync(title, message, ok: true).ContinueWith(_ => { });
+
+    /// <summary>
+    /// Same window as <see cref="AlertAsync"/>, owned by the main window, but not modal.
+    /// Completes when the window closes (OK, Esc, or X).
+    /// </summary>
+    public static async Task AlertNonModalAsync(string message, string title)
+    {
+        if (AlertNonModalForTest != null)
+        {
+            await AlertNonModalForTest(message, title).ConfigureAwait(true);
+            return;
+        }
+
+        await ShowAsync(title, message, ok: true, modal: false).ConfigureAwait(true);
+    }
 
     public static async Task<bool> ConfirmAsync(string message, string title = "MSCC")
         => await ShowAsync(title, message, yesNo: true) == Result.Yes;
@@ -56,7 +77,8 @@ internal static class MsccDialog
         bool okCancel = false,
         string? yesCaption = null,
         string? noCaption = null,
-        string? cancelCaption = null)
+        string? cancelCaption = null,
+        bool modal = true)
     {
         var owner = Owner();
         var chosen = Result.Cancel;
@@ -131,15 +153,19 @@ internal static class MsccDialog
 
         win.Content = new StackPanel { Children = { text, buttons } };
 
-        if (owner != null)
+        if (owner != null && modal)
             await win.ShowDialog(owner);
         else
         {
-            win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            win.Show();
-            var tcs = new TaskCompletionSource();
+            if (owner == null)
+                win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            if (owner != null)
+                win.Show(owner);
+            else
+                win.Show();
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             win.Closed += (_, _) => tcs.TrySetResult();
-            await tcs.Task;
+            await tcs.Task.ConfigureAwait(true);
         }
 
         return chosen;

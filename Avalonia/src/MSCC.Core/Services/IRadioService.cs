@@ -431,6 +431,12 @@ public interface IRadioService : IDisposable
     /// Used for the HTTP fault reset when the client has no meter IP of its own (Pi host).</summary>
     string? RadioSwrMeterIp { get; }
 
+    /// <summary>
+    /// When set, a relayed WiFi meter packet whose source IP is not this address is dropped.
+    /// Empty accepts every source, as before. Client-side only: no new opcode.
+    /// </summary>
+    string? SwrMeterIpFilter { get; set; }
+
     /// <summary>True once ms-sdr has relayed the WiFi meter state (extended 0x0F) this session:
     /// the meter talks to ms-sdr, so RESET should go through ms-sdr (0x2E).</summary>
     bool RadioSwrMeterViaServer { get; }

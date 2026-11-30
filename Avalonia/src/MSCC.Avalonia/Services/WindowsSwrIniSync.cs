@@ -4,8 +4,8 @@ using System.Text;
 namespace MSCC.Avalonia.Services;
 
 /// <summary>
-/// Writes SWR_METER and SWR_METER_TO_GUI into the server mscc.ini before this client
-/// launches ms-sdr. Other lines, including SWR_METER_PORT and SWR_METER_IP, stay as they are.
+/// Writes SWR_METER, SWR_METER_TO_GUI, and SWR_METER_IP into the server mscc.ini.
+/// Other lines, including SWR_METER_PORT, stay as they are. SWR_METER= does not match the longer keys.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class WindowsSwrIniSync
@@ -13,10 +13,11 @@ public static class WindowsSwrIniSync
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>
-    /// Set SWR_METER from <paramref name="swrEnabled"/> and SWR_METER_TO_GUI=1.
+    /// Set SWR_METER from <paramref name="swrEnabled"/>, SWR_METER_TO_GUI=1, and
+    /// SWR_METER_IP to <paramref name="meterIp"/> (empty writes SWR_METER_IP=; so ms-sdr accepts any source).
     /// Does nothing when mscc.ini is missing. Never throws.
     /// </summary>
-    public static bool Apply(bool swrEnabled, out string message)
+    public static bool Apply(bool swrEnabled, string? meterIp, out string message)
     {
         message = "";
         string? tmp = null;
@@ -38,9 +39,12 @@ public static class WindowsSwrIniSync
 
             string meterValue = swrEnabled ? "SWR_METER=1;" : "SWR_METER=0;";
             const string guiValue = "SWR_METER_TO_GUI=1;";
+            string ipValue = "SWR_METER_IP=" + SanitizeMeterIp(meterIp) + ";";
+            string summary = meterValue + " " + guiValue + " " + ipValue;
             var lines = SplitLines(text);
             bool sawMeter = false;
             bool sawGui = false;
+            bool sawIp = false;
             for (int i = 0; i < lines.Count; i++)
             {
                 string content = lines[i].Text;
@@ -49,6 +53,12 @@ public static class WindowsSwrIniSync
                     sawGui = true;
                     if (!string.Equals(content, guiValue, StringComparison.Ordinal))
                         lines[i] = lines[i] with { Text = guiValue };
+                }
+                else if (content.StartsWith("SWR_METER_IP=", StringComparison.Ordinal))
+                {
+                    sawIp = true;
+                    if (!string.Equals(content, ipValue, StringComparison.Ordinal))
+                        lines[i] = lines[i] with { Text = ipValue };
                 }
                 else if (content.StartsWith("SWR_METER=", StringComparison.Ordinal))
                 {
@@ -63,11 +73,13 @@ public static class WindowsSwrIniSync
                 lines.Add(new IniLine(meterValue, newEnding));
             if (!sawGui)
                 lines.Add(new IniLine(guiValue, newEnding));
+            if (!sawIp)
+                lines.Add(new IniLine(ipValue, newEnding));
 
             string updated = JoinLines(lines);
             if (string.Equals(updated, text, StringComparison.Ordinal))
             {
-                message = "SWR meter: mscc.ini already " + meterValue + " " + guiValue;
+                message = "SWR meter: mscc.ini already " + summary;
                 return true;
             }
 
@@ -85,7 +97,7 @@ public static class WindowsSwrIniSync
             File.WriteAllBytes(tmp, body);
             File.Replace(tmp, path, null);
             tmp = null;
-            message = "SWR meter: wrote mscc.ini " + meterValue + " " + guiValue;
+            message = "SWR meter: wrote mscc.ini " + summary;
             return true;
         }
         catch (Exception ex)
@@ -100,6 +112,20 @@ public static class WindowsSwrIniSync
                 try { File.Delete(tmp); } catch { /* leave the real ini alone */ }
             }
         }
+    }
+
+    private static string SanitizeMeterIp(string? meterIp)
+    {
+        if (string.IsNullOrWhiteSpace(meterIp))
+            return "";
+        var sb = new StringBuilder(meterIp.Trim().Length);
+        foreach (char c in meterIp.Trim())
+        {
+            if (c == ';' || c == '\r' || c == '\n')
+                continue;
+            sb.Append(c);
+        }
+        return sb.ToString();
     }
 
     private readonly record struct IniLine(string Text, string Ending);
