@@ -52,6 +52,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private long _vfoBFrequencyHz;
     private bool _deferUsbModeReport;
     private bool _fwRadioModelApplied;
+    /// <summary>True after this connect has started its one startup tune.</summary>
+    private bool _startupTuneSent;
     private bool? _audioBeforeDigU;
     private int _stepIndex = 2;
     /// <summary>0=Normal 800, 1=High 1600, 2=Max 3200. Sticky PAN_RESOLUTION.</summary>
@@ -2334,8 +2336,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             StatusText = $"Connected {Host}:{remotePort}";
             AppendLog(_serversOurs ? "Connected (servers started by this client)." : "Connected.");
             RememberRecentHost(Host);
-            // Server state wins. ms-sdr sends its saved values after 0xFE; the client
-            // shows those reports. Send only what WPF sends at start.
+            // Server reports still paint the screen (cmd-091). The startup tune below
+            // is the one extra send: current VFO, mode, and last-used filters, so a
+            // radio swap actually tunes. Pan / smoothing / audio / NB stay as they were.
             // Sticky SPECTRUM RESOLUTION (0x5F) also heals silent spectrum if a prior
             // client left refresh blocks at 0.
             await ApplyPanResolutionAsync("connect").ConfigureAwait(true);
@@ -2345,6 +2348,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (RemoteAudio)
                 StartRemoteAf("connect");
             ScheduleIdentityAskIfMissing();
+            // After the pan / smoothing / audio / NB pushes. Frequency, mode, and
+            // last-used filters go as one startup tune (the band-button sequence),
+            // once the FW model and a real VFO frequency are both known.
+            await SendStartupTuneOnceAsync().ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -2447,6 +2454,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 _serverStopTask = null;
             }
             _fwRadioModelApplied = false;
+            _startupTuneSent = false;
             IsConnected = false;
             StatusText = IdleStatusText();
             FrequencyText = "—";
@@ -4752,7 +4760,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Apply Lo/Hi/CW indices locally and send when connected.</summary>
-    private void ApplyFilterIndices(int lowIdx, int highIdx, int cwIdx, bool send, string? modeForHi = null)
+    private void ApplyFilterIndices(int lowIdx, int highIdx, int cwIdx, bool send, string? modeForHi = null, bool sendWhileBusy = false)
     {
         _lowCutIndex = Math.Clamp(lowIdx, 0, LowCutLabels.Length - 1);
         _highCutIndex = NormalizeHighCut(highIdx, modeForHi ?? ActiveModeString);
@@ -4762,7 +4770,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         CwFilterLabel = CwFilterLabels[_cwFilterIndex];
         RefreshSpectrumFilterOverlay();
 
-        if (!send || !CanOperate()) return;
+        if (!send) return;
+        // Startup tune runs while Connect is still busy. CanOperate is false then;
+        // sendWhileBusy still puts 0xD0 / 0xD1 / 0xDB on the wire.
+        if (!sendWhileBusy && !CanOperate()) return;
+        if (_radio == null) return;
         _ = SendFilterLowAsync(LowCutHzValues[_lowCutIndex]);
         _ = SendFilterHighAsync(HighCutHzValues[_highCutIndex]);
         _ = SendCwFilterAsync(_cwFilterIndex);
@@ -7562,6 +7574,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         if (ShouldUpdateLastUsed(reason))
             ScheduleSaveLastUsed();
 
+        // Connect safety updates the screen only. It must not send, must not log
+        // "Sent VFO… freq" (that line means the radio was tuned), and must not
+        // queue a send of its own. SendStartupTuneOnceAsync is the one wire send,
+        // after IsConnected, including when this return happened during the
+        // server-exit wait (IsConnected still false).
+        if (string.Equals(reason, "fw-personality", StringComparison.Ordinal))
+        {
+            ScheduleSaveClientSettings();
+            return;
+        }
+
         if (_radio == null || !IsConnected)
         {
             ScheduleSaveClientSettings();
@@ -8330,6 +8353,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         ApplyRadioModelSelection(geminus, fromFirmware: true);
         _fwRadioModelApplied = true;
         _ = RetuneIfIllegalForRadioPersonalityAsync(geminus);
+        _ = SendStartupTuneOnceAsync();
     }
 
     /// <summary>
@@ -8357,34 +8381,106 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// If reported freq is illegal for this FW personality, retune LAST_HF / LAST_LF (or ship default).
+    /// If reported freq is illegal for this FW personality, show LAST_HF / LAST_LF (or ship default).
     /// Idle freq 0 is legal (cmd-027) — no retune until a real VFO report.
+    /// Display only. The wire send is <see cref="SendStartupTuneOnceAsync"/>, once per connect.
     /// </summary>
     private async Task RetuneIfIllegalForRadioPersonalityAsync(bool geminus)
     {
         long freq = UseVfoA ? _frequencyHz : _vfoBFrequencyHz;
-        bool illegal = geminus
-            ? freq >= 1_800_000
-            : freq > 0 && freq < 1_800_000;
-        if (!illegal)
+        if (!StartupTune.IsIllegal(geminus, freq))
             return;
 
-        long stored = geminus ? BandLastUsedStore.LastLfFreq : BandLastUsedStore.LastHfFreq;
-        long target = stored > 0
-            ? stored
-            : (geminus ? BandLastUsedStore.DefaultLastLfFreq : BandLastUsedStore.DefaultLastHfFreq);
+        long target = StartupTune.LegalFrequency(
+            geminus,
+            freq,
+            BandLastUsedStore.LastLfFreq,
+            BandLastUsedStore.LastHfFreq,
+            BandLastUsedStore.DefaultLastLfFreq,
+            BandLastUsedStore.DefaultLastHfFreq);
         string mode = geminus ? BandLastUsedStore.LastLfMode : BandLastUsedStore.LastHfMode;
         AppendLog(
             $"Connect safety: {freq} Hz illegal for {(geminus ? "Geminus" : "Proficio")} → {target}");
         await ApplyFrequencyAsync(target, "fw-personality").ConfigureAwait(true);
         if (string.IsNullOrWhiteSpace(mode))
             return;
-        if (CanOperate())
-            await SetModeAsync(mode).ConfigureAwait(true);
-        else
+        if (UseVfoA)
         {
             ModeText = mode;
             NotifyModeFlags();
+        }
+        else
+            VfoBModeText = mode;
+    }
+
+    /// <summary>
+    /// One 0xB6 + 0xB7 + last-used filters per connect, after IsConnected, the FW
+    /// model, and a real VFO frequency are all known. Whichever arrives last runs
+    /// this. Freq 0 does not send and does not consume the once-flag. A later
+    /// freq or FW report on the same connect does not send again.
+    /// </summary>
+    private async Task SendStartupTuneOnceAsync()
+    {
+        if (_startupTuneSent || !IsConnected || !_fwRadioModelApplied || _radio == null)
+            return;
+
+        long active = UseVfoA ? _frequencyHz : _vfoBFrequencyHz;
+        if (active <= 0)
+            return;
+
+        await RetuneIfIllegalForRadioPersonalityAsync(IsGeminusRadioModel).ConfigureAwait(true);
+        if (_startupTuneSent || _radio == null)
+            return;
+
+        active = UseVfoA ? _frequencyHz : _vfoBFrequencyHz;
+        string? currentMode = UseVfoA ? ModeText : VfoBModeText;
+        var target = StartupTune.Resolve(new StartupTune.Request(
+            Connected: true,
+            ModelKnown: true,
+            AlreadySent: false,
+            Geminus: IsGeminusRadioModel,
+            ActiveFreqHz: active,
+            CurrentMode: currentMode,
+            LastLfFreq: BandLastUsedStore.LastLfFreq,
+            LastHfFreq: BandLastUsedStore.LastHfFreq,
+            DefaultLastLfFreq: BandLastUsedStore.DefaultLastLfFreq,
+            DefaultLastHfFreq: BandLastUsedStore.DefaultLastHfFreq,
+            LastLfMode: BandLastUsedStore.LastLfMode,
+            LastHfMode: BandLastUsedStore.LastHfMode));
+        if (!target.Send || target.FrequencyHz <= 0)
+            return;
+
+        // Consume before the first await so a freq report during the send cannot start a second tune.
+        _startupTuneSent = true;
+
+        if ((UseVfoA ? _frequencyHz : _vfoBFrequencyHz) != target.FrequencyHz)
+            await ApplyFrequencyAsync(target.FrequencyHz, "fw-personality").ConfigureAwait(true);
+        if (_radio == null)
+            return;
+
+        string band = BandNameForFrequency(target.FrequencyHz);
+        var (_, _, lastLow, lastHigh, lastCw) =
+            BandLastUsedStore.Load(band, forVfoB: !UseVfoA);
+        bool sendFilters = StartupTune.HasStoredFilters(lastLow, lastHigh, lastCw);
+        var filters = StartupTune.FilterIndices(
+            lastLow, lastHigh, lastCw, _lowCutIndex, _highCutIndex, _cwFilterIndex);
+
+        try
+        {
+            await _radio.SetFrequencyAsync(target.FrequencyHz).ConfigureAwait(true);
+            await SetModeAsync(target.Mode).ConfigureAwait(true);
+            if (sendFilters)
+            {
+                ApplyFilterIndices(
+                    filters.Low, filters.High, filters.Cw,
+                    send: true, modeForHi: target.Mode, sendWhileBusy: true);
+            }
+
+            AppendLog(StartupTune.LogLine(target.FrequencyHz, target.Mode));
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"Startup tune error: {ex.Message}");
         }
     }
 
@@ -9340,6 +9436,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 MaybeReenterFreqCalTab();
                 if (_fwRadioModelApplied)
                     _ = RetuneIfIllegalForRadioPersonalityAsync(IsGeminusRadioModel);
+                // Armed at connect when the VFO was still 0. One send; a later report does not repeat it.
+                _ = SendStartupTuneOnceAsync();
             });
 
         radio.ModeReported += mode =>
