@@ -37,15 +37,42 @@ disagree on these points, `CLAUDE.md` wins.
   WPF client version is set to match it (R11-19-1 -> client 11.19.1).
 - **Server trees in step:** a server change goes into every server tree. On a non-Pi host the Pi
   part is a note for Ron, not an edit (see Hard don'ts).
+- **Who owns what (2026-11-28):** the WPF client (`mscc-ui/windows-work-tree/mscc-mscc/mscc-new`)
+  is Ron's; Avalonia, the Windows servers and the Ubuntu servers are Stew's. Ron's releases put
+  Stew's pushed Windows server builds in as they are (never rebuilt); Stew's releases put Ron's
+  pushed WPF and Pi builds in as they are.
+
+**How a release is cut (the steps in `CLAUDE.md`, short form)**
+
+1. Pull. Pi servers changed: their binaries go into `rpi/mscc-binaries/`, `Version:` in
+   `rpi/mscc-deb/packaging/DEBIAN/control` +1, build the `mscc` .deb, then the **Zero** .deb from it
+   (`rpi/mscc-zero/make-zero-deb.sh <mscc .deb> 1` -> `installers/rpi/zero/`). Old .debs go to
+   `installers/rpi/old/`.
+2. **Check each new .deb file by file** against the last one (`dpkg-deb -R` both, md5sum every
+   file, diff): only the control file and the changed programs may differ, same file count.
+3. Windows: the WPF client number = the R number (`ClientVersion.txt` counts up on every build:
+   the first build of a day gives M.D.0; build once per R number). `stage.ps1`, then
+   `git status mscc-ui/installer/windows/payload`: only this release's files may change (restore
+   the rest from git). `AppVersion` + `SetupFileName` in `MSCC.aip`, then actinst **from
+   PowerShell** (`/S`); if it sits at 0 % CPU it is showing a hidden "newsletter?" box: answer No.
+4. Docs: the Addendum (+ PDF, 2 pages), `installers/windows/CHANGELOG.md`, both `INSTALL.md`.
+   Server changes the other platform doesn't have yet: a section in the note for the other person
+   (`.mscc-coord/NOTE-FOR-STEW-PI-SERVER-CHANGES-NOT-ON-WINDOWS-2026-11-18.md` for Pi changes).
+5. One commit (specific paths), push, GitHub Release with all installers (below), delete older
+   releases. The commit message ends with the open list for the other person (Ron's: "With
+   Stew", copied from the last release and only changed when the owner says).
 
 **GitHub Release layout (Ron and Stew agreed 2026-11-19)**
 
 1. **Every release carries ALL the installers**, changed or not: the Windows installer, the Pi
-   (arm64) `mscc` and `mscc-avalonia` .debs. No Ubuntu files (Stew, 2026-11-25). The newest release is always the complete current set.
+   (arm64) `mscc` and `mscc-avalonia` .debs, and the Pi **Zero 2 W** `mscc_<ver>+zero<N>_arm64.deb`
+   (since 2026-11-26). No Ubuntu files (Stew, 2026-11-25). The newest release is always the complete current set.
 2. **The notes start with a short version table** (each package, the computer it's for, its
    version, changed or unchanged), then what changed, then **"Downloads: which file do I need?"**
    (one line per file), then links to the Windows and Pi install guides and the Addendum PDF.
-   Use links, not repo paths.
+   Use links, not repo paths. Downloads lines: Windows PC = client + servers + firmware, installs
+   over, settings kept; `mscc_*.deb` = Raspberry Pi 4 / 5, required; the Zero .deb = Pi Zero 2 W
+   without a sound card, use it instead of `mscc_*.deb`; `mscc-avalonia_*.deb` = Pi, optional.
 3. **Check the uploaded file sizes** against the local files.
 4. **Keep only the newest release and one earlier one.** After publishing, delete every older
    release, whoever made it: `gh release delete R.. -R w4mmp-ron/mscc-station --yes`. Keep the

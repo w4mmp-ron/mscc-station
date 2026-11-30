@@ -78,6 +78,10 @@ The Pi and Windows servers do the same job and are kept functionally identical (
      `rpi/mscc-deb/packaging/DEBIAN/control`, build the .deb, compare it file by file with the last
      one -> `installers/rpi/` (old one to `installers/rpi/old/`). `mscc-avalonia` only if the
      client changed.
+     - **Pi Zero 2 W .deb, every release:** `rpi/mscc-zero/make-zero-deb.sh <mscc_VER_arm64.deb> 1`
+       (WSL; N = 1 for a new mscc version, +1 for a rebuild) -> `installers/rpi/zero/`. Against the
+       normal .deb only control, conffiles, the PipeWire .conf, MSCC Init `devices.py` and the
+       postinst differ (2 files more).
      - **File-by-file check:** unpack both (`dpkg-deb -R old.deb old`, `dpkg-deb -R new.deb new`),
        md5sum every file, diff the lists. Only the expected files may differ (control, the changed
        servers, firmware), and the file count stays the same unless a file was meant to be added.
@@ -92,7 +96,8 @@ The Pi and Windows servers do the same job and are kept functionally identical (
 5. **GitHub Release** `R<month>-<day>-<n>` (e.g. R11-13-2):
    `gh release create R.. --title R.. --target main --notes-file notes.md <installers>`.
    **Every release carries ALL the installers** (Ron and Stew, 2026-11-19), changed or not: the
-   Windows installer and the Pi (arm64) `mscc` and `mscc-avalonia` .debs. No Ubuntu files
+   Windows installer, the Pi (arm64) `mscc` and `mscc-avalonia` .debs and the Pi Zero 2 W
+   `mscc_<ver>+zero<N>` .deb. No Ubuntu files
    (Stew, 2026-11-25). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
    unchanged), then what changed, then **"Downloads: which file do I need?"** (one line per file, what
    computer it's for), then the links:
