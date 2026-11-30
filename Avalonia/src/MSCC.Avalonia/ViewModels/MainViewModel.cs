@@ -54,6 +54,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private bool _fwRadioModelApplied;
     /// <summary>True after this connect has started its one startup tune.</summary>
     private bool _startupTuneSent;
+    /// <summary>Mid-session illegal frequency already sent one band correction this episode.</summary>
+    private bool _startupIllegalEpisodeSent;
     private bool? _audioBeforeDigU;
     private int _stepIndex = 2;
     /// <summary>0=Normal 800, 1=High 1600, 2=Max 3200. Sticky PAN_RESOLUTION.</summary>
@@ -356,12 +358,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     // ── External WiFi SWR meter (WPF 11.x port) ─────────────────────────
     private readonly SwrMeterService _swrMeter = new();
+    private readonly SwrMeterHostResolver _swrHosts = new();
+    private int _swrResolveGen;
+    private string? _swrActiveFilter;
+    private string? _swrLoggedLookup;
+    private string? _swrLoggedUnresolved;
+    private bool _swrMeterOffNoted;
     private bool _swrFaultLatched;
     private bool _swrTxInhibited;
-    /// <summary>True after a meter packet relayed by ms-sdr while the SWR meter is on in Settings.</summary>
+    /// <summary>True after a meter packet relayed by ms-sdr. The Settings box does not clear this while a fault is latched.</summary>
     private bool _swrFromMsSdr;
-    /// <summary>Last fault bit from a relayed meter packet, so the Settings-off warning fires once per edge.</summary>
-    private bool _swrRelayedFault;
     /// <summary>Host / Launch Servers changes re-apply the listener only after startup has loaded settings.</summary>
     private bool _swrApplyReady;
     /// <summary>The connect-only relay note is logged once per session.</summary>
@@ -383,8 +389,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private const int SwrClearReports = 3;
     private static readonly TimeSpan SwrClearSpan = TimeSpan.FromSeconds(3);
     private const string SwrResetStatus = "Reset the SWR meter";
-    private const string SwrIgnoredFaultWarning =
-        "SWR meter reports a fault (SWR meter is off in Settings): MSCC did not stop TX. The meter's own relay still protects the radio.";
+    private const string SwrMeterOffWarning =
+        "Server mscc.ini has SWR_METER=0: ms-sdr will not watch the meter and MSCC will not trip on high SWR.";
 
     [ObservableProperty] private double _swrValue = 1.0;
     [ObservableProperty] private double _swrForwardWatts;
@@ -395,8 +401,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _swrStatusText = "";
 
     /// <summary>
-    /// TX / fault power face on the analog meter (FWD dial 0–10). True only when the SWR meter is on
-    /// in Settings and (PTT, TUN, server/CAT TX, RF, or a latched fault). Stays true on a fault so RESET remains available.
+    /// TX / fault power face on the analog meter (FWD dial 0–10). Shown when the Settings box is ticked
+    /// or ms-sdr is relaying a meter, and (PTT, TUN, server/CAT TX, RF, or a latched fault). Stays true on a fault so RESET remains available.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MeterCaption))]
@@ -430,15 +436,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         if (!value)
             ClearSwrWhileMeterOff();
         ApplySwrMeterSettings("settings");
-        if (OperatingSystem.IsWindows() && SwrServersOnThisPc())
-        {
-            WindowsSwrIniSync.Apply(value, ActiveSwrMeterIp(), out string iniMsg);
-            AppendLog(iniMsg);
-            if (IsConnected)
-                SwrStatusText = "Saved. The server picks this up at the next Connect.";
-        }
-        else if (!SwrServersOnThisPc())
+        PushActiveSwrMeter();
+        if (!SwrServersOnThisPc())
             SwrStatusText = value ? "Enabled (saved)" : "Disabled (saved)";
+        else if (OperatingSystem.IsWindows() && IsConnected && !_swrMeterOffNoted)
+            SwrStatusText = "Saved. The server picks this up at the next Connect.";
     }
 
     partial void OnSwrHfIpChanged(string value)
@@ -518,24 +520,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void OnSwrReading(SwrMeterReading r) => PostToUi(() => ApplySwrReading(r));
 
-    /// <summary>Relayed meter packet (ms-sdr 0x0B/0x0C/0x0D/0x0F). Ignored while the meter is off in Settings.</summary>
+    /// <summary>Relayed meter packet (ms-sdr 0x0B/0x0C/0x0D/0x0F). Applied whether or not the Settings box is ticked.</summary>
     private void OnRadioSwrMeterReported(SwrMeterReading r)
     {
-        if (!SwrEnabled)
-        {
-            // A relayed packet must not count as a live meter while Settings has it off.
-            if (_swrFromMsSdr)
-                _swrFromMsSdr = false;
-            if (r.Fault && !_swrRelayedFault)
-            {
-                AppendLog(SwrIgnoredFaultWarning);
-                StatusText = SwrIgnoredFaultWarning;
-            }
-            _swrRelayedFault = r.Fault;
-            return;
-        }
-
-        _swrRelayedFault = r.Fault;
         _swrFromMsSdr = true;
         ApplySwrReading(r);
     }
@@ -546,20 +533,27 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         AppendLog("Server message: " + text);
         if (text.StartsWith("SWR METER FAULT", StringComparison.OrdinalIgnoreCase))
         {
-            if (!SwrEnabled)
+            var latch = CurrentSwrLatch();
+            var reading = SwrFaultPolicy.OnReading(latch, fault: true);
+            ApplySwrFaultDecision(reading);
+            if (_swrMeterReportUtc == default)
             {
-                StatusText = SwrIgnoredFaultWarning;
-                return;
+                _swrMeterReportsFault = true;
+                _swrMeterReportUtc = DateTime.UtcNow;
+                _swrClearStreak = 0;
             }
 
-            if (_swrFaultDialogOpen || _swrFaultAnnounced)
+            var popup = SwrFaultPolicy.OnServerFault(CurrentSwrLatch());
+            if (!popup.OpenPopup)
             {
                 StatusText = SwrFaultStatusLine(text);
+                UpdateShowExternalSwrFace();
                 return;
             }
 
             _swrFaultDialogOpen = true;
             _swrFaultAnnounced = true;
+            UpdateShowExternalSwrFace();
             _ = ShowSwrFaultDialogAsync(text);
             return;
         }
@@ -597,16 +591,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private void OnSwrFaultDialogClosed()
     {
         _swrFaultDialogOpen = false;
-        if (!SwrEnabled)
-            return;
         TryReleaseSwrFault();
     }
 
     private void ApplySwrReading(SwrMeterReading r)
     {
-        if (!SwrEnabled)
-            return;
-
         SwrValue = r.Swr;
         SwrForwardWatts = r.ForwardWatts;
         SwrReflectedWatts = r.ReflectedWatts;
@@ -623,34 +612,50 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         NoteSwrMeterReport(r);
         SwrFault = r.Fault;
 
-        if (r.Fault)
-        {
-            if (!_swrFaultLatched)
-            {
-                // One force-RX per latch. A later fault packet does not send PTT off again.
-                _swrFaultLatched = true;
-                _swrTxInhibited = true;
-                RaiseSwrFaultShown();
-                try
-                {
-                    if (PttOn) PttOn = false;
-                    if (TuneMode) TuneMode = false;
-                    if (_radio != null)
-                        _ = _radio.SetTransmitAsync(false);
-                }
-                catch { /* ignore */ }
-                AppendLog("SWR FAULT — forced RX / PTT off (reset meter when RF is low)");
-            }
-            else if (!_swrFaultHoldLogged)
-            {
-                _swrFaultHoldLogged = true;
-                AppendLog("SWR fault still latched — TX stays off (not sending PTT off again)");
-            }
-        }
-        else if (IsSwrClearConfirmed())
+        var decision = SwrFaultPolicy.OnReading(CurrentSwrLatch(), r.Fault);
+        if (decision.ForceRx || decision.LogHold)
+            ApplySwrFaultDecision(decision);
+        else if (!r.Fault && IsSwrClearConfirmed())
             ReleaseSwrFault();
 
         UpdateShowExternalSwrFace();
+    }
+
+    private SwrFaultPolicy.Latch CurrentSwrLatch() =>
+        new(_swrFaultLatched, _swrFaultAnnounced, _swrFaultDialogOpen);
+
+    /// <summary>One force-RX per latch. The Settings meter box is not an input.</summary>
+    private void ApplySwrFaultDecision(SwrFaultPolicy.ReadingDecision decision)
+    {
+        if (decision.ForceRx)
+            ForceSwrRxOnce();
+        else if (decision.LogHold)
+            NoteSwrFaultHold();
+    }
+
+    private void ForceSwrRxOnce()
+    {
+        _swrFaultLatched = true;
+        _swrTxInhibited = true;
+        _swrFromMsSdr = true;
+        RaiseSwrFaultShown();
+        try
+        {
+            if (PttOn) PttOn = false;
+            if (TuneMode) TuneMode = false;
+            if (_radio != null)
+                _ = _radio.SetTransmitAsync(false);
+        }
+        catch { /* ignore */ }
+        AppendLog("SWR FAULT — forced RX / PTT off (reset meter when RF is low)");
+    }
+
+    private void NoteSwrFaultHold()
+    {
+        if (_swrFaultHoldLogged)
+            return;
+        _swrFaultHoldLogged = true;
+        AppendLog("SWR fault still latched — TX stays off (not sending PTT off again)");
     }
 
     private void NoteSwrMeterReport(SwrMeterReading r)
@@ -723,15 +728,23 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(MeterCaption));
     }
 
-    /// <summary>Meter unchecked: drop the fault, the TX lock, and the power face. Do not leave TX inhibited.</summary>
+    /// <summary>
+    /// Meter unchecked. A live fault stays latched and TX stays inhibited.
+    /// With no fault, drop the readings so the face does not stick.
+    /// </summary>
     private void ClearSwrWhileMeterOff()
     {
+        if (_swrMeterReportsFault || _swrFaultLatched)
+        {
+            UpdateShowExternalSwrFace();
+            return;
+        }
+
         SwrFault = false;
         _swrFaultLatched = false;
         _swrTxInhibited = false;
         _swrFaultAnnounced = false;
         _swrFaultHoldLogged = false;
-        _swrMeterReportsFault = false;
         _swrClearStreak = 0;
         _swrClearStreakStartUtc = default;
         SwrForwardWatts = 0;
@@ -744,13 +757,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void UpdateShowExternalSwrFace()
     {
-        if (!SwrEnabled)
-        {
-            ShowExternalSwrFace = false;
-            return;
-        }
-        // Keep the power face while a fault is latched, even after force-RX (RESET stays usable).
-        ShowExternalSwrFace = SwrFault || _swrFaultLatched || SwrTxRf || PttOn || TuneMode || TxSetByServer;
+        ShowExternalSwrFace = SwrFaultPolicy.ShowFace(
+            SwrEnabled,
+            _swrFromMsSdr,
+            SwrFaultShown,
+            SwrTxRf,
+            PttOn,
+            TuneMode,
+            TxSetByServer);
     }
 
     /// <summary>
@@ -768,7 +782,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             catch { /* still ask the meter to reset */ }
         }
 
-        string ip = ActiveSwrMeterIp();
+        string ip = SwrResetTarget();
         bool resetSent = false;
         if (!string.IsNullOrWhiteSpace(ip) && SwrServersOnThisPc())
         {
@@ -808,18 +822,180 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             StatusText = SwrResetStatus;
     }
 
-    /// <summary>Active profile IP into the client filter, and into mscc.ini when the servers are on this PC.</summary>
+    /// <summary>Resolved IP into the client filter, and into the Windows mscc.ini when the servers are on this PC.</summary>
     private void PushActiveSwrMeter()
     {
         if (_suppressSwrSettings || !_swrApplyReady)
             return;
         _swrOtherMeterNoted = false;
+        _ = ResolveActiveSwrAsync(waitUpToTwoSeconds: false, nextStartNote: false);
+    }
+
+    /// <summary>HTTP reset target: the resolved IP, or the name as typed when it is not resolved yet.</summary>
+    private string SwrResetTarget()
+    {
+        var peek = _swrHosts.Peek(ActiveSwrMeterIp());
+        return string.IsNullOrWhiteSpace(peek.ResetTarget) ? ActiveSwrMeterIp() : peek.ResetTarget;
+    }
+
+    /// <summary>
+    /// IP settings apply immediately. A name resolves off the UDP thread, cached for five minutes.
+    /// Launch waits up to 2 s so the ini can carry the IP. A name that is still pending does not
+    /// write the ini until the lookup finishes, except that launch timeout, which writes an empty IP.
+    /// </summary>
+    private async Task<SwrMeterHostResolver.Outcome> ResolveActiveSwrAsync(bool waitUpToTwoSeconds, bool nextStartNote)
+    {
+        string setting = ActiveSwrMeterIp();
+        int gen = ++_swrResolveGen;
+        try
+        {
+            if (!SwrMeterHostResolver.IsHostName(setting))
+            {
+                var immediate = _swrHosts.Peek(setting);
+                PublishSwrOutcome(gen, setting, immediate, logUnresolved: false, nextStartNote);
+                return immediate;
+            }
+
+            Task<SwrMeterHostResolver.Outcome> task = _swrHosts.ResolveAsync(setting);
+            if (task.IsCompleted)
+            {
+                var done = await task.ConfigureAwait(true);
+                PublishSwrOutcome(gen, setting, done, logUnresolved: done.Kind == SwrMeterHostResolver.Kind.Failed, nextStartNote);
+                return done;
+            }
+
+            if (!waitUpToTwoSeconds)
+            {
+                var pending = SwrMeterHostResolver.Outcome.PendingName(setting);
+                PublishSwrOutcome(gen, setting, pending, logUnresolved: false, nextStartNote);
+                _ = CompleteSwrLookupLaterAsync(gen, setting, task, nextStartNote);
+                return pending;
+            }
+
+            Task finished = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(2))).ConfigureAwait(true);
+            if (finished != task)
+            {
+                var pending = SwrMeterHostResolver.Outcome.PendingName(setting);
+                PublishSwrOutcome(gen, setting, pending, logUnresolved: true, nextStartNote);
+                _ = CompleteSwrLookupLaterAsync(gen, setting, task, nextStartNote);
+                return pending;
+            }
+
+            var outcome = await task.ConfigureAwait(true);
+            PublishSwrOutcome(gen, setting, outcome, logUnresolved: outcome.Kind == SwrMeterHostResolver.Kind.Failed, nextStartNote);
+            return outcome;
+        }
+        catch (Exception ex)
+        {
+            AppendLog("SWR meter: " + ex.Message);
+            var failed = SwrMeterHostResolver.Outcome.FailedName(setting);
+            PublishSwrOutcome(gen, setting, failed, logUnresolved: true, nextStartNote);
+            return failed;
+        }
+    }
+
+    private async Task CompleteSwrLookupLaterAsync(
+        int gen,
+        string setting,
+        Task<SwrMeterHostResolver.Outcome> task,
+        bool nextStartNote)
+    {
+        try
+        {
+            var outcome = await task.ConfigureAwait(true);
+            if (gen != _swrResolveGen)
+                return;
+            PublishSwrOutcome(
+                gen,
+                setting,
+                outcome,
+                logUnresolved: outcome.Kind == SwrMeterHostResolver.Kind.Failed,
+                nextStartNote);
+        }
+        catch (Exception ex)
+        {
+            AppendLog("SWR meter: " + ex.Message);
+        }
+    }
+
+    private void PublishSwrOutcome(
+        int gen,
+        string setting,
+        SwrMeterHostResolver.Outcome outcome,
+        bool logUnresolved,
+        bool nextStartNote)
+    {
+        if (gen != _swrResolveGen)
+            return;
+        if (!string.Equals(ActiveSwrMeterIp(), setting, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _swrActiveFilter = outcome.Filter;
         if (_radio != null)
-            _radio.SwrMeterIpFilter = string.IsNullOrWhiteSpace(ActiveSwrMeterIp()) ? null : ActiveSwrMeterIp().Trim();
+            _radio.SwrMeterIpFilter = outcome.Filter;
+        LogSwrLookup(setting, outcome);
+
+        bool settled = outcome.Kind != SwrMeterHostResolver.Kind.Pending || logUnresolved;
+        if (!settled || !OperatingSystem.IsWindows() || !SwrServersOnThisPc())
+            return;
+
+        WriteWindowsSwrIni(outcome.IniIp, nextStartNote, logUnresolved, setting);
+    }
+
+    private void LogSwrLookup(string setting, SwrMeterHostResolver.Outcome outcome)
+    {
+        if (!SwrMeterHostResolver.IsHostName(setting))
+            return;
+        string? line = outcome.Kind switch
+        {
+            SwrMeterHostResolver.Kind.Resolved or SwrMeterHostResolver.Kind.Address =>
+                $"SWR meter: {setting} = {outcome.Filter} (active meter)",
+            SwrMeterHostResolver.Kind.Failed =>
+                $"SWR meter: {setting} could not be looked up; taking every meter",
+            _ => null
+        };
+        if (line == null || line == _swrLoggedLookup)
+            return;
+        _swrLoggedLookup = line;
+        if (outcome.Kind is SwrMeterHostResolver.Kind.Resolved or SwrMeterHostResolver.Kind.Address)
+            _swrLoggedUnresolved = null;
+        AppendLog(line);
+    }
+
+    private void LogSwrIniUnresolved(string name)
+    {
+        string line = $"SWR meter: {name} not resolved; SWR_METER_IP left empty (any meter)";
+        if (line == _swrLoggedUnresolved)
+            return;
+        _swrLoggedUnresolved = line;
+        AppendLog(line);
+    }
+
+    private void WriteWindowsSwrIni(string? meterIp, bool nextStartNote, bool logUnresolved, string setting)
+    {
         if (!OperatingSystem.IsWindows() || !SwrServersOnThisPc())
             return;
-        WindowsSwrIniSync.Apply(SwrEnabled, ActiveSwrMeterIp(), out string iniMsg);
-        AppendLog(iniMsg);
+        var wrote = WindowsSwrIniSync.Apply(meterIp);
+        if (!wrote.Ok || !nextStartNote)
+            AppendLog(wrote.Message);
+        else
+            AppendLog("SWR meter: mscc.ini updated; the server uses it at its next start.");
+        if (wrote.Ok && logUnresolved && SwrMeterHostResolver.IsHostName(setting)
+            && SwrIniText.Sanitize(meterIp).Length == 0)
+            LogSwrIniUnresolved(setting);
+        if (wrote.SwrMeterOff)
+            NoteSwrMeterOff();
+        else if (wrote.Ok)
+            _swrMeterOffNoted = false;
+    }
+
+    private void NoteSwrMeterOff()
+    {
+        if (_swrMeterOffNoted)
+            return;
+        _swrMeterOffNoted = true;
+        AppendLog(SwrMeterOffWarning);
+        SwrStatusText = SwrMeterOffWarning;
     }
     [ObservableProperty] private string _alcText = "—";
     /// <summary>ALC meter 0–100 (smoothed). Drives analog face.</summary>
@@ -2242,6 +2418,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             _panPacketsReceived = 0;
             _spectrumFrames = 0;
             _spectrumFrameCounter = 0;
+            ResetStartupTuneFlags();
             CurrentSpectrum = null;
             UpdatePacketStats();
 
@@ -2299,24 +2476,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             }
 
             AppendLog($"Connect → {Host}:{remotePort} (RX {localPort})");
+            // Windows ms-sdr reads SWR_METER_TO_GUI / SWR_METER_IP at startup, so the
+            // ini write is before StartAsync. Launch waits up to 2 s for a hostname.
+            // SWR_METER= is no longer written. Linux already wrote its ini in
+            // EnsureLocalServersAsync, before mscc start, when this client launched.
+            var swr = await ResolveActiveSwrAsync(
+                waitUpToTwoSeconds: launchSubsystems,
+                nextStartNote: !launchSubsystems).ConfigureAwait(true);
             _radio = new UdpRadioService(Host, remotePort, localPort);
             WireRadioEvents(_radio);
-            _radio.SwrMeterIpFilter = string.IsNullOrWhiteSpace(ActiveSwrMeterIp())
-                ? null
-                : ActiveSwrMeterIp().Trim();
-            // ms-sdr reads SWR_METER / SWR_METER_TO_GUI / SWR_METER_IP at startup.
-            // Connect-only still writes the ini; the running server picks it up at its next start.
-            if (OperatingSystem.IsWindows() && SwrServersOnThisPc())
-            {
-                bool iniOk = WindowsSwrIniSync.Apply(SwrEnabled, ActiveSwrMeterIp(), out string iniMsg);
-                if (launchSubsystems)
-                    AppendLog(iniMsg);
-                else
-                    AppendLog(iniOk
-                        ? "SWR meter: mscc.ini updated; the server uses it at its next start."
-                        : iniMsg);
-            }
-            else if (OperatingSystem.IsWindows() && !_swrIniRelayNoted)
+            _radio.SwrMeterIpFilter = _swrActiveFilter ?? swr.Filter;
+            if (OperatingSystem.IsWindows() && !SwrServersOnThisPc() && !_swrIniRelayNoted)
             {
                 _swrIniRelayNoted = true;
                 AppendLog("SWR meter: servers not launched by this client; their mscc.ini decides the relay.");
@@ -2453,8 +2623,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 await _serverStopTask.ConfigureAwait(true);
                 _serverStopTask = null;
             }
-            _fwRadioModelApplied = false;
-            _startupTuneSent = false;
+            ResetStartupTuneFlags();
             IsConnected = false;
             StatusText = IdleStatusText();
             FrequencyText = "—";
@@ -2578,6 +2747,27 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         string? ctl = LocalServerLauncher.ResolveDesktopCtl();
         string? mscc = LocalServerLauncher.ResolveMscc();
         string? vac = LocalServerLauncher.ResolveVirtualAudio();
+        if (ctl != null || mscc != null)
+        {
+            // Stew 2026-11-30: deliberate exception to the 2026-11-05 rule that this
+            // client never opens the host folder. SWR_METER_TO_GUI and SWR_METER_IP
+            // only, and only when this client is about to launch the servers.
+            // AllRunning() above is connect-only and does not get here.
+            string meterName = ActiveSwrMeterIp();
+            var swr = await ResolveActiveSwrAsync(waitUpToTwoSeconds: true, nextStartNote: false)
+                .ConfigureAwait(true);
+            var wrote = LinuxSwrIniSync.Apply(swr.IniIp);
+            AppendLog(wrote.Message);
+            if (wrote.Ok
+                && SwrMeterHostResolver.IsHostName(meterName)
+                && swr.IniIp.Length == 0
+                && swr.Kind is SwrMeterHostResolver.Kind.Pending or SwrMeterHostResolver.Kind.Failed)
+                LogSwrIniUnresolved(meterName);
+            if (wrote.SwrMeterOff)
+                NoteSwrMeterOff();
+            else if (wrote.Ok)
+                _swrMeterOffNoted = false;
+        }
         if (ctl != null)
         {
             AppendLog("Launch: mscc-desktop-ctl start");
@@ -2684,6 +2874,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     {
         try
         {
+            ResetStartupTuneFlags();
             CancelIdentityAsk();
             KickOwnedServerStop();
             await PrepareDisconnectAsync(closeWindow: true).ConfigureAwait(true);
@@ -8484,6 +8675,56 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>New connect and window close both start with the startup tune unsent.</summary>
+    private void ResetStartupTuneFlags()
+    {
+        _startupTuneSent = false;
+        _fwRadioModelApplied = false;
+        _startupIllegalEpisodeSent = false;
+    }
+
+    /// <summary>
+    /// After the startup tune, one SelectBandAsync per illegal episode.
+    /// The band key is the legal target (LAST_LF / LAST_HF or the ship default), not the illegal report.
+    /// </summary>
+    private async Task MaybeSendIllegalBandCorrectionAsync(long reportedHz)
+    {
+        if (!_startupTuneSent || !_fwRadioModelApplied)
+            return;
+
+        long legal = StartupTune.LegalFrequency(
+            IsGeminusRadioModel,
+            reportedHz,
+            BandLastUsedStore.LastLfFreq,
+            BandLastUsedStore.LastHfFreq,
+            BandLastUsedStore.DefaultLastLfFreq,
+            BandLastUsedStore.DefaultLastHfFreq);
+        var flags = new StartupTune.ConnectFlags(
+            StartupTuneSent: true,
+            ModelKnown: true,
+            IllegalEpisodeSent: _startupIllegalEpisodeSent);
+        var step = StartupTune.OnReportedFrequency(flags, IsGeminusRadioModel, reportedHz, legal);
+        if (!step.SendBand || string.IsNullOrEmpty(step.BandKey))
+        {
+            _startupIllegalEpisodeSent = step.Next.IllegalEpisodeSent;
+            return;
+        }
+
+        if (!StartupBandKeyAllowed(step.BandKey))
+            return;
+
+        _startupIllegalEpisodeSent = true;
+        await SelectBandAsync(step.BandKey).ConfigureAwait(true);
+    }
+
+    private bool StartupBandKeyAllowed(string key)
+    {
+        string k = key.Trim().ToLowerInvariant();
+        if (k is "2200" or "630")
+            return LfBandsEnabled;
+        return HfBandsEnabled;
+    }
+
     [RelayCommand]
     private Task SelectGen() => ApplyGenAsync(rotate: _onGenBand);
 
@@ -9434,10 +9675,15 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 AppendLog($"Frequency reported from backend: {hz}");
                 TryRestoreDigUAfterFreqKnown();
                 MaybeReenterFreqCalTab();
+                // Captured before the startup tune so the report that sends it does not
+                // also send a mid-session band correction.
+                bool startupAlreadySent = _startupTuneSent;
                 if (_fwRadioModelApplied)
                     _ = RetuneIfIllegalForRadioPersonalityAsync(IsGeminusRadioModel);
                 // Armed at connect when the VFO was still 0. One send; a later report does not repeat it.
                 _ = SendStartupTuneOnceAsync();
+                if (startupAlreadySent)
+                    _ = MaybeSendIllegalBandCorrectionAsync(hz);
             });
 
         radio.ModeReported += mode =>
