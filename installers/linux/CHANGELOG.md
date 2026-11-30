@@ -4,12 +4,19 @@ Currently shipped in this folder:
 
 | Package | Version |
 |---------|---------|
-| `mscc` (servers, PortAudio, MSCC Init, Volume, firmware, flash tools) | 1.0.105 |
-| `mscc-avalonia` (client) | 1.8.0 |
+| `mscc` (servers, PortAudio, MSCC Init, Volume, firmware, flash tools) | 1.0.112 |
+| `mscc-avalonia` (client) | 1.8.0-1 (program version stays 1.8.0) |
 | `mscc-ui` | retired — replaced by `mscc-avalonia` |
 | `mscc-firmware` | retired — inside `mscc` since 1.0.79 |
 | `mscc-init-gui` | retired — inside `mscc` since 1.0.79 |
 | `mscc-portaudio` | retired — inside `mscc` since 1.0.79 |
+
+## mscc 1.0.112 / mscc-avalonia 1.8.0-1 — 2026-11-30
+
+### Changed
+- Servers match the Pi package number 1.0.112: ms-sdr 3.216, recv 3.158, trans 3.164.
+- Client package revision is 1.8.0-1 so apt installs over the already-installed 1.8.0. The program version stays 1.8.0.
+- Built on stew-HP. Not installed yet. Not a GitHub release.
 
 ## mscc-avalonia 1.8.0 — 2026-11-28
 

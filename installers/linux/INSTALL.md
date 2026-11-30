@@ -16,13 +16,13 @@ Log out and back in.
 
 ```bash
 cd /path/to/this/folder
-sudo apt install -y ./mscc_1.0.105_amd64.deb
-sudo apt install -y ./mscc-avalonia_1.8.0_amd64.deb
+sudo apt install -y ./mscc_1.0.112_amd64.deb
+sudo apt install -y ./mscc-avalonia_1.8.0-1_amd64.deb
 ```
 
-`mscc_1.0.105_amd64.deb` is the servers, PortAudio, MSCC Init, MSCC Volume, the firmware files, and the flash tools. It replaces the old `mscc-portaudio`, `mscc-firmware`, and `mscc-init-gui` packages.
+`mscc_1.0.112_amd64.deb` is the servers, PortAudio, MSCC Init, MSCC Volume, the firmware files, and the flash tools. It replaces the old `mscc-portaudio`, `mscc-firmware`, and `mscc-init-gui` packages.
 
-`mscc-avalonia_1.8.0_amd64.deb` is the client.
+`mscc-avalonia_1.8.0-1_amd64.deb` is the client. The program version stays 1.8.0. The Debian revision is 1 so apt installs over an earlier 1.8.0 package.
 
 If the old client is still installed:
 
