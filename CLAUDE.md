@@ -99,6 +99,11 @@ both sides in the same release:
        (WSL; N = 1 for a new mscc version, +1 for a rebuild) -> `installers/rpi/zero/`. Against the
        normal .deb only control, conffiles, the PipeWire .conf, MSCC Init `devices.py` and the
        postinst differ (2 files more).
+     - **Virus check of the Pi packages (Ron 2026-11-30):** in WSL,
+       `bash rpi/mscc-deb/scan-debs.sh <mscc .deb> <Zero .deb> <mscc-avalonia .deb>` (ClamAV; run
+       `sudo freshclam` first for fresh definitions). Each must say "no threats"; if not, stop and
+       tell the owner. Release notes line: "Pi packages scanned with ClamAV (definitions <date>): no
+       threats." (the date is in the first line the script prints).
      - **File-by-file check:** unpack both (`dpkg-deb -R old.deb old`, `dpkg-deb -R new.deb new`),
        md5sum every file, diff the lists. Only the expected files may differ (control, the changed
        servers, firmware), and the file count stays the same unless a file was meant to be added.
