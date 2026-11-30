@@ -181,6 +181,7 @@
 #define FW 11
 #define KS 12
 #define RM 13
+#define SM 14
 #define NO_COMMAND_FOUND 100
 
 #define CMD_GET_SET_COMM_PORT 0x40

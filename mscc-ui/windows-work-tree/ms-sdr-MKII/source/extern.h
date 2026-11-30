@@ -555,6 +555,10 @@ extern double G_swr_wifi_swr;
 extern double G_swr_wifi_v;
 extern int G_swr_wifi_fault;
 extern uint8_t G_swr_wifi_online;
+/* 2026-11-19 (Ron): 1 = WiFi SWR meter fault latched: ms-sdr dropped TX and refuses new TX
+ * (Set_PTT / Tune_button) until the meter reports the fault clear or goes offline.
+ * Not G_TX_Inhibit (that is the Solidus QRP/QRO switch). */
+extern volatile uint8_t G_swr_fault_tx_block;
 extern char G_swr_wifi_learned_ip[64];
 extern void *Swr_wifi_meter_main(void *param);
 extern int Start_swr_wifi_meter_thread(void);
