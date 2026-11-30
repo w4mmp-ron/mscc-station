@@ -42,6 +42,17 @@ disagree on these points, `CLAUDE.md` wins.
   Stew's pushed Windows server builds in as they are (never rebuilt); Stew's releases put Ron's
   pushed WPF and Pi builds in as they are.
 
+**ONE release, whoever cuts it (Ron 2026-11-30).** There is only ever one release package. Ron's
+releases and Stew's releases use the same routine (below) and carry everything current from
+both sides in the same release:
+- Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
+- Stew's: Avalonia (Pi `mscc-avalonia`, Windows, Ubuntu), the Windows servers (inside the Windows
+  installer) and the Ubuntu servers, when Stew is ready to ship them.
+- Whatever the other side has not changed is carried over unchanged from the last release (the
+  same files, marked "unchanged" in the version table). Never a separate release for "my part".
+- When Stew ships Ubuntu packages, they go in this same release (table rows + Downloads lines);
+  until then a release has no Ubuntu files.
+
 **How a release is cut (the steps in `CLAUDE.md`, short form)**
 
 1. Pull. Pi servers changed: their binaries go into `rpi/mscc-binaries/`, `Version:` in
@@ -57,7 +68,10 @@ disagree on these points, `CLAUDE.md` wins.
    PowerShell** (`/S`); if it sits at 0 % CPU it is showing a hidden "newsletter?" box: answer No.
 4. Docs: the Addendum (+ PDF, 2 pages), `installers/windows/CHANGELOG.md`, both `INSTALL.md`.
    Server changes the other platform doesn't have yet: a section in the note for the other person
-   (`.mscc-coord/NOTE-FOR-STEW-PI-SERVER-CHANGES-NOT-ON-WINDOWS-2026-11-18.md` for Pi changes).
+   (`.mscc-coord/NOTE-FOR-STEW-PI-SERVER-CHANGES-NOT-ON-WINDOWS-2026-11-18.md` for Pi changes;
+   Stew's Windows / Ubuntu server or Avalonia changes the Pi doesn't have: a `NOTE-FOR-RON-*.md`).
+   Avalonia changed: build its packages too (Pi `mscc-avalonia` .deb, Windows Avalonia
+   installer, Ubuntu .deb), Addendum client row updated.
 5. One commit (specific paths), push, GitHub Release with all installers (below), delete older
    releases. The commit message ends with the open list for the other person (Ron's: "With
    Stew", copied from the last release and only changed when the owner says).
@@ -66,7 +80,7 @@ disagree on these points, `CLAUDE.md` wins.
 
 1. **Every release carries ALL the installers**, changed or not: the Windows installer, the Pi
    (arm64) `mscc` and `mscc-avalonia` .debs, and the Pi **Zero 2 W** `mscc_<ver>+zero<N>_arm64.deb`
-   (since 2026-11-26). No Ubuntu files (Stew, 2026-11-25). The newest release is always the complete current set.
+   (since 2026-11-26), plus Stew's Avalonia and Ubuntu files once he ships them. The newest release is always the complete current set.
 2. **The notes start with a short version table** (each package, the computer it's for, its
    version, changed or unchanged), then what changed, then **"Downloads: which file do I need?"**
    (one line per file), then links to the Windows and Pi install guides and the Addendum PDF.
@@ -80,8 +94,8 @@ disagree on these points, `CLAUDE.md` wins.
 
 Command: `gh release create R.. -R w4mmp-ron/mscc-station --title R.. --target main --notes-file notes.md <all installers>`.
 
-**Ubuntu .debs:** not in releases (Stew, 2026-11-25): no Ubuntu files or table lines. R11-25-0
-carries them once and stays as it is.
+**Ubuntu .debs:** none until Stew ships them (Stew, 2026-11-25); when he does, they go in the one
+release with everything else (see ONE release above), not in a release of their own.
 
 ---
 

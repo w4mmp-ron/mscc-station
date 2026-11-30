@@ -58,6 +58,17 @@ The Pi and Windows servers do the same job and are kept functionally identical (
 
 ## "Cut release" checklist
 
+**ONE release, whoever cuts it (Ron 2026-11-30).** There is only ever one release package. Ron's
+releases and Stew's releases use the same routine (below) and carry everything current from
+both sides in the same release:
+- Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
+- Stew's: Avalonia (Pi `mscc-avalonia`, Windows, Ubuntu), the Windows servers (inside the Windows
+  installer) and the Ubuntu servers, when Stew is ready to ship them.
+- Whatever the other side has not changed is carried over unchanged from the last release (the
+  same files, marked "unchanged" in the version table). Never a separate release for "my part".
+- When Stew ships Ubuntu packages, they go in this same release (table rows + Downloads lines);
+  until then a release has no Ubuntu files.
+
 1. **Pi ms-sdr version.h:** the Pi build bumps its own copy; put the Pi's copy back into
    `rpi/ms-sdr-linux/source/version.h` (Pi -> repo only).
 2. **Installers** for whatever changed (an unchanged one is reused and marked "unchanged"):
@@ -85,8 +96,8 @@ The Pi and Windows servers do the same job and are kept functionally identical (
      - **File-by-file check:** unpack both (`dpkg-deb -R old.deb old`, `dpkg-deb -R new.deb new`),
        md5sum every file, diff the lists. Only the expected files may differ (control, the changed
        servers, firmware), and the file count stays the same unless a file was meant to be added.
-   - Ubuntu (amd64): not part of "cut release" and not in releases (Stew, 2026-11-25). Build only
-     when asked; how it was done for R11-25-0 is in `rpi/CLAUDE-history.md`.
+   - Ubuntu (amd64): Stew's; in the release only once he ships it (Stew, 2026-11-25). Ron's side
+     builds it only when asked; how it was done for R11-25-0 is in `rpi/CLAUDE-history.md`.
 3. **Docs:** the Addendum (`python docs/manuals/make-addendum-pdf.py`, keep it to 2 pages), the
    Updating Firmware guide if a firmware tool or step changed (`python docs/manuals/make-addendum-pdf.py MSCC-Updating-Firmware.md`),
    `installers/windows/CHANGELOG.md`, `installers/windows/INSTALL.md`, `installers/rpi/INSTALL.md`,
@@ -97,8 +108,8 @@ The Pi and Windows servers do the same job and are kept functionally identical (
    `gh release create R.. --title R.. --target main --notes-file notes.md <installers>`.
    **Every release carries ALL the installers** (Ron and Stew, 2026-11-19), changed or not: the
    Windows installer, the Pi (arm64) `mscc` and `mscc-avalonia` .debs and the Pi Zero 2 W
-   `mscc_<ver>+zero<N>` .deb. No Ubuntu files
-   (Stew, 2026-11-25). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
+   `mscc_<ver>+zero<N>` .deb, plus Stew's Avalonia and Ubuntu files once he ships them (one
+   release, see the top of this checklist). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
    unchanged), then what changed, then **"Downloads: which file do I need?"** (one line per file, what
    computer it's for), then the links:
    [Windows install guide](https://github.com/w4mmp-ron/mscc-station/blob/main/installers/windows/INSTALL.md) ·
@@ -107,8 +118,8 @@ The Pi and Windows servers do the same job and are kept functionally identical (
    [Documentation](https://github.com/w4mmp-ron/mscc-station/blob/main/docs/manuals/README.md)
    (the user documentation page: every guide, one line each; add new guides to it).
    Use links, not repo paths (people on the release page have no repo). Check the uploaded sizes.
-   **Ubuntu .debs:** not in releases (Stew, 2026-11-25): no Ubuntu files, rows or Downloads lines.
-   R11-25-0 carries them once; that release stays as it is.
+   **Ubuntu .debs:** none until Stew ships them (Stew, 2026-11-25); then they go in the one
+   release with everything else, with table rows and Downloads lines.
    **Keep only the newest release and one earlier one** as the fallback: after publishing, delete
    the older releases (`gh release delete R.. -R w4mmp-ron/mscc-station --yes`; keep the git tags,
    so an old version can still be rebuilt from the repo).
