@@ -34,3 +34,7 @@ prints its start-up messages on that port and gets programmed through it.
 The pill end is unchanged: A15 / A10 with the 22-47 ohm series resistors near the pill, 115200.
 
 Ron
+
+according to the display schematic serial port pin 1(5v) is an output not an input, or at least that is the way the P Chan mosfet is connected.  An external 5V source will leak through the mosfet diode.  and to prevent a ground loop, ground for display will be through USB jack along with 5V to power display just like I do for the SWR meter.
+
+Stew
