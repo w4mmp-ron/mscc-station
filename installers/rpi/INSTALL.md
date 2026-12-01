@@ -8,18 +8,17 @@ Need: Pi **4 or 5** (or a **Zero 2 W**, see below), 64-bit Raspberry Pi OS (desk
 
 The packages are **not in git**. Download them from the **Releases** page:
 <https://github.com/w4mmp-ron/mscc-station/releases> (newest release at the top; older
-releases stay there for roll-back). Put the `.deb` files in one folder on the Pi.
+releases stay there for roll-back). Put the `.deb` file in a folder on the Pi and remove older
+`mscc_*.deb` files from it: apt installs whatever the pattern below matches, even an older one.
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.112 | required: servers (ms-sdr 3.220, recv 3.160, trans 3.167), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
-| `mscc-avalonia` | 1.7.08 | optional: MSCC Avalonia client on the Pi (not needed with the Windows client) |
-| `mscc` (Zero) | 1.0.112+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` | 1.0.113 | required: servers (ms-sdr 3.226, recv 3.160, trans 3.167), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` (Zero) | 1.0.113+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
 
 ```bash
 cd /path/to/the/downloaded/debs
 sudo apt install -y ./mscc_*_arm64.deb             # everything for the radio
-sudo apt install -y ./mscc-avalonia_*_arm64.deb    # optional
 ```
 
 **Pi Zero 2 W:** install `mscc_*+zero*_arm64.deb` instead of the normal package. Its one USB
@@ -47,7 +46,10 @@ Since mscc 1.0.79 the old separate packages (`mscc-portaudio`, `mscc-init`, `msc
 stops running servers (answer `y`).
 
 Then: log out/in (first install) → **MSCC Init** → **MSCC Start** → connect the client
-(Windows client to the Pi's IP, or MSCC Avalonia on the Pi).
+(the Windows client, to the Pi's IP).
+
+If a server crashes, it leaves a core file `~/mscc/core.<number>` (since 1.0.113). Send it with
+the server logs (`~/.local/mscc/`); `gdb ~/mscc/<server> ~/mscc/core.<number>`, then `bt`, shows where.
 
 ## Firmware upload
 

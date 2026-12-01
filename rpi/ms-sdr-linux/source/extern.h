@@ -211,7 +211,6 @@ extern char G_swr_wifi_learned_ip[64];
 extern void *Swr_wifi_meter_main(void *param);
 extern int Start_swr_wifi_meter_thread(void);
 extern void Parse_swr_wifi_record(const char *record);
-extern void Swr_wifi_request_reset(void);
 extern void Swr_wifi_client_reset(void);   /* 3.189: CMD_SWR_METER_RESET (0x2E) */
 extern void Swr_wifi_tune(int on);          /* 3.190: TUN flag to the meter (tune allowance) */
 
@@ -298,7 +297,6 @@ extern BOOL srSetPTTGetCWInp(int ptt, int* pCWkey);
 extern void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct, const TCHAR* pSerialNumber, int iDevNum, int *status);
 extern BOOL srGetVersion(int* major, int* minor);
 extern BOOL srSetFreq(double MHz, int i2cAddr);
-extern BOOL srGetFreq(double* pMHz);
 
 
 
@@ -317,12 +315,10 @@ extern int SetHWLO_queue(long LOfreq);
 extern int SetModeRxTx(int transmit, int offset);
 extern void Set_band_normal(uint32_t freq, uint8_t apply_offset);
 extern uint16_t Get_band_by_frequency(uint32_t freq, uint8_t apply_offset);
-extern long GetHWLO(void);
 extern int SDRcore_recv_send_param(uint8_t op_code, int op_data);
 extern int SDRcore_trans_send_param(uint8_t op_code, int op_data);
 extern char mode_to_letter(int number);
 extern int mode_to_number(char mode);
-extern void signal_callback_handler(int signum);
 extern void Gui_Add_Message(char * message);
 //extern int Check_Threads();
 extern void Stop_all(uint8_t up_date_transceiver, uint8_t normal);
@@ -340,14 +336,10 @@ extern int Spectrum_Waterfall_send_param(uint8_t op_code, int op_data);
 extern int Radio_send_parameters(int command, int cmd_value, int print);
 /* Keyer CQ memory (0x9C): one USB OUT per param; paced in Radio_send_parameters */
 extern int Keyer_Memory_Param(int param);
-extern int Keyer_Memory_Select(int slot);
-extern int Keyer_Memory_Play(void);
-extern int Keyer_Memory_Store(int slot, const char *text);
 extern void Set_PTT(int on_off,uint8_t allow_MKII_PTT);
 extern int message_queue_add(int command,char *message,int size);
 extern int message_queue_dequeue(char *buffer);
 extern void *Gui_send_message(void *t);
-extern int Get_random_time(void);
 extern int initialize_keyer();
 extern void Send_CW_params_to_gui(void);
 extern void Send_server_reports_to_gui(void);
@@ -564,7 +556,6 @@ extern int User_Controls_Process(uint8_t command, char *buf, byte extended);
 extern int User_Controls_Init();
 extern int User_Controls_Apply_To_Cores(); /* headless: push user_controls.ini to recv/trans */
 extern int User_Controls_Send_To_Gui();    /* client connect: sync UI only */
-extern int User_Controls_Send();           /* both (legacy) */
 extern int Apply_Appliance_Startup();     /* cores + startup.ini LO/band without client */
 extern int User_Controls_Update_Init_File();
 #define USER_CONTROLS_SAVE_DELAY 3 //seconds after the last volume / mic gain step

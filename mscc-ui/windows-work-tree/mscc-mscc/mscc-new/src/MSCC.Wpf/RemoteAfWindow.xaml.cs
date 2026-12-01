@@ -21,6 +21,21 @@ public partial class RemoteAfWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
+        // Sticky across restarts (Ron 2026-11-30): first open of a session takes the saved
+        // REMOTE_LEFT / TOP / WIDTH / HEIGHT, if that spot is still on a screen.
+        if (s_left == null)
+        {
+            double l = SpectrumWaterfallSettings.RemoteLeft, t = SpectrumWaterfallSettings.RemoteTop;
+            if (!double.IsNaN(l) && !double.IsNaN(t) &&
+                l > SystemParameters.VirtualScreenLeft - 50 && l < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50 &&
+                t > SystemParameters.VirtualScreenTop - 20 && t < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 50)
+            {
+                s_left = l;
+                s_top = t;
+                if (!double.IsNaN(SpectrumWaterfallSettings.RemoteWidth)) s_width = SpectrumWaterfallSettings.RemoteWidth;
+                if (!double.IsNaN(SpectrumWaterfallSettings.RemoteHeight)) s_height = SpectrumWaterfallSettings.RemoteHeight;
+            }
+        }
         if (s_left is double left && s_top is double top)
         {
             WindowStartupLocation = WindowStartupLocation.Manual;
@@ -101,6 +116,11 @@ public partial class RemoteAfWindow : Window
             s_top = Top;
             s_width = Width;
             s_height = Height;
+            SpectrumWaterfallSettings.RemoteLeft = Left;
+            SpectrumWaterfallSettings.RemoteTop = Top;
+            SpectrumWaterfallSettings.RemoteWidth = Width;
+            SpectrumWaterfallSettings.RemoteHeight = Height;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* ignore */ }
         }
         if (_vm != null)
             _vm.RemoteAfLog -= AppendLog;

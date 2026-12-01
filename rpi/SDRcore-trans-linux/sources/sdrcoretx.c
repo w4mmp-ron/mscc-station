@@ -5,9 +5,7 @@
 
 static int i, j;
 static float tempflt;
-static float agcE, agcR, agcA, agcV, agcT;
-static float windowtaps[8192];
-static sp_cplx cptmp;
+static float agcE, agcR, agcA, agcT;
 static sp_cplx input_save[2048]; //allocate for max # of filter taps
 static sp_float hfilt[32768];
 static sp_cplx filt[32768];
@@ -67,11 +65,10 @@ void initDSP(int firstrunflag) {
 
 /******************* IF shift, opposite sideband suppression, demo etc ****************/
 void fastconv(sp_cplx *in, sp_cplx *out, int frames) {
+    (void)frames;
     float tmp;
     int isamps = 0;
     int osamps = 0;
-    int sbcut = 0;
-    sp_float fsbcut = 0.0f;
 
     // re-init DSP if requested
     //The DSP is Busy

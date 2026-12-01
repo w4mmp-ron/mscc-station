@@ -340,6 +340,25 @@ four files' worth (trans `dsputils.c` + `udp_thread.c` + `main.c`, recv `sdrcore
 `udp_thread.c` + `dsputils.c`, ms-sdr `user_controls.c`); Avalonia needs the TONE / SQL controls
 if you want them.
 
+## R11-30-3: Pi clean-up, ms-sdr 3.226 (recv 3.160 and trans 3.167 not renumbered)
+
+Nothing changes in use; this is tidying of the Pi trees only. You don't need to copy it to the
+Windows servers, but some of it may be worth doing there too.
+
+- **Files removed** from the Pi trees: .c files the Makefiles never compiled, `.bak` / `.copy`
+  sources, old `Makefile.bak`s, the old Windows project files and `libs` in the Pi trans tree,
+  and the unused header folders (`sources/include`, `include/temp`, `sources/temp` in trans).
+- **Unused functions removed:** 79 functions nothing called (found with a `--gc-sections` build),
+  and their prototypes.
+- **Warnings:** the Makefiles now build with `-Wall -Wextra` and no `-Wno-...` flags, and all
+  three servers build with no warnings. To get there: about 105 unused variables removed (any
+  function call in them kept), `(void)name;` for unused parameters, `strncpy` followed by an
+  explicit end-of-string byte, `snprintf` paths in `factory_seed.c` checked for being cut short,
+  `int static` -> `static int`, and one sign compare in recv `dsputils.c`. The fall-through in trans
+  `udp_thread.c` (SET_IQ_PHASE answers like GET_IQ_PHASE) is on purpose and is now commented.
+- **Core files:** `mscc.sh` sets `ulimit -c unlimited`, so a crashing server leaves
+  `~/mscc/core.<pid>` for gdb.
+
 ## FYI: Black Pill 3.23 uses your USB names
 
 The Black Pill now uses the same USB names as your PSoC images: "Multus IQ", "Multus IQ Sound",

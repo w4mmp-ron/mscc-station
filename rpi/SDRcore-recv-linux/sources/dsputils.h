@@ -17,13 +17,7 @@ void fm_squelch_read_ini(void);
 extern int G_fm_squelch_enabled;   /* sdrcore.c; client 0xD3 0x80/0x81, recv 3.160 */   /* sdrcore.c, recv 3.159 */
 void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh);
 void framesToComplex(sp_float *inframes, sp_cplx *incomplex, sp_cplx *outcomplex, int nframes);
-void ifShiftDown(sp_cplx *incomplex, int nframes);
-void rect2polar(sp_cplx *samps, int nsamps);
-void polar2rect(sp_cplx *samps, int nsamps);
 //void complex_mix(sp_cplx *samps, cmstate *state, int nsamps);
-void rotateArray(sp_cplx a[], int n, int d);
-void rotateByOneRight(sp_cplx a[], int n);
-void rotateByOneLeft(sp_cplx a[], int n);
 void anotch(sp_cplx *samps, int n);
 void denoise(sp_cplx *samps, int n);
 void denoise_reset(void);

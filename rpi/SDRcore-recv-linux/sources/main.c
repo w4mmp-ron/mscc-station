@@ -469,9 +469,6 @@ static int sdrPlayOnlyCallback(const void *inputBuffer, void *outputBuffer,
     return paContinue;
 }
 
-void Print_Message_Box(void *nothing, char *message, char * sender, int ok_button_and_symbol) {
-}
-
 //extern int usleep(__useconds_t __useconds);
 
 //void Sleep(long sleep_time) {
@@ -838,18 +835,17 @@ __attribute__((used)) static const char mscc_version_tag[] =
 
 /************************************* MAIN *********************************************/
 int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     //PaStreamParameters inputParameters, outputParameters;
     //PaStream *stream;
     PaError err;
     int j;
-    int key = 0;
-    float temp;
     int status;
     const PaHostApiInfo * lpApiInfo;
     PaHostApiIndex hostApiCount;
     int apiTypeId = 9999;
     PaDeviceIndex recordDevice = 0;
-    PaDeviceIndex playDevice = 0;
     PaDeviceIndex devCount = 0;
 
 
@@ -868,10 +864,8 @@ int main(int argc, char **argv) {
     mycalstate.freq_center = 600.0f;
     mycalstate.freq_high = 602.f;
 
-    temp = 0.0f;
     long t = 0;
     int log_status;
-    int ini_status = 0;
     //int priority_status;
 
     /******* Init DSP ******/

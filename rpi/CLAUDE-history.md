@@ -2269,3 +2269,11 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 
 - WPF 11.30.1: fix for 11.30.0's active-meter filter, which compared the Settings meter NAME (hf-swr-meter.local) with the IP from ms-sdr and dropped every report (no readings, no RESET, ms-sdr kept TX blocked after a trip). Names are looked up in the background (5 min cache); no filter if a name can't be looked up. Remote window "VAC" dropped from the digital labels. Ron tested TUN + readings.
 - Pi mscc 1.0.112, Zero 1.0.112+zero1 and Pi Avalonia 1.7.08 reused unchanged. Windows servers unchanged.
+
+## R11-30-3 (2026-11-30, Ron "cut release")
+
+- Pi clean-up (no change in use): 100 unused files removed (uncompiled .c, .bak / .copy, Makefile.bak, trans Windows vcxproj / sln / libs, trans unused header folders; copies kept on Ron's PC), 79 unused functions + 39 prototypes, ~105 unused variables (calls kept), -Wextra fixes. Makefiles `-O2 -g -Wall -Wextra` with no -Wno flags; 0 warnings on the Pi. ms-sdr 3.226; recv 3.160 / trans 3.167 code changed but not renumbered. Each step tested by Ron on zero2.
+- mscc.sh: `ulimit -c unlimited` -> `~/mscc/core.<pid>` on a crash (core_pattern=core, core_uses_pid=1).
+- Pi mscc 1.0.113 (file-by-file vs 1.0.112: control, mscc.sh, 3 servers; 128 files), Zero 1.0.113+zero1; installed on zero2 and proficio. ClamAV clean.
+- WPF 11.30.3: TX BW saved (TX_BW) + warning above 3 kHz, Remote window place / size saved, one illegal-frequency retune per episode (Avalonia 7c815f67 port). Windows servers unchanged. Defender clean.
+- Pi install guide: keep only the newest mscc .deb in the folder (apt took an old one on 11-30); core file line; Avalonia lines removed (no Avalonia in a release).

@@ -69,7 +69,6 @@ typedef unsigned long  crc;
 #endif
 
 
-crc   crcSlow(unsigned char const message[], int nBytes);
 crc   crcFast(unsigned char const message[], int nBytes);
 
 

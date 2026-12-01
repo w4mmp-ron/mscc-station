@@ -996,16 +996,14 @@ __attribute__((used)) static const char mscc_version_tag[] =
 
 /************************************* MAIN *********************************************/
 int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
 
     PaError err;
-    int key = 0;
-    float temp;
     int status;
     long t = 0;
     int log_status;
-    int sound_ini_status = 0;
     int power_ini_status = 0;
-    int ini_status = 0;
     int j = 0;
     /************ DSP parameters *****************/
     mystate.overdriven = 0; // TX overdriven flag
@@ -1019,7 +1017,6 @@ int main(int argc, char **argv) {
     setFilterOffsets(75.0f, 2700.0f); // Set default TX filter parms
     mystate.iqReversed = TRUE; // Yes Virginia, we're reversed...
     mystate.amCarrier = 0.25f; // Starting value for AM carrier
-    temp = 0.0f;
 
     //************** SET # OF CHANNELS TO USE ON TX HERE **************//
     inputchannels = 1;

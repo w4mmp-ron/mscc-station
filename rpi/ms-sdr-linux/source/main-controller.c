@@ -288,8 +288,6 @@ int RPI_mscc_s;
 #define MAX_PANADAPTER_X 800
 
 void Stop_all(uint8_t up_date_transceiver, uint8_t shutdown_status) {
-    int ret = 0;
-    uint8_t status = 0;
 
     Audio_stats_busy("servers stopped");   // 3.195
     print_time(1);
@@ -313,7 +311,7 @@ void Stop_all(uint8_t up_date_transceiver, uint8_t shutdown_status) {
         //Spectrum_Waterfall_send_param(CMD_SET_STOP, 0);
         Sleep(2000);
     }
-    status = User_Controls_Update_Init_File();
+    User_Controls_Update_Init_File();
     Sleep(1000);
     switch (G_Shutdown_Status) {
         case 0:
@@ -372,6 +370,7 @@ void Stop_all(uint8_t up_date_transceiver, uint8_t shutdown_status) {
 }
 
 void *Gui_send_message(void *t) {
+    (void)t;
     Set_Thread_Name("gui-send");
     char message[PATH_MAX];
     int message_status = 0;
@@ -397,12 +396,6 @@ void *Gui_send_message(void *t) {
             line_number++);
     pthread_exit(0);
     return NULL;
-}
-
-void print_opcode(uint8_t opcode, int opcode_data) {
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Print_opcode . Opcode Received: %d (hex: %X), Opcode Data: %d (hex:%X)\n",
-            line_number++, opcode, opcode, opcode_data, opcode_data);
 }
 
 /*int Spectrum_Waterfall_send_param(uint8_t op_code, int op_data) {
@@ -565,41 +558,13 @@ int SDRcore_recv_send_param(uint8_t op_code, int op_data) {
 
 
 
-int16_t Smeter_Average(int16_t smeter_value) {
-    int16_t smeter = 0;
-    int32_t average_count = 0;
-    int32_t Smeter_average = 0;
-    int i = 0;
-    static int initialized = 0;
-
-    if (initialized == 0) {
-        for (i = 0; i < Smeter_average_limit; i++) {
-            Smeter_average_array[i] = 0;
-            initialized = 1;
-        }
-    }
-
-    Smeter_average_array[0] = smeter_value;
-    for (average_count = 0; average_count < Smeter_average_limit; average_count++) {
-        Smeter_average = Smeter_average + Smeter_average_array [average_count];
-    }
-    smeter = Smeter_average / average_count;
-    for (i = (Smeter_average_limit - 1); i > 0; i--) {
-
-        Smeter_average_array[i] = Smeter_average_array[(i - 1)];
-    }
-    return smeter;
-}
-
 void Gui_get_param(uint8_t op_code, char *buffer) {
-    int status;
     uint8_t t_opcode_data;
     short int *opcode_data;
     short int s_opcode_data;
     int *op_code_data_32;
     int i_opcode_data;
     uint32_t u_int_data;
-    int band;
     static int count = 0;
     int16_t smeter = 0;
     static uint8_t key_hold = 0;
@@ -737,9 +702,9 @@ void Gui_get_param(uint8_t op_code, char *buffer) {
 
         case CMD_GET_HDSDR_STATUS:
             if (!G_Hw_Started) {
-                status = Gui_send_param(CMD_SET_HDSDR_STATUS, HDSDR_STATUS_STOP_MODE);
+                Gui_send_param(CMD_SET_HDSDR_STATUS, HDSDR_STATUS_STOP_MODE);
             } else {
-                status = Gui_send_param(CMD_SET_HDSDR_STATUS, 0);
+                Gui_send_param(CMD_SET_HDSDR_STATUS, 0);
             }
             break;
 
@@ -842,67 +807,6 @@ int Keyer_Memory_Param(int param)
         return -1;
     status = Radio_send_parameters(CMD_SET_KEYER_MEMORY, param & 0xFF, 1);
     return (status == 2) ? 0 : -1;
-}
-
-int Keyer_Memory_Select(int slot)
-{
-    if (slot < 0)
-        slot = 0;
-    if (slot > 3)
-        slot = 3;
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Keyer_Memory_Select slot=%d\n", line_number++, slot);
-    if (Keyer_Memory_Param(KEYER_MEM_SELECT) != 0)
-        return -1;
-    return Keyer_Memory_Param(slot);
-}
-
-int Keyer_Memory_Play(void)
-{
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Keyer_Memory_Play\n", line_number++);
-    return Keyer_Memory_Param(KEYER_MEM_PLAY);
-}
-
-/*
- * Select slot, store begin, append printable ASCII (max 48), store end.
- * text may be NULL (empty message). Skips non-printable bytes.
- */
-int Keyer_Memory_Store(int slot, const char *text)
-{
-    int n = 0;
-    int i;
-    unsigned char c;
-
-    if (cw_record.keyer_Installed != 1)
-        return -1;
-    if (text == NULL)
-        text = "";
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Keyer_Memory_Store slot=%d text=\"%.48s\"\n",
-            line_number++, slot, text);
-
-    if (Keyer_Memory_Select(slot) != 0)
-        return -1;
-    if (Keyer_Memory_Param(KEYER_MEM_STORE_BEGIN) != 0)
-        return -1;
-
-    for (i = 0; text[i] != '\0' && n < KEYER_MEM_MAX_CHARS; i++) {
-        c = (unsigned char)text[i];
-        if (c < 0x20 || c > 0x7E)
-            continue;
-        if (Keyer_Memory_Param((int)c) != 0)
-            return -1;
-        n++;
-    }
-
-    if (Keyer_Memory_Param(KEYER_MEM_STORE_END) != 0)
-        return -1;
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Keyer_Memory_Store done chars=%d\n", line_number++, n);
-    return 0;
 }
 
 void Get_Version_Month() {
@@ -1118,25 +1022,21 @@ uint8_t Extended_command(char *receive_buffer) {
 }*/
 
 void * Command_Processor(void *my_param) {
+    (void)my_param;
     Set_Thread_Name("cmd-processor");
-    int count = 0;
     uint8_t opcode;
     uint8_t t_opcode_data;
     short int *opcode_data;
     short int s_opcode_data;
     int *op_code_data_32 = 0;
     int i_opcode_data;
-    int ret_status = 0;
     char mode = 'w';
     uint8_t iq_mode = 0;
     uint8_t mia_status = 0;
     int r = 0;
     struct hostent *host_name;
     struct in_addr **ipaddress;
-    int i = 0;
     char gui_ip[80] = {0};
-    char message[MAX_PATH] = { 0 };
-    byte server_keep_alive_count = 0;
     WSADATA dll_wsa;
 
     Sleep(3);
@@ -1214,6 +1114,7 @@ void * Command_Processor(void *my_param) {
     /* Numeric IP: skip DNS */
     if (inet_addr(G_Client_Host_Name) != INADDR_NONE) {
         strncpy(gui_ip, G_Client_Host_Name, sizeof(gui_ip) - 1);
+        gui_ip[sizeof(gui_ip) - 1] = '\0';
     } else {
         host_name = gethostbyname(G_Client_Host_Name);
         if (host_name != NULL) {
@@ -2665,7 +2566,6 @@ int initialize_keyer() {
 int parse_cw_init_record(char *record) {
     int cmd_value;
     char *parameter;
-    int status = 0;
     int length;
 
     parameter = strstr(record, "CW_Keyer_Mode=");
@@ -2825,7 +2725,6 @@ int parse_cw_init_record(char *record) {
 int get_cw_params() {
     FILE *cw_ini;
     char file_name[PATH_MAX] = {0};
-    int lenght = 0;
     char cw_init_record[PATH_MAX] = {0};
     char *record_status = NULL;
 
@@ -2887,9 +2786,7 @@ int get_cw_params() {
 void Parse_mscc_record(char *record) {
     int cmd_value;
     char *parameter;
-    int status = 0;
     int length;
-    char temp_mscc_IP[PATH_MAX] = {0};
     char *field_start;
     char *field_end;
 
@@ -2900,7 +2797,6 @@ void Parse_mscc_record(char *record) {
         G_RPI_mscc_port = cmd_value;
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. MSCC_PORT: %d\n", line_number++, cmd_value);
-        status = 1;
     }
 
     parameter = strstr(record, "MSCC_IP=");
@@ -2919,7 +2815,6 @@ void Parse_mscc_record(char *record) {
         G_pcb_version = cmd_value;
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. G_pcb_version: %d\n", line_number++, G_pcb_version);
-        status = 1;
     }
 
     /* PROFICIO-MKII=1 → MKII host features (PTT sense thread). 0 = legacy.
@@ -2936,7 +2831,6 @@ void Parse_mscc_record(char *record) {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. G_proficio_mkii: %d\n",
             line_number++, (int)G_proficio_mkii);
-        status = 1;
     }
 
     /* 3.195: PILL_STATS=1 -> pill audio counters to this log every 10 min of normal
@@ -2947,7 +2841,6 @@ void Parse_mscc_record(char *record) {
         G_pill_stats = (cmd_value != 0) ? TRUE : FALSE;
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. PILL_STATS: %d\n", line_number++, (int) G_pill_stats);
-        status = 1;
     }
 
     /* cw-carrier: CW_CARRIER=1 -> stored CW carrier in the radio, streams stopped while
@@ -2958,7 +2851,6 @@ void Parse_mscc_record(char *record) {
         G_cw_carrier_ini = (cmd_value != 0) ? TRUE : FALSE;
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. CW_CARRIER: %d\n", line_number++, (int) G_cw_carrier_ini);
-        status = 1;
     }
 
     /* WiFi SWR meter keys (SWR_METER= etc.) — parsed in swr_wifi_meter.c */
@@ -2968,7 +2860,6 @@ void Parse_mscc_record(char *record) {
 int initialize_mscc() {
     FILE *fp_mscc_ini;
     char file_name[PATH_MAX] = {0};
-    int status = 0;
     char init_record[PATH_MAX] = {0};
     char *record_status = NULL;
 

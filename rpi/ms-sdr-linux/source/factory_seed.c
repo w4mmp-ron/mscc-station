@@ -127,6 +127,12 @@ static void ensure_dir(const char *path)
     }
 }
 
+/* snprintf result r fits in a buffer of n bytes (not cut short, no error). */
+static int path_fits(int r, size_t n)
+{
+    return r >= 0 && (size_t)r < n;
+}
+
 static int find_factory_root(char *out, size_t n)
 {
     char probe[MAX_PATH];
@@ -145,7 +151,8 @@ static int find_factory_root(char *out, size_t n)
         slash = strrchr(exe, '/');
         if (slash) {
             *slash = 0;
-            snprintf(out, n, "%s/factory", exe);
+            if (!path_fits(snprintf(out, n, "%s/factory", exe), n))
+                return 0;
             snprintf(probe, sizeof probe, "%s/iq/proficio-mkii/iq.ini", out);
             if (file_exists(probe))
                 return 1;
@@ -337,8 +344,12 @@ int Factory_reseed_live_file(const char *kind, const char *leaf)
     live = My_getenv((char *)"HOME");
     if (live == NULL || live[0] == 0)
         return 0;
-    snprintf(src, sizeof src, "%s/%s/%s/%s", factory_root, kind, line, leaf);
-    snprintf(dst, sizeof dst, "%s/%s", live, leaf);
+    if (!path_fits(snprintf(src, sizeof src, "%s/%s/%s/%s", factory_root, kind, line, leaf), sizeof src) ||
+        !path_fits(snprintf(dst, sizeof dst, "%s/%s", live, leaf), sizeof dst)) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Factory_reseed. path too long (kind=%s)\n", line_number++, kind);
+        return 0;
+    }
     if (!file_exists(src)) {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Factory_reseed. missing %s\n", line_number++, src);
@@ -366,8 +377,9 @@ int Factory_power_cal_values(int values[12])
 
     if (!find_factory_root(factory_root, sizeof factory_root))
         return 0;
-    snprintf(path, sizeof path, "%s/power/%s/power_cal.ini", factory_root,
-             Factory_line_from_major(G_major_version));
+    if (!path_fits(snprintf(path, sizeof path, "%s/power/%s/power_cal.ini", factory_root,
+                            Factory_line_from_major(G_major_version)), sizeof path))
+        return 0;
     fp = fopen(path, "r");
     if (fp == NULL)
         return 0;
@@ -397,8 +409,9 @@ int Factory_iq_values(int offset[12], int phase[12])
 
     if (!find_factory_root(factory_root, sizeof factory_root))
         return 0;
-    snprintf(path, sizeof path, "%s/iq/%s/iq.ini", factory_root,
-             Factory_line_from_major(G_major_version));
+    if (!path_fits(snprintf(path, sizeof path, "%s/iq/%s/iq.ini", factory_root,
+                            Factory_line_from_major(G_major_version)), sizeof path))
+        return 0;
     fp = fopen(path, "r");
     if (fp == NULL)
         return 0;

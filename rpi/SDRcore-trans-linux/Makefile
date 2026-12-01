@@ -9,10 +9,10 @@
 
 CC      ?= gcc
 CXX     ?= g++
-CFLAGS  ?= -O2 -g -Wall -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function
+CFLAGS  ?= -O2 -g -Wall -Wextra
 # gnu17: Ubuntu 26.04 gcc 15 defaults to C23, where foo() means foo(void).
 CFLAGS  += -std=gnu17 -iquote sources -D__linux__ -DRON
-CXXFLAGS ?= -O2 -g -Wall -std=c++17
+CXXFLAGS ?= -O2 -g -Wall -Wextra -std=c++17
 # -iquote only: sources/pthread.h must not shadow system pthread for libstdc++
 CXXFLAGS += -iquote sources -iquote sources/resampler -DRESAMPLER_OUTER_NAMESPACE=mscc
 LDFLAGS ?=

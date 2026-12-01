@@ -106,18 +106,6 @@ static int usbGetStringAscii_linux(libusb_device_handle *dev, int index, TCHAR *
     return i - 1;
 }
 
-void srClose(void) {
-    if (usbHandle != NULL) {
-        libusb_release_interface(usbHandle, 0);
-        libusb_close(usbHandle);
-        srUsbHandle = NULL;
-    }
-    if (g_lusb_ctx != NULL) {
-        libusb_exit(g_lusb_ctx);
-        g_lusb_ctx = NULL;
-    }
-}
-
 void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct,
              const TCHAR* pSerialNumber, int iDevNum, int *status) {
     int r;
@@ -155,6 +143,7 @@ void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct
         int n = usbGetStringAscii_linux(h, 3, G_serial_number, (int)sizeof(G_serial_number));
         if (n > 0) {
             strncpy(G_Usb_serial_number, G_serial_number, sizeof(G_Usb_serial_number) - 1);
+            G_Usb_serial_number[sizeof(G_Usb_serial_number) - 1] = '\0';
             if (status) *status = n;
             print_time(0);
             fprintf(G_fp_logfile, "[%d] srOpen . OK serial=%s\n", line_number++, G_Usb_serial_number);
@@ -166,20 +155,6 @@ void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct
     print_time(0);
     fprintf(G_fp_logfile, "[%d] srOpen . OK (no serial string)\n", line_number++);
     return h;
-}
-
-BOOL srIsOpen(void) {
-    return srUsbHandle != NULL;
-}
-
-srUsbInfo_t* srGetUsbInfo(void) {
-    return srUsbHandle != NULL ? &srUsbInfo : NULL;
-}
-
-int srGetString(int ID, TCHAR* pStr, int iLen) {
-    if (usbHandle == NULL)
-        return 0;
-    return usbGetStringAscii_linux(usbHandle, ID, pStr, iLen);
 }
 
 #else
@@ -363,26 +338,6 @@ Code sample:
     if (r == 4)
         dFreq = (double)iFreq / (1UL<<21);
  */
-BOOL srGetFreq(double* pMHz) {
-    int r;
-    uint32_t iFreq = 0;
-
-    r = usbControlMsgIN(CMD_GET_FREQ, 0, 0, (char*) &iFreq, sizeof (iFreq));
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] srGetFreq . Called. iFreq: %u, r: %d\n", line_number++, iFreq, r);
-
-    /*if (r == sizeof(iFreq))
-    {
-            if (pMHz != NULL) {
-     *pMHz = (double)iFreq / (1UL << 21);
-     *pMHz = floor(*pMHz * 1e6 + 0.5) / 1e6;			// Round to 1Hz
-            }
-    }*/
-    *pMHz = iFreq;
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] srGetFreq . Finished\n", line_number++);
-    return r;
-}
 
 /*
 Command 0x3C:
@@ -400,21 +355,6 @@ Parameters:
     bytes:           pointer 32 bits integer
     size:            4
  */
-BOOL srGetStartupFreq(double* pMHz) {
-    int r;
-    uint32_t iFreq = 0;
-
-    r = usbControlMsgIN(CMD_GET_STARTUP, 0, 0, (char*) (&iFreq), sizeof (iFreq));
-
-    if (r == sizeof (iFreq)) {
-        if (pMHz != NULL) {
-            *pMHz = (double) iFreq / (1UL << 21);
-            *pMHz = floor(*pMHz * 1e6 + 0.5) / 1e6; // Round to 1Hz
-        }
-    }
-
-    return r == sizeof (iFreq);
-}
 
 /*Command 0x3D:
 -------------
@@ -431,35 +371,6 @@ Parameters:
     bytes:           pointer 32 bits integer
     size:            4
  */
-BOOL srGetXtalFreq(double* pMHz) {
-    int r;
-    uint32_t ixtal = 0;
-
-    // Try the new firmware command
-    r = usbControlMsgIN(CMD_GET_XTAL, 0, 0, (char*) &ixtal, sizeof (ixtal));
-    if (r == sizeof (ixtal)) {
-        if (pMHz != NULL) {
-            *pMHz = (double) ixtal / (1UL << 24);
-            *pMHz = floor(*pMHz * 0.125e6 + 0.5) / 0.125e6; // Round to 0.125Hz
-        }
-        return TRUE;
-    }
-
-    // Old V14 Firmware DG8SAQ!
-    for (int i = 0; i < 4; ++i) {
-        r = usbControlMsgIN(CMD_READ_EEPROM, 2 + i, 0, &((char*) &ixtal)[i], 1);
-        if (r != 1) {
-            return FALSE;
-        }
-    }
-
-    if (pMHz != NULL) {
-        *pMHz = (double) ixtal / (1UL << 24);
-        *pMHz = floor(*pMHz * 0.125e6 + 0.5) / 0.125e6; // Round to 0.125Hz
-    }
-
-    return TRUE;
-}
 
 /*
 Command 0x3F:
@@ -478,14 +389,6 @@ Parameters:
     size:            6
  */
 // i2cAddr only needed with SAQ version firmware.
-
-BOOL srGetFreqReg(unsigned char reg[6], int i2cAddr, int index) {
-    int r;
-
-    r = usbControlMsgIN(CMD_GET_SI570, 0x0700 + i2cAddr, index, (char*) &reg[0], 6); //sizeof(reg));
-
-    return r == 6; //sizeof(reg);
-}
 
 /*
 Command 0x50:
@@ -536,19 +439,6 @@ Parameters:
     bytes:           pointer to 1 byte variable CW Key's
     size:            1
  */
-BOOL srGetCWInp(int* pCWkey) {
-    int r;
-    uint8_t key = 0;
-
-    r = usbControlMsgIN(CMD_GET_CW_KEY, 0, 0, (char*) &key, sizeof (key));
-
-    if (r == sizeof (key)) {
-        if (pCWkey != NULL)
-            *pCWkey = key;
-    }
-
-    return r == sizeof (key);
-}
 
 /*
 Command 0x20:
@@ -571,17 +461,6 @@ Parameters:
     bytes:           NULL
     size:            0
  */
-BOOL srSetRegSi570(int reg, int value, int i2cAddr, BOOL* pI2CError) {
-    int r;
-    uint8_t iI2CError = 0;
-
-    r = usbControlMsgIN(CMD_SET_SI570, (reg << 8) + (i2cAddr & 0xFF), value, (char*) &iI2CError, sizeof (iI2CError));
-
-    if (pI2CError != NULL)
-        *pI2CError = iI2CError != 0;
-
-    return r == sizeof (iI2CError);
-}
 
 /*
 Command 0x30:
@@ -600,14 +479,6 @@ Parameters:
     size:            6
  */
 // i2cAddr only needed with SAQ version firmware.
-
-BOOL srSetFreqReg(unsigned char reg[6], int i2cAddr) {
-    int r;
-
-    r = usbControlMsgOUT(CMD_SET_FREQ_REG, 0x0700 + i2cAddr, 0, (char*) &reg[0], 6); //sizeof(reg));
-
-    return r == 6; //sizeof(reg);
-}
 
 /*
 Command 0x32:
@@ -641,11 +512,9 @@ Code sample:
 BOOL srSetFreq(double MHz, int i2cAddr) {
     int r = 0;
     uint32_t iFreq;
-    uint32_t Si570_freq;
     uint8_t retry_count = 4;
     int status = TRUE;
 
-    Si570_freq = (uint32_t) (MHz * (double) (1UL << 21) + 0.5);
     iFreq = (uint32_t) (MHz);
     //print_time(0);
     //fprintf(G_fp_logfile, "[%d] srSetFreq Called . MHz: %f, iFreq: %lu, i2cAddr: %d, Si570_format: %08lX \n",
@@ -685,16 +554,6 @@ Parameters:
     bytes:           pointer 32 bits integer
     size:            4
  */
-BOOL srSetXtalFreq(double MHz) {
-    int r;
-    uint32_t iFreq;
-
-    iFreq = (uint32_t) (MHz * (1UL << 24) + 0.5);
-
-    r = usbControlMsgOUT(CMD_SET_XTAL_INT, 0, 0, (char*) &iFreq, sizeof (iFreq));
-
-    return r == sizeof (iFreq);
-}
 
 #if !defined(__linux__) && !defined(__APPLE__)
 void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct, const TCHAR* pSerialNumber, int iDevNum, int *status) {

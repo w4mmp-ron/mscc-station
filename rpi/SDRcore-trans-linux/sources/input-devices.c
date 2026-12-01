@@ -39,6 +39,7 @@ int Get_Digital_Sound_Device() {
                      init_record[record_length - 1] == ' '))
                     init_record[--record_length] = '\0';
                 strncpy(G_digital_audio_device, init_record, sizeof(G_digital_audio_device) - 1);
+                G_digital_audio_device[sizeof(G_digital_audio_device) - 1] = '\0';
                 print_time();
                 fprintf(G_fp_logfile, "[%d] Get_Digital_Sound_Device. input record: %s, audio_device: %s\n",
                     line_number++, init_record, G_digital_audio_device);
@@ -85,6 +86,7 @@ int Get_Operator_Sound_Device() {
                      init_record[rl - 1] == ' '))
                     init_record[--rl] = '\0';
                 strncpy(G_operator_audio_device, init_record, sizeof(G_operator_audio_device) - 1);
+                G_operator_audio_device[sizeof(G_operator_audio_device) - 1] = '\0';
                 print_time();
                 fprintf(G_fp_logfile, "[%d] Get_Operator_Sound_Device. input record: %s, audio_device: %s\n",
                         line_number++, init_record, G_operator_audio_device);

@@ -127,13 +127,6 @@ uint8_t Band_to_amplifier_record(int16_t band) {
     return record;
 }
 
-int Cal_amplifier_tune_button(int on_off) {
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Cal_amplifier_tune_button . NOOP\n", line_number++);
-    return on_off;
-}
-
 int Amplifier_Set_Power_Level(uint8_t command, char *buf) {
     int status = 0;
     static int record = 0;

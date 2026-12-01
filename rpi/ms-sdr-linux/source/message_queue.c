@@ -28,6 +28,8 @@ int M_queue_busy = FALSE;
 char return_buffer[PATH_MAX];
 
 int message_queue_add(int command, char *message, int size) {
+    (void)command;
+    (void)size;
     int status = QUEUE_SUCCESS;
 
     if (!M_queue_busy) {

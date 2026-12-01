@@ -221,11 +221,11 @@ extern const char *homedir;
     return 1;
 }*/
 void *Pin_Check_Thread(void *param) {
+    (void)param;
     Set_Thread_Name("cat-pin-check");
-    int status = 0;
     static int previous_tx_mode = 0;
     static int previous_G_pins = 0;
-    BOOL fCTS, fDSR, fRING, fRLSD, fDTR, fDCD;
+    BOOL fCTS, fRLSD, fDCD;
     BOOL fCTS_set = 0, fDCD_set = 0;
     DWORD lpModemStat;
     BOOL reported = 0;
@@ -247,18 +247,13 @@ void *Pin_Check_Thread(void *param) {
             previous_G_pins = G_pins;
         }
         fCTS = 0;
-        fDSR = 0;
-        fRING = 0;
         fRLSD = 0;
-        fDTR = 0;
         fDCD = 0;
         lpModemStat = 0;
         if (hSerial != INVALID_HANDLE_VALUE) {
-            status = GetCommModemStatus(hSerial, &lpModemStat);
+            GetCommModemStatus(hSerial, &lpModemStat);
         }
         fCTS = MS_CTS_ON & lpModemStat;
-        fDSR = MS_DSR_ON & lpModemStat;
-        fRING = MS_RING_ON & lpModemStat;
         fRLSD = MS_RLSD_ON & lpModemStat;
 
         switch (G_pins) {
@@ -788,18 +783,15 @@ int parse_record(char *receive_buffer, int size) {
     return (status);
 }
 void* Comms_port_thread(void* myparam) {
+    (void)myparam;
     Set_Thread_Name("cat-port");
     //int n = 8192;
     int n = 132;
     char szBuff[8196] = { 0 };
     DWORD dwBytesRead = 0;
-    DWORD lasterror = 0;
     //char lastError[1024];
     static BOOL com_read_status = TRUE;
-    int status = FALSE;
-    int parse_status = TRUE;
     int error_loop_count = 0;
-    LPTSTR error_buffer = { 0 };
     //int pin_status;
     //DWORD lpModemStat;
 
@@ -818,7 +810,6 @@ void* Comms_port_thread(void* myparam) {
         memset(szBuff, 0, sizeof(szBuff));
         com_read_status = ReadFile(hSerial, szBuff, n, &dwBytesRead, NULL);
         if (com_read_status == 0) {
-            lasterror = GetLastError();
             FormatMessageA(
                 FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
                 NULL,
@@ -838,7 +829,7 @@ void* Comms_port_thread(void* myparam) {
         }
         else {
             if (dwBytesRead > 0) {
-                parse_status = parse_record(szBuff, (int)dwBytesRead);
+                parse_record(szBuff, (int)dwBytesRead);
                 error_loop_count = 0;
             }
 

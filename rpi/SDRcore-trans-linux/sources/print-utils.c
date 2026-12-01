@@ -78,25 +78,3 @@ int Open_log_file(void) {
     return 1;
 }
 
-void Reset_Logfile(void) {
-    time_t tim;
-    struct tm *local_time;
-    static uint8_t log_reset = FALSE;
-
-    tim = time(NULL);
-    local_time = localtime(&tim);
-    if (local_time == NULL)
-        return;
-    if (local_time->tm_hour == 0 && log_reset == FALSE) {
-        G_Allow_Log_Write = FALSE;
-        log_reset = TRUE;
-        line_number = 0;
-        fflush(G_fp_logfile);
-        fclose(G_fp_logfile);
-        Open_log_file();
-        G_Allow_Log_Write = TRUE;
-    }
-    if (local_time->tm_hour != 0 && log_reset == TRUE) {
-        log_reset = FALSE;
-    }
-}

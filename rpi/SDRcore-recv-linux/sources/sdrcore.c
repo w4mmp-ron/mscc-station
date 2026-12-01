@@ -16,8 +16,6 @@
 static int i, j;
 static float tempflt;
 static float gainmult = 1.0f;
-static float windowtaps[8192];
-static sp_cplx cptmp;
 static sp_cplx input_save[2048]; //allocate for max # of filter taps
 static int ifShiftSamps = 0.0f;
 static int firstentry = 0;
@@ -177,6 +175,7 @@ void initDSP()
 /******************* IF shift, opposite sideband suppression, demo etc ****************/
 void fastconv(sp_cplx *in, sp_cplx *out, int frames)
 {
+        (void)frames;
         float tmp;
         int isamps = 0;
         int osamps = 0;

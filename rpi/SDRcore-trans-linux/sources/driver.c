@@ -163,41 +163,8 @@ float Driver_Get_QRP_Power() {
     return configured_drive;
 }
 
-float Driver_Get_ALC_Limit() {
-    static float alc_limit = 0.0f;
-
-    switch (G_mode) {
-        case 'T':
-            alc_limit = get_QRP_power_level(G_band, TUNE_POWER);
-            break;
-        case 'C':
-            alc_limit = get_QRP_power_level(G_band, CW_POWER);
-            break;
-        case 'L':
-            alc_limit = get_QRP_power_level(G_band, LSB_POWER);
-            break;
-        case 'U':
-            alc_limit = get_QRP_power_level(G_band, USB_POWER);
-            break;
-        case 'A':
-            alc_limit = get_QRP_power_level(G_band, LSB_POWER);
-            break;
-        case 'F':
-            alc_limit = get_QRP_power_level(G_band, FM_POWER);
-            break;
-        default:
-            print_time();
-            fprintf(G_fp_logfile, "[%d] Drive_Manager. Driver_Get_ALC_Limit. INVALID MODE\n",line_number++);
-    }
-    print_time();
-    fprintf(G_fp_logfile, "[%d] Drive_Manager. Driver_Get_ALC_Limit. ALC_Limit %f\n",
-            line_number++, alc_limit);
-    return alc_limit;
-}
-
 void *Drive_Manager(void *t) {
-    uint32_t Bias_average = 0;
-    uint32_t Average_Temp = 0;
+    (void)t;
     char mode = 10;
     uint8_t qrp_mode = 10;
     uint8_t band = 20;
@@ -264,11 +231,11 @@ void *Drive_Manager(void *t) {
 
         }
         if (G_bias_received == TRUE) {
-            Bias_average = Get_Bias_average(G_potentia_bias);
+            Get_Bias_average(G_potentia_bias);
             G_bias_received = FALSE;
         }
         if (G_temperature_received == TRUE) {
-            Average_Temp = Average_Temperature();
+            Average_Temperature();
             G_temperature_received = FALSE;
         }
 

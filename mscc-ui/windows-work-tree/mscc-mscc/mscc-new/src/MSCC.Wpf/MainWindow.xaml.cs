@@ -110,6 +110,7 @@ public partial class MainWindow : Window
                 vm.AmCarrierPercent = SpectrumWaterfallSettings.AmCarrier;
                 vm.FmPowerPercent = SpectrumWaterfallSettings.FmPower;
                 vm.FmCtcssIndex = SpectrumWaterfallSettings.FmCtcss;
+                vm.LoadTxBandwidth(SpectrumWaterfallSettings.TxBandwidth);   // sticky TX BW (Ron 2026-11-30)
                 vm.FmSquelch = SpectrumWaterfallSettings.FmSquelch;
                 vm.StepIndex = SpectrumWaterfallSettings.StepIndex;
                 vm.MonitorTextBoxText(" MainWindow ctor complete (single VM, XAML DC removed)");
@@ -285,8 +286,16 @@ public partial class MainWindow : Window
         }
         ApplyRadioModelSelection(geminus, fromFirmware: true);
         ApplyWaterfallBankForActiveBand();
+        _illegalRetuneSent = false;   // new firmware report (connect / radio swap): allow one correction
         RetuneIfIllegalForRadioPersonality(geminus);
     }
+
+    /// <summary>
+    /// Port of Stew's Avalonia 7c815f67 startup-tune hardening (Ron 2026-11-30): one correction per
+    /// illegal episode. Before, every illegal frequency report sent another retune, so a retune that
+    /// did not take (e.g. a bad saved LAST_HF / LAST_LF) kept sending. A legal report ends the episode.
+    /// </summary>
+    private bool _illegalRetuneSent;
 
     /// <summary>
     /// If reported freq is illegal for this FW personality, retune LAST_HF / LAST_LF (or ship default).
@@ -299,7 +308,13 @@ public partial class MainWindow : Window
         bool illegal = geminus
             ? freq >= 1_800_000
             : freq > 0 && freq < 1_800_000;
-        if (!illegal) return;
+        if (!illegal)
+        {
+            _illegalRetuneSent = false;
+            return;
+        }
+        if (_illegalRetuneSent) return;
+        _illegalRetuneSent = true;
 
         long target = geminus
             ? (SpectrumWaterfallSettings.LastLfFreq > 0

@@ -47,153 +47,6 @@ uint8_t G_Proficio_Allow_Temp_Check = TRUE;
 #define APPLY_TEMP_DELTA 1
 #define CHECK_TEMPERATURE 2
 
-int Set_band_index() {
-    int band_index = FREQ_OUT_OF_RANGE;
-
-    if (G_band_normal != FREQ_OUT_OF_RANGE) {
-        switch (G_band_normal) {
-            case 160:
-                band_index = 0;
-                break;
-            case 80:
-                band_index = 1;
-                break;
-            case 60:
-                band_index = 2;
-                break;
-            case 40:
-                band_index = 3;
-                break;
-            case 30:
-                band_index = 4;
-                break;
-            case 20:
-                band_index = 5;
-                break;
-            case 17:
-                band_index = 6;
-                break;
-            case 15:
-                band_index = 7;
-                break;
-            case 12:
-                band_index = 8;
-                break;
-            case 10:
-                band_index = 9;
-                break;
-            default:
-                band_index = STANDARD_CARRIER_BASE + G_Standard_Carrier_number;
-                break;
-        }
-    }
-    //print_time(0);
-    //fprintf(G_fp_logfile, "[%d] Check_temperature . Set_band_index .  G_band_normal: %d, band_index: %d\n", line_number++, G_band_normal, band_index);
-    return band_index;
-}
-
-INT8 average_drift(INT8 drift, byte band) {
-
-    static uint8_t count = 0;
-    static uint16_t previous_band = FREQ_OUT_OF_RANGE;
-    uint8_t average_count = 0;
-    INT32 average = 0;
-    int i = 0;
-
-    //print_time(0);
-    //fprintf(G_fp_logfile, "[%d] Check_temperature . average_deltas . Called with Delta: %d\n", line_number++,temp);
-    if (band_data[band].drift_populated == 1) {
-        band_data[band].drift_array[0] = drift;
-        for (average_count = 0; average_count < AVERAGE_LIMIT; average_count++) {
-            average = average + band_data[band].drift_array[average_count];
-        }
-        band_data[band].drift = average / average_count;
-        for (i = (AVERAGE_LIMIT - 1); i > 0; i--) {
-            band_data[band].drift_array[i] = band_data[band].drift_array[(i - 1)];
-        }
-    } else {
-        for (average_count = 0; average_count < AVERAGE_LIMIT; average_count++) {
-            band_data[band].drift_array[average_count] = drift;
-        }
-        band_data[band].drift = drift;
-        band_data[band].drift_populated = 1;
-    }
-    //print_time(0);
-    //fprintf(G_fp_logfile, "[%d] Check_temperature . average_drift . Finished. drift Received: %d,  average drift %d\n",
-    //       line_number++, drift, band_data[band].drift);
-    return (band_data[band].drift);
-}
-
-INT32 average_deltas(INT32 temp, byte band) {
-    uint8_t average_count = 0;
-    INT32 average = 0;
-    int i = 0;
-
-    //print_time(0);
-    //fprintf(G_fp_logfile, "[%d] Check_temperature . average_deltas . Called with Delta: %d\n", line_number++,temp);
-    if (band_data[band].populated == 1) {
-        band_data[band].delta_temp_array[0] = temp;
-
-        for (average_count = 0; average_count < AVERAGE_LIMIT; average_count++) {
-            average = average + band_data[band].delta_temp_array[average_count];
-        }
-        band_data[band].delta_average_temp = average / average_count;
-        for (i = (AVERAGE_LIMIT - 1); i > 0; i--) {
-            band_data[band].delta_temp_array[i] = band_data[band].delta_temp_array[(i - 1)];
-        }
-    } else {
-        for (average_count = 0; average_count < AVERAGE_LIMIT; average_count++) {
-            band_data[band].delta_temp_array[average_count] = temp;
-        }
-        band_data[band].populated = 1;
-        band_data[band].delta_average_temp = temp;
-    }
-    //print_time(0);
-    //fprintf(G_fp_logfile, "[%d] Check_temperature . average_deltas . Finished. temp: %d,  Delta %d\n",
-    //         line_number++, temp, band_data[band].delta_average_temp);
-    return (band_data[band].delta_average_temp);
-}
-
-INT8 Apply_PPM(uint8_t band, INT32 delta_temp) {
-    float current_freq = 0;
-    INT8 drift = 0;
-    float drift_ppm = 0.0f;
-
-    //This determines the freq in Hz adjustment for temperature drift. 
-    //It assumes a linear drift based on temperature    
-    //print_time(0);
-    //fprintf(G_fp_logfile,"[%d] Check_temperature . Apply_PPM . Called. delta_temp: %d\n", line_number++, delta_temp);
-    //print_time(0);
-    //fprintf(G_fp_logfile,"[%d] Check_temperature . Apply_PPM . G_pcb_version : % d\n", line_number++, G_pcb_version);
-    switch (G_pcb_version) {
-        case 4:
-            drift_ppm = TEMPERATURE_DRIFT_PPM_VERSION_4;
-            break;
-        case 5:
-            drift_ppm = TEMPERATURE_DRIFT_PPM_VERSION_5;
-            break;
-        default:
-            drift_ppm = TEMPERATURE_DRIFT_PPM_VERSION_5;
-            break;
-    }
-    current_freq = (float) G_tune_freq / 1000000;
-    current_freq = current_freq * (float) ((drift_ppm * (float) delta_temp));
-    //Convert float to int using C short cut
-    drift = (INT8) (current_freq);
-    if (drift <= -128 && drift >= 128) {
-        drift = 0;
-    }
-    //print_time(0);
-    //fprintf(G_fp_logfile, "[%d] Check_temperature . Apply_PPM . Finished. drift: %d\n", line_number++, drift);
-    return drift;
-}
-
-int myrand(void) {
-    int num = 0;
-    num = (rand() % (1500 - 100 + 1)) + 100;
-    return num;
-}
-
 void Initialize_band_data() {
     int band = 0;
 
@@ -387,12 +240,12 @@ static void Rx_resync_tick(void) {
 }
 
 void *Check_temperature(void *t) {
+    (void)t;
     Set_Thread_Name("temperature");
     INT32 iTemperature = 0;
     INT32 heat_sink = 0;
     int sleep_time = 3000;
     int log_ms = TEMP_LOG_MS; // first line on the first pass
-    uint8_t transceiver_read = FALSE;
     int r;
 
     print_time(0);
@@ -401,7 +254,6 @@ void *Check_temperature(void *t) {
     Initialize_band_data();
     while (G_all_threads_run) {
         r = usbControlMsgIN(CMD_GET_TRANSCEIVER_TEMP, 0xA55A, 0, (char*) &iTemperature, sizeof (iTemperature));
-        transceiver_read = TRUE;
         G_Proficio_temperature = TRUE;
         E_temp = iTemperature;
         Gui_send_param(CMD_GET_TRANSCEIVER_TEMP, E_temp);

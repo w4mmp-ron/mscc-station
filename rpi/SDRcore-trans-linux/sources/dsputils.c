@@ -43,7 +43,6 @@ sp_float G_ALC_multiplier = ALC_CEILING;
 // Initialize speech processor state struct
 
 void initMicProc() {
-    int j;
 
     // Use these lines in your UDP code to change parameters on the fly
     // micstate.pregain = pow(10.0f, (sp_float)integerLevel / 20.0f);
@@ -233,7 +232,6 @@ void framesToComplex(sp_float *inframes, sp_cplx *incomplex, sp_cplx *outcomplex
 static sp_float alc_atk_coef = 0.01f;
 
 void initALC() {
-    int j;
     alcstate.attackms = ALC_ATTACK_MS;
     alcstate.releasems = 3000.0f;
     alcstate.envattackms = ALC_ENV_DECAY_MS;
@@ -264,7 +262,6 @@ void doALC(sp_cplx *samps, int nframes) {
     sp_float ioutput, qoutput, isamp, qsamp, wk;
     sp_float peak = 0.0f;
     int j;
-    static int peakblocks = 0;
 
 #if WINDBG > 0
     static int blocks = 0;
@@ -356,98 +353,7 @@ void doALC(sp_cplx *samps, int nframes) {
         Note the number of frames must be evenly divisible by 4 for this to work...
  */
 
-void ifShiftDown(sp_cplx *incomplex, int nframes) {
-    sp_float hh1, hh2;
-    int i;
-
-    for (i = 0; i < nframes; i += 4) {
-        hh1 = -incomplex[i + 1].imag;
-        hh2 = incomplex[i + 1].real;
-        incomplex[i + 1].real = hh1;
-        incomplex[i + 1].imag = hh2;
-
-        hh1 = -incomplex[i + 2].real;
-        hh2 = -incomplex[i + 2].imag;
-        incomplex[i + 2].real = hh1;
-        incomplex[i + 2].imag = hh2;
-
-        hh1 = incomplex[i + 3].imag;
-        hh2 = -incomplex[i + 3].real;
-        incomplex[i + 3].real = hh1;
-        incomplex[i + 3].imag = hh2;
-    }
-}
-
 // N = length, D = rotation amount
-
-void rotateArray(sp_cplx a[], int n, int d) {
-    int i, ctr;
-
-    if (d < 0) {
-        ctr = abs(d);
-        for (i = 0; i < ctr; i++) {
-            rotateByOneLeft(a, n);
-        }
-    } else {
-        for (i = 0; i < d; i++) rotateByOneRight(a, n);
-    }
-}
-
-void rotateByOneLeft(sp_cplx a[], int n) {
-    int i;
-    sp_cplx temp;
-
-    temp.real = a[0].real;
-    temp.imag = a[0].imag;
-
-    for (i = 0; i < n - 1; i++) {
-        a[i].real = a[i + 1].real;
-        a[i].imag = a[i + 1].imag;
-    }
-    a[n - 1].real = temp.real;
-    a[n - 1].imag = temp.imag;
-}
-
-void rotateByOneRight(sp_cplx a[], int n) {
-    int i;
-    sp_cplx temp;
-
-    temp.real = a[n - 1].real;
-    temp.imag = a[n - 1].imag;
-
-    for (i = n - 1; i > 0; i--) {
-        a[i].real = a[i - 1].real;
-        a[i].imag = a[i - 1].imag;
-    }
-    a[0].real = temp.real;
-    a[0].imag = temp.imag;
-}
-
-void rect2polar(sp_cplx *samps, int nsamps) {
-    int i;
-    for (i = 0; i < nsamps; i++) {
-        mag = (sp_float) sqrt((samps[i].real * samps[i].real) + (samps[i].imag * samps[i].imag));
-        if (samps[i].real == 0.0f) samps[i].real = 1e-20; // prevent divide by zero
-        phase = (sp_float) atan(samps[i].imag / samps[i].real);
-
-        if ((samps[i].real < 0.0f) && (samps[i].imag < 0.0f)) phase -= PI;
-        if ((samps[i].real < 0.0f) && (samps[i].imag >= 0.0f)) phase += PI;
-
-        samps[i].real = mag;
-        samps[i].imag = phase;
-    }
-}
-
-void polar2rect(sp_cplx *samps, int nsamps) {
-    int i;
-    for (i = 0; i < nsamps; i++) {
-        mag = samps[i].real;
-        phase = samps[i].imag;
-
-        samps[i].real = mag * cos(phase);
-        samps[i].imag = mag * sin(phase);
-    }
-}
 
 // In-place complex mixers
 
@@ -673,7 +579,6 @@ volatile int G_tune_ramp_pos = -1;
 
 void tune_modulate(sp_cplx *samps) {
     int i;
-    sp_float gain = 1.5f;
     sp_float ramp = 1.0f;
     int ramp_len = (int) (mystate.samplerate * TUNE_RAMP_MS / 1000.0f);
     int start_pos = G_tune_ramp_pos;   /* armed (0) only by the UDP thread on entry to TUNE */
@@ -713,27 +618,6 @@ void tune_modulate(sp_cplx *samps) {
     /* Store progress, unless the UDP thread re-armed the ramp during this block. */
     if (G_tune_ramp_pos == start_pos)
         G_tune_ramp_pos = ramp_pos;
-}
-
-void cw_modulate(sp_cplx *samps) {
-    int i;
-    sp_float gain = 1.5f;
-
-    sp_float carrierI, carrierQ;
-    for (i = 0; i < mystate.nfft - mystate.filtertaps; i++) {
-        carrierI = (sp_float) sin(mystate.lo1_phaseacc);
-        carrierQ = (sp_float) cos(mystate.lo1_phaseacc);
-
-        // modulate that stream, adding an offset to create the carrier
-        samps[i].real = (carrierI * (1.0f + samps[i].real)) * 0.8f; // TUNE at 80% of available power
-        samps[i].imag = (carrierQ * (1.0f + samps[i].imag)) * 0.8f;
-
-        // increment the DDS phase accumulator by the phase increment
-        mystate.lo1_phaseacc += mystate.lo1_phaseinc;
-        // rotate the accumulator if past 2PI radians. (or -2PI radians if negative freq)
-        if (mystate.lo1_phaseacc > TPI) mystate.lo1_phaseacc -= TPI; // wrap phase accumulator
-        if (mystate.lo1_phaseacc < -TPI) mystate.lo1_phaseacc += TPI; // accommodate negative frequencies
-    }
 }
 
 
@@ -811,26 +695,6 @@ s1240:
 
 // inverse complex FFT
 
-void jimifft(sp_cplx *samps, int n) {
-    long k, i;
-    sp_float fn;
-
-    fn = (sp_float) n;
-
-    for (k = 0; k < n; k++)
-        samps[k].imag = -samps[k].imag;
-
-    jimfft(samps, n);
-
-    for (i = 0; i < n; i++) {
-        samps[i].real = (samps[i].real / fn);
-        samps[i].imag = (-samps[i].imag / fn);
-    }
-
-    return;
-
-}
-
 /* trans 3.155: 2 TONE test signal, 700 + 1900 Hz, fed into the voice path in place of the mic
  * samples (before tx_audio_lowpass, ssb_modulate, fastconv: so it goes through the drive and
  * the ALC like voice). Mono audio, real = imag as framesToComplex makes it.
@@ -870,45 +734,5 @@ void twoToneAudio(sp_cplx *samps, int nframes, int keyed) {
         if (p1 > TPI) p1 -= TPI;
         if (p2 > TPI) p2 -= TPI;
     }
-}
-
-void twoTone(sp_cplx *samps) {
-    static sp_float f1 = 700.0f;
-    static sp_float f2 = 1900.0;
-    static sp_float pinc1 = 0.0f;
-    static sp_float pacc1 = 0.0f;
-    static sp_float pinc2 = 0.0f;
-    static sp_float pacc2 = 0.0f;
-    static int beenhere = 0;
-    int j;
-
-    if (beenhere == 0) {
-        beenhere = 1;
-        pinc1 = TPI / (mystate.samplerate / f1);
-        pinc2 = TPI / (mystate.samplerate / f2);
-    }
-
-    for (j = 0; j < mystate.nfft - mystate.filtertaps; j++) {
-        samps[j].real = (sp_float) cos(mystate.lo1_phaseacc);
-        samps[j].imag = (sp_float) sin(mystate.lo1_phaseacc);
-
-        mystate.lo1_phaseacc += mystate.lo1_phaseinc;
-        mystate.lo1_phaseacc = atan2(sin(mystate.lo1_phaseacc), cos(mystate.lo1_phaseacc));
-
-        samps[j].real *= (sin(pacc1) + sin(pacc2));
-        samps[j].imag *= (cos(pacc1) + cos(pacc2));
-        pacc1 += pinc1;
-        pacc2 += pinc2;
-        pacc1 = atan2(sin(pacc1), cos(pacc1));
-        pacc2 = atan2(sin(pacc2), cos(pacc2));
-    }
-
-    //if (pacc1 > TPI)  pacc1 -= TPI;	// wrap phase accumulator
-    //if (pacc1 < -TPI) pacc1 += TPI;	// accommodate negative frequencies
-
-    //if (pacc2 > TPI)  pacc2 -= TPI;	// wrap phase accumulator
-    //if (pacc2 < -TPI) pacc2 += TPI;	// accommodate negative frequencies
-
-
 }
 

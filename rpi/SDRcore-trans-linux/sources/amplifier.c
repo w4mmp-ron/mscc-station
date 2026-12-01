@@ -9,7 +9,6 @@ amplifier_stack G_amp_calibration_stack[12];
 int Create_amplifier_calibration_file(int force) {
     FILE *Amp_Calibration_create = NULL;
     char l_path[PATH_MAX] = {0};
-    int lenght = 0;
     int band = 0;
     int status = 0;
     const char *homedir;

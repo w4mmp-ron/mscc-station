@@ -341,14 +341,6 @@ void Swr_wifi_tune(int on)
     }
 }
 
-/* Public: clear latched fault on the meter (if IP known). */
-void Swr_wifi_request_reset(void)
-{
-    const char *ip = G_swr_wifi_learned_ip[0] ? G_swr_wifi_learned_ip : G_swr_wifi_meter_ip;
-    if (ip[0])
-        swr_wifi_http_reset(ip);
-}
-
 /* ms-sdr 3.189: client RESET button through ms-sdr (CMD_SWR_METER_RESET 0x2E, data ignored).
  * The client's own HTTP /reset only works on the meter's network; a remote client (internet,
  * VPN, other subnet) can't reach a meter on the Pi's network, so it asks ms-sdr. The HTTP call

@@ -21,56 +21,9 @@ int iq_defaults_PCB[] = {-104, -97, -41, -41, -43, -33, -31, -9, -5, -3, -3, -3}
 
 //const char *homedir;
 
-int delete_iq_ini_file() {
-    FILE *IQ_delete = NULL;
-    char l_path[PATH_MAX] = {0};
-    int lenght = 0;
-    int band = 0;
-    int status = 0;
-    int ret;
-    const char* homedir;
-
-    print_time();
-    fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. Called \n", line_number++);
-    if ((homedir = My_getenv("HOME")) != NULL) {
-        strcpy(l_path, homedir);
-        //strcat(l_path, "/.local/share/mscc");
-        strcat(l_path, "/iq.ini");
-        print_time();
-        fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. Default Path: %s\n", line_number++, l_path);
-        print_time();
-        fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. iq.ini. Path: %s\n", line_number++, l_path);
-        IQ_delete = fopen(l_path, "r");
-        if (IQ_delete == NULL) {
-            print_time();
-            fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. iq.ini not found. Nothing to delete\n", line_number++);
-            status = 1;
-        } else {
-            print_time();
-            fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. deleting iq.ini file\n", line_number++);
-            fclose(IQ_delete);
-            ret = remove(l_path);
-            if (ret == 0) {
-                print_time();
-                fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. The iq.ini file has been deleted \n", line_number++);
-                status = 1;
-            } else {
-                print_time();
-                fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. The iq.ini file Deletion has FAILED. ret: %d \n", line_number++, ret);
-                status = 0;
-            }
-        }
-    }
-    print_time();
-    fprintf(G_fp_logfile, "[%d] delete_iq_ini_file. Finished \n", line_number++);
-    return status;
-}
-
 int Load_Defaults() {
     FILE *IQ_load = NULL;
     char l_path[PATH_MAX] = {0};
-    int lenght = 0;
-    int band = 0;
     int status = 0;
     char iq_init_record[132];
     int mynumber;
@@ -145,7 +98,6 @@ int Load_Defaults() {
 int Check_iq_ini_file() {
     FILE* IQ_create = NULL;
     char l_path[PATH_MAX] = { 0 };
-    int lenght = 0;
     int band = 0;
     int status = 0;
     const char* homedir;
@@ -194,7 +146,6 @@ int Check_iq_ini_file() {
 int update_iq_ini_file() {
     FILE *IQ_update = NULL;
     char l_path[PATH_MAX] = {0};
-    int lenght = 0;
     int band = 0;
     int status = 0;
     const char* homedir;

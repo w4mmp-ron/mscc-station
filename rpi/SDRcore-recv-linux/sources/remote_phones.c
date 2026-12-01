@@ -351,11 +351,6 @@ int remote_phones_enabled(void)
     return g_enabled && g_run;
 }
 
-int remote_phones_monitor(void)
-{
-    return g_monitor;
-}
-
 int remote_phones_mute_local(void)
 {
     return g_enabled && g_run && !g_monitor;
