@@ -17,6 +17,9 @@ LOG_DIR="${LOG_DIR:-$MSCC_DIR/logs}"
 mkdir -p "$LOG_DIR"
 cd "$MSCC_DIR"
 
+# Core dump on a crash (segfault etc.): core.<pid> in $MSCC_DIR, for gdb.
+ulimit -c unlimited 2>/dev/null || true
+
 # Pulse-capable PortAudio. Prefer /usr/local (system MSCC build + ldconfig/rpath).
 # Fall back to $HOME/portaudio-install for older layouts.
 # .bashrc is NOT loaded by nohup/desktop — keep this for binaries without rpath.

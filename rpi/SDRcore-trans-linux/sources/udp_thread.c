@@ -244,6 +244,7 @@ float set_QRO_power_level(int band, int mode, int user_power_value) {
 }
 
 float set_QRP_power_level(int band, int mode, int user_power_value) {
+    (void)user_power_value;
     float power_level = 0.0f;
 
     print_time();
@@ -420,8 +421,8 @@ void Set_QRP_calibration(int band_index, int value, int save) {
 }
 
 void *UDP_Thread(void *my_param) {
+    (void)my_param;
     int status = 0;
-    float freq = 0.0f;
     sp_float high_cut = 2700.0f;
     sp_float low_cut = 75.0f;
     int iq_band = NO_IQ_BAND;
@@ -429,13 +430,11 @@ void *UDP_Thread(void *my_param) {
     int iq_offset = 0;
     uint32_t operating_band = 0;
     uint32_t previous_operating_band = 0;
-    uint8_t mic_muted = 0;
     int device_input_record_index = 0;
     uint8_t UDP_status = 0;
     int transceiver_calibration_index = -1;
     int transceiver_calibration_band = 0;
     int amp_calibration_band = 0;
-    uint8_t mode = 0;
     float temp_temp = 0.0f;
     uint8_t upper_byte = 0;
     uint8_t lower_byte = 0;
@@ -443,8 +442,6 @@ void *UDP_Thread(void *my_param) {
     uint32_t potentia_bias = 0;
     int8_t amplifier_fine = 1;
     uint8_t previous_G_tx_mode = 0;
-    int watts = 0;
-    uint8_t stream_running = TRUE;
     int stream_status = 0;
 
 #pragma pack(1)
@@ -1095,7 +1092,7 @@ void *UDP_Thread(void *my_param) {
                     print_time();
                     fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_IQ_PHASE. NO BAND YET. Ignored\n", line_number++);
                 }
-                /* fall through: answer with the value now in use */
+                /* fall through - answer with the value now in use */
             case CMD_GET_IQ_PHASE:
             {
                 /* Answer to the sender: opcode, record (200 = no band yet), phase, amplitude offset. */
@@ -1394,7 +1391,6 @@ void *UDP_Thread(void *my_param) {
                 print_time();
                 fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_MAIN_MODE. Called\n", line_number++);
                 G_Allow_ALC_Send = FALSE;
-                mode = t_opcode_data;
                 switch (t_opcode_data) {
                     case 0:
                         G_mode = 'A';

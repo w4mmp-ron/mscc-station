@@ -42,8 +42,6 @@ int iq_calibration_freqs[] = {28350000, 24930000, 21225000, 18110000, 14175000, 
     1900000, 475000, 136000};
 
 int IQ_tune_button(int on_off) {
-    int key = 0;
-    int ret;
 
     print_time(0);
     fprintf(G_fp_logfile, "[%d] IQ_tune_button called . on_off: %d\n", line_number++, on_off);
@@ -53,7 +51,7 @@ int IQ_tune_button(int on_off) {
             fprintf(G_fp_logfile, "[%d] IQ_tune_button . Calling SetModeRxTX, on_off: %d\n", line_number++, on_off);
             SDRcore_trans_send_param(CMD_SET_TX_ON, on_off);
             SDRcore_recv_send_param(CMD_SET_TX_ON, on_off);
-            ret = Tune_button(on_off,FALSE);
+            Tune_button(on_off,FALSE);
 
             //ret = srSetPTTGetCWInp(on_off, &key);
             break;
@@ -63,7 +61,7 @@ int IQ_tune_button(int on_off) {
             SDRcore_trans_send_param(CMD_SET_TX_ON, on_off);
             SDRcore_recv_send_param(CMD_SET_TX_ON, on_off);
             //ret =  srSetPTTGetCWInp(on_off, &key);
-            ret = Tune_button(on_off,FALSE);
+            Tune_button(on_off,FALSE);
             break;
     }
     print_time(0);

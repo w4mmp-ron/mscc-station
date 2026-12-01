@@ -595,7 +595,6 @@ void Radio_cal_save_tick(void) {
 
 uint32_t Set_freq_for_power_cal(uint32_t band) {
 
-    int status = 0;
     uint32_t freq = 0;
 
     G_dll_active = 1;
@@ -695,7 +694,6 @@ int Initialize_power_calibration() {
 
 int Cal_tune_button(int on_off) {
     static int tuning_mode = 0;
-    int key = 0;
     //int ret;
 
     G_dll_active = TRUE;

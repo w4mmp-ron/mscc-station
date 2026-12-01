@@ -440,11 +440,11 @@ uint16_t CW_snap_Send_calibration_data() {
 }
 
 void *Send_smeter_thread(void *param) {
+    (void)param;
     //uint16_t average_signal = 0;
     sp_float f_smeter = 0;
     int16_t i_smeter = 0;
     char send_buf[20] = { 0 };
-    int status = 0;
     uint8_t error_reported = 0;
     //int l_slen = 0;
 
@@ -464,7 +464,6 @@ void *Send_smeter_thread(void *param) {
                 if (error_reported < 10) {//Report the error 10 time and then stop reporting. 10 reports is sufficient to know something is wrong
                     print_time(0);
                     fprintf(G_fp_logfile, "[%d]  Send_smeter_thread. sentto failed with error code : %s\n", line_number++, strerror(errno));
-                    status = 1;
                     error_reported++;
                 }
             }
@@ -522,18 +521,6 @@ void set_cw_bandwidth(int cw_size, int cw_center) {
     }
     print_time();
     fprintf(G_fp_logfile, "[%d] set_cw_bandwidth.Filter cw_size: %d, cw_center: %d\n", line_number++, cw_size, cw_center);
-}
-
-void Speaker_Volume_Ramp_Up(float target_volume) {
-    float volume = 0.0f;
-    print_time();
-    fprintf(G_fp_logfile, "[%d] Speaker_Volume_Ramp_Up . target_volume: %f\n", line_number++, target_volume);
-    //while (volume < target_volume) {
-    //	Sleep(25);
-    //	volume += 0.01f;
-    //	volumeLevel = volume;
-    Sleep(100);
-    G_volumeLevel = target_volume;
 }
 
 float Get_Volume_Attn(int index) {
@@ -624,6 +611,7 @@ int Get_IQ_Record(int band) {
 
 
 void *UDP_Thread(void *my_param) {
+    (void)my_param;
     int status = 0;
     int stream_status = 0;
     sp_float low_cut;
@@ -645,7 +633,6 @@ void *UDP_Thread(void *my_param) {
     int cw_center = 0;
     int cw_bw = 0;
     int cw_bw_received = 0;
-    int cw_pitch = 0;
     int cw_bw_set = 0;
     float AGC_Release = 1.0f;
     float AGC_Release_level = 1.0f;

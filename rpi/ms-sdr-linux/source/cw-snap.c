@@ -36,6 +36,7 @@ uint8_t CW_Snap_opcode_data_8_bit;
 
 int CW_Snap_Calibrate_Si5351_Initialize(uint32_t frequency) //This is called by Process_Frequency_Calibration
 {
+	(void)frequency;
 	int status = TRUE;
 
 	CW_Snap_previous_mode = G_mode;
@@ -53,6 +54,7 @@ int CW_Snap_Calibrate_Si5351_Initialize(uint32_t frequency) //This is called by 
 }
 
 int CW_Snap_Calibrate_Si5351_Continue(uint32_t frequency) { //This is called by Process_Frequency_Calibration
+	(void)frequency;
 	int status = 0;
 	print_time(0);
 	fprintf(G_fp_logfile, "[%d] CW_Snap_Calibrate_Si5351_Continue Called\n",line_number++);
@@ -79,7 +81,6 @@ int CW_Snap_Process_Frequency_Calibration(uint8_t command, char *buf) {
 	static int calibration_state = 0;
 	static int calibration_initialized = 0;
 	uint8_t sign = 0;
-	uint16_t delta = 0;
 	//static int calibration_count = 0;
 	//static int calibration_increament = 0;
 

@@ -63,6 +63,7 @@ static void Clear_Panadapter_Average_History(void) {
 }
 
 void *Panadapter_thread(void *t) {
+    (void)t;
     int x = 0;
     int send_size = 0;
     int Y_source_index = 0;

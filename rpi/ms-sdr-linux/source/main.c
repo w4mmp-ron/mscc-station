@@ -196,13 +196,6 @@ pthread_mutex_t Freq_Queue_Token_available = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t Display_Queue_Token_available = PTHREAD_MUTEX_INITIALIZER;
 
 
-void signal_callback_handler(int signum) {
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] signal_callback_handler. signal: %d\n", line_number++, signum);
-    pthread_exit(NULL);
-    //exit(signum);
-}
-
 char* My_getenv(char* myenv)
 {
     memset(G_l_path, 0, sizeof(G_l_path));
@@ -237,28 +230,6 @@ char* My_getenv(char* myenv)
 #endif
 
     return G_l_path;
-}
-void sig_term_handler(int signum) {
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] sig_term_handler. Calling stop_all. signal: %d\n", line_number++, signum);
-    Stop_all(1, 0);
-}
-
-int Get_random_time(void) {
-    int num = 0;
-    //num = (rand() % (1500 - 100 + 1));
-    num = (rand() % 10);
-    if (num <= 0) {
-        num = 1;
-    }
-    if (num > 10) {
-        num = 10;
-    }
-    if (num <= 0 || num > 10) {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Get_random_time. num: %d\n", line_number++, num);
-    }
-    return num;
 }
 
 char mode_to_letter(int number) {
@@ -398,26 +369,6 @@ int Open_log_file() {
     }
     return 1;
 }*/
-void Reset_Logfile() {
-    time_t tim;
-    struct tm *local_time;
-    static byte log_reset = FALSE;
-
-    tim = time(NULL);
-    local_time = localtime(&tim);
-    if (local_time->tm_hour == 0 && log_reset == FALSE) {
-        G_Allow_Log_Write = FALSE;
-        log_reset = TRUE;
-        line_number = 0;
-        fflush(G_fp_logfile);
-        fclose(G_fp_logfile);
-        Open_log_file();
-        G_Allow_Log_Write = TRUE;
-    }
-    if (local_time->tm_hour != 0 && log_reset == TRUE) {
-        log_reset = FALSE;
-    }
-}
 
 void print_time(int print_new_line) {
     time_t tim;
@@ -447,6 +398,7 @@ void print_time(int print_new_line) {
 }
 
 void* Flusher_thread(void* t) {
+    (void)t;
     Set_Thread_Name("log-flusher");
     int gui_count = 0;
     int servers_count = 0;
@@ -455,17 +407,10 @@ void* Flusher_thread(void* t) {
     static ULONG64 previous_sdrcore_recv_keep_alive = 0;
     static ULONG64 previous_sdrcore_trans_keep_alive = 0;
     int servers_failed = 0;
-    uint8_t op_code;
-    int op_data;
-    int comm_port_status = FALSE;
-    byte comm_port_retry = 0;
-    int thread_status = 2;
     uint32_t previous_startup_freq = 0;
 
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Flusher_thread. thread started \n", line_number++);
-    op_code = CMD_CHECK_GUI_STATUS;
-    op_data = 1;
     while (G_all_threads_run) {
         /*
          * Client watchdog is ~10s. Send I'm-Alive (0xF4) every 1s while session
@@ -745,31 +690,8 @@ int Tune_button(int on_off, uint8_t allow_MKII_PTT_Switch) {
     return on_off;
 }
 
-int static TX_Hold_Timer(int period, int reset) {
-    int status = FALSE;
-    static int end = 0;
-    static int counter = 0;
-    static int key_up_count = 0;
-    static int threshold = 0;
-
-    if (reset) {
-        counter = period * 100;
-        end = 0;
-        key_up_count = 0;
-        threshold = G_TX_Hold;
-    } else {
-        ++end;
-        if (end >= counter) {
-            ++key_up_count;
-        }
-        if (end >= counter && key_up_count >= threshold) {
-            status = TRUE;
-        }
-    }
-    return status;
-}
-
 void *Manage_MKII_PTT_Switch(void *my_parm) {
+    (void)my_parm;
     Set_Thread_Name("ptt-switch");
     int r = 0;
     int tx_mode = FALSE;
@@ -821,38 +743,8 @@ void *Manage_MKII_PTT_Switch(void *my_parm) {
     return (NULL);
 }
 
-void *Get_Key_Status(void *my_parm) {
-    Set_Thread_Name("key-status");
-    int r = 0;
-    uint8_t key = FALSE;   /* the radio answers 1 byte */
-    int sleep_time = 1;
-    static int previous_key = FALSE;
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Get_Key_Status. Polling for key down and PTT status\n",
-            line_number++);
-    while (G_all_threads_run) {
-        if (G_TX_Inhibit == FALSE) {
-            r = usbControlMsgIN(CMD_GET_KEY_DOWN, 0, 0, (char*)&key, sizeof(key));
-            if (r == 1) {   /* was "if (r)": r < 0 (error) passed too */
-                if (previous_key != key) {
-                    previous_key = key;
-                    //Spectrum_Waterfall_send_param(CMD_SET_TX_ON, key);
-                    print_time(0);
-                    fprintf(G_fp_logfile, "[%d] Get_Key_Status. key: %d\n", line_number++, key);
-                }
-            }
-        }
-        delayMicroseconds(sleep_time);
-    }
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Get_Key_Down_Status NORMAL EXIT.  key: %d\n",
-            line_number++, key);
-    pthread_exit(NULL);
-    return (NULL);
-}
-
 int SetModeRxTx(int transmit, int tx_delay) {
+    (void)tx_delay;
     int key = 0;
     int ret = TRUE;
     int delay_time = 1;
@@ -979,30 +871,8 @@ int SetHWLO_queue(long tune_freq) {
     return status;
 }
 
-long GetHWLO(void) {
-    //The return value is the current LO frequency, expressed in units of Hz.
-    long LOfreq;
-    double pMHz;
-    int ret;
-
-    print_time(1);
-    G_dll_active = TRUE;
-    fprintf(G_fp_logfile, "[%d] GetHWLO Called.\n", line_number++);
-    print_time(0);
-    ret = srGetFreq(&pMHz);
-    LOfreq = (long) pMHz;
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] GetHWLO Called-> LOfreq: %ld\n", line_number++, LOfreq);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] GetHWLO Called-> Finished\n", line_number++);
-    G_dll_active = FALSE;
-    return LOfreq; //LOfreq;
-}
-
 void ModeChanged(char mode) {
     int status = 0;
-    long t = 0;
-    static int signal_sent = 0;
 
     Audio_stats_busy("mode change");   // 3.195
     print_time(0);
@@ -1037,26 +907,7 @@ void ModeChanged(char mode) {
 }
 
 
-int static Start_Key_status_thread() {
-    int status = TRUE;
-    long thread_arg = 0;
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] main. Starting Start_Key_PTT_status_thread thread \n", line_number++);
-    G_Get_Key_Status_rc = pthread_create(&G_Get_Key_Status_thread, NULL, Get_Key_Status, (void *) thread_arg);
-    if (G_Get_Key_Status_rc) {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] main. Start G_Get_Key_Down_Status_thread thread failed, return code from pthread_create() is %d\n",
-                line_number++, G_Get_Key_Status_rc);
-        status = -1;
-    } else {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] main.  G_Get_Key_Down_Status_thread Started, return code from pthread_create() is %d\n",
-                line_number++, G_Get_Key_Status_rc);
-    }
-    return status;
-}
-int static Start_check_temperature_thread() {
+static int Start_check_temperature_thread() {
     int status = TRUE;
     long thread_arg = 0;
 
@@ -1075,7 +926,7 @@ int static Start_check_temperature_thread() {
     }
     return status;
 }
-int static Start_PTT_thread() {
+static int Start_PTT_thread() {
     long t = 0;
     int status = 1;
 
@@ -1094,7 +945,7 @@ int static Start_PTT_thread() {
     }
     return status;
 }
-int static Start_Message_thread() {
+static int Start_Message_thread() {
     long t = 0;
     int status = 1;
 
@@ -1113,12 +964,10 @@ int static Start_Message_thread() {
     }
     return status;
 }
-int static Start_Threads() {
+static int Start_Threads() {
     long t = 0;
     int status = 1;
     //int check_status = 1;
-    int meter_check_limit = 0;
-    char message[PATH_MAX] = {0};
 
     print_time(1);
     fprintf(G_fp_logfile, "[%d] main. Start_Threads CALLED, \n", line_number++);
@@ -1207,9 +1056,7 @@ int static Start_Threads() {
     }
     /* Key-down poll thread NOT started (Ron, 2026-10-24): it only logged the key
      * (CMD_GET_KEY_DOWN every ~1 ms, result unused) and loaded the radio's USB
-     * control endpoint. The radio keys CW itself. */
-    /* Start_Key_status_thread(); */
-    (void)Start_Key_status_thread;
+     * control endpoint. The radio keys CW itself. Code removed 2026-11-30. */
     Sleep(1000);
     /* MKII rear PTT sense (CMD_GET_PTT). Legacy: PROFICIO-MKII=0 in mscc.ini */
     if (G_proficio_mkii) {
@@ -1239,12 +1086,11 @@ __attribute__((used)) static const char mscc_version_tag[] =
     "MSCC-VERSION ms-sdr " MSCC_VSTR(VERSION_MAJOR) "." MSCC_VSTR(VERSION_MINOR);
 
 int main(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
     int status;
     int ret_status;
     uint8_t mode;
-    long t = 0;
-    long gui_t = 0;
-    long thread_arg = 0;
     int completion_status = TRUE;
     int dir_configured = 0;
     //char *message;

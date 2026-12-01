@@ -165,13 +165,12 @@ int Init_PPM() {
 int Update_PPM_ini(int int_part, int dec_part, int delta) {
     int status = 0;
     FILE *fp_User_ini;
-    int r = 0;
     INT32 iVersion = 0;
     char file_name[PATH_MAX] = {0};
 
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Update_PPM_ini. \n", line_number++);
-    r = usbControlMsgIN(CMD_GET_TRANSCEIVER_TEMP, 0xA55A, 0, (char*) &iVersion, sizeof (iVersion));
+    usbControlMsgIN(CMD_GET_TRANSCEIVER_TEMP, 0xA55A, 0, (char*) &iVersion, sizeof (iVersion));
     G_Calibration_temperature = iVersion;
     if ((homedir = My_getenv("HOME")) != NULL) {
         print_time(0);
@@ -383,7 +382,6 @@ int Calibrate_Si5351_Set_PPM(uint32_t frequency) {//This is called by Process_Fr
     float total_ppm = 0.0f;
     int int_part = 0;
     int dec_part = 0;
-    int r = 0;
 
     print_time(1);
     fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Set_PPM. offset freq: %d\n", line_number++, frequency);
@@ -500,6 +498,7 @@ int Calibrate_Si5351_Continue() { //This is called by Process_Frequency_Calibrat
 }
 
 int Calibrate_Si5351_Failed(uint32_t frequency) {//This is called by Process_Frequency_Calibration()
+    (void)frequency;
     static int status = 0;
 
     print_time(1);
@@ -579,12 +578,9 @@ int Check_Calibration_PPM(uint32_t frequency) {//This is called by Process_Frequ
 }
 
 void Process_Check_Calibration(uint8_t command, char *buf, uint8_t state) {
-    static uint8_t t_opcode_data = 0;
-    static short int *opcode_data = 0;
-    static short int s_opcode_data = 0;
+    (void)command;
     static int *op_code_data_32;
     static int i_opcode_data;
-    static uint32_t u_int_data = 0;
     static uint8_t opcode_data_8_bit;
 
     op_code_data_32 = (int*) &buf[1];
@@ -681,12 +677,8 @@ int Manual_Calibration_Set(uint8_t status) {
 int Process_Frequency_Calibration(uint8_t command, char *buf) {
     int status = 0;
     int reset_type = 0;
-    uint8_t t_opcode_data = 0;
-    static short int *opcode_data = 0;
-    static short int s_opcode_data = 0;
     static int *op_code_data_32;
     static int i_opcode_data;
-    static uint32_t u_int_data = 0;
     static uint8_t opcode_data_8_bit;
 
     op_code_data_32 = (int*) &buf[1];

@@ -16,65 +16,6 @@ uint16_t Result_aveage_buffer[AVERAGE_LIMIT] = { 0 };
 uint16_t Average_limit = AVERAGE_LIMIT;
 
 
-float ALC_average(uint8_t reset, float ALC_Value) {
-    float ALC_average_result = 0;
-    int i = 0;
-    uint16_t average_count = 0;
-    float ALC_average = 0;
-
-    if (reset == FALSE) {
-        ALC_average_buffer[0] = ALC_Value;
-        for (average_count = 0; average_count < Average_limit; average_count++) {
-            ALC_average = ALC_average + ALC_average_buffer[average_count];
-        }
-        ALC_average_result = ALC_average / (float) average_count;
-        for (i = (Average_limit - 1); i > 0; i--) {
-            ALC_average_buffer[i] = ALC_average_buffer[(i - 1)];
-        }
-    } else {
-        print_time();
-        fprintf(G_fp_logfile, "[%d] ALC_average RESET\n", line_number);
-        for (average_count = 0; average_count < Average_limit; average_count++) {
-            ALC_average_buffer[average_count] = ALC_Value;
-            ALC_average = ALC_average + ALC_average_buffer[average_count];
-        }
-        ALC_average_result = ALC_average / (float) average_count;
-    }
-    ALC_average = 0.0f;
-    return ALC_average_result;
-}
-
-uint16_t Result_average(uint8_t reset, int16_t ALC_Value) {
-    uint32_t ALC_average_result = 0;
-    int i = 0;
-    uint32_t average_count = 0;
-    uint32_t ALC_average = 0;
-
-    if (reset == FALSE) {
-        Result_aveage_buffer[0] = ALC_Value;
-        for (average_count = 0; average_count < Average_limit; average_count++) {
-            ALC_average = ALC_average + Result_aveage_buffer[average_count];
-        }
-        ALC_average_result = ALC_average / average_count;
-        for (i = (Average_limit - 1); i > 0; i--) {
-            Result_aveage_buffer[i] = Result_aveage_buffer[(i - 1)];
-        }
-    }
-    else {
-        print_time();
-        fprintf(G_fp_logfile, "[%d] Result_average RESET\n", line_number);
-        memset(Result_aveage_buffer, 0, Average_limit);
-        /*for (average_count = 0; average_count < AVERAGE_LIMIT; average_count++) {
-            ALC_average_buffer[average_count] = ALC_Value;
-            ALC_average = ALC_average + ALC_average_buffer[average_count];
-        }
-        ALC_average_result = ALC_average / (float)average_count;
-        */
-    }
-    ALC_average = 0;
-    return ALC_average_result;
-}
-
 static int clamp_int(int v, int lo, int hi)
 {
     if (v < lo) return lo;
@@ -124,15 +65,12 @@ int alc_float_to_meter(float alc)
 
 
 void* ALC_Meter_thread(void* t) {
+    (void)t;
     char send_buf[20];
     unsigned long sleep_time = 50;
     uint8_t new_session = FALSE;
     float alc = 0.0f;
-    uint16_t alc_i = 0;
-    uint16_t previous_alc_i = 0;
     uint16_t result_average = 0;
-    float alc_average_value = 0;
-    uint16_t previous_average_limit = 0;
 
     Sleep(1000); //Let the subsystem initialize before processing ALC
     print_time();

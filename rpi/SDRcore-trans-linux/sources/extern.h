@@ -105,7 +105,6 @@ void Core_Send_Message(const char *text, int now);
 void Core_Message_Flush(void);
 #define print_time(...) print_time_impl()
 extern int Open_log_file(void);
-extern void Reset_Logfile(void);
 extern void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh);
 extern int G_watts_int;
 extern int G_watts_decimal;
@@ -177,7 +176,6 @@ extern char* My_getenv(char* myenv);
 extern int Update_Proficio_User_Power_ini(void);
 extern void set_selected_power(int power_field, int power_value);
 extern void build_power_levels(void);
-extern int delete_iq_ini_file(void);
 extern void Init_Proficio_User_power(void);
 extern int Init_Proficio_calibration(uint8_t send_to_transceiver);
 extern int Update_power_cal_file(void);

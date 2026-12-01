@@ -2,6 +2,19 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R11-30-3 — 2026-11-30  (WPF 11.30.3; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
+
+### Changed
+- **TX BW is remembered:** the transmit bandwidth you pick is saved (`TX_BW` in MSCC_Client.ini) and comes back at the next start.
+- **TX BW warning:** picking 5.5 kHz shows "TRANSMIT BANDWIDTH NOW ABOVE BANDWIDTH NORMS". The change still happens; the warning is not shown when the saved value is loaded at start-up.
+- **Remote window** keeps its place and size across restarts (`REMOTE_LEFT` / `TOP` / `WIDTH` / `HEIGHT`), unless that spot is off every screen.
+
+### Fixed
+- **Wrong-band frequency at connect** (for example an HF frequency on a Geminus): the client now sends one correction per episode instead of one for every frequency report, so a bad saved LAST_HF / LAST_LF can't keep re-sending (same fix as Avalonia 7c815f67).
+
+### Tested
+- Built and in use on Ron's PC (11.30.9, same code).
+
 ## R11-30-2 — 2026-11-30  (WPF 11.30.2; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Added

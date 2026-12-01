@@ -7,7 +7,7 @@
 #
 
 CC      ?= gcc
-CFLAGS  ?= -O2 -g -Wall -Wno-unused-variable -Wno-unused-but-set-variable
+CFLAGS  ?= -O2 -g -Wall -Wextra
 # -iquote so "extern.h" resolves under source/, but <pthread.h> stays system
 # (plain -I source shadows system pthread with vendored Win32 pthread.h)
 # gnu17: Ubuntu 26.04 gcc 15 defaults to C23, where foo() means foo(void).

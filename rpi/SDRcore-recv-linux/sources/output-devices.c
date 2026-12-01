@@ -14,61 +14,6 @@ char G_digital_audio_device[PATH_MAX] = { 0 };
 /* Preferred I/Q capture name substring from operator-microphone.ini (mscc-init) */
 char G_iq_capture_device[PATH_MAX] = { 0 };
 
-static int read_home_ini_line(const char *filename, char *out, size_t out_sz, const char *log_tag)
-{
-    FILE *fp;
-    char l_path[PATH_MAX] = { 0 };
-    char init_record[PATH_MAX] = { 0 };
-    char *end_of_file;
-    int record_length = 0;
-    const char *homedir;
-    int status = TRUE;
-
-    if (out == NULL || out_sz == 0)
-        return FALSE;
-    out[0] = '\0';
-    if ((homedir = My_getenv("HOME")) == NULL)
-        return FALSE;
-    strcpy(l_path, homedir);
-    strcat(l_path, "/");
-    strcat(l_path, filename);
-    print_time();
-    fprintf(G_fp_logfile, "[%d] %s STARTED. Path: %s\n", line_number++, log_tag, l_path);
-    fp = fopen(l_path, "r");
-    if (fp == NULL) {
-        print_time();
-        fprintf(G_fp_logfile, "[%d] %s FAIL: file not found\n", line_number++, log_tag);
-        return FALSE;
-    }
-    end_of_file = fgets(init_record, sizeof(init_record), fp);
-    if (end_of_file == NULL) {
-        print_time();
-        fprintf(G_fp_logfile, "[%d] %s FAIL: No record found\n", line_number++, log_tag);
-        fclose(fp);
-        return FALSE;
-    }
-    record_length = (int)strlen(init_record);
-    while (record_length > 0 &&
-        (init_record[record_length - 1] == '\n' ||
-         init_record[record_length - 1] == '\r' ||
-         init_record[record_length - 1] == ' '))
-        init_record[--record_length] = '\0';
-    strncpy(out, init_record, out_sz - 1);
-    out[out_sz - 1] = '\0';
-    print_time();
-    fprintf(G_fp_logfile, "[%d] %s record: '%s'\n", line_number++, log_tag, out);
-    fclose(fp);
-    print_time();
-    fprintf(G_fp_logfile, "[%d] %s FINISHED\n", line_number++, log_tag);
-    return status;
-}
-
-int Get_IQ_Capture_Device(void)
-{
-    return read_home_ini_line("operator-microphone.ini", G_iq_capture_device,
-        sizeof(G_iq_capture_device), "Get_IQ_Capture_Device");
-}
-
 int Get_Digital_Sound_Device() {
     FILE* fp_Sound_ini;
     char l_path[PATH_MAX] = { 0 };
@@ -98,6 +43,7 @@ int Get_Digital_Sound_Device() {
                      init_record[record_length - 1] == ' '))
                     init_record[--record_length] = '\0';
                 strncpy(G_digital_audio_device, init_record, sizeof(G_digital_audio_device) - 1);
+                G_digital_audio_device[sizeof(G_digital_audio_device) - 1] = '\0';
                 print_time();
                 fprintf(G_fp_logfile, "[%d] Get_Digital_Sound_Device. input record: %s, audio_device: %s\n",
                     line_number++, init_record, G_digital_audio_device);
@@ -147,6 +93,7 @@ int Get_Sound_Device() {
                      init_record[record_length - 1] == ' '))
                     init_record[--record_length] = '\0';
                 strncpy(G_audio_device, init_record, sizeof(G_audio_device) - 1);
+                G_audio_device[sizeof(G_audio_device) - 1] = '\0';
                 print_time();
                 fprintf(G_fp_logfile, "[%d] Get_Sound_Device. input record: %s, audio_device: %s\n",
                         line_number++, init_record, G_audio_device);

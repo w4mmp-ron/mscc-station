@@ -79,10 +79,6 @@ static uint32_t now_ms(void) {
     return (uint32_t)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
 }
 
-int cw_carrier_enabled(void) {
-    return g_cwc_enabled;
-}
-
 /* Audio callback: out = interleaved I/Q floats as sent to the radio. */
 void cw_carrier_capture(const float *out, unsigned long frames) {
     static uint32_t pos = 0;

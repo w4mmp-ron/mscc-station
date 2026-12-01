@@ -131,18 +131,15 @@ extern void build_digital_output_devices(int device_index);
 extern void Build_pulse_output_devices(int device_index);
 extern int Get_Sound_Device(void);
 extern int Get_Digital_Sound_Device(void);
-extern int Get_IQ_Capture_Device(void);
 extern char G_iq_capture_device[PATH_MAX];
 extern int IQ_Set_All_Band(int iq_value);
 extern void IQ_calc(int iq_int);
 extern int update_iq_ini_file(void);
 extern int Init_IQ_structure(void);
-extern int Load_IQ_Defaults(void); /* no-op on Linux; kept for link compatibility */
 extern int create_iq_ini_file(int force);
 extern int Check_Image_Level(int start);
 extern char* My_getenv(char* myenv);
 
-extern int manage_sidetone_stream(int start_stop, int device, int channels);
 extern float G_side_tone_pitch;
 extern float G_t_volumeLevel;
 extern uint8_t G_Pitch_changed;

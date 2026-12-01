@@ -23,7 +23,7 @@ void Send_Overdriven(int overdriven)
 
 void *Overdriven_thread(void *t)
 {
-        int send_size = 2;
+        (void)t;
         int overdriven_count = 0;
         int overdriven_sent_flag = 0;
         int normal_flag = 1;

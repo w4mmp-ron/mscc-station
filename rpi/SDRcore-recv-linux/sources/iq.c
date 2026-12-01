@@ -30,7 +30,6 @@ struct {
 } image_limits;
 
 uint32_t Report_Image_Value(int calibration_count) {
-    char send_buf[20] = { 0 };
     //int calibration_state = 0;
     //int error = 0;
     //uint32_t freq;
@@ -38,9 +37,6 @@ uint32_t Report_Image_Value(int calibration_count) {
     uint32_t magnitude_mid_max = 0;
     uint32_t magnitude_high_max = 0;
     uint32_t average_magnitude_max = 0;
-    int low_max = 0;
-    int mid_max = 0;
-    int high_max = 0;
     int count = 0;
 
     //print_time(0);
@@ -48,15 +44,12 @@ uint32_t Report_Image_Value(int calibration_count) {
     for (count = 0; count < calibration_count; count++) {
         if (magnitude_low_max < image_data[count].magnitude_low) {
             magnitude_low_max = image_data[count].magnitude_low;
-            low_max = count;
         }
         if (magnitude_mid_max < image_data[count].magnitude) {
             magnitude_mid_max = image_data[count].magnitude;
-            mid_max = count;
         }
         if (magnitude_high_max < image_data[count].magnitude_high) {
             magnitude_high_max = image_data[count].magnitude_high;
-            high_max = count;
         }
     }
     average_magnitude_max = (uint32_t) ((float) ((magnitude_high_max + magnitude_low_max + magnitude_mid_max)) / 3.0f);
@@ -67,10 +60,8 @@ uint32_t Report_Image_Value(int calibration_count) {
 }
 
 int Get_Image_data(int calibration_element, uint32_t value) {
-    int status = 0;
     int calibration_state = 0;
     int count = 0;
-    char send_buf[20] = { 0 };
 
     //print_time(0);
     //fprintf(G_fp_logfile, "[%d] Update_Image_data . Called . calibration_element: %d\n",
@@ -101,6 +92,7 @@ int Get_Image_data(int calibration_element, uint32_t value) {
 }
 
 void *Check_Image_Level_thread(void *param) {
+    (void)param;
     int status = 0;
     char send_buf[20];
     int count = 0;
@@ -141,31 +133,14 @@ void *Check_Image_Level_thread(void *param) {
     return (NULL);
 }
 
-/* Windows used per-PCB defaults under rev-XXX/recv-iq.ini.
- * Linux MSCC: only $HOME/.local/mscc/recv-iq.ini (Init_IQ_structure /
- * create_iq_ini_file). Built-in iq_defaults_PCB[] seeds a new file if missing. */
-int Load_IQ_Defaults(void) {
-    print_time(0);
-    if (G_fp_logfile != NULL) {
-        fprintf(G_fp_logfile,
-            "[%d] Load_IQ_Defaults. skipped (no rev-XXX defaults; use ~/.local/mscc/recv-iq.ini)\n",
-            line_number++);
-        fflush(G_fp_logfile);
-    }
-    return 0;
-}
-
 int create_iq_ini_file(int force) {
     FILE *IQ_update;
     char l_path[MAX_PATH] = {0};
-    int lenght = 0;
     int band = 0;
     int status = 1;
-    int create = 0;
 
     print_time(0);
     fprintf(G_fp_logfile, "[%d] create_iq_ini_file. Called. force: %d \n", line_number++, force);
-    create = force;
     if ((homedir = My_getenv("HOME")) != NULL) {
         strcpy(l_path, homedir);
         //strcat(l_path, "/.local/share/mscc");
@@ -197,7 +172,6 @@ int create_iq_ini_file(int force) {
 int IQ_Set_All_Band(int iq_value) {
     FILE* IQ_update;
     char l_path[MAX_PATH] = { 0 };
-    int lenght = 0;
     int band = 0;
     int status = 1;
 
@@ -283,7 +257,6 @@ int IQ_Set_All_Band(int iq_value) {
 int update_iq_ini_file() {
     FILE *IQ_update;
     char l_path[MAX_PATH] = {0};
-    int lenght = 0;
     int band = 0;
     int status = 1;
 

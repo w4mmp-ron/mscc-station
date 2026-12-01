@@ -501,6 +501,11 @@ public static class SpectrumWaterfallSettings
     /// <summary>Tuning knob window position (KNOB_LEFT / KNOB_TOP); NaN = centre on the main window.</summary>
     public static double KnobLeft { get; set; } = double.NaN;
     public static double KnobTop { get; set; } = double.NaN;
+    /// <summary>Remote window position + size (REMOTE_LEFT / TOP / WIDTH / HEIGHT, Ron 2026-11-30 sticky); NaN = centre.</summary>
+    public static double RemoteLeft { get; set; } = double.NaN;
+    public static double RemoteTop { get; set; } = double.NaN;
+    public static double RemoteWidth { get; set; } = double.NaN;
+    public static double RemoteHeight { get; set; } = double.NaN;
     /// <summary>If true, call Start automatically when the main window loads.</summary>
     public static bool AutoStartServers { get; set; } = false;  // AUTO_START_SERVERS=1/0
 
@@ -562,6 +567,8 @@ public static class SpectrumWaterfallSettings
     public static int FmPower { get; set; } = 50;
     /// <summary>FM CTCSS tone: 0 = off, 1..50 = standard tones 67.0..254.1 Hz (2026-11-29).</summary>
     public static int FmCtcss { get; set; } = 0;
+    /// <summary>TX bandwidth index (Ron 2026-11-30, sticky): 0=2.4, 1=2.7, 2=3.0, 3=5.5 kHz. Key TX_BW.</summary>
+    public static int TxBandwidth { get; set; } = 1;
     /// <summary>FM noise squelch on (recv 3.160+), default on (2026-11-29).</summary>
     public static bool FmSquelch { get; set; } = true;
 
@@ -906,6 +913,10 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "AUTO_TUNE")) AutoTuneOnBandChange = ParseIniBool(line, AutoTuneOnBandChange);
                     if (LineMatchesKey(line, "KNOB_LEFT")) KnobLeft = ParseIniDouble(line, KnobLeft);
                     if (LineMatchesKey(line, "KNOB_TOP")) KnobTop = ParseIniDouble(line, KnobTop);
+                    if (LineMatchesKey(line, "REMOTE_LEFT")) RemoteLeft = ParseIniDouble(line, RemoteLeft);
+                    if (LineMatchesKey(line, "REMOTE_TOP")) RemoteTop = ParseIniDouble(line, RemoteTop);
+                    if (LineMatchesKey(line, "REMOTE_WIDTH")) RemoteWidth = ParseIniDouble(line, RemoteWidth);
+                    if (LineMatchesKey(line, "REMOTE_HEIGHT")) RemoteHeight = ParseIniDouble(line, RemoteHeight);
                     if (LineMatchesKey(line, "TINT_OFFSET")) TintOffset = (int)Math.Clamp(ParseIniLong(line, TintOffset), 0, 359);
                     if (LineMatchesKey(line, "AUTO_START_SERVERS")) AutoStartServers = ParseIniBool(line, AutoStartServers);
                     if (LineMatchesKey(line, "LAUNCH_SERVERS")) LaunchServersOnStart = ParseIniBool(line, LaunchServersOnStart);
@@ -931,6 +942,7 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "AM_CARRIER")) AmCarrier = ParseIniInt(line, AmCarrier);
                     if (LineMatchesKey(line, "FM_POWER")) FmPower = ParseIniInt(line, FmPower);
                     if (LineMatchesKey(line, "FM_CTCSS")) FmCtcss = Math.Clamp(ParseIniInt(line, FmCtcss), 0, 50);
+                    if (LineMatchesKey(line, "TX_BW")) TxBandwidth = Math.Clamp(ParseIniInt(line, TxBandwidth), 0, 3);
                     if (LineMatchesKey(line, "FM_SQUELCH")) FmSquelch = ParseIniBool(line, FmSquelch);
                     if (LineMatchesKey(line, "STEP_INDEX")) StepIndex = ParseIniInt(line, StepIndex);
                     if (LineMatchesKey(line, "PAN_RESOLUTION"))
@@ -1242,6 +1254,10 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "TINT_OFFSET", TintOffset.ToString());
         if (!double.IsNaN(KnobLeft)) UpdateOrAdd(lines, "KNOB_LEFT", KnobLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (!double.IsNaN(KnobTop)) UpdateOrAdd(lines, "KNOB_TOP", KnobTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (!double.IsNaN(RemoteLeft)) UpdateOrAdd(lines, "REMOTE_LEFT", RemoteLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (!double.IsNaN(RemoteTop)) UpdateOrAdd(lines, "REMOTE_TOP", RemoteTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (!double.IsNaN(RemoteWidth)) UpdateOrAdd(lines, "REMOTE_WIDTH", RemoteWidth.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (!double.IsNaN(RemoteHeight)) UpdateOrAdd(lines, "REMOTE_HEIGHT", RemoteHeight.ToString(System.Globalization.CultureInfo.InvariantCulture));
         UpdateOrAdd(lines, "AUTO_TUNE", AutoTuneOnBandChange ? "1" : "0");
         UpdateOrAdd(lines, "SKIN", string.IsNullOrWhiteSpace(Skin) ? "Off" : Skin.Trim());
         UpdateOrAdd(lines, "AUTO_START_SERVERS", AutoStartServers ? "1" : "0");
@@ -1268,6 +1284,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "AM_CARRIER", AmCarrier.ToString());
         UpdateOrAdd(lines, "FM_POWER", FmPower.ToString());
         UpdateOrAdd(lines, "FM_CTCSS", Math.Clamp(FmCtcss, 0, 50).ToString());
+        UpdateOrAdd(lines, "TX_BW", Math.Clamp(TxBandwidth, 0, 3).ToString());
         UpdateOrAdd(lines, "FM_SQUELCH", FmSquelch ? "1" : "0");
         UpdateOrAdd(lines, "STEP_INDEX", StepIndex.ToString());
         UpdateOrAdd(lines, "PAN_RESOLUTION", Math.Clamp(PanResolutionIndex, 0, 2).ToString());

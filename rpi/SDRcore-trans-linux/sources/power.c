@@ -162,8 +162,6 @@ int check_for_power_ini_file() {
 void Init_Proficio_User_power() {
     FILE *fp_Power_ini;
     char l_path[PATH_MAX] = {0};
-    int lenght = 0;
-    int record = 0;
     char init_record[132];
     int mynumber;
     const char* homedir;

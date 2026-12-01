@@ -6342,10 +6342,33 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
     partial void OnTxBandwidthIndexChanged(int value)
     {
-        // No caution dialog: one-button cycle must pass through wide TX BW options freely.
         _ = _radioService.SetTxBandwidthAsync(value);
         OnPropertyChanged(nameof(TxBwButtonText));
         MonitorTextBoxText($" TxBandwidthIndex set: {value} ({TxBwButtonText})");
+        if (_loadingTxBandwidth) return;
+
+        // Sticky (Ron 2026-11-30): saved as TX_BW in MSCC_Client.ini, loaded at start-up.
+        SpectrumWaterfallSettings.TxBandwidth = value;
+        SpectrumWaterfallSettings.Save();
+
+        // Ron 2026-11-30: a warning above 3 kHz (index 3 = 5.5 kHz). Not when the saved value
+        // is loaded at start-up. Shown after the change, so the BW button cycle isn't held up.
+        if (value > 2)
+        {
+            Application.Current?.Dispatcher.BeginInvoke(() =>
+                MessageBox.Show("TRANSMIT BANDWIDTH NOW ABOVE BANDWIDTH NORMS",
+                    "MSCC - TX bandwidth", MessageBoxButton.OK, MessageBoxImage.Warning));
+        }
+    }
+
+    private bool _loadingTxBandwidth;
+
+    /// <summary>Start-up: the saved TX bandwidth (TX_BW), without saving it again or the warning.</summary>
+    public void LoadTxBandwidth(int index)
+    {
+        _loadingTxBandwidth = true;
+        try { TxBandwidthIndex = Math.Clamp(index, 0, TxOptions.Count - 1); }
+        finally { _loadingTxBandwidth = false; }
     }
 
     /// <summary>MAIN-tab TX BW cycle button label (matches TxOptions list on RX/TX tab).</summary>

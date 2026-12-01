@@ -7,7 +7,6 @@
 
 extern pthread_mutex_t g_stream_lock;   /* held around every I/Q stream start / stop */
 
-int  cw_carrier_enabled(void);
 int  trans_null_flush_done(void);   /* main.c */
 void cw_carrier_capture(const float *out, unsigned long frames);
 void cw_carrier_command_seen(uint8_t opcode);

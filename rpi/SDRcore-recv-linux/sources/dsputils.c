@@ -139,7 +139,7 @@ void doPanadapter(sp_cplx *fftbuf, int nframes)
         static int panblocks = 8;
         static int panblocks_temp = 1; //One (1) is not a valid value.  The UDP routine will set the correct value. This forces code below to execute
         //at start up.
-        uint16_t Y, isamp;
+        uint16_t isamp;
         sp_cplx fbuf[4096];
         sp_cplx dbuf[4096];
         sp_float fpos = 0.0f;
@@ -345,7 +345,7 @@ void doRxCalibrate(sp_cplx *incomplex, int nframes)
                 mycalstate.calbuffer[index].imag = incomplex[j].imag;
 
                 index++;
-                if (index == mycalstate.Cycle_Count) {
+                if ((uint32_t)index == mycalstate.Cycle_Count) {
                         mycalstate.calStart = FALSE;
                         index = 0;
                         break;
@@ -377,7 +377,6 @@ sp_float goertzel_mag(int nsamps, sp_float freq, sp_cplx data[])
         int k, i;
         sp_float fsamps;
         sp_float omega, sine, cosine, coeff, q0, q1, q2, magnitude, real, imag;
-        sp_float scalingFactor = nsamps / 2.0f;
 
         fsamps = (float) nsamps;
         k = (int) (0.5f + ((fsamps * freq) / mystate.samplerate));
@@ -504,104 +503,7 @@ void framesToComplex(sp_float *inframes, sp_cplx *incomplex, sp_cplx *outcomplex
         Note the number of frames must be evenly divisible by 4 for this to work...
  */
 
-void ifShiftDown(sp_cplx *incomplex, int nframes)
-{
-        sp_float hh1, hh2;
-        int i;
-
-        for (i = 0; i < nframes; i += 4) {
-                hh1 = -incomplex[i + 1].imag;
-                hh2 = incomplex[i + 1].real;
-                incomplex[i + 1].real = hh1;
-                incomplex[i + 1].imag = hh2;
-
-                hh1 = -incomplex[i + 2].real;
-                hh2 = -incomplex[i + 2].imag;
-                incomplex[i + 2].real = hh1;
-                incomplex[i + 2].imag = hh2;
-
-                hh1 = incomplex[i + 3].imag;
-                hh2 = -incomplex[i + 3].real;
-                incomplex[i + 3].real = hh1;
-                incomplex[i + 3].imag = hh2;
-        }
-}
-
 // N = length, D = rotation amount
-
-void rotateArray(sp_cplx a[], int n, int d)
-{
-        int i, ctr;
-
-        if (d < 0) {
-                ctr = abs(d);
-                for (i = 0; i < ctr; i++) {
-                        rotateByOneLeft(a, n);
-                }
-        } else {
-                for (i = 0; i < d; i++) rotateByOneRight(a, n);
-        }
-}
-
-void rotateByOneLeft(sp_cplx a[], int n)
-{
-        int i;
-        sp_cplx temp;
-
-        temp.real = a[0].real;
-        temp.imag = a[0].imag;
-
-        for (i = 0; i < n - 1; i++) {
-                a[i].real = a[i + 1].real;
-                a[i].imag = a[i + 1].imag;
-        }
-        a[n - 1].real = temp.real;
-        a[n - 1].imag = temp.imag;
-}
-
-void rotateByOneRight(sp_cplx a[], int n)
-{
-        int i;
-        sp_cplx temp;
-
-        temp.real = a[n - 1].real;
-        temp.imag = a[n - 1].imag;
-
-        for (i = n - 1; i > 0; i--) {
-                a[i].real = a[i - 1].real;
-                a[i].imag = a[i - 1].imag;
-        }
-        a[0].real = temp.real;
-        a[0].imag = temp.imag;
-}
-
-void rect2polar(sp_cplx *samps, int nsamps)
-{
-        int i;
-        for (i = 0; i < nsamps; i++) {
-                mag = (sp_float) sqrt((samps[i].real * samps[i].real) + (samps[i].imag * samps[i].imag));
-                if (samps[i].real == 0.0f) samps[i].real = 01e-20; // prevent divide by zero
-                phase = (sp_float) atan(samps[i].imag / samps[i].real);
-
-                if ((samps[i].real < 0.0f) && (samps[i].imag < 0.0f)) phase -= PI;
-                if ((samps[i].real < 0.0f) && (samps[i].imag >= 0.0f)) phase += PI;
-
-                samps[i].real = mag;
-                samps[i].imag = phase;
-        }
-}
-
-void polar2rect(sp_cplx *samps, int nsamps)
-{
-        int i;
-        for (i = 0; i < nsamps; i++) {
-                mag = samps[i].real;
-                phase = samps[i].imag;
-
-                samps[i].real = mag * cos(phase);
-                samps[i].imag = mag * sin(phase);
-        }
-}
 
 // In-place complex freq shifter (DO NOT REMOVE - MAY BE USED LATER)
 
@@ -730,7 +632,6 @@ void anotch(sp_cplx *samps, int n)
         static sp_float mu = 0.00002f; /* rate of adaptation */
         static sp_float gain = 1.0f; /* processing gain */
         static sp_float alpha = .02f; /* derived value used in coefficient of adaptation equation */
-        static sp_float sum;
         static sp_float sigma = 2.0f;
         static sp_float history[200];
         static sp_float taps[200];

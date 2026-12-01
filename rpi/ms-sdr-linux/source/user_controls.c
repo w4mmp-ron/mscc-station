@@ -7,8 +7,6 @@
 #include "usbavrcmd.h"
 #include "version.h"
 
-int Create_User_Controls(int force);
-int Write_User_Controls();
 
 #define VERSION 13
 #define DIGITAL_SOUND_DEVICE 0
@@ -49,61 +47,8 @@ int Parse_User_Controls_record(char *record, char *field) {
     return status;
 }
 
-int Check_Version() {
-    int status = -1;
-    FILE *fp_User_ini;
-    char file_name[PATH_MAX] = {0};
-    char init_record[30];
-    char field[20] = {0};
-    char *record_status = NULL;
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Check_Version . Called.\n", line_number++);
-    if ((homedir = My_getenv("HOME")) != NULL) {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Check_Version . Default Path: %s\n", line_number++, homedir);
-        strcpy(file_name, homedir);
-        strcat(file_name, "/user_controls.ini");
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Check_Version . user_controls.ini Path: %s\n", line_number++, homedir);
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Check_Version . File Open \n", line_number++);
-        fp_User_ini = fopen(file_name, "r");
-        if (fp_User_ini != NULL) {
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Check_Version . File Open \n", line_number++);
-            record_status = fgets(init_record, 30, fp_User_ini);
-            if (record_status != NULL) {
-                memset(field, 0, sizeof (field));
-                strcpy(field, "VERSION");
-                print_time(0);
-                fprintf(G_fp_logfile, "[%d] Check_Version . Calling Parse_User_Controls. field %s\n", line_number++, field);
-                status = Parse_User_Controls_record(init_record, field);
-                if (status != -1) {
-                    User_Controls.Version = status;
-                    print_time(0);
-                    fprintf(G_fp_logfile, "[%d] Check_Version . VERSION: %d\n", line_number++, status);
-                }
-                fclose(fp_User_ini);
-            } else {
-                print_time(0);
-                fprintf(G_fp_logfile, "[%d] Check_Version . Read FAILED\n", line_number++);
-            }
-        } else {
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Check_Version .  Open FAILED: %s \n", line_number++, homedir);
-        }
-
-    } else {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Check_Version .  SHGetKnownFolderPath FAILED: %s \n", line_number++, homedir);
-    }
-    return status;
-}
-
 int User_Controls_Init() {
     int status = 0;
-    int error_flag = 0;
     FILE *fP_User_ini = NULL;
     char init_record[300];
     char field[30] = {0};
@@ -697,18 +642,6 @@ int User_Controls_Send_To_Gui() {
     Gui_send_param(CMD_SET_AUDIO_DEVICE, User_Controls.Audio_Device);
     print_time(0);
     fprintf(G_fp_logfile, "[%d] User_Controls_Send_To_Gui . Finished\n", line_number++);
-    return status;
-}
-
-int User_Controls_Send() {
-    int status = 0;
-
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] User_Controls_Send. (cores + GUI)\n", line_number++);
-    status = User_Controls_Apply_To_Cores();
-    User_Controls_Send_To_Gui();
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] User_Controls_Send . Finished\n", line_number++);
     return status;
 }
 
@@ -1547,152 +1480,6 @@ int User_Controls_Process(uint8_t command, char *buf, byte extened) {
         Process_extended(command, buf);
     }
     G_process_user_control_status = FALSE;
-    return status;
-}
-
-int Write_User_Controls() {
-    int status = 0;
-    FILE *fp_User_ini;
-    char file_name[PATH_MAX] = {0};
-
-    if ((homedir = My_getenv("HOME")) != NULL) {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Write_User_Controls . Default Path: %s\n", line_number++, homedir);
-        strcpy(file_name, homedir);
-        strcat(file_name, "/user_controls.ini");
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Write_User_Controls . user_controls.ini Path: %s\n", line_number++, homedir);
-        fp_User_ini = fopen(file_name, "w");
-        if (fp_User_ini != NULL) {
-            fprintf(fp_User_ini,
-                    "VERSION=%d;\n"
-                    "SPEAKER_VOLUME=%d;\n"
-                    "SPEAKER_MUTE=%d;\n"
-                    "MIC_VOLUME=%d;\n"
-                    "MIC_MUTE=%d; \n"
-                    "FILTER_LOW_INDEX=%d;\n"
-                    "FILTER_HIGH_INDEX=%d;\n"
-                    "AGC_INDEX=%d;\n"
-                    "ALC_VALUE=%d;\n"
-                    "NR_VALUE=%d;\n"
-                    "NB_STATUS=%d;\n"
-                    "NB_THRESHOLD=%d;\n"
-                    "NB_PULSE_WIDTH=%d;\n"
-                    "COMPRESSION_STATUS=%d;\n"
-                    "COMPRESSION_LEVEL=%d;\n"
-                    "PANADAPTER_AVERAGE=%d;\n"
-                    "PANADAPTER_FILL=%d;\n"
-                    "PANADAPTER_LINE=%d;\n"
-                    "PANADAPTER_MARKER=%d;\n"
-                    "PANADAPTER_BACKGROUND=%d;\n"
-                    "CW_PITCH=%d;\n"
-                    "PANADAPTER_CURSOR=%d;\n"
-                    "PANADAPTER_REFRESH=%d;\n"
-                    "PANADAPTER_BASE=%d;\n"
-                    "PANADAPTER_GAIN=%d;\n"
-                    "AUTO_NOTCH=%d;\n"
-                    "FILTER_CW_INDEX=%d;\n"
-                    "AUTO_SNAP_STATUS=%d;\n"
-                    "AUTO_SNAP_INDEX=%d;\n"
-                    "QRP=%d;\n"
-                    "PANADAPTER_STATUS=%d;\n"
-                    "SMETER_STATUS=%d;\n"
-                    "MICROPHONE_STATUS=%d;\n"
-                    "WATERFALL_STATUS=%d;\n"
-                    "WATERFALL_GRID=%d;\n"
-                    "WATERFALL_PALLET=%d;\n"
-                    "WATERFALL_DIRECTION=%d;\n"
-                    "WATERFALL_GAIN=%d;\n"
-                    "WATERFALL_ZERO=%d;\n"
-                    "WATERFALL_SPEED=%d;\n"
-                    "CMD_SET_ALC_MULTIPLIER=%d;\n",
-                    User_Controls.Version = VERSION,
-                    User_Controls.Speaker_Volume = 0,
-                    User_Controls.Speaker_Muted = 0,
-                    User_Controls.Mic_Volume = 0,
-                    User_Controls.Mic_Muted = 0,
-                    User_Controls.Filter_Low_index = 0,
-                    User_Controls.Filter_High_index = 0,
-                    User_Controls.AGC_Index = 0,
-                    User_Controls.ALC_Value = 1,
-                    User_Controls.NR_Value = 0,
-                    User_Controls.NB = 0,
-                    User_Controls.NB_Threshold = 10,
-                    User_Controls.NB_Pulse_Width = 30,
-                    User_Controls.Compression = 0,
-                    User_Controls.Compression_Level = 0,
-                    User_Controls.Panadapter_Average = 0,
-                    User_Controls.Panadapter_Fill = 0,
-                    User_Controls.Panadapter_Line = 0,
-                    User_Controls.Panadapter_Marker = 0,
-                    User_Controls.Panadapter_Background = 0,
-                    User_Controls.CW_Pitch = 2,
-                    User_Controls.Panadapter_Cursor = 0,
-                    User_Controls.Panadapter_Refresh = 6,
-                    User_Controls.Panadapter_Base = 0,
-                    User_Controls.Panadapter_Gain = 0,
-                    User_Controls.Auto_Notch = 0,
-                    User_Controls.Filter_CW_Index = 0,
-                    User_Controls.Auto_Snap = 0,
-                    User_Controls.Auto_Snap_Index = 0,
-                    User_Controls.QRP = 0,
-                    User_Controls.Panadapter_Status = 0,
-                    User_Controls.Smeter_Status = 0,
-                    User_Controls.Microphone_status = 1,
-                    User_Controls.Waterfall_status = 0,
-                    User_Controls.Waterfall_grid = 0,
-                    User_Controls.Waterfall_pallet = 0,
-                    User_Controls.Waterfall_direction = 0,
-                    User_Controls.Waterfall_gain = 2891,
-                    User_Controls.Waterfall_zero = 410,
-                    User_Controls.Waterfall_speed = 1,
-                    User_Controls.Alc_Multiplier = 1),
-                    fclose(fp_User_ini);
-        } else {
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Write_User_Controls . Create user_controls.ini . FAILED: %s \n", line_number++, homedir);
-        }
-    } else {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Write_User_Controls . SHGetKnownFolderPath FAILED \n", line_number++);
-    }
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Write_User_Controls . Finished \n", line_number++);
-    return status;
-}
-
-int Create_User_Controls(int force) {
-    int status = 0;
-    FILE *fp_User_ini;
-    char file_name[PATH_MAX] = {0};
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Create_User_Controls . Called.\n", line_number++);
-    if ((homedir = My_getenv("HOME")) != NULL) {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Create_User_Controls . Default Path: %s\n", line_number++, homedir);
-        strcpy(file_name, homedir);
-        strcat(file_name, "/user_controls.ini");
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Create_User_Controls . user_controls.ini Path: %s\n", line_number++, homedir);
-        if (!force) {
-            fp_User_ini = fopen(file_name, "r");
-            if (fp_User_ini == NULL) {
-                print_time(0);
-                fprintf(G_fp_logfile, "[%d] Create_User_Controls . Does not exist.. Creating user_controls.ini. Force: %d\n", line_number++, force);
-                Write_User_Controls();
-            } else {
-                print_time(0);
-                fprintf(G_fp_logfile, "[%d] Create_User_Controls . user_controls exists. Not creating user_controls.ini. Force: %d\n", line_number++
-                        , force);
-                fclose(fp_User_ini);
-            }
-        } else {
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Create_User_Controls . force: %d. Forcing create of user_controls.ini\n", line_number++, force);
-            Write_User_Controls();
-        }
-    }
     return status;
 }
 
