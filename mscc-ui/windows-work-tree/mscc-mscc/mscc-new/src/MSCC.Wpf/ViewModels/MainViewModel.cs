@@ -37,6 +37,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>True when UI radio model is Geminus (LF SWR profile). Set from MainWindow.</summary>
     public bool IsGeminusRadioModel { get; set; }
 
+
     internal IRadioService RadioService => _radioService;
     internal SwrMeterService SwrMeter => _swrMeter;
 
@@ -7763,9 +7764,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _swrFromMsSdr = true;
             OnSwrReading(r);
         };
-        // cmd-121b port: with two meters powered, take only the active profile's meter (LF on
-        // Geminus, HF on Proficio). Empty IP in Settings = any meter, as before.
-        svc.SwrMeterIpFilter = ActiveSwrMeterFilterIp;
+        // Ron 2026-12-01: no client-side meter filter. ms-sdr picks the meter (SWR_METER_IP_HF /
+        // _LF by band, Pi 3.227) and relays only that one; the client's own HF/LF boxes are gone.
+        svc.SwrMeterIpFilter = null;
 
         svc.TxSetByServerReported += v =>
         {
@@ -8220,35 +8221,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         RunOnUi(() =>
         {
-            // cmd-121b port: direct listen path, another meter than the active profile's one is ignored.
-            if (!string.IsNullOrWhiteSpace(r.SourceIp))
-            {
-                string? active = ActiveSwrMeterFilterIp();
-                if (!string.IsNullOrWhiteSpace(active) && !string.Equals(active, r.SourceIp.Trim(), StringComparison.OrdinalIgnoreCase))
-                {
-                    if (_swrIgnoredIpLogged != r.SourceIp)
-                    {
-                        _swrIgnoredIpLogged = r.SourceIp;
-                        MonitorTextBoxText($" SWR meter: ignoring meter {r.SourceIp} (not the active {(IsGeminusRadioModel ? "LF" : "HF")} meter)");
-                        SwrStatusText = $"Two SWR meters are on. MSCC uses the {(IsGeminusRadioModel ? "LF" : "HF")} meter only.";
-                    }
-                    return;
-                }
-            }
-
             SwrValue = r.Swr;
             SwrForwardWatts = r.ForwardWatts;
             SwrReflectedWatts = r.ReflectedWatts;
             SwrThreshold = r.SwrThreshold > 0 ? r.SwrThreshold : 2.0;
             SwrTxRf = r.Tx;
-
-            // Auto IP into active profile if empty
-            if (!string.IsNullOrWhiteSpace(r.SourceIp))
-            {
-                string cur = SwrMeterSettings.ActiveMeterIp(IsGeminusRadioModel);
-                if (string.IsNullOrWhiteSpace(cur))
-                    SwrMeterSettings.SetActiveMeterIp(IsGeminusRadioModel, r.SourceIp);
-            }
 
             SwrFault = r.Fault;
             _swrLastReportUtc = DateTime.UtcNow;
@@ -8285,55 +8262,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         });
     }
 
-    private string? _swrIgnoredIpLogged;
-
-    /// <summary>
-    /// The active meter's IP for the "this meter only" filter. Settings may hold a name
-    /// (hf-swr-meter.local): it is looked up in the background (never on the UDP thread) and the
-    /// answer kept 5 min. Until a name is looked up, or if it can't be, there is no filter (every
-    /// meter, as before). Bug 2026-11-30: the name was compared with the IP, so every report from
-    /// Ron's meter was dropped (no RESET, and the server kept TX blocked).
-    /// </summary>
-    private string? ActiveSwrMeterFilterIp()
-    {
-        string host = (SwrMeterSettings.ActiveMeterIp(IsGeminusRadioModel) ?? "").Trim();
-        if (host.Length == 0) return null;
-        if (System.Net.IPAddress.TryParse(host, out _)) return host;
-        lock (_swrFilterLock)
-        {
-            bool stale = host != _swrFilterHost || DateTime.UtcNow - _swrFilterAtUtc > TimeSpan.FromMinutes(5);
-            if (stale && !_swrFilterLookupRunning)
-            {
-                _swrFilterLookupRunning = true;
-                string h = host;
-                _ = Task.Run(async () =>
-                {
-                    string? ip = null;
-                    try
-                    {
-                        var addrs = await System.Net.Dns.GetHostAddressesAsync(h).ConfigureAwait(false);
-                        ip = addrs.FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?.ToString();
-                    }
-                    catch { ip = null; }
-                    lock (_swrFilterLock)
-                    {
-                        _swrFilterHost = h;
-                        _swrFilterIp = ip;
-                        _swrFilterAtUtc = DateTime.UtcNow;
-                        _swrFilterLookupRunning = false;
-                    }
-                    MonitorTextBoxText(ip != null
-                        ? $" SWR meter: {h} = {ip} (active meter)"
-                        : $" SWR meter: {h} could not be looked up; taking every meter");
-                });
-            }
-            return host == _swrFilterHost ? _swrFilterIp : null;
-        }
-    }
-    private readonly object _swrFilterLock = new();
-    private string? _swrFilterHost, _swrFilterIp;
-    private DateTime _swrFilterAtUtc = DateTime.MinValue;
-    private bool _swrFilterLookupRunning;
     private DateTime _swrLastReportUtc = DateTime.MinValue;
     private DateTime _swrNoFaultSinceUtc = DateTime.MinValue;
     private static readonly TimeSpan SwrClearConfirm = TimeSpan.FromSeconds(3);
@@ -8462,11 +8390,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             MonitorTextBoxText(" SWR RESET: 0x2E not sent, trying the meter directly");
         }
-        string ip = SwrMeterSettings.ActiveMeterIp(IsGeminusRadioModel);
+        // The active meter's IP as ms-sdr reports it (0x0F); the client has no meter boxes (2026-12-01).
+        string ip = _radioService.RadioSwrMeterIp ?? "";
         if (string.IsNullOrWhiteSpace(ip))
             ip = _swrMeter.LastSourceIp ?? "";
-        if (string.IsNullOrWhiteSpace(ip))
-            ip = _radioService.RadioSwrMeterIp ?? "";   // 11.1.5: Pi host, IP relayed by ms-sdr (0x0F)
         MonitorTextBoxText($" SWR RESET → {ip}");
         var (ok, msg) = await _swrMeter.ResetFaultAsync(ip);
         MonitorTextBoxText($" SWR RESET: {(ok ? "OK" : "FAIL")} — {msg}");

@@ -350,13 +350,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SwrSettingsPanel_ApplyRequested()
-    {
-        ViewModel?.ApplySwrMeterSettings("settings");
-        if (SwrSettingsPanel != null && ViewModel != null)
-            SwrSettingsPanel.SetStatus(ViewModel.SwrStatusText);
-    }
-
     private async void SwrMeterFace_ResetRequested(object sender, RoutedEventArgs e)
     {
         if (ViewModel == null) return;

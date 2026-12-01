@@ -2215,9 +2215,9 @@
                             <!-- COM port (active — writes comm-port.ini for ms-sdr) -->
                             <controls:CommPortSettingsPanel Margin="0,0,0,8"/>
 
-                            <!-- External WiFi SWR meter (UDP listen + HF/LF IP profiles) -->
-                            <controls:SwrMeterSettingsPanel x:Name="SwrSettingsPanel" Margin="0,0,0,8"
-                                                            ApplyRequested="SwrSettingsPanel_ApplyRequested"/>
+                            <!-- WiFi SWR meter: no Settings section since 2026-12-01 (Ron). ms-sdr reads the
+                                 meter (broadcast x.x.x.255; SWR_METER_IP_HF / _LF in the server's mscc.ini)
+                                 and relays it; the client has nothing to set. -->
 
                             <!-- Radio temperatures / diagnostics (not on main face — MKII uses TCXO) -->
                             <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">

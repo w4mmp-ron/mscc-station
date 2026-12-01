@@ -2,6 +2,15 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-01-1 — 2026-12-01  (WPF 12.1.1; Windows servers unchanged: ms-sdr 3.219, recv 3.158, trans 3.162)
+
+### Changed
+- **No SWR meter settings in the client:** the SWR Meter section is gone from Settings (Enable external SWR meter, UDP listen port, HF / LF IP). The server (ms-sdr) reads the meter and sends the readings, the fault and RESET to the client; the client no longer listens to the meter itself or filters meters. Set the meter to broadcast to your network (UDP target x.x.x.255, port 6999). Two meters (HF and LF): `SWR_METER_IP_HF=` / `SWR_METER_IP_LF=` in the server's mscc.ini (Pi ms-sdr 3.227 and later).
+- **Known gap:** the Windows servers in this installer (ms-sdr 3.219) send the meter readings only with `SWR_METER_TO_GUI=1;` in their mscc.ini, so with them the client shows SWR faults and RESET but no readings until the Windows ms-sdr sends them by default (Stew). With the Pi servers (ms-sdr 3.227) the readings show as before.
+
+### Tested
+- On Ron's PC with the Zero (ms-sdr 3.227): readings through ms-sdr, TUN, SWR fault (transmit blocked, TUN refused), RESET.
+
 ## R12-01-0 — 2026-12-01  (WPF 12.1.0; Windows servers ms-sdr 3.219, recv 3.158, trans 3.162)
 
 ### Changed

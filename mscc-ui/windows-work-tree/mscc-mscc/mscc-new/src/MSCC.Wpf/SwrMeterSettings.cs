@@ -10,6 +10,9 @@ namespace MSCC.Wpf;
 /// </summary>
 public static class SwrMeterSettings
 {
+    /// <summary>Client's own UDP listener for the meter. Always off since Ron 2026-12-01: ms-sdr reads the
+    /// meter and relays it (SWR_METER_TO_GUI, default 1 from Pi ms-sdr 3.227); the box is gone and
+    /// an old SWR_ENABLE=1 in the ini is ignored.</summary>
     public static bool Enabled { get; set; }
     public static int UdpListenPort { get; set; } = 6999;
 
@@ -37,7 +40,6 @@ public static class SwrMeterSettings
                 return;
             foreach (string line in File.ReadAllLines(path))
             {
-                if (LineKey(line, "SWR_ENABLE")) Enabled = ParseBool(line, Enabled);
                 if (LineKey(line, "SWR_UDP_PORT")) UdpListenPort = Math.Clamp(ParseInt(line, UdpListenPort), 1, 65535);
                 if (LineKey(line, "SWR_HF_IP")) HfMeterIp = ParseString(line, HfMeterIp);
                 if (LineKey(line, "SWR_LF_IP")) LfMeterIp = ParseString(line, LfMeterIp);

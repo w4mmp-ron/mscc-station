@@ -32,8 +32,9 @@ uint16_t G_swr_wifi_port = SWR_WIFI_DEFAULT_PORT;
 char G_swr_wifi_meter_ip[64] = {0};   /* empty = accept any source */
 int G_swr_wifi_timeout_ms = SWR_WIFI_DEFAULT_TIMEOUT_MS;
 uint8_t G_swr_wifi_http_reset = 1;    /* HTTP GET /reset when fault clears */
-/* Push F/R/SWR opcodes to GUI (0 = log-only ingest; safer until client ready) */
-uint8_t G_swr_wifi_to_gui = 0;
+/* Push F/R/SWR opcodes to GUI. 3.227 (Ron 2026-12-01): default 1 - every client handles them,
+ * and the client no longer listens to the meter itself. SWR_METER_TO_GUI=0; = log-only ingest. */
+uint8_t G_swr_wifi_to_gui = 1;
 
 /* Live state (for logging / future GUI use) */
 double G_swr_wifi_fwd = 0.0;
@@ -48,6 +49,166 @@ char G_swr_wifi_learned_ip[64] = {0};
 static pthread_t G_swr_wifi_thread;
 static int G_swr_wifi_thread_rc = -1;
 static int G_swr_wifi_sock = -1;
+
+/* ---- 3.227 (Ron 2026-12-01): two meters, one for HF and one for LF ----
+ * mscc.ini SWR_METER_IP_HF= / SWR_METER_IP_LF= (IP or name, e.g. hf-swr-meter.local). When
+ * either is set, ms-sdr listens only to the meter for the band in use: LF below 1.8 MHz
+ * (G_tune_freq), HF otherwise, and switches by itself on a band change (no reconnect).
+ * A band whose meter is not set (or not yet looked up) takes any meter except the other
+ * band's one. SWR_METER_IP= still works as before when neither is set; it may now be a
+ * name too (before, a name never matched, so every packet was dropped).
+ * Names are looked up in their own thread (an mDNS lookup can take seconds; the meter
+ * thread must never wait for one), every SWR_WIFI_RESOLVE_MS. */
+#define SWR_WIFI_LF_BELOW_HZ   1800000u
+#define SWR_WIFI_RESOLVE_MS    30000
+
+char G_swr_wifi_meter_ip_hf[64] = {0};   /* as written in mscc.ini */
+char G_swr_wifi_meter_ip_lf[64] = {0};
+
+static pthread_mutex_t swr_wifi_ip_lock = PTHREAD_MUTEX_INITIALIZER;
+static char swr_num_single[64];   /* numeric forms of the three settings ("" = not known) */
+static char swr_num_hf[64];
+static char swr_num_lf[64];
+
+static int swr_wifi_two_meters(void)
+{
+    return G_swr_wifi_meter_ip_hf[0] || G_swr_wifi_meter_ip_lf[0];
+}
+
+/* 1 = LF meter is the active one (band in use below 1.8 MHz) */
+static int swr_wifi_band_is_lf(void)
+{
+    uint32_t f = G_tune_freq;
+
+    return f > 0 && f < SWR_WIFI_LF_BELOW_HZ;
+}
+
+static int swr_wifi_is_numeric(const char *s)
+{
+    struct in_addr a;
+
+    return s[0] && inet_pton(AF_INET, s, &a) == 1;
+}
+
+/* name or IP -> numeric IP in out ("" when it can't be looked up). Blocking: resolver only. */
+static void swr_wifi_lookup(const char *name, char *out, size_t n)
+{
+    struct addrinfo hints, *res = NULL;
+    struct sockaddr_in *sa;
+
+    out[0] = '\0';
+    if (!name[0])
+        return;
+    if (swr_wifi_is_numeric(name)) {
+        snprintf(out, n, "%s", name);
+        return;
+    }
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_DGRAM;
+    if (getaddrinfo(name, NULL, &hints, &res) == 0 && res) {
+        sa = (struct sockaddr_in *)res->ai_addr;
+        if (!inet_ntop(AF_INET, &sa->sin_addr, out, (socklen_t)n))
+            out[0] = '\0';
+    }
+    if (res)
+        freeaddrinfo(res);
+}
+
+/* Look up one setting and store it; keeps the last good address if a lookup fails.
+ * "not found" is logged once per setting (a meter that is off would otherwise log every
+ * 30 s, SD card wear). */
+static int swr_warn_single, swr_warn_hf, swr_warn_lf;
+
+static void swr_wifi_update_one(const char *label, const char *cfg, char *num, int *warned)
+{
+    char got[64];
+    char old[64];
+
+    swr_wifi_lookup(cfg, got, sizeof(got));
+    pthread_mutex_lock(&swr_wifi_ip_lock);
+    snprintf(old, sizeof(old), "%s", num);
+    if (got[0])
+        snprintf(num, 64, "%s", got);
+    pthread_mutex_unlock(&swr_wifi_ip_lock);
+    if (got[0] && strcmp(old, got) != 0) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Swr_wifi. %s meter %s = %s\n", line_number++, label, cfg, got);
+    } else if (!got[0] && !old[0] && !*warned) {
+        *warned = 1;
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Swr_wifi. %s meter %s: not found yet (trying every 30 s, logged once)\n",
+            line_number++, label, cfg);
+    }
+}
+
+static void swr_wifi_resolve_all(void)
+{
+    if (G_swr_wifi_meter_ip[0])
+        swr_wifi_update_one("SWR_METER_IP", G_swr_wifi_meter_ip, swr_num_single, &swr_warn_single);
+    if (G_swr_wifi_meter_ip_hf[0])
+        swr_wifi_update_one("HF", G_swr_wifi_meter_ip_hf, swr_num_hf, &swr_warn_hf);
+    if (G_swr_wifi_meter_ip_lf[0])
+        swr_wifi_update_one("LF", G_swr_wifi_meter_ip_lf, swr_num_lf, &swr_warn_lf);
+}
+
+static int swr_wifi_any_name(void)
+{
+    return (G_swr_wifi_meter_ip[0] && !swr_wifi_is_numeric(G_swr_wifi_meter_ip))
+        || (G_swr_wifi_meter_ip_hf[0] && !swr_wifi_is_numeric(G_swr_wifi_meter_ip_hf))
+        || (G_swr_wifi_meter_ip_lf[0] && !swr_wifi_is_numeric(G_swr_wifi_meter_ip_lf));
+}
+
+static void *swr_wifi_resolver_thread(void *arg)
+{
+    int waited;
+
+    (void)arg;
+    Set_Thread_Name("swr-resolve");
+    while (G_all_threads_run) {
+        swr_wifi_resolve_all();
+        for (waited = 0; waited < SWR_WIFI_RESOLVE_MS && G_all_threads_run; waited += 200)
+            usleep(200000);
+    }
+    return NULL;
+}
+
+/* Should this packet (from src_ip) be used? Also says which band is active. */
+static int swr_wifi_take(const char *src_ip)
+{
+    char active[64], other[64];
+    int lf;
+
+    if (!src_ip[0])
+        return 1;
+    pthread_mutex_lock(&swr_wifi_ip_lock);
+    if (!swr_wifi_two_meters()) {
+        snprintf(active, sizeof(active), "%s", swr_num_single);
+        other[0] = '\0';
+    } else {
+        lf = swr_wifi_band_is_lf();
+        snprintf(active, sizeof(active), "%s", lf ? swr_num_lf : swr_num_hf);
+        snprintf(other, sizeof(other), "%s", lf ? swr_num_hf : swr_num_lf);
+    }
+    pthread_mutex_unlock(&swr_wifi_ip_lock);
+
+    if (active[0])
+        return strcmp(active, src_ip) == 0;
+    if (other[0] && strcmp(other, src_ip) == 0)
+        return 0;      /* the other band's meter */
+    return 1;          /* active meter not set / not looked up yet: any other meter */
+}
+
+/* Numeric IP of the active meter from mscc.ini ("" if unknown), for HTTP reset / tune. */
+static void swr_wifi_cfg_num(char *out, size_t n)
+{
+    pthread_mutex_lock(&swr_wifi_ip_lock);
+    if (!swr_wifi_two_meters())
+        snprintf(out, n, "%s", swr_num_single);
+    else
+        snprintf(out, n, "%s", swr_wifi_band_is_lf() ? swr_num_lf : swr_num_hf);
+    pthread_mutex_unlock(&swr_wifi_ip_lock);
+}
 
 /* ---- minimal JSON number extractors (no libjson dependency) ---- */
 
@@ -171,10 +332,14 @@ static void swr_wifi_send_fault(int fault, int online)
 {
     byte data[6];
     struct in_addr a;
-    const char *ip = G_swr_wifi_learned_ip[0] ? G_swr_wifi_learned_ip : G_swr_wifi_meter_ip;
+    char ip[64];
 
     if (!(G_Remote_GUI_Attached == TRUE && G_MSCC_Initialized == TRUE))
         return;
+    if (G_swr_wifi_learned_ip[0])
+        snprintf(ip, sizeof(ip), "%s", G_swr_wifi_learned_ip);
+    else
+        swr_wifi_cfg_num(ip, sizeof(ip));
 
     data[0] = (byte)(fault ? 1 : 0);
     data[1] = (byte)(online ? 1 : 0);
@@ -294,9 +459,13 @@ static void swr_wifi_http_reset(const char *meter_ip)
  * The meter also clears the flag itself after the allowance time. */
 #define SWR_WIFI_TUNE_TIMEOUT_MS 300
 
-static const char *swr_wifi_ip(void)
+/* Meter IP for HTTP: the one heard (learned), else the active one from mscc.ini. */
+static void swr_wifi_ip(char *out, size_t n)
 {
-    return G_swr_wifi_learned_ip[0] ? G_swr_wifi_learned_ip : G_swr_wifi_meter_ip;
+    if (G_swr_wifi_learned_ip[0])
+        snprintf(out, n, "%s", G_swr_wifi_learned_ip);
+    else
+        swr_wifi_cfg_num(out, n);
 }
 
 static void swr_wifi_send_tune(int on, int timeout_ms)
@@ -306,7 +475,7 @@ static void swr_wifi_send_tune(int on, int timeout_ms)
     int got;
     const char *path = on ? "/api?tune=1" : "/api?tune=0";
 
-    snprintf(ip, sizeof(ip), "%s", swr_wifi_ip());
+    swr_wifi_ip(ip, sizeof(ip));
     if (!ip[0])
         return;
     got = swr_wifi_http_get(ip, path, timeout_ms, resp, (int)sizeof(resp));
@@ -331,8 +500,10 @@ static void *swr_wifi_tune_off_thread(void *arg)
 void Swr_wifi_tune(int on)
 {
     pthread_t t;
+    char ip[64];
 
-    if (!G_swr_wifi_enable || !G_swr_wifi_online || !swr_wifi_ip()[0])
+    swr_wifi_ip(ip, sizeof(ip));
+    if (!G_swr_wifi_enable || !G_swr_wifi_online || !ip[0])
         return;
     if (on) {
         swr_wifi_send_tune(1, SWR_WIFI_TUNE_TIMEOUT_MS);
@@ -357,8 +528,7 @@ static void *swr_wifi_reset_thread(void *arg)
     uint8_t saved = G_swr_wifi_http_reset;
 
     (void)arg;
-    snprintf(ip, sizeof(ip), "%s",
-        G_swr_wifi_learned_ip[0] ? G_swr_wifi_learned_ip : G_swr_wifi_meter_ip);
+    swr_wifi_ip(ip, sizeof(ip));
     if (ip[0]) {
         G_swr_wifi_http_reset = 1;      /* explicit request: not gated by the auto setting */
         swr_wifi_http_reset(ip);
@@ -376,12 +546,12 @@ static void *swr_wifi_reset_thread(void *arg)
 void Swr_wifi_client_reset(void)
 {
     pthread_t t;
+    char ip[64];
 
+    swr_wifi_ip(ip, sizeof(ip));
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Swr_wifi_client_reset. CMD_SWR_METER_RESET from client (meter %s)\n",
-        line_number++,
-        G_swr_wifi_learned_ip[0] ? G_swr_wifi_learned_ip :
-        (G_swr_wifi_meter_ip[0] ? G_swr_wifi_meter_ip : "unknown"));
+        line_number++, ip[0] ? ip : "unknown");
     if (swr_wifi_reset_busy) {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Swr_wifi_client_reset. reset already running, ignored\n",
@@ -470,16 +640,19 @@ void *Swr_wifi_meter_main(void *param)
     char src_ip[64];
     char message[256];
     struct timespec ts;
+    int side, last_side = -1;   /* 0 = one meter, 1 = HF meter active, 2 = LF meter active */
 
     (void)param;
 
     print_time(0);
     fprintf(G_fp_logfile,
-        "[%d] Swr_wifi_meter_main STARTED. enable=%u port=%u filter_ip=%s timeout_ms=%d to_gui=%u\n",
+        "[%d] Swr_wifi_meter_main STARTED. enable=%u port=%u filter_ip=%s hf=%s lf=%s timeout_ms=%d to_gui=%u\n",
         line_number++,
         (unsigned)G_swr_wifi_enable,
         (unsigned)G_swr_wifi_port,
         G_swr_wifi_meter_ip[0] ? G_swr_wifi_meter_ip : "(any)",
+        G_swr_wifi_meter_ip_hf[0] ? G_swr_wifi_meter_ip_hf : "-",
+        G_swr_wifi_meter_ip_lf[0] ? G_swr_wifi_meter_ip_lf : "-",
         G_swr_wifi_timeout_ms,
         (unsigned)G_swr_wifi_to_gui);
 
@@ -500,16 +673,40 @@ void *Swr_wifi_meter_main(void *param)
         now_ms = (unsigned long long)ts.tv_sec * 1000ull
             + (unsigned long long)ts.tv_nsec / 1000000ull;
 
+        /* 3.227: two meters - the band in use picks the meter. On a switch, start fresh:
+         * the old meter's readings, fault and TX block don't carry over (the new band's
+         * meter protects it; going back, a still-latched fault blocks TX again at once). */
+        side = swr_wifi_two_meters() ? (swr_wifi_band_is_lf() ? 2 : 1) : 0;
+        if (side != last_side) {
+            if (last_side != -1) {
+                print_time(0);
+                fprintf(G_fp_logfile, "[%d] Swr_wifi. band now %s: using the %s meter (%s)%s\n",
+                    line_number++, side == 2 ? "LF" : "HF", side == 2 ? "LF" : "HF",
+                    side == 2 ? (G_swr_wifi_meter_ip_lf[0] ? G_swr_wifi_meter_ip_lf : "any but HF's")
+                              : (G_swr_wifi_meter_ip_hf[0] ? G_swr_wifi_meter_ip_hf : "any but LF's"),
+                    G_swr_fault_tx_block ? "; old meter's TX block released" : "");
+                G_swr_fault_tx_block = 0;
+                G_swr_wifi_online = 0;
+                G_swr_wifi_fault = 0;
+                G_swr_wifi_learned_ip[0] = '\0';
+                prev_fault = 0;
+                last_pkt_ms = 0;
+                last_send_ms = 0;
+                first_good = 1;
+                swr_wifi_zero_gui();
+                zero_sent = 1;
+            }
+            last_side = side;
+        }
+
         if (n > 0) {
             buf[n] = '\0';
             if (!inet_ntop(AF_INET, &src.sin_addr, src_ip, sizeof(src_ip)))
                 src_ip[0] = '\0';
 
-            /* Optional fixed IP filter from mscc.ini */
-            if (G_swr_wifi_meter_ip[0] && src_ip[0]
-                && strcmp(G_swr_wifi_meter_ip, src_ip) != 0) {
+            /* IP filter from mscc.ini (one meter, or the active band's meter) */
+            if (!swr_wifi_take(src_ip))
                 continue;
-            }
 
             if (src_ip[0]) {
                 if (strcmp(G_swr_wifi_learned_ip, src_ip) != 0) {
@@ -669,6 +866,21 @@ int Start_swr_wifi_meter_thread(void)
         return 1;
     }
 
+    /* 3.227: meter addresses. Numbers only: set now. Any name: looked up in its own thread. */
+    if (swr_wifi_any_name()) {
+        pthread_t rt;
+
+        if (pthread_create(&rt, NULL, swr_wifi_resolver_thread, NULL) == 0) {
+            pthread_detach(rt);
+        } else {
+            print_time(0);
+            fprintf(G_fp_logfile, "[%d] Swr_wifi. name lookup thread FAILED; names not used\n",
+                line_number++);
+        }
+    } else {
+        swr_wifi_resolve_all();
+    }
+
     print_time(0);
     fprintf(G_fp_logfile, "[%d] main. Starting Swr_wifi_meter thread\n", line_number++);
     G_swr_wifi_thread_rc = pthread_create(&G_swr_wifi_thread, NULL,
@@ -685,6 +897,32 @@ int Start_swr_wifi_meter_thread(void)
             "[%d] main. Swr_wifi_meter thread Started\n", line_number++);
     }
     return status;
+}
+
+/* KEY=value; -> dst (trimmed, "" when empty). Only when KEY= is in this record. */
+static void swr_wifi_parse_str(const char *record, const char *key, char *dst, size_t n)
+{
+    const char *start = strstr(record, key);
+    const char *end;
+    size_t len;
+
+    if (!start)
+        return;
+    start += strlen(key);
+    end = strchr(start, ';');
+    if (!end)
+        end = start + strlen(start);
+    while (start < end && isspace((unsigned char)*start))
+        start++;
+    while (end > start && isspace((unsigned char)end[-1]))
+        end--;
+    len = (size_t)(end - start);
+    if (len >= n)
+        len = n - 1;
+    memcpy(dst, start, len);
+    dst[len] = '\0';
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Parse_mscc_record. %s %s\n", line_number++, key, dst[0] ? dst : "(not set)");
 }
 
 void Parse_swr_wifi_record(const char *record)
@@ -742,6 +980,10 @@ void Parse_swr_wifi_record(const char *record)
             G_swr_wifi_meter_ip[0] ? G_swr_wifi_meter_ip : "(any)");
     }
 
+    /* 3.227: two meters (HF / LF), IP or name each; see swr_wifi_two_meters() */
+    swr_wifi_parse_str(record, "SWR_METER_IP_HF=", G_swr_wifi_meter_ip_hf, sizeof(G_swr_wifi_meter_ip_hf));
+    swr_wifi_parse_str(record, "SWR_METER_IP_LF=", G_swr_wifi_meter_ip_lf, sizeof(G_swr_wifi_meter_ip_lf));
+
     parameter = strstr(record, "SWR_METER_TIMEOUT=");
     if (parameter != NULL) {
         length = (int)strlen("SWR_METER_TIMEOUT=");
@@ -763,7 +1005,7 @@ void Parse_swr_wifi_record(const char *record)
             line_number++, (int)G_swr_wifi_http_reset);
     }
 
-    /* SWR_METER_TO_GUI=1 → push 0x0B/0x0C/0x0D to client (default 0: ingest/log only) */
+    /* SWR_METER_TO_GUI=0 → ingest/log only (default 1: push 0x0B/0x0C/0x0D to client, 3.227) */
     parameter = strstr(record, "SWR_METER_TO_GUI=");
     if (parameter != NULL) {
         length = (int)strlen("SWR_METER_TO_GUI=");

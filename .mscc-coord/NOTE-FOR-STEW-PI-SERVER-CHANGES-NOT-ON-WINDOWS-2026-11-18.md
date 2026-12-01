@@ -359,6 +359,18 @@ Windows servers, but some of it may be worth doing there too.
 - **Core files:** `mscc.sh` sets `ulimit -c unlimited`, so a crashing server leaves
   `~/mscc/core.<pid>` for gdb.
 
+## R12-01-1: Pi ms-sdr 3.227, two SWR meters and readings on by default
+
+All in `swr_wifi_meter.c`; the details, the meter set-up (broadcast x.x.x.255) and the WPF side are
+in `NOTE-FOR-STEW-SWR-METER-TWO-METERS-2026-12-01.md`.
+
+- `SWR_METER_IP_HF=` / `SWR_METER_IP_LF=` (IP or name): the band picks the meter (LF below 1.8 MHz,
+  from `G_tune_freq`), switching by itself; a switch clears the old meter's readings, fault and TX
+  block. Names are looked up in their own thread; "not found" is logged once.
+- `SWR_METER_IP=` may now be a name (before, a name dropped every reading).
+- `SWR_METER_TO_GUI` defaults to 1 (was 0). Until the Windows ms-sdr does the same, WPF 12.1.1 with
+  the Windows servers shows faults but no readings.
+
 ## FYI: Black Pill 3.23 uses your USB names
 
 The Black Pill now uses the same USB names as your PSoC images: "Multus IQ", "Multus IQ Sound",

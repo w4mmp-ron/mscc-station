@@ -13,8 +13,8 @@ releases stay there for roll-back). Put the `.deb` file in a folder on the Pi an
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.113 | required: servers (ms-sdr 3.226, recv 3.160, trans 3.167), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
-| `mscc` (Zero) | 1.0.113+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` | 1.0.114 | required: servers (ms-sdr 3.227, recv 3.160, trans 3.167), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` (Zero) | 1.0.114+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
 
 ```bash
 cd /path/to/the/downloaded/debs
@@ -50,6 +50,11 @@ Then: log out/in (first install) → **MSCC Init** → **MSCC Start** → connec
 
 If a server crashes, it leaves a core file `~/mscc/core.<number>` (since 1.0.113). Send it with
 the server logs (`~/.local/mscc/`); `gdb ~/mscc/<server> ~/mscc/core.<number>`, then `bt`, shows where.
+
+**WiFi SWR meter:** set the meter to broadcast to your network (UDP target `x.x.x.255`, port 6999);
+ms-sdr on the Pi reads it and sends the readings to the client. Two meters (HF and LF), since 1.0.114:
+add `SWR_METER_IP_HF=hf-swr-meter.local;` and `SWR_METER_IP_LF=lf-swr-meter.local;` (IP or name) to
+`~/.local/mscc/mscc.ini`; below 1.8 MHz ms-sdr uses the LF meter. Restart the servers after a change.
 
 ## Firmware upload
 

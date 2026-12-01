@@ -96,7 +96,11 @@ Implementation (ms-sdr Linux — done)
   mscc.ini keys (HOME/mscc.ini):
     SWR_METER=1;                 # 0 disables thread
     SWR_METER_PORT=6999;
-    SWR_METER_IP=x.x.x.x;        # optional source filter; omit = any / auto-learn
+    SWR_METER_IP=x.x.x.x;        # optional source filter; omit = any / auto-learn (IP or name, 3.227+)
+    SWR_METER_IP_HF=hf-swr-meter.local;  # two meters (3.227+, e.g. Maximus): HF meter, IP or name
+    SWR_METER_IP_LF=lf-swr-meter.local;  # LF meter; below 1.8 MHz ms-sdr uses this one, else HF;
+                                 # switches by itself on a band change. Either set = SWR_METER_IP unused.
+    SWR_METER_TO_GUI=1;          # readings to the client; default 1 since 3.227 (was 0), 0 = log only
     SWR_METER_TIMEOUT=3000;      # ms offline → zero meters
     SWR_METER_HTTP_RESET=1;      # enables Swr_wifi_request_reset() helper
 

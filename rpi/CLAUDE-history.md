@@ -2282,3 +2282,11 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 
 - Windows installer only: Stew's cmd-128 Windows servers (ms-sdr 3.219, recv 3.158, trans 3.162; Pi catch-up groups 1-4 from cmd-125), WPF renumbered 12.1.0 (no code change). Ron tests later. Pi mscc 1.0.113 / Zero 1.0.113+zero1 reused.
 - MSCC.aip paths relative (SourceDir payload, SetupFolder ..\..\..\installers\windows, Readme settings-note.rtf); first real build with them. Old root MSCC.aip and mscc-ui/MSCC.aip removed (Stew's release-layout note; reply note to Stew).
+
+## R12-01-1 (2026-12-01, Ron "cut release")
+
+- Pi ms-sdr 3.227 (swr_wifi_meter.c): two SWR meters SWR_METER_IP_HF / _LF (IP or name, band picks: LF below 1.8 MHz from G_tune_freq; switch resets readings / fault / TX block), names looked up in their own thread every 30 s ("not found" logged once), SWR_METER_IP may be a name (bug: a name dropped every packet), SWR_METER_TO_GUI default 1. First version set by hand (no build bump). Tested on zero2 with one HF meter (fault, TUN refused, RESET).
+- WPF 12.1.1: SWR Meter Settings section removed (box, UDP port, HF/LF IP), client listener + meter filter removed; RESET fallback uses ms-sdr's reported meter IP. Windows Operator's Guide Release-1 DRAFT 6.4 + Appendix C updated.
+- Pi mscc 1.0.114 (vs 1.0.113: control + ms-sdr; 128 files), Zero 1.0.114+zero1 (130). ClamAV 28198 + Defender clean. Windows servers unchanged.
+- Found while testing: the Zero 2 W's WiFi misses ~15% of broadcasts (proficio's WiFi on the same AP 0%); Ron: network issue, no changes. Both Pis' mscc.ini: SWR_METER_IP_HF/LF names + SWR_METER_TIMEOUT=6000.
+- R12-01-0 GitHub release deleted (Ron) before this one.
