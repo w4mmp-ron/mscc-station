@@ -2277,3 +2277,8 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 - Pi mscc 1.0.113 (file-by-file vs 1.0.112: control, mscc.sh, 3 servers; 128 files), Zero 1.0.113+zero1; installed on zero2 and proficio. ClamAV clean.
 - WPF 11.30.3: TX BW saved (TX_BW) + warning above 3 kHz, Remote window place / size saved, one illegal-frequency retune per episode (Avalonia 7c815f67 port). Windows servers unchanged. Defender clean.
 - Pi install guide: keep only the newest mscc .deb in the folder (apt took an old one on 11-30); core file line; Avalonia lines removed (no Avalonia in a release).
+
+## R12-01-0 (2026-12-01, Ron "cut release")
+
+- Windows installer only: Stew's cmd-128 Windows servers (ms-sdr 3.219, recv 3.158, trans 3.162; Pi catch-up groups 1-4 from cmd-125), WPF renumbered 12.1.0 (no code change). Ron tests later. Pi mscc 1.0.113 / Zero 1.0.113+zero1 reused.
+- MSCC.aip paths relative (SourceDir payload, SetupFolder ..\..\..\installers\windows, Readme settings-note.rtf); first real build with them. Old root MSCC.aip and mscc-ui/MSCC.aip removed (Stew's release-layout note; reply note to Stew).

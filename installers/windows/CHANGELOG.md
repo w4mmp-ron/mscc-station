@@ -2,6 +2,15 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-01-0 — 2026-12-01  (WPF 12.1.0; Windows servers ms-sdr 3.219, recv 3.158, trans 3.162)
+
+### Changed
+- **Windows servers updated (Stew's builds):** they catch up with the Raspberry Pi servers: FM transmit and receive filters, CTCSS tone and noise squelch (the TONE / SQL buttons now work on Windows), session release on Disconnect, SWR fault blocks transmit in the server, real SWR and S-meter to WSJT-X over CAT, stored CW carrier (`CW_CARRIER=1;`, off by default) and the remote mic buffer (`BUFFER_MS=` in `remote-mic.ini`).
+- WPF client: no code change since 11.30.3; renumbered 12.1.0.
+
+### Tested
+- Servers: Stew's desk tests only (connect, SWR trip blocks transmit, CW). Not yet on the air with FM, session release or calibration writes.
+
 ## R11-30-3 — 2026-11-30  (WPF 11.30.3; Windows servers unchanged: ms-sdr 3.214, recv 3.155, trans 3.159)
 
 ### Changed

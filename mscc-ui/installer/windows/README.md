@@ -2,8 +2,8 @@
 
 Actual Installer (10.8) project for MSCC on Windows. Replaces building from `C:\mscc-net9`.
 
-- `MSCC.aip`: the project. SourceDir = `payload\`, SetupFolder = `worktrees\installers\windows`.
-  Copied from `worktrees\MSCC.aip` (R10-31-2); the paths are absolute, so fix them on another PC.
+- `MSCC.aip`: the project (the only one). Its paths are relative to this folder (SourceDir = `payload`,
+  SetupFolder = `..\..\..\installers\windows`, Readme = `settings-note.rtf`), so it builds on any PC.
 - `payload\`: exactly what gets installed to `<SystemDrive>\mscc-net9`.
 - `stage.ps1`: copies the build outputs (servers, client, remote, deploy scripts, factory) into `payload\`.
 

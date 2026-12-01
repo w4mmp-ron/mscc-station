@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R11-30-3** · 2026-11-30
+**Release R12-01-0** · 2026-12-01
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R11-30-3-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R12-01-0-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.113_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.113+zero1_arm64.deb` instead of `mscc_1.0.113_arm64.deb` |
 
@@ -21,14 +21,14 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 11.30.3 | — | — |
-| ms-sdr (server) | 3.214 | 3.226 | 3.215 |
-| recv (receive server) | 3.155 | 3.160 | 3.157 |
-| trans (transmit server) | 3.159 | 3.167 | 3.163 |
+| MSCC client | WPF 12.1.0 | — | — |
+| ms-sdr (server) | 3.219 | 3.226 | 3.215 |
+| recv (receive server) | 3.158 | 3.160 | 3.157 |
+| trans (transmit server) | 3.162 | 3.167 | 3.163 |
 
-WPF 11.30.3: TX BW is remembered and warns above 3 kHz; the Remote window keeps its place and size. 11.30.2: Save to Skin keeps the spectrum colours in a skin; S/W opens and closes with one button. 11.30.1: SWR meter by name fixed. 11.30.0: FM TONE / SQL, SIMPLEX, SWR fault shown once. Details: Windows change log.
+Windows servers 3.219 / 3.158 / 3.162: they now have the Pi features below (FM, session release, SWR over CAT, CW carrier, mic buffer); not yet tested on the air. WPF 12.1.0: TX BW remembered, warns above 3 kHz; Remote window keeps its place. 11.30.2: Save to Skin. 11.30.0: FM TONE / SQL. Details: Windows change log.
 
-Pi ms-sdr 3.226, mscc 1.0.113: code clean-up (no change in use), core file on a server crash. Pi FM (trans 3.166 / 3.167, recv 3.159 / 3.160, ms-sdr 3.220): transmit audio 300 Hz to 3 kHz with pre-emphasis, CTCSS tone for repeaters; receive 300 Hz to 3 kHz, noise squelch (`FM_SQUELCH=0;` in the Pi's mscc.ini turns it off), ±7.5 kHz filter. Pi ms-sdr 3.219: a released session gets no more traffic; 3.218: real SWR to WSJT-X over CAT. Pi trans 3.165: remote mic buffer `BUFFER_MS=`. Stored CW carrier: `CW_CARRIER=1;` in the Pi's mscc.ini (Pi install guide). `mscc status` lists packages, servers, firmware and the newest release. Windows ms-sdr 3.214: Zadig or WinUSB (Black Pill 3.17+ needs no Zadig).
+Pi ms-sdr 3.226, mscc 1.0.113: code clean-up (no change in use), core file on a server crash. Pi FM (trans 3.166 / 3.167, recv 3.159 / 3.160, ms-sdr 3.220): transmit audio 300 Hz to 3 kHz with pre-emphasis, CTCSS tone for repeaters; receive 300 Hz to 3 kHz, noise squelch (`FM_SQUELCH=0;` in the Pi's mscc.ini turns it off), ±7.5 kHz filter. Pi ms-sdr 3.219: a released session gets no more traffic; 3.218: real SWR to WSJT-X over CAT. Pi trans 3.165: remote mic buffer `BUFFER_MS=`. Stored CW carrier: `CW_CARRIER=1;` in the Pi's mscc.ini (Pi install guide). `mscc status` lists packages, servers, firmware and the newest release. Windows ms-sdr 3.214 and later: Zadig or WinUSB (Black Pill 3.17+ needs no Zadig).
 
 Windows and Pi server numbers differ because each build counts up on its own.
 
