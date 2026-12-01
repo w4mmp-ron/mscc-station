@@ -376,6 +376,23 @@ void ssb_modulate(sp_cplx *samps) {
 #ifndef FM_PEAK_DEV_HZ
 #define FM_PEAK_DEV_HZ 5000.0f
 #endif
+#define FM_NARROW_DEV_HZ 2500.0f
+
+/*
+ * trans 3.168 (2026-12-01, Ron): FCC 97.307(f)(1): below 29.0 MHz an angle-modulated
+ * emission may not have a modulation index above 1 at the highest audio frequency (3 kHz
+ * low-pass here -> deviation <= 3 kHz). ms-sdr 3.228 checks the transmit frequency at every
+ * key-up and sends CMD_SET_TX_HICUT 0x83 (narrow, 2.5 kHz, index 0.83) below 29.0 MHz or
+ * 0x82 (wide, 5 kHz) at 29.0 MHz and up. Default wide (older ms-sdr never sends it).
+ */
+static double fm_peak_dev_hz = FM_PEAK_DEV_HZ;
+
+/* narrow = 1: 2.5 kHz peak deviation, 0: 5 kHz. Returns the deviation in Hz. */
+double fm_dev_set(int narrow)
+{
+    fm_peak_dev_hz = narrow ? FM_NARROW_DEV_HZ : FM_PEAK_DEV_HZ;
+    return fm_peak_dev_hz;
+}
 
 /*
  * trans 3.166 (2026-11-29, Ron): FM transmit audio chain, as in a normal FM rig:
@@ -468,7 +485,7 @@ void fm_modulate_reset(void)
 void fm_modulate(sp_cplx *samps) {
     int i;
     sp_float gain = 0.85f;
-    sp_float dev_inc = (sp_float)(TPI * (double)FM_PEAK_DEV_HZ / (double)mystate.samplerate);
+    sp_float dev_inc = (sp_float)(TPI * fm_peak_dev_hz / (double)mystate.samplerate);
     static sp_float fm_audio_phase = 0.0f;
     static sp_float fm_dc = 0.0f;
     static int fm_peak_log_skip = 0;
@@ -522,7 +539,7 @@ void fm_modulate(sp_cplx *samps) {
     if (fm_peak_log_skip == 0 && G_fp_logfile) {
         print_time();
         fprintf(G_fp_logfile, "[%d] fm_modulate. peak|audio|=%.3f (1.0 => ~%.0f Hz dev)\n",
-                line_number++, peak, (double)FM_PEAK_DEV_HZ);
+                line_number++, peak, fm_peak_dev_hz);
         fm_peak_log_skip = 100;
     } else if (fm_peak_log_skip > 0) {
         fm_peak_log_skip--;

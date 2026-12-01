@@ -13,8 +13,8 @@ releases stay there for roll-back). Put the `.deb` file in a folder on the Pi an
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.114 | required: servers (ms-sdr 3.227, recv 3.160, trans 3.167), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
-| `mscc` (Zero) | 1.0.114+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` | 1.0.115 | required: servers (ms-sdr 3.228, recv 3.160, trans 3.168), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` (Zero) | 1.0.115+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
 
 ```bash
 cd /path/to/the/downloaded/debs
@@ -98,5 +98,9 @@ mscc start
 In FM the receive server mutes the audio while it hears only noise. The client's **SQL** button
 (FM only) turns it on or off while you operate and wins over this line. The **TONE** list next to
 it sends a CTCSS tone for repeaters. Pi servers only (not the Windows servers yet).
+
+FM transmit deviation follows the transmit frequency, nothing to set: 5 kHz from 29.0 MHz up
+(10 m repeaters and simplex, 29.600), 2.5 kHz below 29.0 MHz, where the FCC limits FM to a
+modulation index of 1 (since 1.0.115).
 
 Full how-to: [`../../rpi/mscc-deb/INSTALL-FOR-PI.md`](../../rpi/mscc-deb/INSTALL-FOR-PI.md).

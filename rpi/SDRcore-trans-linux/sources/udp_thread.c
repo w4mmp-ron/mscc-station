@@ -1492,9 +1492,15 @@ void *UDP_Thread(void *my_param) {
                 break;
 
             case CMD_SET_TX_HICUT:
-                /* 3.167: overloaded. 0x40..0x72 = CTCSS (off / 50 tones); 0x80 / 0x81 = recv FM squelch (ignored here). */
+                /* 3.167: overloaded. 0x40..0x72 = CTCSS (off / 50 tones); 0x80 / 0x81 = recv FM squelch (ignored here).
+                 * 3.168: 0x82 / 0x83 = FM deviation wide 5 kHz / narrow 2.5 kHz (from ms-sdr at key-up). */
                 if (t_opcode_data >= 0x40) {
-                    if (t_opcode_data <= 0x72) {
+                    if (t_opcode_data == 0x82 || t_opcode_data == 0x83) {
+                        double dev = fm_dev_set(t_opcode_data == 0x83);
+                        print_time();
+                        fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_TX_HICUT 0x%X: FM deviation %.0f Hz\n",
+                                line_number++, t_opcode_data, dev);
+                    } else if (t_opcode_data <= 0x72) {
                         double hz = fm_ctcss_set(t_opcode_data);
                         print_time();
                         fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_TX_HICUT 0x%X: CTCSS %s %.1f Hz\n",

@@ -371,6 +371,31 @@ in `NOTE-FOR-STEW-SWR-METER-TWO-METERS-2026-12-01.md`.
 - `SWR_METER_TO_GUI` defaults to 1 (was 0). Until the Windows ms-sdr does the same, WPF 12.1.1 with
   the Windows servers shows faults but no readings.
 
+## R12-01-2: Pi ms-sdr 3.228 + trans 3.168, FM deviation by frequency
+
+Stew, the FCC rule (97.307(f)(1)) limits FM below 29.0 MHz to a modulation index of 1 at the
+highest audio frequency. Our FM audio goes up to 3 kHz, so below 29.0 MHz the deviation has to stay
+under about 3 kHz. From 29.0 to 29.7 MHz there is no deviation limit, and the repeaters and 29.600
+simplex use 5 kHz. Until now we always sent 5 kHz.
+
+What the Pi servers do now:
+1. Each time the radio keys, before it transmits, ms-sdr looks at the transmit frequency (the
+   split transmit frequency when split is on) and tells trans "narrow" below 29.0 MHz, "wide"
+   from 29.0 MHz up. It reuses the FM command we already share for the tone and squelch
+   (CMD_SET_TX_HICUT 0xD3): 0x82 = wide 5 kHz, 0x83 = narrow 2.5 kHz. Older servers ignore
+   those two values, so mixed versions are safe.
+2. trans sends 2.5 kHz in narrow (index about 0.83), 5 kHz in wide. The CTCSS tone keeps its
+   share. Power does not change. The trans log shows "FM deviation 5000 Hz" or "2500 Hz".
+3. Nothing to set in the client.
+
+Files: ms-sdr `main.c` (SetModeRxTx), `version.h`; trans `dsputils.c` / `.h` (fm_dev_set),
+`udp_thread.c`, `extern.h`. Tested on the radio with the Pi Zero: 29.600 gave 5000, 28.900
+gave 2500 (log check; deviation not measured on an instrument).
+
+Question: can you add the same to the Windows and Ubuntu ms-sdr and trans?
+
+73, Ron
+
 ## FYI: Black Pill 3.23 uses your USB names
 
 The Black Pill now uses the same USB names as your PSoC images: "Multus IQ", "Multus IQ Sound",

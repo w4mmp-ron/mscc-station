@@ -2290,3 +2290,9 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 - Pi mscc 1.0.114 (vs 1.0.113: control + ms-sdr; 128 files), Zero 1.0.114+zero1 (130). ClamAV 28198 + Defender clean. Windows servers unchanged.
 - Found while testing: the Zero 2 W's WiFi misses ~15% of broadcasts (proficio's WiFi on the same AP 0%); Ron: network issue, no changes. Both Pis' mscc.ini: SWR_METER_IP_HF/LF names + SWR_METER_TIMEOUT=6000.
 - R12-01-0 GitHub release deleted (Ron) before this one.
+
+## R12-01-2 (2026-12-01, Ron "cut release")
+
+- FM deviation by transmit frequency (FCC 97.307(f)(1): index <= 1 below 29.0 MHz; 29.0-29.7 only the bandwidth rules). Pi ms-sdr 3.228 main.c SetModeRxTx: at every key-up, before keying, TX freq (split TX freq if split) < 29.0 MHz -> CMD_SET_TX_HICUT 0xD3 0x83 (narrow) else 0x82 (wide) to trans. trans 3.168 fm_dev_set: 2.5 kHz / 5 kHz peak deviation (default 5 kHz; old servers ignore 0x82 / 0x83). Tested on zero2 (log): 29.600 -> 5000 Hz, 28.900 -> 2500 Hz. Deviation not measured.
+- FM power notes (Ron's questions): FM output = band cal (one per band, all modes) x FM POWER x 0.85, no ALC in FM, mic sets deviation only; TUN in FM = TUNE mode carrier at TUNE power. Ron: no band / mode guards (FM on 60 m / 30 m not blocked; operator's job).
+- Pi mscc 1.0.115 (vs 1.0.114: control + ms-sdr + trans; 128 files), Zero 1.0.115+zero1 (130). ClamAV 28198 clean. Installed on zero2 + proficio. Windows installer R12-01-1 reused unchanged (WPF 12.1.1, Windows servers unchanged).

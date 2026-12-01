@@ -769,6 +769,14 @@ int SetModeRxTx(int transmit, int tx_delay) {
             } else {
                 freq_queue_add(G_Split_TX_FREQ);
             }
+            {
+                /* 3.228 (2026-12-01, Ron): FCC 97.307(f)(1), FM index <= 1 below 29.0 MHz.
+                 * Tell trans the FM deviation before keying: 0x83 = 2.5 kHz below 29.0 MHz,
+                 * 0x82 = 5 kHz at 29.0 MHz and up (CMD_SET_TX_HICUT overload, trans 3.168).
+                 * Sent at every key-up, every mode (one packet); trans uses it only in FM. */
+                uint32_t tx_freq = (G_Split == FALSE) ? G_tune_freq : (uint32_t)G_Split_TX_FREQ;
+                SDRcore_trans_send_param(CMD_SET_TX_HICUT, (tx_freq < 29000000) ? 0x83 : 0x82);
+            }
             ret = srSetPTTGetCWInp(transmit, &key);
         } else {
             ret = srSetPTTGetCWInp(transmit, &key);
