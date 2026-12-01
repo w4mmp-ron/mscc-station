@@ -53,8 +53,9 @@ The Pi and Windows servers do the same job and are kept functionally identical (
 - Version numbers live only in the **Software Versions Addendum**
   (`docs/manuals/MSCC-Software-Versions-Addendum.md` + `.pdf`). Guides say "see the Software
   Versions Addendum" and never carry version numbers in their text.
-- ms-sdr bumps its own `VERSION_MINOR` on every build (Pi: `bump-version.sh`; Windows: pre-build
-  event). recv / trans: `VERSION_MINOR` in `sources/extern.h`, bumped by hand.
+- Windows ms-sdr bumps its own `VERSION_MINOR` on every build (pre-build event). Pi ms-sdr does not
+  (since 2026-12-01): raise it by hand once per change (`make bump-version`). recv / trans:
+  `VERSION_MINOR` in `sources/extern.h`, bumped by hand.
 
 ## "Cut release" checklist
 
@@ -72,8 +73,8 @@ both sides in the same release:
 - When Stew ships Ubuntu packages, they go in this same release (table rows + Downloads lines);
   until then a release has no Ubuntu files.
 
-1. **Pi ms-sdr version.h:** the Pi build bumps its own copy; put the Pi's copy back into
-   `rpi/ms-sdr-linux/source/version.h` (Pi -> repo only).
+1. **Pi ms-sdr version.h:** raised by hand in the repo once per change (a Pi build no longer
+   changes it); check that the built ms-sdr reports the same number.
 2. **Installers** for whatever changed (an unchanged one is reused and marked "unchanged"):
    - Windows: build the servers and/or the client, run `pwsh mscc-ui/installer/windows/stage.ps1`,
      set `AppVersion` and `SetupFileName` in `MSCC.aip`, run

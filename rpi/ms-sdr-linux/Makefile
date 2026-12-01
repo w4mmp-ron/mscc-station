@@ -45,12 +45,11 @@ VERSION_H = source/version.h
 
 .PHONY: all clean bump-version
 
-# Bump once, then build (recursive make avoids bumping once per .o).
-all:
-	@$(MAKE) bump-version
-	@$(MAKE) $(TARGET)
+# Build only. The version is NOT bumped by a build (Ron 2026-12-01): raise it once per change
+# with `make bump-version` (or edit source/version.h), so every copy of the tree keeps one number.
+all: $(TARGET)
 
-# Auto-increment VERSION_MINOR each build (Windows: PreBuildEvent).
+# Raise VERSION_MINOR by one (by hand, once per change).
 bump-version:
 	@chmod +x "$(CURDIR)/bump-version.sh" 2>/dev/null || true
 	@"$(CURDIR)/bump-version.sh"

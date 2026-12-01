@@ -20,7 +20,8 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
 
 ## "Cut release": Ron's extras to the shared checklist
 
-- Step 1: the Pi copy is `V:/ms-sdr-linux/source/version.h` (V: -> repo only; never repo -> V:).
+- Step 1: since 2026-12-01 the Pi build does not bump ms-sdr; the repo `version.h` is the master,
+  raised by hand once per change (`make bump-version`) and copied to V: like any other file.
 - Windows: the server sln build bumps ms-sdr `version.h` even with no code change; put it back if
   ms-sdr didn't change. Commit the rebuilt server exes in `mscc-ui/Release/windows-wpf`.
 - Pi .deb: from the Pi build's binaries; the new .deb goes to `installers/rpi/` and V:\.

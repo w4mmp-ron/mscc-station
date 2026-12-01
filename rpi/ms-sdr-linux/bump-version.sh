@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bump VERSION_MINOR in source/version.h on every make (0..255, wraps).
+# Bump VERSION_MINOR in source/version.h by one (0..255, wraps). Run by hand: make bump-version.
 # Linux equivalent of Windows PreBuildEvent for Core version (CMD 0xB3).
 set -e
 ROOT=$(CDPATH= cd -- "$(dirname "$0")" && pwd)

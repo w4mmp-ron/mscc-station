@@ -3,9 +3,9 @@
 
 // {Model}.{[M]M}{Release Number}  (the bytes are reversed)
 // Model 0-OSB, 1-Proficio, 2-Geminus,3-MKII-PTT,4-MKII-ATU,5-Proficio-PTT,6-Proficio-ATU
-// VERSION_MINOR is auto-incremented on every build:
-//   Windows: PreBuildEvent / increment-version.ps1
-//   Linux:   make → bump-version.sh (see Makefile)
+// VERSION_MINOR:
+//   Windows: auto-incremented on every build (PreBuildEvent / increment-version.ps1)
+//   Linux:   set by hand, once per change (`make bump-version`); a build does not change it
 // Packed wire format: high byte = minor (0-255), low byte = major.
 #define VERSION_MAJOR 3
 #define VERSION_MINOR 226
