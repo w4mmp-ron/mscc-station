@@ -4,6 +4,8 @@
 // R4.1: bar graph or cross-needle main page
 // R4.2 (W4MMP 2026-11-21): PEAK falls to 0 in 1 s after the hold, FWD + REF together from
 //      carrier drop, scale range kept through the hold / fall (no jump to full scale) 
+// R4.3 (W4MMP 2026-12-01): UDP every 100 ms while a fault is latched, even with no RF,
+//      so a missed WiFi broadcast can't hide the fault for long; 1 s again after RESET
 // ========================================================
 
 // ---   LF/HF VERSION TOGGLE   ---
@@ -42,9 +44,9 @@ float fwdVisualMax = 10;   //default to the 10 watt scale
 float refVisualMax = 2;
 
 #ifdef VERSION_HF
-  String codeVersion = "HF R4.2 "__DATE__ " " __TIME__;
+  String codeVersion = "HF R4.3 "__DATE__ " " __TIME__;
 #else
-  String codeVersion = "LF R4.2 "__DATE__ " " __TIME__;
+  String codeVersion = "LF R4.3 "__DATE__ " " __TIME__;
 #endif
 
 // LVGL calibration values - we can tweak these if touch is off
@@ -175,6 +177,7 @@ WiFiUDP udp;
 unsigned long lastUdpTime = 0;
 const unsigned long udpDelayRX = 1000; // send data once per second while receiving
 const unsigned long udpDelayTX = 30;
+const unsigned long udpDelayFault = 100; // W4MMP 2026-12-01: fault latched, no RF
 unsigned long  udpDelay = udpDelayRX;
 unsigned long connectionStartTime = 0;
 bool isAttemptingConnection = false;
@@ -901,7 +904,7 @@ void loop() {
             lastInteractionTime = millis(); 
         } else {
             serialDelay = serialDelayRX;
-            udpDelay = udpDelayRX;
+            udpDelay = faultState ? udpDelayFault : udpDelayRX; // W4MMP 2026-12-01
         }
         
         // Send meter data to serial port
