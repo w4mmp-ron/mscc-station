@@ -233,6 +233,68 @@ Makefiles for recv/trans use `PORTAUDIO_PREFIX=/usr/local` + rpath; accept `libp
 
 ---
 
+## 32-bit package (armhf)
+
+```bash
+cd rpi/mscc-deb
+./build-deb.sh armhf
+# → mscc_<Version>_armhf.deb
+```
+
+From Windows (WSL Debian):
+
+```bash
+wsl bash /mnt/c/Users/Ron/.grok/worktrees/rpi/mscc-deb/build-deb-from-windows.sh armhf
+```
+
+This makes the same package for 32-bit Raspberry Pi OS (Bookworm or Trixie). Everything in it
+is the same as the 64-bit package except four programs and PortAudio, which come from:
+
+- `../mscc-binaries-armhf/`: `ms-sdr`, `sdrcore-recv`, `sdrcore-trans`, `psoc-bootloader`
+- `../mscc-portaudio/armhf/`: `libportaudio.so.2.0.0` built on Bookworm, and `pkgconfig/portaudio-2.0.pc`
+- `../mscc-portaudio/armhf-t64/`: `libportaudio.so.2.0.0` built on Trixie (see its README)
+
+**Two PortAudio builds (2026-12-02):** 32-bit Trixie uses a 64-bit `time_t` (`libasound2t64`);
+the Bookworm build crashes recv / trans there (ALSA writes a 64-bit timestamp into a 32-bit one).
+The package carries both in `/usr/share/mscc/portaudio/time32` and `time64` and owns no
+`/usr/local/lib/libportaudio.so*`: postinst links `time64` when `libasound2t64` is installed,
+else `time32`; postrm removes only those links. The servers themselves are the same for both.
+For the Pi Zero 2 W run `../mscc-zero/make-zero-deb.sh` on the armhf .deb as for arm64.
+
+The script refuses to build if any of those programs is not 32-bit ARM. It changes only its
+working copy of the control file (Architecture armhf, the 32-bit wording, 32-bit kernel
+headers); `packaging/DEBIAN/control` stays as the 64-bit one.
+
+**When a server changes, rebuild its 32-bit copy too.** The 32-bit files are built on
+squireoaks (Pi 4, 32-bit Bookworm) in `~/mscc-32b`:
+
+```bash
+cd ~/mscc-32b
+B=$HOME/mscc-32b/bin  P=$HOME/mscc-32b/local
+(cd SDRcore-recv-linux  && make BINDIR=$B PORTAUDIO_PREFIX=$P PORTAUDIO_RPATH=/usr/local/lib)
+(cd SDRcore-trans-linux && make BINDIR=$B PORTAUDIO_PREFIX=$P PORTAUDIO_RPATH=/usr/local/lib)
+(cd ms-sdr-linux        && make BINDIR=$B $B/ms-sdr)     # builds without bumping version.h
+(cd psoc-usb-bootload   && make && cp psoc-bootloader $B/)
+```
+
+Copy the changed source files into `~/mscc-32b/<tree>` first (run `make clean BINDIR=$B` after a
+header change), then copy the new files from `~/mscc-32b/bin` into `../mscc-binaries-armhf/`.
+PortAudio only needs rebuilding if its source changes: it is built with
+`./configure --prefix=/usr/local --with-alsa --with-pulseaudio --without-jack`, then
+`make install DESTDIR=$HOME/mscc-32b/pa-stage`.
+
+Build packages on squireoaks: `libusb-1.0-0-dev libasound2-dev libpulse-dev libhidapi-dev`.
+
+The Trixie PortAudio was built on mscc-zero2 (Pi Zero 2 W, 32-bit Trixie) in `~/pa-trixie`
+with the same source and options.
+
+**Tested (2026-12-02):** the Zero package on mscc-zero2, 32-bit Trixie with its 32-bit kernel:
+install, tty0tty, FT8 on the air. **Not tested:** 32-bit Bookworm. On a Pi 4 / Pi 5, 32-bit
+Bookworm normally runs a 64-bit kernel, so the CAT virtual serial port (tty0tty), which is built
+at install time, may not build there.
+
+---
+
 ## Groups and hardware
 
 | Group | Why |
@@ -270,7 +332,7 @@ User config under `$HOME/.local/mscc` is left in place.
 
 ## Important constraints
 
-1. **Pi OS 64-bit only** (arm64 package).  
+1. **Pi OS 64-bit** (arm64 package); a 32-bit (armhf) package is built separately, see "32-bit package" above.  
 2. **Do not run servers as root.**  
 3. **Install `mscc-portaudio` before relying on digi Virtual*.**  
 4. **Config seed never overwrites** existing `.ini` files.  

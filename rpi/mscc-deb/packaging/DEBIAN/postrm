@@ -5,6 +5,13 @@ case "$1" in
 remove|purge)
   # 1.0.79: PortAudio loader file
   rm -f /etc/ld.so.conf.d/mscc.conf
+  # 32-bit package: postinst made these links (into /usr/share/mscc/portaudio); remove only ours
+  if [[ "$(readlink /usr/local/lib/libportaudio.so.2.0.0 2>/dev/null)" == /usr/share/mscc/portaudio/* ]]; then
+    rm -f /usr/local/lib/libportaudio.so.2.0.0
+    for l in /usr/local/lib/libportaudio.so.2 /usr/local/lib/libportaudio.so; do
+      if [[ "$(readlink "$l" 2>/dev/null)" == libportaudio.so.2.0.0 ]]; then rm -f "$l"; fi
+    done
+  fi
   ldconfig 2>/dev/null || true
   if [[ "$1" == "purge" ]]; then
     modprobe -r tty0tty 2>/dev/null || true

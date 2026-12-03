@@ -1,8 +1,9 @@
-# Raspberry Pi OS (64-bit) — install
+# Raspberry Pi OS (64-bit, or 32-bit see below) — install
 
 **This is not the Ubuntu kit.** Use [../linux/](../linux/) on an x86_64 PC.
 
-Need: Pi **4 or 5** (or a **Zero 2 W**, see below), 64-bit Raspberry Pi OS (desktop recommended).
+Need: Pi **4 or 5** (or a **Zero 2 W**, see below), 64-bit Raspberry Pi OS (desktop recommended;
+32-bit works too, see below).
 
 ## Download
 
@@ -15,11 +16,19 @@ releases stay there for roll-back). Put the `.deb` file in a folder on the Pi an
 |---|---|---|
 | `mscc` | 1.0.115 | required: servers (ms-sdr 3.228, recv 3.160, trans 3.168), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
 | `mscc` (Zero) | 1.0.115+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` (32-bit) | 1.0.115 | 32-bit Raspberry Pi OS only: `mscc_1.0.115_armhf.deb` instead of the `arm64` one |
+| `mscc` (32-bit Zero) | 1.0.115+zero2 | Pi Zero 2 W on 32-bit Raspberry Pi OS: `mscc_1.0.115+zero2_armhf.deb` |
 
 ```bash
 cd /path/to/the/downloaded/debs
 sudo apt install -y ./mscc_*_arm64.deb             # everything for the radio
 ```
+
+**32-bit Raspberry Pi OS** (`dpkg --print-architecture` says `armhf`): install the `_armhf.deb`
+instead (`sudo apt install -y ./mscc_*_armhf.deb`); everything else on this page is the same.
+Tested on a Pi Zero 2 W with 32-bit Trixie (FT8 on the air); 32-bit Bookworm is not tested yet.
+The package carries two builds of PortAudio and picks the one for your system at install
+time, so if you later upgrade the OS from Bookworm to Trixie, install mscc again.
 
 **Pi Zero 2 W:** install `mscc_*+zero*_arm64.deb` instead of the normal package. Its one USB
 line can't run a USB sound card next to the radio, so the Zero package has no local operator

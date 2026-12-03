@@ -1,13 +1,29 @@
 #!/bin/bash
-# Build the mscc arm64 .deb (Raspberry Pi OS / any host with dpkg-deb).
+# Build the mscc .deb (Raspberry Pi OS / any host with dpkg-deb).
 # Run from this directory:
 #   chmod +x build-deb.sh
-#   ./build-deb.sh
+#   ./build-deb.sh          # 64-bit Pi OS (arm64), the normal package
+#   ./build-deb.sh armhf    # 32-bit Pi OS (armhf)
 #
 # Version comes from packaging/DEBIAN/control.
-# Produces: ./mscc_<version>_arm64.deb
+# Produces: ./mscc_<version>_<arch>.deb
+#
+# armhf (2026-11-24): the same package, with the four programs from ../mscc-binaries-armhf
+# (ms-sdr, sdrcore-recv, sdrcore-trans, psoc-bootloader) and PortAudio from
+# ../mscc-portaudio/armhf, all built on a 32-bit Bookworm Pi (squireoaks ~/mscc-32b).
+# 2026-12-02: plus a second PortAudio from ../mscc-portaudio/armhf-t64, built on 32-bit Trixie
+# (64-bit time_t; the Bookworm copy crashes recv / trans there). Both go to
+# /usr/share/mscc/portaudio/time32 and time64; postinst links the right one into /usr/local/lib.
+# The scripts come from ../mscc-binaries as usual. The control file in packaging/ stays arm64;
+# only the staged copy is changed.
 #
 set -euo pipefail
+
+ARCH="${1:-arm64}"
+case "$ARCH" in
+  arm64|armhf) ;;
+  *) echo "Usage: $0 [arm64|armhf]" >&2; exit 1 ;;
+esac
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TREE="$(cd "$ROOT/.." && pwd)"   # worktrees/
@@ -22,11 +38,15 @@ FLASH_SRC="$TREE/../firmware-programmers/rpi/stm32-flash"
 
 VERSION="$(sed -n 's/^Version:[[:space:]]*//p' "$PKG/DEBIAN/control" | head -1 | tr -d '\r')"
 [[ -n "$VERSION" ]] || { echo "ERROR: no Version in $PKG/DEBIAN/control" >&2; exit 1; }
-OUT="$ROOT/mscc_${VERSION}_arm64.deb"
+OUT="$ROOT/mscc_${VERSION}_${ARCH}.deb"
+BIN32_SRC="$TREE/mscc-binaries-armhf"
+PA32_SRC="$TREE/mscc-portaudio/armhf"
+PA32T64_SRC="$TREE/mscc-portaudio/armhf-t64"
 
 echo "=== MSCC .deb builder ==="
 echo "  tree:    $TREE"
 echo "  version: $VERSION"
+echo "  arch:    $ARCH"
 echo "  out:     $OUT"
 
 need_dir() {
@@ -56,6 +76,14 @@ need_file "$FLASH_SRC/stm32-app-flash.desktop"
 need_file "$FLASH_SRC/README.md"
 need_file "$PKG/DEBIAN/control"
 need_file "$PKG/DEBIAN/postinst"
+if [[ "$ARCH" == armhf ]]; then
+  for b in ms-sdr sdrcore-recv sdrcore-trans psoc-bootloader; do
+    need_file "$BIN32_SRC/$b"
+  done
+  need_file "$PA32_SRC/libportaudio.so.2.0.0"
+  need_file "$PA32T64_SRC/libportaudio.so.2.0.0"
+  need_file "$PA32_SRC/pkgconfig/portaudio-2.0.pc"
+fi
 
 command -v dpkg-deb >/dev/null || {
   echo "ERROR: dpkg-deb not found. On Pi: sudo apt-get install -y dpkg-dev"
@@ -82,6 +110,11 @@ mkdir -p "$PKG/usr/share/mscc/systemd/user"
 mkdir -p "$PKG/usr/share/applications"
 
 cp -a "$BIN_SRC/." "$PKG/usr/share/mscc/binaries/"
+if [[ "$ARCH" == armhf ]]; then
+  for b in ms-sdr sdrcore-recv sdrcore-trans psoc-bootloader; do
+    cp -a "$BIN32_SRC/$b" "$PKG/usr/share/mscc/binaries/$b"
+  done
+fi
 # Drop legacy ALSA digi helper, old mscc-init CLI (use mscc-init-gui) and editor backups
 rm -f "$PKG/usr/share/mscc/binaries/audio-setup" \
       "$PKG/usr/share/mscc/binaries/mscc-init" \
@@ -96,8 +129,23 @@ echo "  sdrcore-recv:$(wc -c < "$PKG/usr/share/mscc/binaries/sdrcore-recv") byte
 echo "  sdrcore-trans:$(wc -c < "$PKG/usr/share/mscc/binaries/sdrcore-trans") bytes"
 echo "  psoc-bootloader:  $(wc -c < "$PKG/usr/share/mscc/binaries/psoc-bootloader") bytes"
 
-# This .deb is Architecture: arm64. Refuse Ubuntu-laptop (amd64) binaries.
-if command -v readelf >/dev/null 2>&1; then
+# Each program must match the package's architecture. Refuse Ubuntu-laptop (amd64) binaries.
+if [[ "$ARCH" == armhf ]]; then
+  if ! command -v readelf >/dev/null 2>&1; then
+    echo "ERROR: readelf needed to check the 32-bit programs (sudo apt-get install -y binutils)" >&2
+    exit 1
+  fi
+  for b in ms-sdr sdrcore-recv sdrcore-trans psoc-bootloader; do
+    f="$PKG/usr/share/mscc/binaries/$b"
+    if ! readelf -h "$f" 2>/dev/null | grep -q 'Class:[[:space:]]*ELF32' ||
+       ! readelf -h "$f" 2>/dev/null | grep -q 'Machine:[[:space:]]*ARM$'; then
+      echo "ERROR: $b is not 32-bit ARM, refuse to build the armhf .deb" >&2
+      file "$f" >&2 || true
+      exit 1
+    fi
+  done
+  echo "  arch:    32-bit ARM OK"
+elif command -v readelf >/dev/null 2>&1; then
   for b in ms-sdr sdrcore-recv sdrcore-trans psoc-bootloader; do
     f="$PKG/usr/share/mscc/binaries/$b"
     [[ -f "$f" ]] || { echo "ERROR: missing $f" >&2; exit 1; }
@@ -252,7 +300,25 @@ need_file "$STAGE/pa/usr/local/lib/libportaudio.so.19.8"
 mkdir -p "$PKG/usr/local"
 cp -a "$STAGE/pa/usr/local/." "$PKG/usr/local/"
 rm -rf "$STAGE/pa"
+if [[ "$ARCH" == armhf ]]; then
+  # 32-bit libraries + pkg-config (headers above are the same for both). Two copies:
+  # time32 = Bookworm, time64 = Trixie (64-bit time_t). The package does NOT own
+  # /usr/local/lib/libportaudio.so*: postinst links the right copy there, postrm removes the links.
+  rm -f "$PKG/usr/local/lib/"libportaudio.so*
+  PAD="$PKG/usr/share/mscc/portaudio"
+  install -d -m 755 "$PAD/time32" "$PAD/time64"
+  install -m 755 "$PA32_SRC/libportaudio.so.2.0.0" "$PAD/time32/"
+  install -m 755 "$PA32T64_SRC/libportaudio.so.2.0.0" "$PAD/time64/"
+  install -m 644 "$PA32_SRC/pkgconfig/portaudio-2.0.pc" "$PKG/usr/local/lib/pkgconfig/portaudio-2.0.pc"
+  for t in time32 time64; do
+    readelf -h "$PAD/$t/libportaudio.so.2.0.0" | grep -q 'Class:[[:space:]]*ELF32' || {
+      echo "ERROR: $t libportaudio.so.2.0.0 is not 32-bit" >&2; exit 1; }
+  done
+  cmp -s "$PAD/time32/libportaudio.so.2.0.0" "$PAD/time64/libportaudio.so.2.0.0" && {
+    echo "ERROR: time32 and time64 PortAudio are the same file" >&2; exit 1; }
+fi
 echo "  portaudio:   $(ls "$PKG/usr/local/lib" | tr '\n' ' ')"
+[[ "$ARCH" == armhf ]] && echo "  portaudio:   32-bit copies in /usr/share/mscc/portaudio/time32 + time64 (postinst links one)"
 
 # MSCC Init (was mscc-init): GUI + text wizard
 INITGUI_SRC="$TREE/mscc-init-gui"
@@ -390,6 +456,16 @@ chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm" "$PKG/DEBIAN/postrm"
 chmod 644 "$PKG/DEBIAN/control"
 find "$PKG" -type d -exec chmod 755 {} \;
 
+if [[ "$ARCH" == armhf ]]; then
+  C="$PKG/DEBIAN/control"
+  sed -i -e 's/^Architecture: arm64/Architecture: armhf/' \
+         -e 's/Raspberry Pi OS (64-bit)/Raspberry Pi OS (32-bit)/' \
+         -e 's/^ Supported platform: .*/ Supported platform: Raspberry Pi OS 32-bit (Bookworm or Trixie) on Pi 4 \/ Pi 5 \/ Zero 2 W./' \
+         -e 's/^Recommends: linux-headers-rpi-v8 | linux-headers-rpi-2712,/Recommends: linux-headers-rpi-v7l | linux-headers-rpi-v7,/' "$C"
+  grep -q '^Architecture: armhf' "$C" || { echo "ERROR: control Architecture not changed" >&2; exit 1; }
+  grep -q '^Recommends: linux-headers-rpi-v7l' "$C" || { echo "ERROR: control Recommends not changed" >&2; exit 1; }
+fi
+
 # Installed-Size in KB
 SIZE_KB=$(du -sk "$PKG" | awk '{print $1}')
 if grep -q '^Installed-Size:' "$PKG/DEBIAN/control"; then
@@ -409,9 +485,14 @@ if [[ -x "$DROP" ]]; then
   "$DROP" rpi
 fi
 echo
-echo "Install on Raspberry Pi OS (64-bit, Pi 4/5):"
-echo "  ./install-mscc.sh ./mscc_${VERSION}_arm64.deb"
-echo "  # or: sudo apt install -y ./mscc_${VERSION}_arm64.deb"
+if [[ "$ARCH" == armhf ]]; then
+  echo "Install on Raspberry Pi OS (32-bit, Pi 4/5):"
+  echo "  sudo apt install -y ./mscc_${VERSION}_armhf.deb"
+else
+  echo "Install on Raspberry Pi OS (64-bit, Pi 4/5):"
+  echo "  ./install-mscc.sh ./mscc_${VERSION}_arm64.deb"
+  echo "  # or: sudo apt install -y ./mscc_${VERSION}_arm64.deb"
+fi
 echo "Current kit copy: installers/rpi/"
 echo
 echo "Then as normal user:"

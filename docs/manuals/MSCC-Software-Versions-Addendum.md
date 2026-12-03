@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-01-2** · 2026-12-01
+**Release R12-02-0** · 2026-12-02
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -14,6 +14,7 @@ when only version numbers do. Downloads and what changed in each release:
 | Windows | `mscc-net9-R12-01-1-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.115_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.115+zero1_arm64.deb` instead of `mscc_1.0.115_arm64.deb` |
+| Raspberry Pi, 32-bit Raspberry Pi OS | `mscc_1.0.115_armhf.deb` (Zero 2 W: `mscc_1.0.115+zero2_armhf.deb`); tested on 32-bit Trixie |
 
 Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
@@ -28,7 +29,7 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 Windows servers 3.219 / 3.158 / 3.162: they now have the Pi features below (FM, session release, SWR over CAT, CW carrier, mic buffer); not yet tested on the air. WPF 12.1.1: no SWR meter settings (the server reads the meter; Windows readings return when the Windows ms-sdr sends them by default). 12.1.0: TX BW remembered. Details: Windows change log.
 
-Pi ms-sdr 3.228 / trans 3.168: FM deviation 2.5 kHz below 29.0 MHz (FCC limit), 5 kHz from 29.0 MHz up (10 m repeaters and simplex). 3.227: two SWR meters, `SWR_METER_IP_HF=` / `SWR_METER_IP_LF=` (IP or name), LF meter below 1.8 MHz; meter readings to the client by default. Pi FM (trans 3.166 / 3.167, recv 3.159 / 3.160, ms-sdr 3.220): transmit audio 300 Hz to 3 kHz with pre-emphasis, CTCSS tone for repeaters; receive 300 Hz to 3 kHz, noise squelch (`FM_SQUELCH=0;` in the Pi's mscc.ini turns it off), ±7.5 kHz filter. Stored CW carrier: `CW_CARRIER=1;` in the Pi's mscc.ini (Pi install guide). `mscc status` lists packages, servers, firmware and the newest release. Windows ms-sdr 3.214 and later: Zadig or WinUSB (Black Pill 3.17+ needs no Zadig).
+Pi ms-sdr 3.228 / trans 3.168: FM deviation 2.5 kHz below 29.0 MHz (FCC limit), 5 kHz from 29.0 MHz up (10 m repeaters and simplex). 3.227: two SWR meters, `SWR_METER_IP_HF=` / `SWR_METER_IP_LF=` (IP or name), LF meter below 1.8 MHz; meter readings to the client by default. Stored CW carrier and FM squelch: see the Pi install guide. 32-bit packages (R12-02-0): same servers, built for 32-bit Raspberry Pi OS.
 
 Windows and Pi server numbers differ because each build counts up on its own.
 

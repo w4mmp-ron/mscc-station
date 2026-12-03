@@ -179,6 +179,24 @@ configure)
   # 1.0.79: PortAudio (was mscc-portaudio) in /usr/local/lib; own loader file name, so the
   # old package's remove script (mscc-portaudio.conf) cannot take it away
   echo "/usr/local/lib" > /etc/ld.so.conf.d/mscc.conf
+  # 2026-12-02, 32-bit (armhf) package only: it carries two PortAudio builds and owns no
+  # /usr/local/lib/libportaudio.so*. time64 = built on Trixie (64-bit time_t, libasound2t64);
+  # time32 = built on Bookworm. The wrong one crashes recv / trans (ALSA writes a 64-bit
+  # timestamp into a 32-bit one). After an OS upgrade Bookworm -> Trixie, reinstall mscc.
+  PA_ALT="$SHARE/portaudio"
+  if [[ -f "$PA_ALT/time32/libportaudio.so.2.0.0" && -f "$PA_ALT/time64/libportaudio.so.2.0.0" ]]; then
+    if dpkg-query -W -f='${Status}' libasound2t64 2>/dev/null | grep -q 'install ok installed'; then
+      PA_PICK=time64
+    else
+      PA_PICK=time32
+    fi
+    mkdir -p /usr/local/lib
+    rm -f /usr/local/lib/libportaudio.so.2.0.0 /usr/local/lib/libportaudio.so.2 /usr/local/lib/libportaudio.so
+    ln -s "$PA_ALT/$PA_PICK/libportaudio.so.2.0.0" /usr/local/lib/libportaudio.so.2.0.0
+    ln -s libportaudio.so.2.0.0 /usr/local/lib/libportaudio.so.2
+    ln -s libportaudio.so.2.0.0 /usr/local/lib/libportaudio.so
+    log "PortAudio: 32-bit $PA_PICK copy linked into /usr/local/lib"
+  fi
   ldconfig 2>/dev/null || true
   chmod 755 /usr/bin/mscc-init-gui /usr/bin/mscc-init /usr/bin/mscc-volume 2>/dev/null || true
   log "PortAudio: /usr/local/lib (ldconfig, /etc/ld.so.conf.d/mscc.conf)"
