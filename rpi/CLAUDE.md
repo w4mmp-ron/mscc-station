@@ -33,24 +33,27 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   PipeWire .conf, MSCC Init `devices.py` and the postinst differ; 2 files more). Attach it to the release with a version
   table row and a Downloads line: "Raspberry Pi Zero 2 W without a sound card: use this instead
   of `mscc_*.deb`". Mention it in `installers/rpi/INSTALL.md`.
-- **Pi 32-bit (armhf) .deb (Ron 2026-12-02), every release:** for 32-bit Raspberry Pi OS (Bookworm or Trixie).
-  If any Pi server changed, rebuild the 32-bit servers on squireoaks (native 32-bit; it is the solar
-  Pi, so touch nothing outside `~/mscc-32b`): put the current source there
+- **Pi 32-bit (armhf) .deb (Ron 2026-12-02), every release:** for 32-bit Raspberry Pi OS **Trixie**.
+  **Built on mscc-zero2 (32-bit Trixie) since 2026-12-04 (Ron); squireoaks is no longer used.**
+  Trixie-built programs need glibc 2.41, so the 32-bit packages are Trixie only (32-bit Bookworm
+  not supported; it was never tested). Login: `ssh -i ~/.ssh/proficio_ed25519 ron@mscc-zero2.local`.
+  First time only (not done yet): `sudo apt install -y build-essential libusb-1.0-0-dev` and the
+  PortAudio headers / lib from `rpi/mscc-portaudio/armhf-t64` into `~/mscc-32b/local`.
+  If any Pi server changed: put the current source in `~/mscc-32b` on mscc-zero2
   (`git archive HEAD rpi/ms-sdr-linux rpi/SDRcore-recv-linux rpi/SDRcore-trans-linux`, old copy to
-  `~/mscc-32b/old-<date>/`), then in each tree
+  `~/mscc-32b/old-<date>/`, strip CR), then in each tree
   `make BINDIR=~/mscc-32b/bin PORTAUDIO_PREFIX=~/mscc-32b/local PORTAUDIO_RPATH=/usr/local/lib`.
-  Check with readelf only (ELF32 ARM, GLIBC 2.34 max); never run them. Copy `ms-sdr`, `sdrcore-recv`,
-  `sdrcore-trans`, `psoc-bootloader` to `rpi/mscc-binaries-armhf/` (md5 must match squireoaks), then
+  Check with readelf only (ELF32 ARM); never run them. Copy `ms-sdr`, `sdrcore-recv`,
+  `sdrcore-trans`, `psoc-bootloader` to `rpi/mscc-binaries-armhf/` (md5 must match mscc-zero2), then
   `wsl bash /mnt/c/Users/Ron/.grok/worktrees/rpi/mscc-deb/build-deb-from-windows.sh armhf`
   -> `installers/rpi/mscc_VER_armhf.deb` (same Version as the arm64 .deb; delete the older armhf .deb).
   Check it against the last armhf .deb: only control, the changed programs and the scripts may differ
   (PortAudio: `/usr/share/mscc/portaudio/time32` + `time64`, none in `/usr/local/lib`; the Trixie copy
   comes from `rpi/mscc-portaudio/armhf-t64`, rebuild it on mscc-zero2 only if PortAudio changes).
   Then the 32-bit Zero .deb: `rpi/mscc-zero/make-zero-deb.sh installers/rpi/mscc_VER_armhf.deb N`.
-  Add both to the `scan-debs.sh` run. Attached to every release since R12-02-0 (Ron tested the Zero one
-  on mscc-zero2, 32-bit Trixie): version table rows, Downloads lines "Raspberry Pi on 32-bit
-  Raspberry Pi OS" / "Pi Zero 2 W on 32-bit Raspberry Pi OS", `installers/rpi/INSTALL.md` rows.
-  32-bit Bookworm not tested. Not to V:.
+  Add both to the `scan-debs.sh` run. Attached to every release since R12-02-0: version table rows,
+  Downloads lines "Raspberry Pi on 32-bit Raspberry Pi OS (Trixie)" / "Pi Zero 2 W on 32-bit
+  Raspberry Pi OS (Trixie)", `installers/rpi/INSTALL.md` rows. Not to V:.
 - Docs: also this file. **Keep this file short (Ron 2026-11-14):** the release entry and the
   entries it closes go straight to the end of `rpi/CLAUDE-history.md`, never into the Open list;
   only open items, rules and current setup stay here.

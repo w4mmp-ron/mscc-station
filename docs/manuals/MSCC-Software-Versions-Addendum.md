@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-02-0** · 2026-12-02
+**Release R12-04-0** · 2026-12-04
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,10 +11,10 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-01-1-install.exe` → `C:\mscc-net9` |
-| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.115_arm64.deb` |
-| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.115+zero1_arm64.deb` instead of `mscc_1.0.115_arm64.deb` |
-| Raspberry Pi, 32-bit Raspberry Pi OS | `mscc_1.0.115_armhf.deb` (Zero 2 W: `mscc_1.0.115+zero2_armhf.deb`); tested on 32-bit Trixie |
+| Windows | `mscc-net9-R12-04-0-install.exe` → `C:\mscc-net9` |
+| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.116_arm64.deb` |
+| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.116+zero1_arm64.deb` instead of `mscc_1.0.116_arm64.deb` |
+| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.116_armhf.deb` (Zero 2 W: `mscc_1.0.116+zero1_armhf.deb`) |
 
 Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
@@ -22,14 +22,14 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.1.1 | — | — |
-| ms-sdr (server) | 3.219 | 3.228 | 3.215 |
+| MSCC client | WPF 12.4.0 | — | — |
+| ms-sdr (server) | 3.219 | 3.229 | 3.215 |
 | recv (receive server) | 3.158 | 3.160 | 3.157 |
 | trans (transmit server) | 3.162 | 3.168 | 3.163 |
 
-Windows servers 3.219 / 3.158 / 3.162: they now have the Pi features below (FM, session release, SWR over CAT, CW carrier, mic buffer); not yet tested on the air. WPF 12.1.1: no SWR meter settings (the server reads the meter; Windows readings return when the Windows ms-sdr sends them by default). 12.1.0: TX BW remembered. Details: Windows change log.
+WPF 12.4.0: quick split (right-click SPLIT), XFC (right-click VFO B), band stack (3 per band; press the band again), favorites double-click with FM tone, Remote AF setups, Save to Skin in the S/W window. Windows servers 3.219 / 3.158 / 3.162 unchanged; they lack Pi ms-sdr 3.227 and later. Details: Windows change log.
 
-Pi ms-sdr 3.228 / trans 3.168: FM deviation 2.5 kHz below 29.0 MHz (FCC limit), 5 kHz from 29.0 MHz up (10 m repeaters and simplex). 3.227: two SWR meters, `SWR_METER_IP_HF=` / `SWR_METER_IP_LF=` (IP or name), LF meter below 1.8 MHz; meter readings to the client by default. Stored CW carrier and FM squelch: see the Pi install guide. 32-bit packages (R12-02-0): same servers, built for 32-bit Raspberry Pi OS.
+Pi ms-sdr 3.229: sends the power settings (USB, CW, TUNE, AM, FM) to the client at connect. 3.228 / trans 3.168: FM deviation 2.5 kHz below 29.0 MHz, 5 kHz from 29.0 MHz up. 3.227: two SWR meters (`SWR_METER_IP_HF=` / `_LF=`). 32-bit packages: same servers, for 32-bit Trixie.
 
 Windows and Pi server numbers differ because each build counts up on its own.
 

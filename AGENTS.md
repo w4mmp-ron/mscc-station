@@ -113,9 +113,11 @@ release with everything else (see ONE release above), not in a release of their 
 
 - Stew works in his own GitHub repo now. No notes, coord commands or "With Stew" lists
   for Stew in this repo. Do not write `.mscc-coord/NOTE-FOR-STEW-*` files.
-- WPF client is Ron's. Last build: 12.4.12 (`ClientVersion.txt`), committed, not released.
-- Pi `ms-sdr` server source: 3.229 (`rpi/ms-sdr-linux/source/version.h`), committed, not
-  released. At client connect it sends the power.ini levels (USB, CW, TUNE, AM, FM).
+- WPF client is Ron's. Released in R12-04-0 as 12.4.0 (`ClientVersion.txt`).
+- Pi `ms-sdr` server: 3.229, released in R12-04-0 (mscc 1.0.116). At client connect it sends
+  the power.ini levels (USB, CW, TUNE, AM, FM).
+- 32-bit Pi servers are built on mscc-zero2 (32-bit Trixie); squireoaks is no longer used.
+  The 32-bit packages are for Trixie only.
 - WPF changes in this commit (2026-12-04):
   - Remote AF: the mic uses the server's IPv4 address; a mic failure shows in the Remote AF log.
   - Log: the repeating quiet SWR-fault opcode 0x0B line is no longer logged.

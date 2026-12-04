@@ -2,6 +2,26 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-04-0 — 2026-12-04  (WPF 12.4.0; Windows servers unchanged: ms-sdr 3.219, recv 3.158, trans 3.162)
+
+### Added
+- **Quick split:** right-click SPLIT → QUICK SPLIT sets VFO B = VFO A + the offset (in VFO A's mode, same band only) and turns split on. The same menu picks the offset (−10 to +10 kHz, one value for all modes, saved as `QUICK_SPLIT_HZ`). VFO B shows a red **TX** while split is on.
+- **XFC (listen on your transmit frequency):** with split on, right-click VFO B: you hear VFO B, its frame turns amber and shows **XFC**, and the mouse wheel tunes B. Right-click VFO B again to go back to VFO A; split stays on.
+- **Band stack (Icom style):** each band keeps 3 spots per VFO (frequency, mode, filters). Leaving a band with its button stores where you were; pressing the same band button again steps to the next stored spot (the button shows ¹ ² ³). Right-click a band button to see the three and pick one, or Clear. GEN and CAT (WSJT-X) band changes don't use it.
+- **Remote AF setups:** name and save the Remote AF settings (devices, levels, mute, EQ) with SAVE / SAVE AS / DELETE, and pick one from the list.
+- **Favorites:** double-click a favorite (or press Enter) to recall it; the RECALL button is gone. FM favorites also keep the CTCSS tone and SIMPLEX (new Tone column).
+
+### Changed
+- **SAVE TO SKIN** moved from Settings to the S/W (spectrum / waterfall) window and shows the skin it saves into. A built-in skin asks for a name and makes a new skin.
+- The FM power level from the server shows in the client (Pi ms-sdr 3.229 sends all power levels at connect).
+- Remote AF: the mic is sent to the server's IPv4 address; a mic that can't start is shown in the Remote AF log.
+
+### Fixed
+- The log no longer repeats a line every second for the quiet SWR fault report.
+
+### Tested
+- On Ron's PC with the Pi servers (Zero, ms-sdr 3.229): each item above.
+
 ## R12-01-1 — 2026-12-01  (WPF 12.1.1; Windows servers unchanged: ms-sdr 3.219, recv 3.158, trans 3.162)
 
 ### Changed

@@ -10,7 +10,8 @@
 #
 # armhf (2026-11-24): the same package, with the four programs from ../mscc-binaries-armhf
 # (ms-sdr, sdrcore-recv, sdrcore-trans, psoc-bootloader) and PortAudio from
-# ../mscc-portaudio/armhf, all built on a 32-bit Bookworm Pi (squireoaks ~/mscc-32b).
+# ../mscc-portaudio/armhf (time32, built on squireoaks until 2026-12-04); servers built on
+# mscc-zero2 (32-bit Trixie, ~/mscc-32b) from 2026-12-04.
 # 2026-12-02: plus a second PortAudio from ../mscc-portaudio/armhf-t64, built on 32-bit Trixie
 # (64-bit time_t; the Bookworm copy crashes recv / trans there). Both go to
 # /usr/share/mscc/portaudio/time32 and time64; postinst links the right one into /usr/local/lib.

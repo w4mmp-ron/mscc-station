@@ -2303,3 +2303,10 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 - Trixie armhf = 64-bit time_t (libasound2t64): the Bookworm PortAudio crashed recv / trans in PaUtil_BeginBufferProcessing (ALSA snd_pcm_status_get_htstamp writes 16 bytes into an 8-byte timespec). Fix: second PortAudio built on mscc-zero2 (rpi/mscc-portaudio/armhf-t64); armhf deb ships /usr/share/mscc/portaudio/time32 + time64, postinst links time64 when libasound2t64 is installed (else time32), postrm removes only those links. arm64 behaviour unchanged (arm64 1.0.115 not rebuilt). 32-bit Bookworm install not tested.
 - On-air test findings (WPF, plan for later): mic sender gave up on a failed name lookup of mscc-zero2 (no transmit audio; host by IP works); clean-install power.ini 50 while the WPF SSB slider showed 100; once Remote not restored after Disconnect / Connect.
 - Windows installer R12-01-1, Pi arm64 1.0.115 and Zero 1.0.115+zero1 reused unchanged.
+
+## R12-04-0 (2026-12-04)
+
+- Pi ms-sdr 3.229: power.ini levels (USB, CW, TUNE, AM, FM) sent to the client at connect. mscc 1.0.116 (arm64, armhf), Zero 1.0.116+zero1 (arm64, armhf).
+- 32-bit ms-sdr 3.229 built on squireoaks one last time; from now on the 32-bit servers are built on mscc-zero2 (32-bit Trixie, Ron 2026-12-04), 32-bit packages Trixie only.
+- WPF 12.4.0: quick split, XFC, band stack, favorites double-click + FM tone, Remote AF setups, Save to Skin in the S/W window, FM power, quiet SWR log line.
+- No With Stew list and no notes for Stew from now on (Ron 2026-12-04; Stew has his own repo).
