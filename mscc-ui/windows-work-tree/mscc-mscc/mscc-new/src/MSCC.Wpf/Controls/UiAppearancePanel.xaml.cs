@@ -412,7 +412,6 @@ public partial class UiAppearancePanel : UserControl
             ColourPickersPanel.ToolTip = off ? null : "These colours apply when the skin is Off.";
         }
         if (SkinExportButton != null) SkinExportButton.IsEnabled = !off;
-        if (SkinSaveSpectrumButton != null) SkinSaveSpectrumButton.IsEnabled = !off;
         if (SkinDeleteButton != null) SkinDeleteButton.IsEnabled = Skins.SkinManager.Current?.IsCustom == true;
     }
 
@@ -494,9 +493,10 @@ public partial class UiAppearancePanel : UserControl
     /// Save to Skin (port of Stew's Avalonia cmd-122): today's spectrum BACKGROUND (+ custom RGB), FILL, LINE and
     /// waterfall palette go into the selected custom skin. A built-in can't change, so it offers a new skin.
     /// </summary>
-    private void OnSaveSkinSpectrumClick(object sender, RoutedEventArgs e)
+    /// 2026-12-04 (Ron): the button lives in the S/W window now ("SAVE TO SKIN: name"), saving
+    /// only into the skin that is on.
+    internal static void SaveSpectrumToCurrentSkin(Window? owner)
     {
-        var owner = Window.GetWindow(this);
         var skin = Skins.SkinManager.Current;
         if (skin == null) return;   // Off has no skin file (button is greyed then)
 
@@ -556,7 +556,7 @@ public partial class UiAppearancePanel : UserControl
     }
 
     /// <summary>Small name box: OK returns the text, Cancel / Esc / X returns null.</summary>
-    private static string? PromptForName(Window? owner, string message, string title)
+    internal static string? PromptForName(Window? owner, string message, string title)
     {
         var win = new Window
         {

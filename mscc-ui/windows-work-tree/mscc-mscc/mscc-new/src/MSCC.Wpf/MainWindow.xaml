@@ -629,14 +629,20 @@
                         <RowDefinition Height="4"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                <Border Grid.Row="0" Background="{StaticResource UiVfoBezelBrush}" CornerRadius="4" Padding="3"
-                        Cursor="Hand"
-                        ToolTip="Click to select VFO B. Point at a digit and roll the wheel to tune that digit (digits to the right go to 0).&#x0a;Big digits: MHz and kHz. Small digits: Hz.&#x0a;Strip: US band plan section (PowerSDR band text).">
+                <Border Grid.Row="0" CornerRadius="4" Padding="3"
+                        Cursor="Hand" MouseRightButtonUp="VfoB_RightClick"
+                        ToolTip="Click to select VFO B. Right-click while split is on: XFC, listen on VFO B (XFC shows); right-click again = back to VFO A. Point at a digit and roll the wheel to tune that digit (digits to the right go to 0).&#x0a;Big digits: MHz and kHz. Small digits: Hz.&#x0a;Strip: US band plan section (PowerSDR band text).">
                     <Border.Style>
                         <Style TargetType="Border">
+                            <Setter Property="Background" Value="{StaticResource UiVfoBezelBrush}"/>
                             <Setter Property="Opacity" Value="0.78"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsVfoBActive}" Value="True">
+                                    <Setter Property="Opacity" Value="1"/>
+                                </DataTrigger>
+                                <!-- XFC (listening on VFO B): amber frame, full brightness -->
+                                <DataTrigger Binding="{Binding XfcActive}" Value="True">
+                                    <Setter Property="Background" Value="#FFB000"/>
                                     <Setter Property="Opacity" Value="1"/>
                                 </DataTrigger>
                             </Style.Triggers>
@@ -675,6 +681,35 @@
                                                Foreground="{DynamicResource UiVfoLabelBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <!-- XFC: listening on VFO B (Ron 2026-12-04: right-click VFO B) -->
+                                    <Border Background="#FFB000" CornerRadius="2" Padding="3,0" Margin="0,0,4,0"
+                                            VerticalAlignment="Center" ToolTip="XFC: listening on VFO B. Right-click VFO B to go back to VFO A.">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding XfcActive}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="XFC" FontSize="11" FontWeight="Bold" Foreground="Black"/>
+                                    </Border>
+                                    <!-- Split: VFO B is the transmit frequency (Ron 2026-12-04) -->
+                                    <TextBlock Text="TX" FontSize="10" FontWeight="Bold" Foreground="Red"
+                                               Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="Split: transmit on VFO B">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SplitDisplayOn}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Text="{Binding RadioState.VfoB.RitDisplay}" FontSize="10" FontWeight="Bold"
                                                FontFamily="Consolas" Foreground="{StaticResource UiVfoRitBrush}"
                                                Margin="4,0,4,0" VerticalAlignment="Center" ToolTip="RIT offset (Hz)"/>
@@ -742,7 +777,14 @@
                             ToolTip="Swap VFO A and VFO B (frequency and mode).&#x0a;Off during cal / IQ tabs and while the FM offset runs (FM, SIMPLEX off)."/>
                     <Button Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Content="SPLIT"
                             Command="{Binding ToggleSplitCommand}"
-                            ToolTip="Split: receive on VFO A, transmit on VFO B (in VFO A's mode). Same band only.&#x0a;Selecting VFO B, a cal / IQ tab, Disconnect or a band change on either VFO turns it off.&#x0a;Also lit while the FM offset runs split (FM, SIMPLEX off).">
+                            ToolTip="Split: receive on VFO A, transmit on VFO B (in VFO A's mode). Same band only.&#x0a;Right-click: QUICK SPLIT (B = A + offset) and the offset.&#x0a;XFC (listen on VFO B): right-click VFO B while split is on.&#x0a;Selecting VFO B, a cal / IQ tab, Disconnect or a band change on either VFO turns it off.&#x0a;Also lit while the FM offset runs split (FM, SIMPLEX off).">
+                        <Button.ContextMenu>
+                            <ContextMenu Opened="SplitMenu_Opened">
+                                <MenuItem Header="{Binding QuickSplitLabel}" Command="{Binding QuickSplitCommand}" FontWeight="Bold"/>
+                                <Separator/>
+                                <MenuItem x:Name="SplitOffsetMenu" Header="Quick split offset"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource VfoRowButton}">
                                 <Style.Triggers>
@@ -1464,10 +1506,6 @@
                                     Command="{Binding SaveFavoriteCommand}"
                                     Style="{StaticResource MsccGoldButtonStyle}"
                                     ToolTip="Store current conditions under this name for the radio's current band"/>
-                            <Button wpf:LightBar.NoBar="True" Content="RECALL" Width="75" Height="26" Margin="6,0,0,0"
-                                    Command="{Binding RecallFavoriteCommand}"
-                                    Style="{StaticResource MsccGoldButtonStyle}"
-                                    ToolTip="Apply the selected favorite on this band's list"/>
                             <Button wpf:LightBar.NoBar="True" Content="DELETE" Width="75" Height="26" Margin="6,0,0,0"
                                     Command="{Binding DeleteFavoriteCommand}"
                                     Style="{StaticResource MsccGoldButtonStyle}"
@@ -1492,7 +1530,15 @@
                                       BorderThickness="0"
                                       SelectionMode="Single"
                                       SelectionUnit="FullRow"
+                                      PreviewKeyDown="FavoritesGrid_PreviewKeyDown"
+                                      ToolTip="Double-click a favorite (or press Enter) to recall it"
                                       FontSize="12">
+                                <!-- Double-click on a row recalls it (row only: header / scroll bar do nothing) -->
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <EventSetter Event="MouseDoubleClick" Handler="FavoriteRow_MouseDoubleClick"/>
+                                    </Style>
+                                </DataGrid.RowStyle>
                                 <DataGrid.ColumnHeaderStyle>
                                     <Style TargetType="DataGridColumnHeader">
                                         <Setter Property="Background" Value="#FF2A2A2A"/>
@@ -1525,6 +1571,7 @@
                                     <DataGridTextColumn Header="Low Cut" Binding="{Binding LowCutLabel}" Width="80"/>
                                     <DataGridTextColumn Header="High Cut" Binding="{Binding HighCutLabel}" Width="80"/>
                                     <DataGridTextColumn Header="CW Filter" Binding="{Binding CwFilterLabel}" Width="80"/>
+                                    <DataGridTextColumn Header="Tone" Binding="{Binding ToneLabel}" Width="110"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>

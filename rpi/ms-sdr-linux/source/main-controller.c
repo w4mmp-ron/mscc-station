@@ -1360,6 +1360,8 @@ void * Command_Processor(void *my_param) {
                 Send_CW_params_to_gui();
                 /* 0xAD server facts (2026-11-26): no local operator audio, ... */
                 Send_server_reports_to_gui();
+                /* 3.229: the radio's power settings (power.ini) so the client shows what is used */
+                Send_power_levels_to_gui();
                 /* Ensure freq/band globals match startup.ini for GUI display */
                 if (!G_appliance_startup_done || G_tune_freq == 0) {
                     Get_Startup(&G_tune_freq, &G_mode);
@@ -2417,6 +2419,66 @@ void Send_server_reports_to_gui(void) {
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Send_server_reports_to_gui. 0xAD no local operator audio: %d\n",
         line_number++, no_operator_audio);
+}
+
+/*
+ * 3.229 (Ron 2026-12-04): the server is the master for power. At client connect read
+ * ~/.local/mscc/power.ini (written by SDRcore-trans, one line
+ * "USB_POWER=50,LSB_POWER=50,AM_POWER=50,CW_POWER=50,TUNE_POWER=19[,FM_POWER=50];")
+ * and send each value with the same opcode the client uses to set it, so the client's
+ * sliders show the power the radio really uses. SSB = USB_POWER (the client has one SSB
+ * slider). A missing key is not sent (the client keeps its own value).
+ */
+static int Power_ini_value(const char *text, const char *key) {
+    const char *p = strstr(text, key);
+    int v;
+
+    if (p == NULL)
+        return -1;
+    p += strlen(key);
+    if (*p != '=')
+        return -1;
+    v = atoi(p + 1);
+    return (v >= 0 && v <= 100) ? v : -1;
+}
+
+void Send_power_levels_to_gui(void) {
+    static const struct { const char *key; uint8_t opcode; } items[] = {
+        { "USB_POWER",  CMD_SET_MAIN_POWER },
+        { "CW_POWER",   CMD_SET_CW_POWER },
+        { "TUNE_POWER", CMD_SET_TUNE_POWER },
+        { "AM_POWER",   CMD_SET_AM_POWER },
+        { "FM_POWER",   CMD_SET_FM_POWER },
+    };
+    char path[PATH_MAX];
+    char text[512] = { 0 };
+    char *dir = My_getenv("HOME");   /* ~/.local/mscc, like cw.ini */
+    FILE *fp;
+    size_t n, i;
+    int v;
+
+    if (dir == NULL)
+        return;
+    snprintf(path, sizeof(path), "%s/power.ini", dir);
+    fp = fopen(path, "r");
+    if (fp == NULL) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Send_power_levels_to_gui. %s not found, nothing sent\n",
+            line_number++, path);
+        return;
+    }
+    n = fread(text, 1, sizeof(text) - 1, fp);
+    fclose(fp);
+    text[n] = 0;
+    for (i = 0; i < sizeof(items) / sizeof(items[0]); i++) {
+        v = Power_ini_value(text, items[i].key);
+        if (v < 0)
+            continue;
+        Gui_send_param(items[i].opcode, v);
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Send_power_levels_to_gui. %s=%d -> client (0x%02X)\n",
+            line_number++, items[i].key, v, items[i].opcode);
+    }
 }
 
 void Send_CW_params_to_gui(void) {

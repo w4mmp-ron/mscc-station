@@ -23,6 +23,9 @@ public sealed class UdpRadioTransport : IDisposable
 
     public bool IsConnected { get; private set; }
 
+    /// <summary>The radio's address, looked up once when this transport was made.</summary>
+    public IPAddress RemoteAddress => _remoteEndPoint.Address;
+
     public UdpRadioTransport(string remoteIp, int remotePort, int localPort = 0)
     {
         var addr = ResolveHostOrIp(remoteIp);

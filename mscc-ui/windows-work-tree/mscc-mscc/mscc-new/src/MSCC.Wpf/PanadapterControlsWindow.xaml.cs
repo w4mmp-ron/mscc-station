@@ -22,6 +22,8 @@ public partial class PanadapterControlsWindow : Window
         SourceInitialized += OnSourceInitialized;
         Closed += OnWindowClosed;
         Skins.SkinManager.SpectrumColorsChanged += OnSkinSpectrumColorsChanged;
+        Skins.SkinManager.SkinChanged += RefreshSaveToSkin;
+        RefreshSaveToSkin();
 
         // For now, simple data context with some demo values.
         // In future, bind to MainViewModel or a dedicated SpectrumWaterfallSettings.
@@ -267,9 +269,36 @@ public partial class PanadapterControlsWindow : Window
         });
     }
 
+    /// <summary>"SAVE TO SKIN: name" + a line on what it does; greyed on the Off skin.</summary>
+    private void RefreshSaveToSkin()
+    {
+        if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(RefreshSaveToSkin); return; }
+        var skin = Skins.SkinManager.Current;
+        if (skin == null)
+        {
+            SaveToSkinButton.Content = "SAVE TO SKIN";
+            SaveToSkinButton.IsEnabled = false;
+            SaveToSkinHint.Text = "Skin is Off: pick a skin in Settings to keep these colours in it.";
+            return;
+        }
+        SaveToSkinButton.IsEnabled = true;
+        SaveToSkinButton.Content = $"SAVE TO SKIN: {skin.Name}";
+        bool builtIn = !skin.IsCustom || Skins.SkinFile.IsBuiltInName(skin.Name);
+        SaveToSkinHint.Text = builtIn
+            ? $"{skin.Name} is a built-in skin: saving asks for a name and makes a new skin with these colours."
+            : $"Saves these colours into {skin.Name}. Picking {skin.Name} later brings them back.";
+    }
+
+    private void SaveToSkin_Click(object sender, RoutedEventArgs e)
+    {
+        Controls.UiAppearancePanel.SaveSpectrumToCurrentSkin(this);
+        RefreshSaveToSkin();
+    }
+
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         Skins.SkinManager.SpectrumColorsChanged -= OnSkinSpectrumColorsChanged;
+        Skins.SkinManager.SkinChanged -= RefreshSaveToSkin;
         if (WindowState == WindowState.Normal)
         {
             s_left = Left;

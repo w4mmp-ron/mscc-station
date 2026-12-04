@@ -79,13 +79,9 @@ both sides in the same release:
    the release notes get "Windows installer scanned with Windows Defender (definitions <date>): no
    threats." Never upload it to VirusTotal or elsewhere unless the owner says so.
 4. Docs: the Addendum (+ PDF, 2 pages), `installers/windows/CHANGELOG.md`, both `INSTALL.md`.
-   Server changes the other platform doesn't have yet: a section in the note for the other person
-   (`.mscc-coord/NOTE-FOR-STEW-PI-SERVER-CHANGES-NOT-ON-WINDOWS-2026-11-18.md` for Pi changes;
-   Stew's Windows / Ubuntu server or Avalonia changes the Pi doesn't have: a `NOTE-FOR-RON-*.md`).
    No Avalonia packages are built or attached (no Avalonia in a release, Ron 2026-11-30).
 5. One commit (specific paths), push, GitHub Release with all installers (below), delete older
-   releases. The commit message ends with the open list for the other person (Ron's: "With
-   Stew", copied from the last release and only changed when the owner says).
+   releases. No "With Stew" list in the commit message and no notes for Stew (Ron 2026-12-04).
 
 **GitHub Release layout (Ron and Stew agreed 2026-11-19)**
 
@@ -113,6 +109,32 @@ release with everything else (see ONE release above), not in a release of their 
 
 ## Current work
 
+**Current state (Ron, 2026-12-04). Read this before the older notes below.**
+
+- Stew works in his own GitHub repo now. No notes, coord commands or "With Stew" lists
+  for Stew in this repo. Do not write `.mscc-coord/NOTE-FOR-STEW-*` files.
+- WPF client is Ron's. Last build: 12.4.12 (`ClientVersion.txt`), committed, not released.
+- Pi `ms-sdr` server source: 3.229 (`rpi/ms-sdr-linux/source/version.h`), committed, not
+  released. At client connect it sends the power.ini levels (USB, CW, TUNE, AM, FM).
+- WPF changes in this commit (2026-12-04):
+  - Remote AF: the mic uses the server's IPv4 address; a mic failure shows in the Remote AF log.
+  - Log: the repeating quiet SWR-fault opcode 0x0B line is no longer logged.
+  - FM power from the server is shown (new opcode case CMD_SET_FM_POWER).
+  - Favorites: double-click (or Enter) recalls; RECALL button removed; FM tone and SIMPLEX
+    are saved (fields 9 and 10; old 8-field lines still load); new Tone column.
+  - Remote AF: named setups (`MSCC_RemoteSetups.ini`): SAVE, SAVE AS, DELETE.
+  - SAVE TO SKIN moved from Settings to the S/W window; it saves into the skin that is on.
+  - Split: right-click SPLIT = QUICK SPLIT (B = A + offset, one offset for all modes,
+    `QUICK_SPLIT_HZ`, default 1000) and the offset list. Red "TX" on VFO B while split.
+  - XFC: right-click VFO B while split is on = listen on VFO B (amber frame and "XFC");
+    the wheel tunes B; right-click again = back to A.
+  - Band stack (Icom style): 3 registers per band per VFO (`<BAND>_R1_FREQ` .. `_R3_CWFILTER`
+    in `MSCC_LastUsed.ini` / `MSCC_LastUsed_VFOB.ini`). Same band button again = next
+    register; right-click a band button = the 3 registers and Clear. GEN and CAT: no stack.
+- Avalonia: none of the above is in Avalonia. No Avalonia in a release (Ron 2026-11-30).
+- Open (Ron's list): WPF firmware update window (on hold); Pi: desktop setup (X11, VNC,
+  1080p headless) in the `mscc` package.
+
 **Active — cmd-121b (windows-shack / Shack):** Avalonia SWR fault popups, from Stew's test after cmd-121 (Build 3b22a9f6, report ed83a81a). Two WiFi meters (LF and HF) were on and ms-sdr listened to both, so the fault flapped once a second and each new fault opened another modal popup (~20) that blocked MSCC and its RESET. Fix: one non-modal SWR fault popup per latch, never stacked; later fault messages update the status line only; a new popup only after a confirmed clear (3 s of fault=0 from the active meter). Active meter only: SWR_METER_IP in the server mscc.ini (existing key, WindowsSwrIniSync) plus a client-side IP filter on the relayed 0x0F. Closing the popup or RESET clears the latch and TX lock only when the meter reports no fault; otherwise status `Reset the SWR meter`. RESET uses existing means only (HTTP /api?action=reset to the active meter IP, else CMD_SWR_METER_RESET 0x2E); the red RESET stays on the meter for the whole latch. Files: Avalonia/src/MSCC.Avalonia (MainViewModel.cs, MsccDialog.cs, Services/WindowsSwrIniSync.cs, MainWindow.axaml meter binding) and MSCC.Core UdpRadioService.cs/IRadioService.cs (filter property only, no protocol change). Not UiChromeTheme.cs, no server change, no WPF, no installer or release, Avalonia stays 1.8.0. Brief: `.mscc-coord/cmd-121b-avalonia-swr-fault-popup.md`. Build commits, publishes and deploys, writes and commits `.mscc-coord/cmd-121b-report.md`, replies with the hash and path only; Stew pushes. Never run a server exe, Avalonia or Connect on Shack, and never touch `C:\mscc-net9`, `mscc-ui/Release/windows-wpf`, the `.aip` files or any `%LocalAppData%` folder (tests use `%TEMP%`). Leave rpi/, Solidus/, installers/ tracked files, linux/, WPF and the server sources alone.
 
 **Standing rule — every Windows Avalonia brief ends with** (from `Avalonia\`, after the commit): `powershell -ExecutionPolicy Bypass -File .\publish-for-windows.ps1` then `powershell -ExecutionPolicy Bypass -File .\deploy-to-working-folder.ps1`, so `C:\mscc-avalonia` matches the commit (Stew, 2026-11-29). Stop and report if either fails or a process is running from `C:\mscc-avalonia`; never kill it.
@@ -129,8 +151,8 @@ Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` 
 
 | Person | Focus |
 |--------|--------|
-| **n8vet (Stew)** | UI (WPF + Avalonia), Windows client, Ubuntu amd64 kit, `MSCC.Core` |
-| **Ron** | Pi servers + packaging (`rpi/`), Solidus |
+| **n8vet (Stew)** | Avalonia, Windows servers, Ubuntu amd64 kit (own repo since 2026-12-04) |
+| **Ron** | WPF client, Pi servers + packaging (`rpi/`), Solidus |
 
 | Host id | Machine | Checkout |
 |---------|---------|----------|

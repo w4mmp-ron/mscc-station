@@ -118,8 +118,8 @@ both sides in the same release:
    Updating Firmware guide if a firmware tool or step changed (`python docs/manuals/make-addendum-pdf.py MSCC-Updating-Firmware.md`),
    `installers/windows/CHANGELOG.md`, `installers/windows/INSTALL.md`, `installers/rpi/INSTALL.md`,
    and the folder notes (`rpi/CLAUDE.md` / `mscc-ui/windows-work-tree/CLAUDE.md`).
-4. **One commit, then push.** The message says what changed and ends with the current open list
-   for the other person (Ron's commits: a "With Stew" list).
+4. **One commit, then push.** The message says what changed. No "With Stew" list and no notes
+   for Stew (Ron 2026-12-04).
 5. **GitHub Release** `R<month>-<day>-<n>` (e.g. R11-13-2):
    `gh release create R.. --title R.. --target main --notes-file notes.md <installers>`.
    **Every release carries ALL the installers** (Ron and Stew, 2026-11-19), changed or not: the

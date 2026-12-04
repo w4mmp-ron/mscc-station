@@ -975,9 +975,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             RemoteAf.StartRx();
-            string host = (BackendIp ?? "").Trim();
-            if (string.IsNullOrEmpty(host))
-                host = "127.0.0.1";
+            string host = RemoteMicHost();
             RemoteAf.StartMic(host);
             string seat = RemoteDigitalAudio ? "Digital VAC" : "Phones";
             MonitorTextBoxText($" Remote AF started ({reason}) {seat} TX host={host}:9101 play={RemoteAf.PlayDeviceIndex} mic={RemoteAf.MicDeviceIndex} micVol={RemoteAf.MicVolume:0.00}");
@@ -985,6 +983,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             MonitorTextBoxText($" Remote AF start failed: {ex.Message}");
+            RemoteAfLog?.Invoke("Mic NOT started, transmit has no audio: " + ex.Message);
         }
         if (RemoteDigitalAudio)
             StartRemoteCat();
@@ -1228,10 +1227,25 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!RemoteAudio || RemoteAf == null) return;
         RemoteAf.MicDeviceIndex = ResolveRemoteMicDevice();
+        string host = RemoteMicHost();
+        try { RemoteAf.StartMic(host); }
+        catch (Exception ex)
+        {
+            MonitorTextBoxText($" Mic restart: {ex.Message}");
+            RemoteAfLog?.Invoke("Mic NOT started, transmit has no audio: " + ex.Message);
+        }
+    }
+
+    /// <summary>Where the remote mic goes: the radio's address the control connection already
+    /// looked up, so a host name (mscc-zero2) is not looked up a second time and can't fail here.
+    /// Falls back to the typed host.</summary>
+    private string RemoteMicHost()
+    {
+        var ip = _radioService.GetRemoteIPv4();
+        if (ip != null)
+            return ip.ToString();
         string host = (BackendIp ?? "").Trim();
-        if (string.IsNullOrEmpty(host))
-            host = "127.0.0.1";
-        try { RemoteAf.StartMic(host); } catch (Exception ex) { MonitorTextBoxText($" Mic restart: {ex.Message}"); }
+        return string.IsNullOrEmpty(host) ? "127.0.0.1" : host;
     }
 
     private void OnRemoteAfEngineLog(string msg)
@@ -2376,6 +2390,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             CopyVfoBToACommand.NotifyCanExecuteChanged();
             SwapVfosCommand.NotifyCanExecuteChanged();
             ToggleSplitCommand.NotifyCanExecuteChanged();
+            QuickSplitCommand.NotifyCanExecuteChanged();
         }
         var d = System.Windows.Application.Current?.Dispatcher;
         if (d == null || d.CheckAccess()) Do();
@@ -2399,6 +2414,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void EndUserSplitNow(string why)
     {
         if (!SplitOn) return;
+        XfcEnd();
         try
         {
             // Off the UI context so the wait can never deadlock; bounded like the other Stop sends.
@@ -2468,6 +2484,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 _ = _radioService.SetSplitTxFreqAsync(hz);
                 MonitorTextBoxText($" Split TX B {hz}");
+                if (XfcActive)
+                    _ = XfcListenAsync(hz);   // XFC: the receiver follows B while it is tuned
             }
         }
     }
@@ -2529,6 +2547,90 @@ public partial class MainViewModel : ObservableObject, IDisposable
         MonitorTextBoxText($" A<>B A={a.FrequencyHz} {FormatModeDisplay(a.Mode)} B={b.FrequencyHz} {FormatModeDisplay(b.Mode)}");
     }
 
+    // ---- Quick split + XFC (Ron 2026-12-04; one offset for all modes) ----
+
+    /// <summary>Quick split offset in Hz (B = A + offset), saved as QUICK_SPLIT_HZ.</summary>
+    public int QuickSplitOffsetHz
+    {
+        get => SpectrumWaterfallSettings.QuickSplitHz;
+        set
+        {
+            if (SpectrumWaterfallSettings.QuickSplitHz == value) return;
+            SpectrumWaterfallSettings.QuickSplitHz = value;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(QuickSplitLabel));
+            MonitorTextBoxText($" Quick split offset: {value} Hz (saved)");
+        }
+    }
+
+    public string QuickSplitLabel => $"QUICK SPLIT: B = A {(QuickSplitOffsetHz >= 0 ? "+" : "-")}{Math.Abs(QuickSplitOffsetHz) / 1000.0:0.###} kHz";
+
+    /// <summary>Right-click SPLIT: B = A + offset in A's mode, then split on (RX A, TX B).</summary>
+    [RelayCommand(CanExecute = nameof(CanUseVfoRow))]
+    private async Task QuickSplit()
+    {
+        var a = RadioState.VfoA;
+        if (a.FrequencyHz <= 0) { MonitorTextBoxText(" Quick split: VFO A not set"); return; }
+        long b = a.FrequencyHz + QuickSplitOffsetHz;
+        if (!SameAmateurBand(a.FrequencyHz, b))
+        {
+            MonitorTextBoxText($" Quick split refused: {b} is not on VFO A's band");
+            System.Windows.MessageBox.Show(
+                "Quick split would put VFO B outside VFO A's band.\nSplit works on one band only.",
+                "MSCC", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            return;
+        }
+        if (RadioState.ActiveVfo != RadioState.VfoA)
+            SelectVfo(useVfoB: false);   // RX is VFO A
+        PutOnVfo(RadioState.VfoB, b, a.Mode);   // with split already on this also sends the TX frequency
+        MonitorTextBoxText($" Quick split: B = {b} ({QuickSplitOffsetHz:+#;-#;0} Hz)");
+        if (!SplitOn)
+            await ToggleSplit().ConfigureAwait(true);
+    }
+
+    private bool _xfcActive;
+    /// <summary>XFC: right-click VFO B while split is on = listen on VFO B (the wheel tunes B); again = back to A.</summary>
+    public bool XfcActive
+    {
+        get => _xfcActive;
+        private set { if (_xfcActive == value) return; _xfcActive = value; OnPropertyChanged(); }
+    }
+
+    internal void XfcStart()
+    {
+        if (XfcActive || !SplitOn || !_radioService.IsConnected) return;
+        long b = RadioState.VfoB.FrequencyHz;
+        if (b <= 0) return;
+        XfcActive = true;
+        MonitorTextBoxText($" XFC on: listening on VFO B {b}");
+        _ = XfcListenAsync(b);
+    }
+
+    internal void XfcEnd()
+    {
+        if (!XfcActive) return;
+        XfcActive = false;
+        long a = RadioState.VfoA.FrequencyHz;
+        MonitorTextBoxText($" XFC off: back to VFO A {a}");
+        if (a > 0 && _radioService.IsConnected)
+            _ = XfcListenAsync(a);
+    }
+
+    /// <summary>Receive on hz: the split RX frequency first (so a PTT returns there), then the tune.</summary>
+    private async Task XfcListenAsync(long hz)
+    {
+        try
+        {
+            await _radioService.SetSplitRxFreqAsync(hz).ConfigureAwait(true);
+            await _radioService.SetFrequencyAsync(hz).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            MonitorTextBoxText($" XFC send failed: {ex.Message}");
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanUseVfoRow))]
     private async Task ToggleSplit()
     {
@@ -2536,6 +2638,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (SplitOn)
             {
+                XfcEnd();
                 await _radioService.SetSplitAsync(false).ConfigureAwait(true);
                 SplitOn = false;
                 MonitorTextBoxText(" Split off");
@@ -4743,6 +4846,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         e.LowCutLabel = IndexLabel(LowCutOptions, e.LowCutIndex);
         e.HighCutLabel = HighCutButtonLabel(e.HighCutIndex);
         e.CwFilterLabel = IndexLabel(CwFilterOptions, e.CwFilterIndex);
+        e.ToneLabel = e.FmCtcssIndex is int t
+            ? (t == 0 ? "off" : FmCtcssChoices[Math.Clamp(t, 0, 50)]) + (e.FmSimplex == true ? " SIMPLEX" : "")
+            : "";
     }
 
     private static string IndexLabel(ObservableCollection<string> options, int index)
@@ -4853,7 +4959,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             LowCutIndex = LowCutIndex,
             HighCutIndex = HighCutIndex,
             CwFilterIndex = CwFilterIndex,
-            Vfo = UseVfoBLastUsedFile ? "B" : "A"
+            Vfo = UseVfoBLastUsedFile ? "B" : "A",
+            // FM: also the CTCSS tone and SIMPLEX (2026-12-04)
+            FmCtcssIndex = IsFmMode ? FmCtcssIndex : null,
+            FmSimplex = IsFmMode ? FmSimplex : null
         };
         ApplyFavoriteLabels(entry);
 
@@ -4926,6 +5035,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (fav.LowCutIndex >= 0) LowCutIndex = fav.LowCutIndex;
             if (fav.HighCutIndex >= 0) HighCutIndex = fav.HighCutIndex;
             if (fav.CwFilterIndex >= 0) CwFilterIndex = fav.CwFilterIndex;
+            // FM favorite: tone + SIMPLEX (their setters send the tone and apply the offset)
+            if (fav.FmSimplex is bool sx) FmSimplex = sx;
+            if (fav.FmCtcssIndex is int tone) FmCtcssIndex = tone;
         }
         finally
         {
@@ -7477,6 +7589,110 @@ public partial class MainViewModel : ObservableObject, IDisposable
             $" VFO B restored: f={f} mode={FormatModeDisplay(RadioState.VfoB.Mode)} band={_bandForVfoB}");
     }
 
+    // ---- Band stack, Icom style (Ron 2026-11-14 plan, built 2026-12-04) ----
+    // 3 registers per band per VFO. Leaving a band with its button pushes the spot to R1;
+    // pressing the same band again steps R1 -> R2 -> R3 -> R1. GEN and CAT changes: no stack.
+
+    private readonly Dictionary<string, int> _bandStackPos = new(StringComparer.OrdinalIgnoreCase);
+
+    private string BandStackKey(string band) => (UseVfoBLastUsedFile ? "B:" : "A:") + band;
+
+    /// <summary>Register shown on the band button (0-based), for the active VFO.</summary>
+    public int BandStackPosition(string band)
+        => _bandStackPos.TryGetValue(BandStackKey(band), out int p) ? p : 0;
+
+    /// <summary>How many registers this band has filled, for the active VFO.</summary>
+    public int BandStackCount(string band)
+        => SpectrumWaterfallSettings.LoadBandStack(band, UseVfoBLastUsedFile).Count(r => !r.IsEmpty);
+
+    private SpectrumWaterfallSettings.BandStackEntry CurrentSpot()
+        => new(RadioState.ActiveVfo.FrequencyHz, ActiveMode ?? "USB", LowCutIndex, HighCutIndex, CwFilterIndex);
+
+    private static bool SameSpot(SpectrumWaterfallSettings.BandStackEntry a, SpectrumWaterfallSettings.BandStackEntry b)
+        => !a.IsEmpty && !b.IsEmpty && Math.Abs(a.Freq - b.Freq) <= 100
+           && string.Equals(a.Mode, b.Mode, StringComparison.OrdinalIgnoreCase);
+
+    private static bool StackableBand(string band)
+        => !string.IsNullOrEmpty(band) && band != "?" && !string.Equals(band, "gen", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Leaving <paramref name="band"/> with a band button: the spot goes to R1, the others move
+    /// down, R3 drops. A spot already stored (same mode, within 100 Hz) moves to R1 instead.</summary>
+    public void PushBandStack(string band)
+    {
+        if (!StackableBand(band) || !IsRadioRunning || SuppressLastUsedSave) return;
+        var spot = CurrentSpot();
+        if (spot.IsEmpty || !string.Equals(GetBandNameForFrequency(spot.Freq), band, StringComparison.OrdinalIgnoreCase))
+            return;
+        bool forB = UseVfoBLastUsedFile;
+        var regs = SpectrumWaterfallSettings.LoadBandStack(band, forB).ToList();
+        int same = regs.FindIndex(r => SameSpot(r, spot));
+        if (same >= 0) regs.RemoveAt(same);
+        else regs.RemoveAt(regs.Count - 1);
+        regs.Insert(0, spot);
+        SpectrumWaterfallSettings.SaveBandStack(band, forB, regs.ToArray());
+        _bandStackPos[BandStackKey(band)] = 0;
+        MonitorTextBoxText($" Band stack {band}: {spot.Freq} {spot.Mode} -> register 1");
+    }
+
+    /// <summary>Same band pressed again: save the spot into the current register, then the next filled one.</summary>
+    public void StepBandStack(string band)
+    {
+        if (!StackableBand(band)) return;
+        bool forB = UseVfoBLastUsedFile;
+        var regs = SpectrumWaterfallSettings.LoadBandStack(band, forB);
+        int pos = BandStackPosition(band);
+        var spot = CurrentSpot();
+        if (!spot.IsEmpty && string.Equals(GetBandNameForFrequency(spot.Freq), band, StringComparison.OrdinalIgnoreCase))
+        {
+            regs[pos] = spot;
+            SpectrumWaterfallSettings.SaveBandStack(band, forB, regs);
+        }
+        int next = pos;
+        for (int i = 1; i <= 3; i++)
+        {
+            int k = (pos + i) % 3;
+            if (!regs[k].IsEmpty) { next = k; break; }
+        }
+        int filled = regs.Count(r => !r.IsEmpty);
+        if (next == pos)
+        {
+            MonitorTextBoxText($" Band {band}: only register {pos + 1} is stored");
+            return;
+        }
+        RecallBandStack(band, next);
+        MonitorTextBoxText($" Band {band} register {next + 1}/{filled}");
+    }
+
+    /// <summary>Put register <paramref name="index"/> on the radio (same path as a band button).</summary>
+    public void RecallBandStack(string band, int index)
+    {
+        var regs = SpectrumWaterfallSettings.LoadBandStack(band, UseVfoBLastUsedFile);
+        if (index < 0 || index > 2 || regs[index].IsEmpty) return;
+        var r = regs[index];
+        _bandStackPos[BandStackKey(band)] = index;
+        ApplyBandSpot(band, r.Freq, r.Mode, r.LowCut, r.HighCut, r.CwFilter);
+        SaveLastUsedForCurrentBand();   // the live record follows the register
+    }
+
+    /// <summary>Right-click Clear: keep only the spot on the radio (or R1) as register 1.</summary>
+    public void ClearBandStack(string band)
+    {
+        if (!StackableBand(band)) return;
+        bool forB = UseVfoBLastUsedFile;
+        var regs = SpectrumWaterfallSettings.LoadBandStack(band, forB);
+        var keep = regs[0];
+        var spot = CurrentSpot();
+        if (!spot.IsEmpty && string.Equals(GetBandNameForFrequency(spot.Freq), band, StringComparison.OrdinalIgnoreCase))
+            keep = spot;
+        var empty = new SpectrumWaterfallSettings.BandStackEntry(0, "", -1, -1, -1);
+        SpectrumWaterfallSettings.SaveBandStack(band, forB, new[] { keep, empty, empty });
+        _bandStackPos[BandStackKey(band)] = 0;
+        MonitorTextBoxText($" Band stack {band} cleared (register 1 = {keep.Freq} {keep.Mode})");
+    }
+
+    public SpectrumWaterfallSettings.BandStackEntry[] GetBandStack(string band)
+        => SpectrumWaterfallSettings.LoadBandStack(band, UseVfoBLastUsedFile);
+
     public void LoadLastUsedForBand(string band, long defaultFreq)
     {
         if (string.IsNullOrEmpty(band)) return;
@@ -7495,6 +7711,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         long useF = f > 0 ? f : defaultFreq;
         string useM = !string.IsNullOrEmpty(m) ? m : DefaultModeForFrequency(useF);
+        ApplyBandSpot(band, useF, useM, l, h, c);
+    }
+
+    /// <summary>Tune + mode + filters for a band spot (band button, band-stack register).</summary>
+    private void ApplyBandSpot(string band, long useF, string useM, int l, int h, int c)
+    {
+        bool forVfoB = UseVfoBLastUsedFile;
+        if (string.IsNullOrEmpty(useM)) useM = DefaultModeForFrequency(useF);
 
         // Suppress intermediate saves: TuneToFrequency / ActiveMode / *CutIndex each call
         // SaveLastUsedForCurrentBand. Writing mid-load with partial state was corrupting last-used
@@ -7552,6 +7776,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         svc.FrequencyReported += freq =>
         {
+            if (XfcActive)
+            {
+                // XFC listens on VFO B: a report now is B's frequency, not VFO A's.
+                MonitorTextBoxText($" Frequency reported during XFC: {freq} (VFO A kept)");
+                return;
+            }
             string bandBefore = RadioState.CurrentBand ?? "";
             RadioState.ActiveVfo.FrequencyHz = freq;
             {
@@ -7628,6 +7858,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         svc.CwPowerReported += v => { CwPowerPercent = v; MonitorTextBoxText($" CW power % reported: {v}"); };
         svc.SsbPowerReported += v => { SsbPowerPercent = v; MonitorTextBoxText($" SSB power % reported: {v}"); };
         svc.AmCarrierReported += v => { AmCarrierPercent = v; MonitorTextBoxText($" AM carrier % reported: {v}"); };
+        svc.FmPowerReported += v => { FmPowerPercent = v; MonitorTextBoxText($" FM power % reported: {v}"); };
 
         svc.DefaultLowCutIndexReported += idx =>
         {

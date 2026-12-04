@@ -97,6 +97,7 @@ public partial class RemoteAfWindow : Window
 
             _vm.RemoteAfLog += AppendLog;
             RefreshPath();
+            LoadSetups();
             _ready = true;
             ApplyEq();
             StatusText.Text = _vm.RemoteAf?.Status ?? "—";
@@ -289,6 +290,191 @@ public partial class RemoteAfWindow : Window
         SpectrumWaterfallSettings.RemoteEqMidDb = mid;
         SpectrumWaterfallSettings.RemoteEqHighDb = hi;
         SaveSettings();
+    }
+
+    // ---- Named setups (Ron's 2026-12-02 plan, built 2026-12-04) ----
+
+    private List<RemoteAudio.RemoteAudioSetup> _setups = new();
+    private string _lastSetup = "";
+    private bool _fillingSetups;
+
+    /// <summary>Fill the Setup list and show the last one used (its values are already the
+    /// saved Remote settings, so nothing is applied here).</summary>
+    private void LoadSetups()
+    {
+        try { _setups = RemoteAudio.RemoteAudioSetupStore.Load(out _lastSetup); }
+        catch (Exception ex) { _setups = new(); AppendLog("Setups not loaded: " + ex.Message); }
+        FillSetupCombo(_lastSetup);
+    }
+
+    private void FillSetupCombo(string select)
+    {
+        _fillingSetups = true;
+        try
+        {
+            SetupCombo.Items.Clear();
+            foreach (var s in _setups)
+                SetupCombo.Items.Add(s);
+            SetupCombo.SelectedItem = _setups.Find(s =>
+                string.Equals(s.Name, select, StringComparison.OrdinalIgnoreCase));
+        }
+        finally { _fillingSetups = false; }
+    }
+
+    private void PersistSetups()
+    {
+        try { RemoteAudio.RemoteAudioSetupStore.Save(_setups, _lastSetup); }
+        catch (Exception ex) { AppendLog("Setups not saved: " + ex.Message); }
+    }
+
+    private void Setup_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_fillingSetups || !_ready || _vm == null) return;
+        if (SetupCombo.SelectedItem is not RemoteAudio.RemoteAudioSetup s) return;
+        ApplySetup(s);
+    }
+
+    /// <summary>Picking a setup: path, devices, volumes, mute and EQ, and the audio restarts.</summary>
+    private void ApplySetup(RemoteAudio.RemoteAudioSetup s)
+    {
+        if (_vm == null) return;
+        // 1. The saved Remote settings for that path take the setup's values ...
+        if (s.Digital)
+        {
+            SpectrumWaterfallSettings.RemoteDigiPlayDeviceName = s.PlayDevice;
+            SpectrumWaterfallSettings.RemoteDigiMicDeviceName = s.MicDevice;
+            SpectrumWaterfallSettings.RemoteDigitalMicVolume = s.MicVolume;
+        }
+        else
+        {
+            SpectrumWaterfallSettings.RemotePlayDeviceName = s.PlayDevice;
+            SpectrumWaterfallSettings.RemoteMicDeviceName = s.MicDevice;
+            SpectrumWaterfallSettings.RemotePlayDeviceIndex = IndexOfDevice(RemoteAudio.RemoteAfEngine.PlayDevices, s.PlayDevice);
+            SpectrumWaterfallSettings.RemoteMicDeviceIndex = IndexOfDevice(RemoteAudio.RemoteAfEngine.MicDevices, s.MicDevice);
+            SpectrumWaterfallSettings.RemoteMicVolume = s.MicVolume;
+        }
+        SpectrumWaterfallSettings.RemotePlayVolume = s.PlayVolume;
+        SpectrumWaterfallSettings.RemotePlayMute = s.Mute;
+        SaveSettings();
+
+        // 2. ... then the path switch (or a restart on the same path) picks the devices up.
+        if (_vm.RemoteDigitalAudio != s.Digital)
+        {
+            _vm.RemoteDigitalAudio = s.Digital;   // restarts audio + CAT, calls RefreshPath
+        }
+        else
+        {
+            RefreshPath();
+            _vm.RestartRemoteAfRx();
+            _vm.RestartRemoteAfMic();
+        }
+
+        // 3. Window controls (their handlers apply to the running audio).
+        PlayVolumeSlider.Value = s.PlayVolume;
+        MicVolumeSlider.Value = s.MicVolume;
+        MuteCheck.IsChecked = s.Mute;
+        if (!s.Digital)
+        {
+            EqEnableCheck.IsChecked = s.EqOn;
+            EqLowSlider.Value = s.EqLow;
+            EqMidSlider.Value = s.EqMid;
+            EqHighSlider.Value = s.EqHigh;
+            ApplyEq();
+        }
+        if (_vm.RemoteAf != null)
+        {
+            _vm.RemoteAf.PlayVolume = s.PlayVolume / 100f;
+            _vm.RemoteAf.MicVolume = s.MicVolume / 100f;
+            _vm.RemoteAf.PlayMuted = s.Mute;
+        }
+
+        _lastSetup = s.Name;
+        PersistSetups();
+        AppendLog($"Setup \"{s.Name}\": {(s.Digital ? "Digital" : "Phones")}, play {Show(s.PlayDevice)}, mic {Show(s.MicDevice)}");
+    }
+
+    private static string Show(string device) => device.Length > 0 ? device : "(default)";
+
+    private static int IndexOfDevice(IReadOnlyList<(int Index, string Name)> devs, string name)
+    {
+        foreach (var d in devs)
+            if (string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase))
+                return d.Index;
+        return -1;
+    }
+
+    /// <summary>What the window shows now, as a setup.</summary>
+    private RemoteAudio.RemoteAudioSetup CurrentAsSetup(string name)
+    {
+        bool digi = _vm?.RemoteDigitalAudio == true;
+        return new RemoteAudio.RemoteAudioSetup
+        {
+            Name = name,
+            Digital = digi,
+            PlayDevice = (PlayDeviceCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "",
+            MicDevice = (MicDeviceCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "",
+            PlayVolume = (int)PlayVolumeSlider.Value,
+            MicVolume = (int)MicVolumeSlider.Value,
+            Mute = MuteCheck.IsChecked == true,
+            EqOn = !digi && EqEnableCheck.IsChecked == true,
+            EqLow = digi ? 0 : (float)EqLowSlider.Value,
+            EqMid = digi ? 0 : (float)EqMidSlider.Value,
+            EqHigh = digi ? 0 : (float)EqHighSlider.Value,
+        };
+    }
+
+    private void SetupSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (SetupCombo.SelectedItem is not RemoteAudio.RemoteAudioSetup s)
+        {
+            SetupSaveAs_Click(sender, e);
+            return;
+        }
+        int i = _setups.IndexOf(s);
+        var now = CurrentAsSetup(s.Name);
+        _setups[i] = now;
+        _lastSetup = now.Name;
+        PersistSetups();
+        FillSetupCombo(now.Name);
+        AppendLog($"Setup \"{now.Name}\" saved.");
+    }
+
+    private void SetupSaveAs_Click(object sender, RoutedEventArgs e)
+    {
+        string? name = Controls.UiAppearancePanel.PromptForName(this, "Name for the new setup:", "Save setup")?.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        name = name.Replace("|", "/");
+        var now = CurrentAsSetup(name);
+        int i = _setups.FindIndex(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (i >= 0)
+        {
+            if (MessageBox.Show(this, $"A setup named \"{name}\" exists. Replace it?", "Save setup",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            _setups[i] = now;
+        }
+        else
+        {
+            _setups.Add(now);
+        }
+        _lastSetup = name;
+        PersistSetups();
+        FillSetupCombo(name);
+        AppendLog($"Setup \"{name}\" saved.");
+    }
+
+    private void SetupDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (SetupCombo.SelectedItem is not RemoteAudio.RemoteAudioSetup s) return;
+        if (MessageBox.Show(this, $"Delete the setup \"{s.Name}\"?", "Delete setup",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+        _setups.Remove(s);
+        if (string.Equals(_lastSetup, s.Name, StringComparison.OrdinalIgnoreCase))
+            _lastSetup = "";
+        PersistSetups();
+        FillSetupCombo(_lastSetup);
+        AppendLog($"Setup \"{s.Name}\" deleted.");
     }
 
     private static void SaveSettings()

@@ -18,6 +18,27 @@ namespace MSCC.Wpf;
 public partial class MainWindow : Window
 {
     public MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    /// <summary>Favorites: double-click a row recalls it (Ron 2026-12-01; RECALL button removed).</summary>
+    private void FavoriteRow_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        if (sender is not DataGridRow { Item: MSCC.Wpf.Favorites.FavoriteEntry fav } || ViewModel is not { } vm) return;
+        vm.SelectedFavorite = fav;
+        if (vm.RecallFavoriteCommand.CanExecute(null))
+            vm.RecallFavoriteCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    /// <summary>Favorites: Enter recalls the highlighted favorite (instead of moving down a row).</summary>
+    private void FavoritesGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter && e.Key != Key.Return) return;
+        if (ViewModel is not { SelectedFavorite: not null } vm) return;
+        if (vm.RecallFavoriteCommand.CanExecute(null))
+            vm.RecallFavoriteCommand.Execute(null);
+        e.Handled = true;
+    }
     private bool _pwrCalTabActive;
     private bool _ampCalTabActive;
     private bool _txIqTabActive;
@@ -508,12 +529,23 @@ public partial class MainWindow : Window
                 return;
 
             string currentBand = ViewModel.RadioState.CurrentBand;
+            string bandName = GetBandNameForFreq(freq);
+
+            // Band stack (2026-12-04): the same band again = next register.
+            if (!string.IsNullOrEmpty(currentBand) &&
+                string.Equals(currentBand, bandName, StringComparison.OrdinalIgnoreCase))
+            {
+                ViewModel.StepBandStack(bandName);
+                UpdateBandButtonVisuals();
+                return;
+            }
+
             if (!string.IsNullOrEmpty(currentBand))
             {
+                ViewModel.PushBandStack(currentBand);   // leaving: this spot -> register 1
                 ViewModel.SaveLastUsedForCurrentBand();
             }
 
-            string bandName = GetBandNameForFreq(freq);
             ViewModel.RadioState.CurrentBand = bandName;  // switch band first so subsequent freq/mode/filter sets save under the correct band
             ViewModel.LoadLastUsedForBand(bandName, freq);
             ViewModel.MonitorTextBoxText($" Band button clicked: {bandName} @ {freq}");
@@ -521,6 +553,79 @@ public partial class MainWindow : Window
                 ViewModel.RequestAutoTune("band button");
 
             UpdateBandButtonVisuals();
+        }
+    }
+
+    // ---- Band stack right-click + register mark (2026-12-04) ----
+
+    private readonly Dictionary<Button, string> _bandButtonText = new();
+
+    /// <summary>Right-click a band button: its 3 registers (click one to go there) and Clear.</summary>
+    private void BandButton_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Button btn || ViewModel is not { } vm || !btn.IsEnabled) return;
+        if (!long.TryParse(btn.Tag?.ToString(), out long freq) || btn.Name == "GenBandButton") return;
+        e.Handled = true;
+        string band = GetBandNameForFreq(freq);
+        var regs = vm.GetBandStack(band);
+        bool here = string.Equals(vm.RadioState.CurrentBand, band, StringComparison.OrdinalIgnoreCase);
+        int pos = vm.BandStackPosition(band);
+        var menu = new ContextMenu { PlacementTarget = btn };
+        menu.Items.Add(new MenuItem { Header = $"{band.ToUpperInvariant()} band stack ({(vm.UseVfoBLastUsedFile ? "VFO B" : "VFO A")})", IsEnabled = false, FontWeight = FontWeights.Bold });
+        for (int i = 0; i < 3; i++)
+        {
+            var r = regs[i];
+            int index = i;
+            var item = new MenuItem
+            {
+                Header = r.IsEmpty ? $"{i + 1}:  (empty)" : $"{i + 1}:  {r.Freq / 1_000_000.0:F6}  {r.Mode}",
+                IsEnabled = !r.IsEmpty,
+                IsCheckable = false,
+                IsChecked = here && pos == i,
+            };
+            item.Click += (_, _) =>
+            {
+                string from = vm.RadioState.CurrentBand ?? "";
+                if (!string.Equals(from, band, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!string.IsNullOrEmpty(from)) { vm.PushBandStack(from); vm.SaveLastUsedForCurrentBand(); }
+                    vm.RadioState.CurrentBand = band;
+                }
+                vm.RecallBandStack(band, index);
+                if (!string.Equals(from, band, StringComparison.OrdinalIgnoreCase))
+                    vm.RequestAutoTune("band stack");
+                UpdateBandButtonVisuals();
+            };
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        var clear = new MenuItem { Header = "Clear (keep register 1)" };
+        clear.Click += (_, _) => { vm.ClearBandStack(band); UpdateBandButtonVisuals(); };
+        menu.Items.Add(clear);
+        menu.IsOpen = true;
+    }
+
+    /// <summary>The active band's button shows its register (e.g. "20 ²") when the band has more than one.</summary>
+    private void UpdateBandStackMarks()
+    {
+        if (ViewModel is not { } vm || FindName("BandButtonsPanel") is not StackPanel panel) return;
+        string current = vm.RadioState.CurrentBand ?? "";
+        string[] marks = { "\u00B9", "\u00B2", "\u00B3" };
+        foreach (var child in panel.Children)
+        {
+            if (child is not Button btn || btn.Name == "GenBandButton") continue;
+            if (!long.TryParse(btn.Tag?.ToString(), out long f)) continue;
+            if (!_bandButtonText.ContainsKey(btn))
+            {
+                if (btn.Content is not string text) continue;
+                _bandButtonText[btn] = text;
+                btn.MouseRightButtonUp += BandButton_RightClick;
+            }
+            string band = GetBandNameForFreq(f);
+            string label = _bandButtonText[btn];
+            if (string.Equals(band, current, StringComparison.OrdinalIgnoreCase) && vm.BandStackCount(band) > 1)
+                label += marks[Math.Clamp(vm.BandStackPosition(band), 0, 2)];
+            btn.Content = label;
         }
     }
 
@@ -897,6 +1002,43 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- SPLIT right-click menu + XFC on VFO B right-click (Ron 2026-12-04) ----
+
+    private static readonly int[] QuickSplitOffsets = { -10000, -5000, -2000, -1000, 1000, 2000, 3000, 5000, 10000 };
+
+    /// <summary>Right-click VFO B: XFC on / off (only while split is on).</summary>
+    private void VfoB_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        e.Handled = true;
+        if (vm.XfcActive) { vm.XfcEnd(); return; }
+        if (!vm.SplitOn)
+        {
+            vm.MonitorTextBoxText(" XFC: turn SPLIT on first");
+            return;
+        }
+        vm.XfcStart();
+    }
+
+    /// <summary>Right-click menu: fill the offset list, tick the saved one.</summary>
+    private void SplitMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        SplitOffsetMenu.Items.Clear();
+        foreach (int hz in QuickSplitOffsets)
+        {
+            var item = new MenuItem
+            {
+                Header = $"{(hz >= 0 ? "+" : "-")}{Math.Abs(hz) / 1000} kHz",
+                IsCheckable = true,
+                IsChecked = vm.QuickSplitOffsetHz == hz,
+                Tag = hz,
+            };
+            item.Click += (s, _) => { if (s is MenuItem { Tag: int v }) vm.QuickSplitOffsetHz = v; };
+            SplitOffsetMenu.Items.Add(item);
+        }
+    }
+
     private void VfoFrequency_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (sender is not TextBlock freqTb || ViewModel == null) return;
@@ -1071,7 +1213,8 @@ public partial class MainWindow : Window
 
         // 2026-11-27 (Ron): tune the ACTIVE VFO (was always VFO A, so with VFO B active the radio never moved),
         // and round like the VFO digit wheel: digits below the step go to 0, then one step.
-        var vfo = ViewModel.RadioState.ActiveVfo;
+        // XFC (listening on VFO B): the wheel tunes B.
+        var vfo = ViewModel.XfcActive ? ViewModel.RadioState.VfoB : ViewModel.RadioState.ActiveVfo;
         if (vfo.FrequencyHz <= 0) { e.Handled = true; return; }
         long current = vfo.FrequencyHz;
         long baseFreq = stepHz > 0 ? current - (current % stepHz) : current;
@@ -1442,6 +1585,7 @@ public partial class MainWindow : Window
     private void UpdateBandButtonVisuals()
     {
         if (ViewModel == null) return;
+        UpdateBandStackMarks();
         var panel = this.FindName("BandButtonsPanel") as StackPanel;
         if (panel == null) return;
 

@@ -11,7 +11,9 @@ namespace MSCC.Wpf.Favorites;
 /// </summary>
 public static class FavoritesStore
 {
-    // Pipe-delimited: NAME|BAND|FREQ|MODE|LOWCUT|HIGHCUT|CWFILTER|VFO
+    // Pipe-delimited: NAME|BAND|FREQ|MODE|LOWCUT|HIGHCUT|CWFILTER|VFO|TONE|SIMPLEX
+    // TONE (0 off, 1..50) and SIMPLEX (0/1) are FM only (2026-12-04); empty = not stored.
+    // Old 8-field lines still load (no tone stored).
     private const char Sep = '|';
     private static string _path = "";
 
@@ -73,7 +75,11 @@ public static class FavoritesStore
                 LowCutIndex = low,
                 HighCutIndex = high,
                 CwFilterIndex = cw,
-                Vfo = parts[7].Trim()
+                Vfo = parts[7].Trim(),
+                FmCtcssIndex = parts.Length > 8 && int.TryParse(parts[8].Trim(), out int tone)
+                    ? Math.Clamp(tone, 0, 50) : null,
+                FmSimplex = parts.Length > 9 && int.TryParse(parts[9].Trim(), out int simplex)
+                    ? simplex != 0 : null
             });
         }
 
@@ -90,7 +96,7 @@ public static class FavoritesStore
         var lines = new List<string>
         {
             "# MSCC client-side favorites (not sent to ms-sdr)",
-            "# NAME|BAND|FREQ_HZ|MODE|LOWCUT_IDX|HIGHCUT_IDX|CWFILTER_IDX|VFO"
+            "# NAME|BAND|FREQ_HZ|MODE|LOWCUT_IDX|HIGHCUT_IDX|CWFILTER_IDX|VFO|TONE_IDX|SIMPLEX (TONE, SIMPLEX: FM only)"
         };
 
         foreach (var e in entries)
@@ -105,7 +111,9 @@ public static class FavoritesStore
                 e.LowCutIndex.ToString(),
                 e.HighCutIndex.ToString(),
                 e.CwFilterIndex.ToString(),
-                string.Equals(e.Vfo, "B", StringComparison.OrdinalIgnoreCase) ? "B" : "A"));
+                string.Equals(e.Vfo, "B", StringComparison.OrdinalIgnoreCase) ? "B" : "A",
+                e.FmCtcssIndex?.ToString() ?? "",
+                e.FmSimplex is bool sx ? (sx ? "1" : "0") : ""));
         }
 
         File.WriteAllLines(_path, lines);

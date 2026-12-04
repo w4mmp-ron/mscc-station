@@ -98,6 +98,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<int>? CwPowerReported;
     public event Action<int>? SsbPowerReported;
     public event Action<int>? AmCarrierReported;
+    public event Action<int>? FmPowerReported;
 
     public event Action<int>? DefaultLowCutIndexReported;
     public event Action<int>? DefaultTxIndexReported;
@@ -1454,6 +1455,12 @@ public class UdpRadioService : IRadioService, IDisposable
         DebugMonitor.MonitorTextBoxText($" Send audio device: {device} ({label})");
     }
 
+    public System.Net.IPAddress? GetRemoteIPv4()
+    {
+        var a = _transport?.RemoteAddress;
+        return a != null && a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? a : null;
+    }
+
     public System.Net.IPAddress? GetLocalIPv4ToRemote()
     {
         try
@@ -1729,9 +1736,13 @@ public class UdpRadioService : IRadioService, IDisposable
         // extended 0x0B SWR/FWD/REV (ms-sdr SWR_METER_TO_GUI).
         bool quietExtendedSwr = e.Opcode == Opcodes.CMD_SET_EXTENDED_COMMAND
             && e.Payload.Length >= 1
-            && e.Payload[0] is Opcodes.EXT_CMD_SET_FORWARD_POWER
-                or Opcodes.EXT_CMD_SET_REVERSE_POWER
-                or Opcodes.EXT_CMD_SET_SWR;
+            && (e.Payload[0] is Opcodes.EXT_CMD_SET_FORWARD_POWER
+                    or Opcodes.EXT_CMD_SET_REVERSE_POWER
+                    or Opcodes.EXT_CMD_SET_SWR
+                // 0x0F meter status comes with every reading: quiet while it says
+                // "no fault, online"; a fault or offline report is still logged.
+                || (e.Payload[0] == Opcodes.EXT_CMD_SET_SWR_FAULT
+                    && e.Payload.Length >= 3 && e.Payload[1] == 0 && e.Payload[2] != 0));
         if (VerboseSpectrumLogging ||
             (e.Opcode != Opcodes.CMD_GET_SET_PANADAPTER &&
              e.Opcode != Opcodes.CMD_GET_SET_SMETER &&
@@ -1898,6 +1909,14 @@ public class UdpRadioService : IRadioService, IDisposable
                 {
                     int val = BitConverter.ToInt16(e.Payload, 0);
                     AmCarrierReported?.Invoke(Math.Clamp(val, 0, 100));
+                }
+                break;
+            case Opcodes.CMD_SET_FM_POWER:
+                // Pi ms-sdr 3.229 sends power.ini FM_POWER at connect (server is the master)
+                if (e.Payload.Length >= 2)
+                {
+                    int val = BitConverter.ToInt16(e.Payload, 0);
+                    FmPowerReported?.Invoke(Math.Clamp(val, 0, 100));
                 }
                 break;
 

@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace MSCC.Wpf.RemoteAudio;
+
+/// <summary>
+/// One named Remote window setup (Ron 2026-12-02 plan, built 2026-12-04): the path
+/// (Phones / Digital), play + mic device names, Remote window play + mic volume, mute
+/// and the playback EQ (Phones only). Client only, never sent to the servers.
+/// </summary>
+public sealed class RemoteAudioSetup
+{
+    public string Name { get; set; } = "";
+    public bool Digital { get; set; }
+    public string PlayDevice { get; set; } = "";
+    public string MicDevice { get; set; } = "";
+    public int PlayVolume { get; set; } = 80;
+    public int MicVolume { get; set; } = 80;
+    public bool Mute { get; set; }
+    public bool EqOn { get; set; }
+    public float EqLow { get; set; }
+    public float EqMid { get; set; }
+    public float EqHigh { get; set; }
+
+    public override string ToString() => Name;
+}
+
+/// <summary>
+/// %LocalAppData%\MSCC-NET9\MSCC_RemoteSetups.ini, one setup per line:
+/// NAME|PATH(P/D)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH, plus LAST=name.
+/// No file yet: today's Phones and Digital devices become the first two setups.
+/// </summary>
+public static class RemoteAudioSetupStore
+{
+    private const char Sep = '|';
+
+    public static string StorePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "MSCC-NET9", "MSCC_RemoteSetups.ini");
+
+    public static List<RemoteAudioSetup> Load(out string last)
+    {
+        last = "";
+        var list = new List<RemoteAudioSetup>();
+        if (!File.Exists(StorePath))
+        {
+            list.Add(FromCurrent("Phones", digital: false));
+            list.Add(FromCurrent("Digital", digital: true));
+            last = SpectrumWaterfallSettings.RemoteDigital ? "Digital" : "Phones";
+            Save(list, last);
+            return list;
+        }
+
+        foreach (string raw in File.ReadAllLines(StorePath))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || line.StartsWith('#') || line.StartsWith(';'))
+                continue;
+            if (line.StartsWith("LAST=", StringComparison.OrdinalIgnoreCase))
+            {
+                last = line[5..].Trim();
+                continue;
+            }
+            string[] p = line.Split(Sep);
+            if (p.Length < 11 || p[0].Trim().Length == 0)
+                continue;
+            list.Add(new RemoteAudioSetup
+            {
+                Name = p[0].Trim(),
+                Digital = p[1].Trim().Equals("D", StringComparison.OrdinalIgnoreCase),
+                PlayDevice = p[2].Trim(),
+                MicDevice = p[3].Trim(),
+                PlayVolume = Int(p[4], 80),
+                MicVolume = Int(p[5], 80),
+                Mute = p[6].Trim() == "1",
+                EqOn = p[7].Trim() == "1",
+                EqLow = Flt(p[8]),
+                EqMid = Flt(p[9]),
+                EqHigh = Flt(p[10]),
+            });
+        }
+        return list;
+    }
+
+    public static void Save(IEnumerable<RemoteAudioSetup> setups, string last)
+    {
+        string? dir = Path.GetDirectoryName(StorePath);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        var lines = new List<string>
+        {
+            "# MSCC Remote window audio setups (client only)",
+            "# NAME|PATH(P/D)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH",
+            "LAST=" + Clean(last),
+        };
+        foreach (var s in setups)
+        {
+            if (string.IsNullOrWhiteSpace(s.Name))
+                continue;
+            lines.Add(string.Join(Sep,
+                Clean(s.Name), s.Digital ? "D" : "P", Clean(s.PlayDevice), Clean(s.MicDevice),
+                Math.Clamp(s.PlayVolume, 0, 100).ToString(CultureInfo.InvariantCulture),
+                Math.Clamp(s.MicVolume, 0, 100).ToString(CultureInfo.InvariantCulture),
+                s.Mute ? "1" : "0", s.EqOn ? "1" : "0",
+                s.EqLow.ToString(CultureInfo.InvariantCulture),
+                s.EqMid.ToString(CultureInfo.InvariantCulture),
+                s.EqHigh.ToString(CultureInfo.InvariantCulture)));
+        }
+        File.WriteAllLines(StorePath, lines);
+    }
+
+    /// <summary>A setup made from the saved Remote settings for one path.</summary>
+    public static RemoteAudioSetup FromCurrent(string name, bool digital) => new()
+    {
+        Name = name,
+        Digital = digital,
+        PlayDevice = digital ? SpectrumWaterfallSettings.RemoteDigiPlayDeviceName ?? ""
+                             : SpectrumWaterfallSettings.RemotePlayDeviceName ?? "",
+        MicDevice = digital ? SpectrumWaterfallSettings.RemoteDigiMicDeviceName ?? ""
+                            : SpectrumWaterfallSettings.RemoteMicDeviceName ?? "",
+        PlayVolume = SpectrumWaterfallSettings.RemotePlayVolume,
+        MicVolume = digital ? SpectrumWaterfallSettings.RemoteDigitalMicVolume
+                            : SpectrumWaterfallSettings.RemoteMicVolume,
+        Mute = SpectrumWaterfallSettings.RemotePlayMute,
+        EqOn = !digital && SpectrumWaterfallSettings.RemoteEqEnabled,
+        EqLow = digital ? 0 : SpectrumWaterfallSettings.RemoteEqLowDb,
+        EqMid = digital ? 0 : SpectrumWaterfallSettings.RemoteEqMidDb,
+        EqHigh = digital ? 0 : SpectrumWaterfallSettings.RemoteEqHighDb,
+    };
+
+    private static string Clean(string? s)
+        => (s ?? "").Replace("|", "/").Replace("\r", " ").Replace("\n", " ").Trim();
+
+    private static int Int(string s, int fallback)
+        => int.TryParse(s.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? Math.Clamp(v, 0, 100) : fallback;
+
+    private static float Flt(string s)
+        => float.TryParse(s.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? Math.Clamp(v, -12f, 12f) : 0f;
+}

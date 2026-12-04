@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wpf="clr-namespace:MSCC.Wpf"
         Title="Remote Audio"
-        Height="520" Width="440"
+        Height="560" Width="480"
         MinHeight="360" MinWidth="360"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource UiWindowBackgroundBrush}"
@@ -54,6 +54,26 @@
                              Checked="Path_Changed"
                              ToolTip="Digital: WSJT-X / fldigi on this PC through the virtual audio cable. MSCC provides TS-2000 CAT."/>
             </StackPanel>
+            <!-- Named setups (2026-12-04): path + devices + volumes + mute + EQ in one pick -->
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="72"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Setup" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
+                <ComboBox x:Name="SetupCombo" Grid.Column="1" FontSize="11"
+                          SelectionChanged="Setup_Changed"
+                          ToolTip="Pick a setup: Phones / Digital, devices, volumes, mute and EQ change at once."/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,0,0">
+                    <Button wpf:LightBar.NoBar="True" Content="SAVE" Style="{StaticResource MsccGoldButtonStyle}"
+                            Click="SetupSave_Click" ToolTip="Store the current devices, volumes, mute and EQ in this setup."/>
+                    <Button wpf:LightBar.NoBar="True" Content="SAVE AS" Style="{StaticResource MsccGoldButtonStyle}" Margin="4,0,0,0"
+                            Click="SetupSaveAs_Click" ToolTip="Store the current devices, volumes, mute and EQ as a new setup."/>
+                    <Button wpf:LightBar.NoBar="True" Content="DELETE" Style="{StaticResource MsccGoldButtonStyle}" Margin="4,0,0,0"
+                            Click="SetupDelete_Click" ToolTip="Remove this setup from the list."/>
+                </StackPanel>
+            </Grid>
         </StackPanel>
 
         <Border Grid.Row="1" Background="{DynamicResource UiPanelBackgroundBrush}"

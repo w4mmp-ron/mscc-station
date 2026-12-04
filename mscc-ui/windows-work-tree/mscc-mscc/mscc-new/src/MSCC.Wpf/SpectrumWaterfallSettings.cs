@@ -569,6 +569,8 @@ public static class SpectrumWaterfallSettings
     public static int FmCtcss { get; set; } = 0;
     /// <summary>TX bandwidth index (Ron 2026-11-30, sticky): 0=2.4, 1=2.7, 2=3.0, 3=5.5 kHz. Key TX_BW.</summary>
     public static int TxBandwidth { get; set; } = 1;
+    /// <summary>Quick split offset B = A + this (Hz), one value for all modes (Ron 2026-12-04). QUICK_SPLIT_HZ.</summary>
+    public static int QuickSplitHz { get; set; } = 1000;
     /// <summary>FM noise squelch on (recv 3.160+), default on (2026-11-29).</summary>
     public static bool FmSquelch { get; set; } = true;
 
@@ -943,6 +945,7 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "FM_POWER")) FmPower = ParseIniInt(line, FmPower);
                     if (LineMatchesKey(line, "FM_CTCSS")) FmCtcss = Math.Clamp(ParseIniInt(line, FmCtcss), 0, 50);
                     if (LineMatchesKey(line, "TX_BW")) TxBandwidth = Math.Clamp(ParseIniInt(line, TxBandwidth), 0, 3);
+                    if (LineMatchesKey(line, "QUICK_SPLIT_HZ")) QuickSplitHz = Math.Clamp(ParseIniInt(line, QuickSplitHz), -50000, 50000);
                     if (LineMatchesKey(line, "FM_SQUELCH")) FmSquelch = ParseIniBool(line, FmSquelch);
                     if (LineMatchesKey(line, "STEP_INDEX")) StepIndex = ParseIniInt(line, StepIndex);
                     if (LineMatchesKey(line, "PAN_RESOLUTION"))
@@ -1285,6 +1288,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "FM_POWER", FmPower.ToString());
         UpdateOrAdd(lines, "FM_CTCSS", Math.Clamp(FmCtcss, 0, 50).ToString());
         UpdateOrAdd(lines, "TX_BW", Math.Clamp(TxBandwidth, 0, 3).ToString());
+        UpdateOrAdd(lines, "QUICK_SPLIT_HZ", Math.Clamp(QuickSplitHz, -50000, 50000).ToString());
         UpdateOrAdd(lines, "FM_SQUELCH", FmSquelch ? "1" : "0");
         UpdateOrAdd(lines, "STEP_INDEX", StepIndex.ToString());
         UpdateOrAdd(lines, "PAN_RESOLUTION", Math.Clamp(PanResolutionIndex, 0, 2).ToString());
@@ -1500,6 +1504,67 @@ public static class SpectrumWaterfallSettings
             else if (LineMatchesKey(line, kCw)) cwFilter = ParseIniInt(line, cwFilter);
         }
         return (freq, mode, lowCut, highCut, cwFilter);
+    }
+
+    /// <summary>One band-stack register (Icom style, Ron 2026-12-04). Freq 0 = empty.</summary>
+    public record struct BandStackEntry(long Freq, string Mode, int LowCut, int HighCut, int CwFilter)
+    {
+        public bool IsEmpty => Freq <= 0;
+    }
+
+    /// <summary>The band's 3 registers (R1 newest) from the VFO's last-used file. Empty ones have Freq 0.
+    /// No R1 yet: R1 = the band's live last-used record (first run).</summary>
+    public static BandStackEntry[] LoadBandStack(string band, bool forVfoB)
+    {
+        var regs = new BandStackEntry[3];
+        for (int i = 0; i < 3; i++) regs[i] = new BandStackEntry(0, "", -1, -1, -1);
+        string path = GetLastUsedPath(forVfoB);
+        string b = NormalizeBandKey(band);
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(b) || b == "?" || !File.Exists(path))
+            return regs;
+        var lines = File.ReadAllLines(path);
+        for (int i = 0; i < 3; i++)
+        {
+            string k = $"{b}_R{i + 1}_";
+            long f = 0; string m = ""; int l = -1, h = -1, c = -1;
+            foreach (string line in lines)
+            {
+                if (LineMatchesKey(line, k + "FREQ")) f = ParseIniLong(line, f);
+                else if (LineMatchesKey(line, k + "MODE")) m = ParseIniString(line, m);
+                else if (LineMatchesKey(line, k + "LOWCUT")) l = ParseIniInt(line, l);
+                else if (LineMatchesKey(line, k + "HIGHCUT")) h = ParseIniInt(line, h);
+                else if (LineMatchesKey(line, k + "CWFILTER")) c = ParseIniInt(line, c);
+            }
+            regs[i] = new BandStackEntry(f, m, l, h, c);
+        }
+        if (regs[0].IsEmpty)
+        {
+            var live = LoadLastUsedForBand(band, forVfoB);
+            if (live.freq > 0)
+                regs[0] = new BandStackEntry(live.freq, live.mode, live.lowCut, live.highCut, live.cwFilter);
+        }
+        return regs;
+    }
+
+    public static void SaveBandStack(string band, bool forVfoB, BandStackEntry[] regs)
+    {
+        string path = GetLastUsedPath(forVfoB);
+        string b = NormalizeBandKey(band);
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(b) || b == "?" || !GetValidBandPrefixes().Contains(b))
+            return;
+        var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+        for (int i = 0; i < 3; i++)
+        {
+            var r = i < regs.Length ? regs[i] : new BandStackEntry(0, "", -1, -1, -1);
+            string k = $"{b}_R{i + 1}_";
+            UpdateOrAdd(lines, k + "FREQ", Math.Max(0, r.Freq).ToString());
+            UpdateOrAdd(lines, k + "MODE", r.Mode ?? "");
+            UpdateOrAdd(lines, k + "LOWCUT", r.LowCut.ToString());
+            UpdateOrAdd(lines, k + "HIGHCUT", r.HighCut.ToString());
+            UpdateOrAdd(lines, k + "CWFILTER", r.CwFilter.ToString());
+        }
+        EnsureLastUsedFileExists(path);
+        File.WriteAllLines(path, lines);
     }
 
     /// <summary>

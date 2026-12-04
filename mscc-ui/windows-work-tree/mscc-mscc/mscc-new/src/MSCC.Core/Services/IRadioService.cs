@@ -254,6 +254,8 @@ public interface IRadioService : IDisposable
     event Action<int> CwPowerReported;
     event Action<int> SsbPowerReported;
     event Action<int> AmCarrierReported;
+    /// <summary>FM power % from ms-sdr at connect (Pi 3.229 reads power.ini).</summary>
+    event Action<int> FmPowerReported;
     /// <summary>ALC button on/off via CMD_SET_ALC_MULTIPLIER (0x23): 1=on, 0=off.</summary>
     Task SetAlcOnAsync(bool on, CancellationToken cancellationToken = default);
     Task SetAutoTuneAsync(bool on, CancellationToken cancellationToken = default);
@@ -364,6 +366,10 @@ public interface IRadioService : IDisposable
 
     /// <summary>IPv4 of the NIC that routes to the Connected radio (not 0.0.0.0).</summary>
     System.Net.IPAddress? GetLocalIPv4ToRemote();
+
+    /// <summary>The radio's IPv4 as the control connection already resolved it (null if not IPv4
+    /// or no connection yet). Remote audio uses it so a host name is not looked up again.</summary>
+    System.Net.IPAddress? GetRemoteIPv4() => null;
 
     event Action<int> SpeakerVolumeReported;
     event Action<int> MicVolumeReported;
