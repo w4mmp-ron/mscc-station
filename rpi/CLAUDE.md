@@ -22,8 +22,14 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
 
 - Step 1: since 2026-12-01 the Pi build does not bump ms-sdr; the repo `version.h` is the master,
   raised by hand once per change (`make bump-version`) and copied to V: like any other file.
-- Windows: the server sln build bumps ms-sdr `version.h` even with no code change; put it back if
-  ms-sdr didn't change. Commit the rebuilt server exes in `mscc-ui/Release/windows-wpf`.
+- **Windows servers = Stew's newest builds, every release (Ron 2026-12-04):** Stew works in his own
+  repo (https://github.com/N8VET/multus-mscc, source only). `gh release list -R N8VET/multus-mscc`,
+  download his newest `mscc-avalonia-R*-install.exe` to a scratch folder and `7z x` it (never run it;
+  the files inside are numbered): ms-sdr, recv and trans are the files with the tags
+  `MSCC-VERSION ms-sdr` / `sdrcore-recv` / `sdrcore-trans`. Check his libusb-1.0, pthreadVC2 and
+  portaudio_x86 DLLs match ours, copy the three into `mscc-ui/Release/windows-wpf` as
+  `ms-sdr-MKII.exe`, `mscc-recv.exe`, `Mscc-trans.exe`, then stage.ps1. Never rebuild them here.
+  Commit them in `mscc-ui/Release/windows-wpf` and the payload.
 - Pi .deb: from the Pi build's binaries; the new .deb goes to `installers/rpi/` and V:\.
 - **Pi Zero 2 W .deb (Ron 2026-11-26), every release:** after the normal mscc .deb, run
   `rpi/mscc-zero/make-zero-deb.sh <mscc_VER_arm64.deb> 1` (WSL; N = 1 for a new mscc version,

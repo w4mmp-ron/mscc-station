@@ -2,6 +2,15 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-04-1 — 2026-12-04  (WPF 12.4.1; Windows servers ms-sdr 3.220, recv 3.158, trans 3.162)
+
+### Changed
+- **Windows servers updated to Stew's newest builds** (from his R12-03-0): ms-sdr 3.220 sends the SWR meter readings to the client by default (no `SWR_METER_TO_GUI=1;` needed), accepts any meter when no IP is set, and picks the HF or LF meter by band and radio (`SWR_METER_IP_HF=` / `SWR_METER_IP_LF=`). recv 3.158 and trans 3.162: same versions, his 2026-12-02 builds.
+- WPF client: no code change since 12.4.0; renumbered 12.4.1.
+
+### Tested
+- Servers: Stew's builds, as he released them. Not yet tested here.
+
 ## R12-04-0 — 2026-12-04  (WPF 12.4.0; Windows servers unchanged: ms-sdr 3.219, recv 3.158, trans 3.162)
 
 ### Added

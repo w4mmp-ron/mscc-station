@@ -113,7 +113,10 @@ release with everything else (see ONE release above), not in a release of their 
 
 - Stew works in his own GitHub repo now. No notes, coord commands or "With Stew" lists
   for Stew in this repo. Do not write `.mscc-coord/NOTE-FOR-STEW-*` files.
-- WPF client is Ron's. Released in R12-04-0 as 12.4.0 (`ClientVersion.txt`).
+- WPF client is Ron's. Released in R12-04-1 as 12.4.1 (`ClientVersion.txt`; same code as 12.4.0).
+- Windows servers in our installer: Stew's newest built ones, taken from his release installer
+  in https://github.com/N8VET/multus-mscc (never rebuilt here). R12-04-1: ms-sdr 3.220,
+  recv 3.158, trans 3.162.
 - Pi `ms-sdr` server: 3.229, released in R12-04-0 (mscc 1.0.116). At client connect it sends
   the power.ini levels (USB, CW, TUNE, AM, FM).
 - 32-bit Pi servers are built on mscc-zero2 (32-bit Trixie); squireoaks is no longer used.

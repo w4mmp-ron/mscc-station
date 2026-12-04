@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-04-0** · 2026-12-04
+**Release R12-04-1** · 2026-12-04
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-04-0-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R12-04-1-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.116_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.116+zero1_arm64.deb` instead of `mscc_1.0.116_arm64.deb` |
 | Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.116_armhf.deb` (Zero 2 W: `mscc_1.0.116+zero1_armhf.deb`) |
@@ -22,12 +22,12 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.4.0 | — | — |
-| ms-sdr (server) | 3.219 | 3.229 | 3.215 |
+| MSCC client | WPF 12.4.1 | — | — |
+| ms-sdr (server) | 3.220 | 3.229 | 3.215 |
 | recv (receive server) | 3.158 | 3.160 | 3.157 |
 | trans (transmit server) | 3.162 | 3.168 | 3.163 |
 
-WPF 12.4.0: quick split (right-click SPLIT), XFC (right-click VFO B), band stack (3 per band; press the band again), favorites double-click with FM tone, Remote AF setups, Save to Skin in the S/W window. Windows servers 3.219 / 3.158 / 3.162 unchanged; they lack Pi ms-sdr 3.227 and later. Details: Windows change log.
+WPF 12.4.1 (= 12.4.0): quick split (right-click SPLIT), XFC (right-click VFO B), band stack (3 per band; press the band again), favorites double-click with FM tone, Remote AF setups, Save to Skin in the S/W window. Windows servers (Stew's builds) ms-sdr 3.220: SWR meter readings to the client by default, HF and LF meters; recv 3.158 / trans 3.162 rebuilt 2026-12-02. Not in Windows yet: Pi ms-sdr 3.228 / 3.229. Details: Windows change log.
 
 Pi ms-sdr 3.229: sends the power settings (USB, CW, TUNE, AM, FM) to the client at connect. 3.228 / trans 3.168: FM deviation 2.5 kHz below 29.0 MHz, 5 kHz from 29.0 MHz up. 3.227: two SWR meters (`SWR_METER_IP_HF=` / `_LF=`). 32-bit packages: same servers, for 32-bit Trixie.
 

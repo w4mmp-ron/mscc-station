@@ -2310,3 +2310,8 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 - 32-bit ms-sdr 3.229 built on squireoaks one last time; from now on the 32-bit servers are built on mscc-zero2 (32-bit Trixie, Ron 2026-12-04), 32-bit packages Trixie only.
 - WPF 12.4.0: quick split, XFC, band stack, favorites double-click + FM tone, Remote AF setups, Save to Skin in the S/W window, FM power, quiet SWR log line.
 - No With Stew list and no notes for Stew from now on (Ron 2026-12-04; Stew has his own repo).
+
+## R12-04-1 (2026-12-04)
+
+- Windows installer R12-04-1: Stew's Windows servers ms-sdr 3.220, recv 3.158, trans 3.162 (taken from his N8VET/multus-mscc R12-03-0 installer), WPF 12.4.1 (renumber of 12.4.0). Pi packages from R12-04-0 reused unchanged.
+- Rule (Ron 2026-12-04): every cut release uses Stew's newest built Windows servers.
