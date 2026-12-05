@@ -32,7 +32,7 @@ More room: 0x0B extended subs (table at the end), 0xD3 overload values.
 0x12  UNUSED    defined, never used: CMD_RPI_SET_TEMPERATURE
 0x13  USED      CMD_MFC_AUTO_ZERO (PiMS WinMS)
 0x14  USED      CMD_MFC_SET_ZERO (PiMS WinMS)
-0x15  USED      CMD_SET_CW_CARRIER (PiMS PiRX PiTX WinMS WinRX WinTX Pill); defined, never used: CMD_SET_IO
+0x15  USED      CMD_SET_CW_CARRIER (PiMS PiRX PiTX WinMS WinRX WinTX Pill; Proficio / Ultimus MKII PTT PSoC 3.247+, MKII ATU 4.248+); defined, never used: CMD_SET_IO
 0x16  UNUSED    defined, never used: CMD_GET_IO, CMD_MFC_SET_FAVS
 0x17  UNUSED    defined, never used: CMD_MFC_SET_STEP, CMD_SET_FILTER
 0x18  UNUSED    defined, never used: CMD_MFC_SET_TUNE, CMD_SET_RX_BAND_FILTER

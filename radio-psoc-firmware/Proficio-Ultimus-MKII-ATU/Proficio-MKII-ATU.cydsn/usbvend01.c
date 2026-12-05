@@ -23,6 +23,8 @@
 
 #include <basic-plus.h>
 #include <usbvend.h>
+
+uint8 USBFS_InitNoDataControlTransfer(void);   // USBFS_pvt.h (4.248: 0x15 clear has no data)
 #define PPM_INT 0
 #define PPM_DEC 1
 #define PPM_INT_RECEIVED 0x01
@@ -218,6 +220,13 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 if (USBFS_currentTD.count != 0) {
                     requestHandled  = USBFS_InitControlRead();
                 }
+                break;
+
+            case CMD_SET_CW_CARRIER:    // 4.248 stored CW carrier: status byte (pcm3060.c)
+                *(uint8*)&result = PCM3060_CarStatus();
+                USBFS_currentTD.pData = (void *)&result;
+                USBFS_currentTD.count = 1;
+                requestHandled  = USBFS_InitControlRead();
                 break;
 
             /* Keyer update (cw.c Keyer_Boot_Main): result of the last I2C pass-through.
@@ -424,6 +433,23 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                     E_cal_quiet = CAL_QUIET_SET;
                     requestHandled = USBFS_InitControlWrite();
                 }
+                break;
+
+            /* 4.248 stored CW carrier (pcm3060.c): wValue 0..5 + 64 bytes = one piece;
+             * wValue 0xFF, no data = forget the block. Anything else: not handled (stall). */
+            case CMD_SET_CW_CARRIER:
+                l_kb_len = ((uint16)CY_GET_REG8(USBFS_lengthHi) << 8) | CY_GET_REG8(USBFS_length);
+                if (CY_GET_REG8(USBFS_wValueHi) != 0u) break;
+                if (CY_GET_REG8(USBFS_wValueLo) == 0xFFu && l_kb_len == 0u) {
+                    PCM3060_CarClear();
+                    requestHandled = USBFS_InitNoDataControlTransfer();
+                    break;
+                }
+                if (l_kb_len != CW_CARRIER_PIECE) break;
+                USBFS_currentTD.pData = (void *)PCM3060_CarPiece(CY_GET_REG8(USBFS_wValueLo));
+                if (USBFS_currentTD.pData == 0) break;
+                USBFS_currentTD.count = CW_CARRIER_PIECE;
+                requestHandled = USBFS_InitControlWrite();
                 break;
 
             /* Keyer update (cw.c Keyer_Boot_Main): store one I2C pass-through request.

@@ -80,6 +80,10 @@
 /* Keyer update (2026-11-12, as Black Pill 3.16): I2C pass-through to the PIC keyer for
  * keyer-flash.py / keyer-flash.gui. Only with the servers stopped. See cw.c Keyer_Boot_Main. */
 #define CMD_KEYER_BOOT       0x9F
+/* Stored CW carrier (4.248, as Black Pill 3.25): OUT wValue 0..5 + 64 bytes = one piece of the
+ * 1 ms block (384 bytes = I2S_BUF_SIZE); OUT wValue 0xFF, no data = forget it; IN = 1 status
+ * byte (bit 0 = feature present, bit 1 = block active). See pcm3060.c. */
+#define CMD_SET_CW_CARRIER   0x15     // piece sizes: basic-plus.h
 /* Per-band calibration get / set / save, same as Black Pill 3.7 (basic-plus.h). */
 #define CMD_CALIBRATION      0xC8
 

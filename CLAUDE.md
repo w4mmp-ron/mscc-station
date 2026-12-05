@@ -76,6 +76,9 @@ both sides in the same release:
    How-to: `rpi/CLAUDE.md` ("Windows servers and PSoC firmware = Stew's newest builds"). Never take
    the original (stock) firmware from his repo. The release notes and the Addendum say which of his
    parts changed or "unchanged".
+   **Exception (Ron 2026-12-05): MKII PTT + MKII ATU (Proficio and Ultimus) become ours** once our
+   stored CW carrier builds (PTT 3.247, ATU 4.248, in `<tree>/Test/`) have been tested on a radio; until
+   then take his as usual. See rpi/CLAUDE.md.
 1. **Pi ms-sdr version.h:** raised by hand in the repo once per change (a Pi build no longer
    changes it); check that the built ms-sdr reports the same number.
 2. **Installers** for whatever changed (an unchanged one is reused and marked "unchanged"):

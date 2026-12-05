@@ -1,8 +1,8 @@
-C:\Users\n8vet\OneDrive\Documents\github\mscc-station\radio-psoc-firmware\Proficio-Ultimus-MKII-PTT\Proficio-MKII-PTT.cydsn\Proficio-MKII-PTT.cyprj|8c924913-8641-49ba-809c-b5172648db35
-C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\default\CyAnnotationLibrary\CyAnnotationLibrary.cylib\CyAnnotationLibrary.cyprj|ff8106eb-dff3-468f-a72e-4334934ec9e2
-C:\Users\n8vet\OneDrive\Documents\PSoC Creator\4.4\Downloads ( 4.4).cylib\Downloads ( 4.4).cyprj|3cc85b31-afaa-4ca8-92ff-504106e24ce2
-C:\Users\n8vet\OneDrive\Documents\PSoC Creator\4.2\Downloads ( 4.2).cylib\Downloads ( 4.2).cyprj|c535d255-039d-43d5-b4d5-b18ec6b23926
-C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\cycomponentlibraryupdates\CyComponentLibraryUpdates.cylib\CyComponentLibraryUpdates.cyprj|91abc398-25cc-47af-a45f-e467733fc7af
-C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\cycomponentlibrary\CyComponentLibrary.cylib\CyComponentLibrary.cyprj|8c8913aa-b4bf-4690-845e-88eec597ae7e
-C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\cyprimitives\CyPrimitives.cylib\CyPrimitives.cyprj|6cb840c8-f423-45b1-a385-fd0fd16c104b
-C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\default\CyReferenceLibrary\CyReferenceLibrary.cylib\CyReferenceLibrary.cyprj|b9f12d84-d0f6-447f-b9bf-7aeb96d52c6e
+C:\Users\Ron\.grok\worktrees\radio-psoc-firmware\Proficio-Ultimus-MKII-PTT\Proficio-MKII-PTT.cydsn\Proficio-MKII-PTT.cyprj|08eed5e1-b013-4c92-809c-e55ca758f3cb
+C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\default\CyAnnotationLibrary\CyAnnotationLibrary.cylib\CyAnnotationLibrary.cyprj|a2504f9c-6105-466e-9026-2b9f7479026d
+C:\Users\Ron\Documents\PSoC Creator\4.4\Downloads ( 4.4).cylib\Downloads ( 4.4).cyprj|b2567475-aaed-492e-8e5c-17d095d42933
+C:\Users\Ron\Documents\PSoC Creator\4.2\Downloads ( 4.2).cylib\Downloads ( 4.2).cyprj|b9525cdd-f7a0-4d39-bf14-e46f815022a9
+C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\cycomponentlibraryupdates\CyComponentLibraryUpdates.cylib\CyComponentLibraryUpdates.cyprj|9cb13a48-7c5f-4bfa-a014-4a66a2dfe141
+C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\cycomponentlibrary\CyComponentLibrary.cylib\CyComponentLibrary.cyprj|16482f25-b2ca-4652-be79-071f0b07e261
+C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\cyprimitives\CyPrimitives.cylib\CyPrimitives.cyprj|4c87395d-0e4a-4cbb-9a8a-70f708bfdcf0
+C:\Program Files (x86)\Cypress\PSoC Creator\4.4\PSoC Creator\psoc\content\default\CyReferenceLibrary\CyReferenceLibrary.cylib\CyReferenceLibrary.cyprj|0ec188b6-3fb9-43eb-bf40-4bce7ad3b38c

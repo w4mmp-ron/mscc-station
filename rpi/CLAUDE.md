@@ -38,6 +38,16 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   his .hex + .cyacd there (stage.ps1 takes the newest per radio into the payload; the Pi .deb takes
   them from the payload). Same -> "unchanged". Never take `original/` (stock firmware). Never rebuild.
   R12-04-1: all 8 identical to his R12-03-0.
+  **Exception (Ron 2026-12-05, option 1): Proficio-Ultimus-MKII-PTT and -MKII-ATU become ours** (stored
+  CW carrier 0x15, pcm3060.c; PTT 3.247 / Ultimus 8.247, ATU 4.248 / Ultimus 7.248). Built 2026-12-05,
+  NOT tested (no PSoC radio here): the builds are in `<tree>/Test/`, not `Release/`, so stage.ps1
+  doesn't ship them. Until a radio test passes, take his MKII PTT / ATU as usual. After that, every
+  release: compare his trees `source/firmware/radio-psoc/Proficio-Ultimus-MKII-PTT/` and `-MKII-ATU/`
+  at the tag with ours (git blob SHAs of the .c / .h / TopDesign files; 3.246 / 4.247 were identical);
+  port any change of his to ours, bump our minor above his, build with cyprjmgr (Proficio),
+  `py -3 build-ultimus.py mkii-ptt` / `mkii-atu` (Ultimus), and ship ours. Post-build in the .cyprj points at Stew's PC path: run
+  `python copy-release.py Proficio-Ultimus-MKII-PTT Proficio-MKII-PTT Proficio-MKII-PTT` by hand.
+  All other PSoC radios still come from his release.
 - Pi .deb: from the Pi build's binaries; the new .deb goes to `installers/rpi/` and V:\.
 - **Pi Zero 2 W .deb (Ron 2026-11-26), every release:** after the normal mscc .deb, run
   `rpi/mscc-zero/make-zero-deb.sh <mscc_VER_arm64.deb> 1` (WSL; N = 1 for a new mscc version,

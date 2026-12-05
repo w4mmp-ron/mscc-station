@@ -1,5 +1,6 @@
 /*
- * cw-carrier (2026-11-20, separate cw-carrier repo): the radio (Black Pill 3.90+) plays a
+ * cw-carrier (2026-11-20, separate cw-carrier repo): the radio (Black Pill 3.90+; PSoC MKII PTT
+ * 3.247+ / ATU 4.248+ since ms-sdr 3.230) plays a
  * stored 1 ms CW carrier block, so sdrcore-trans need not stream to the radio while
  * receiving or in CW, and sdrcore-recv stops receive during voice / digital transmit.
  * For a Pi Zero 2 W, whose USB loses receive when both streams run.
@@ -24,6 +25,19 @@
 #define CWC_PIECES        6
 #define CWC_CHECK_SECONDS 5
 
+/* PSoC firmware with the stored carrier (pcm3060.c): MKII PTT (major 3, Ultimus 8) from 247,
+ * MKII ATU (major 4, Ultimus 7) from 248. Other PSoC radios (Legacy, Geminus) don't have it. */
+static int psoc_has_carrier(void) {
+    if (G_firmware_type != FIRMWARE_TYPE_PSOC) {
+        return FALSE;
+    }
+    switch (G_major_version) {
+    case 3: case 8: return G_minor_version >= 247;
+    case 4: case 7: return G_minor_version >= 248;
+    default:        return FALSE;
+    }
+}
+
 uint8_t G_cw_carrier_ini = FALSE;   /* mscc.ini CW_CARRIER= */
 uint8_t G_cw_carrier_ok = FALSE;    /* option on and the radio has the feature */
 
@@ -39,9 +53,11 @@ void Cw_carrier_startup(void) {
     if (!G_cw_carrier_ini) {
         return;
     }
-    if (G_firmware_type != FIRMWARE_TYPE_STM32) {
+    /* Black Pill 3.25+, or PSoC MKII PTT / ATU with the stored carrier (psoc_has_carrier);
+     * PSoC firmware without it is not asked at all. */
+    if (G_firmware_type != FIRMWARE_TYPE_STM32 && !psoc_has_carrier()) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER=1 but the radio is not a Black Pill: off\n",
+        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER=1 but the radio firmware has no stored carrier: off\n",
                 line_number++);
         return;
     }
