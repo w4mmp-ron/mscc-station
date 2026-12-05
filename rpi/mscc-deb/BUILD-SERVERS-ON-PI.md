@@ -20,8 +20,6 @@ mscc-station/
 **Current packaging version:** see `packaging/DEBIAN/control` (`Version:`).  
 As of FM work: control is **1.0.42**, but you still need a **Pi rebuild** of recv/trans/ms-sdr (FM + `0x9E`) before that `.deb` exists with the new binaries.
 
-**UI is separate:** Avalonia `mscc-ui_*.deb` (e.g. 0.6.44). Updating the UI does **not** update the servers.
-
 ---
 
 ## Why on the Pi?
@@ -148,7 +146,6 @@ cp -a "$MSCC/mscc-deb/mscc_1.0.43_arm64.deb" "$MSCC/../installers/rpi/"
 
 | Skip | Why |
 |------|-----|
-| Rebuild Avalonia / `mscc-ui` | Already updated (e.g. 0.6.44) |
 | Rebuild `mscc-portaudio` | Unchanged |
 | Rebuild `mscc-init-gui` | Unchanged |
 

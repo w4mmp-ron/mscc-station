@@ -10,7 +10,7 @@ See also: root [`../README.md`](../README.md) for the full workspace map and dua
 
 | Path | Role |
 |------|------|
-| **`mscc-mscc/mscc-new/`** | **MSCC.Wpf** client + **MSCC.Core** (UDP protocol shared with Avalonia) |
+| **`mscc-mscc/mscc-new/`** | **MSCC.Wpf** client + **MSCC.Core** (UDP protocol) |
 | **`ms-sdr-MKII/`** | Windows ms-sdr (USB, UDP hub, appliance/headless when ported) |
 | **`SDRcore-recv/`** | Windows receive DSP / spectrum |
 | **`SDRcore-trans/`** | Windows transmit DSP |
@@ -36,9 +36,9 @@ Protocol or behavior changes here should be ported to Linux (or listed for Ron) 
 
 | This tree | Linux UI |
 |-----------|----------|
-| `mscc-mscc/mscc-new/` (WPF) | `../Avalonia-Migration/` (Avalonia) |
+| `mscc-mscc/mscc-new/` (WPF) | Avalonia, in Stew's repo (N8VET/multus-mscc) |
 
-**MSCC.Core** lives here and is the **shared wire library**. Avalonia project-references this Core so opcode/API work is done once when possible.
+**MSCC.Core** lives here. Avalonia (Stew's repo) has its own copy; the protocol files must agree.
 
 ---
 

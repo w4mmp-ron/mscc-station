@@ -34,7 +34,7 @@ Do not install `*_arm64.deb` on Ubuntu or `*_amd64.deb` on a Pi.
   Operator UI                          Radio host
   ┌─────────────────────┐              ┌──────────────────────────┐
   │ Windows WPF         │◄── UDP ────►│ ms-sdr + sdrcore-recv/trans│
-  │ Linux Avalonia      │   opcodes   │ (Linux Pi or Windows)      │
+  │ Avalonia (Stew)     │   opcodes   │ (Linux Pi or Windows)      │
   └──────────┬──────────┘              └────────────┬─────────────┘
              │                                      │ USB / I²C
    optional: MsccRemotePhones                 ┌─────┴──────┐
@@ -51,16 +51,15 @@ Do not install `*_arm64.deb` on Ubuntu or `*_amd64.deb` on a Pi.
 | Path | Role |
 |------|------|
 | **`mscc-ui/windows-work-tree/`** | **Windows WPF** client (`MSCC.Wpf`), shared **`MSCC.Core`**, Windows servers (`ms-sdr-MKII`, recv/trans), **`MSCC-Remote`** host helper |
-| **`mscc-ui/Avalonia-Migration/`** | **Linux Avalonia** UI (`mscc-ui` deb, Pi and Ubuntu) — parity with WPF; references **MSCC.Core** from the Windows tree |
+| Avalonia | in Stew's own repo (https://github.com/N8VET/multus-mscc); removed from this repo 2026-12-04 |
 
 | Concern | Edit |
 |---------|------|
 | WPF operate UI / Settings / CW | `mscc-ui/windows-work-tree/mscc-mscc/mscc-new/` |
-| Opcodes / UDP / radio service | `…/src/MSCC.Core/` (shared by Avalonia) |
-| Avalonia / Pi GUI | `mscc-ui/Avalonia-Migration/` |
+| Opcodes / UDP / radio service | `…/src/MSCC.Core/` |
 | Windows deploy | typically `C:\mscc-net9` |
 
-**Rule of thumb:** stabilize features on **WPF**, keep **Avalonia** in sync; protocol changes go in **MSCC.Core** once.
+**Rule of thumb:** protocol changes go in **MSCC.Core** and must agree with the servers.
 
 ---
 

@@ -142,7 +142,9 @@ release with everything else (see ONE release above), not in a release of their 
 
 **Active — cmd-121b (windows-shack / Shack):** Avalonia SWR fault popups, from Stew's test after cmd-121 (Build 3b22a9f6, report ed83a81a). Two WiFi meters (LF and HF) were on and ms-sdr listened to both, so the fault flapped once a second and each new fault opened another modal popup (~20) that blocked MSCC and its RESET. Fix: one non-modal SWR fault popup per latch, never stacked; later fault messages update the status line only; a new popup only after a confirmed clear (3 s of fault=0 from the active meter). Active meter only: SWR_METER_IP in the server mscc.ini (existing key, WindowsSwrIniSync) plus a client-side IP filter on the relayed 0x0F. Closing the popup or RESET clears the latch and TX lock only when the meter reports no fault; otherwise status `Reset the SWR meter`. RESET uses existing means only (HTTP /api?action=reset to the active meter IP, else CMD_SWR_METER_RESET 0x2E); the red RESET stays on the meter for the whole latch. Files: Avalonia/src/MSCC.Avalonia (MainViewModel.cs, MsccDialog.cs, Services/WindowsSwrIniSync.cs, MainWindow.axaml meter binding) and MSCC.Core UdpRadioService.cs/IRadioService.cs (filter property only, no protocol change). Not UiChromeTheme.cs, no server change, no WPF, no installer or release, Avalonia stays 1.8.0. Brief: `.mscc-coord/cmd-121b-avalonia-swr-fault-popup.md`. Build commits, publishes and deploys, writes and commits `.mscc-coord/cmd-121b-report.md`, replies with the hash and path only; Stew pushes. Never run a server exe, Avalonia or Connect on Shack, and never touch `C:\mscc-net9`, `mscc-ui/Release/windows-wpf`, the `.aip` files or any `%LocalAppData%` folder (tests use `%TEMP%`). Leave rpi/, Solidus/, installers/ tracked files, linux/, WPF and the server sources alone.
 
-**Standing rule — every Windows Avalonia brief ends with** (from `Avalonia\`, after the commit): `powershell -ExecutionPolicy Bypass -File .\publish-for-windows.ps1` then `powershell -ExecutionPolicy Bypass -File .\deploy-to-working-folder.ps1`, so `C:\mscc-avalonia` matches the commit (Stew, 2026-11-29). Stop and report if either fails or a process is running from `C:\mscc-avalonia`; never kill it.
+Avalonia is in Stew's own repo (https://github.com/N8VET/multus-mscc).
+Avalonia/ and mscc-ui/Avalonia-Migration/ were removed from this repo 2026-12-04
+(Ron). No Avalonia briefs or builds here.
 
 Older notes below are stale as of 2026-10-07. Check `.mscc-coord/COMMANDS.yaml` and [`handoff.md`](handoff.md) for historical open / pending items.
 
@@ -176,12 +178,12 @@ Prefer **one Grok Build at a time**.
 |------|------|
 | `linux/` | Ubuntu x86_64 servers / helpers. **Edit here** for this laptop. |
 | `rpi/` | Pi arm64 source of truth. **`rpi` host only** — read-only on every other host (see Hard don’ts). |
-| `mscc-ui/` | WPF + Avalonia + `MSCC.Core` |
+| `mscc-ui/` | WPF + `MSCC.Core`, Windows installer |
 | `installers/{linux,rpi,windows}/` | Current kits for GitHub web |
 | `linux-build/` | Ubuntu scripts (`mscc-linux.sh`, UI publish/deb, `drop-installers.sh`) |
 
 - Ubuntu ELFs → `$HOME/mscc`. **Never** copy x86 binaries into `rpi/mscc-binaries/`.
-- Cross-arm64 UI/servers on this laptop: `linux-build/mscc-ui-arm64.sh`, `linux-build/cross-arm64.sh`. Use `pwd -P` (symlink `~/mscc-station` vs `Documents/GitHub` breaks Avalonia XAML publish).
+- Cross-arm64 servers on this laptop: `linux-build/cross-arm64.sh`. Use `pwd -P`.
 - Persist radio `AUDIO_DEVICE` **0/1** only (never boot 2/3).
 
 ---
@@ -197,7 +199,7 @@ When a kit is built, copy the newest file into `installers/<platform>/` and add 
 
 | Platform | Current kit | History |
 |----------|-------------|---------|
-| Ubuntu | `installers/linux/` (+ `CHANGELOG.md`) | `linux/mscc-deb/`, `mscc-ui/Release/avalonia/x86_64/` |
+| Ubuntu | `installers/linux/` (+ `CHANGELOG.md`) | `linux/mscc-deb/` |
 | Pi | `installers/rpi/` | `rpi/mscc-deb/`, `rpi/mscc-init-gui/`, `rpi/mscc-portaudio/` |
 | Windows | `installers/windows/` (+ `CHANGELOG.md`) | `mscc-ui/Release/windows-wpf/` |
 

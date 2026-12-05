@@ -12,8 +12,8 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
 ## Working with Ron (extras)
 
 - Server trees in step = `rpi/*-linux` (also copied to V:), Windows `mscc-ui/windows-work-tree/`,
-  Debian `linux/*-linux` (since 2026-11-13, Stew copied the Pi trees there). Ron's Avalonia is
-  `worktrees/Avalonia`.
+  Debian `linux/*-linux` (since 2026-11-13, Stew copied the Pi trees there). Avalonia is in Stew's
+  own repo (removed from this repo 2026-12-04).
 - Ron does **not** `git pull` on the Pi. He copies the changed source files from Windows to the
   Pi and builds there. Give him the file list, not git steps.
 - After a pull, report Stew's Windows and `linux/` changes and whether the Pi needs a matching port.

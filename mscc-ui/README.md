@@ -13,8 +13,7 @@ Use this map when working across Linux and Windows so the right tree is edited a
 | **`windows-work-tree/`** | Windows **UI + servers** (WPF, ms-sdr-MKII, recv, trans, init) | Stew |
 | **`../rpi/`** | Raspberry Pi **servers + packaging** (guide for Ubuntu) | Ron |
 | **`../linux/`** | Ubuntu x86_64 **servers** (edit here, not `rpi/`) | Stew (laptop) |
-| **`Avalonia-Migration/`** | Linux **GUI** (Avalonia `mscc-ui` — Pi arm64 and Ubuntu amd64 debs) | Stew |
-| **`Release/avalonia/`** | UI/server `.deb` drop: `arm64/` (Pi) and `x86_64/` (Ubuntu) | |
+| Avalonia | Linux **GUI**: in Stew's own repo (https://github.com/N8VET/multus-mscc) since 2026-12-04 | Stew |
 
 Root also holds **release installers** (e.g. `mscc-net9-R*-install.exe`), group docs, and punch lists.
 
@@ -63,11 +62,11 @@ Examples: appliance startup, NR/AN bi-dir, keep-alive tags, keyer `0x9C` USB pac
 
 | Concern | Windows path | Linux path |
 |---------|--------------|------------|
-| GUI | `windows-work-tree/mscc-mscc/mscc-new/` (WPF) | `Avalonia-Migration/` (Avalonia) |
-| Shared protocol library | `windows-work-tree/mscc-mscc/mscc-new/src/MSCC.Core/` | **Referenced by Avalonia** (same Core project) |
+| GUI | `windows-work-tree/mscc-mscc/mscc-new/` (WPF) | Stew's repo (N8VET/multus-mscc) (Avalonia) |
+| Shared protocol library | `windows-work-tree/mscc-mscc/mscc-new/src/MSCC.Core/` | Avalonia keeps its own copy (Stew's repo) |
 
 **UI rule of thumb:** implement and stabilize on **WPF** when convenient, then port UX/behavior to **Avalonia** (or reverse if Pi-first).  
-**Protocol rule of thumb:** opcode/API changes live in **MSCC.Core** under the Windows tree; Avalonia rebuilds against that Core so both UIs share one wire layer.
+**Protocol rule of thumb:** opcode/API changes live in **MSCC.Core** under the Windows tree; Avalonia (Stew's repo) keeps its own copy; the protocol files must agree.
 
 Cross-cutting features (e.g. keyer CQ memory) touch:
 
@@ -100,10 +99,9 @@ Deploy target for client/servers is typically **`C:\mscc-net9`**.
 
 See [`../rpi/README.md`](../rpi/README.md) and [`../linux/README.md`](../linux/README.md).
 
-### `Avalonia-Migration/` — Linux UI
+### Avalonia — Linux UI
 
-Avalonia client. Pi package: `mscc-ui_*_arm64.deb`. Ubuntu package: `mscc-ui_*_amd64.deb` in `Release/avalonia/x86_64/`.  
-Project reference: **MSCC.Core** in `windows-work-tree/mscc-mscc/mscc-new/src/MSCC.Core/`.
+In Stew's own repo (https://github.com/N8VET/multus-mscc) since 2026-12-04; removed from this repo.
 
 ### PIC keyer / PSoC (repo root)
 
@@ -119,7 +117,7 @@ Project reference: **MSCC.Core** in `windows-work-tree/mscc-mscc/mscc-new/src/MS
 | Active | Path |
 |--------|------|
 | Windows UI | `windows-work-tree/mscc-mscc/mscc-new/` |
-| Linux UI | `Avalonia-Migration/` |
+| Linux UI | Stew's repo (N8VET/multus-mscc) |
 | Shared Core | `windows-work-tree/mscc-mscc/mscc-new/src/MSCC.Core/` |
 
 ---
@@ -157,7 +155,7 @@ Project reference: **MSCC.Core** in `windows-work-tree/mscc-mscc/mscc-new/src/MS
 | Windows ms-sdr / appliance | `windows-work-tree/ms-sdr-MKII/` |
 | Linux ms-sdr (Pi) | `../rpi/ms-sdr-linux/` |
 | Linux ms-sdr (Ubuntu) | `../linux/ms-sdr-linux/` |
-| Avalonia / Linux GUI | `Avalonia-Migration/` |
+| Avalonia / Linux GUI | Stew's repo (N8VET/multus-mscc) |
 | PIC CQ memory | `../keyer/` |
 | Radio PSoC firmware | `../radio-psoc-firmware/` |
 | Pi `.deb` packaging | `../rpi/mscc-deb/` |

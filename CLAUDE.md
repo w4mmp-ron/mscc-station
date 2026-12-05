@@ -42,10 +42,10 @@ The Pi and Windows servers do the same job and are kept functionally identical (
   - Debian / Ubuntu: `linux/*-linux` (see `rpi/CLAUDE.md` for when this starts)
 - Platform code stays different (USB, sockets, paths, audio device discovery).
 - **Clients have separate owners (2026-11-28, Stew OK'd):** the WPF client
-  (`mscc-ui/windows-work-tree/mscc-mscc/mscc-new`) is Ron's; Avalonia (`Avalonia/`) is Stew's.
+  (`mscc-ui/windows-work-tree/mscc-mscc/mscc-new`) is Ron's; Avalonia is Stew's, in his own repo
+  (https://github.com/N8VET/multus-mscc; removed from this repo 2026-12-04).
   A change in one does not have to go into the other. Each has its own copy of `MSCC.Core`;
   protocol files (opcodes, `Protocol/KenwoodTs2000.cs`) must still agree with the servers.
-  `mscc-ui/Avalonia-Migration` is no longer kept up to date (to be deleted).
 - Bump the version of every server whose code changed, in every tree.
 
 ## Versions
