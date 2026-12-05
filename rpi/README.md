@@ -1,6 +1,6 @@
 # Raspberry Pi (Ron)
 
-Pi OS **arm64** servers, packaging, and install kit. Ubuntu laptop work is **not** here — see [`../linux/`](../linux/) and [`../INSTALL-UBUNTU.md`](../INSTALL-UBUNTU.md).
+Pi OS **arm64** servers, packaging, and install kit.
 
 Treat this folder as the **Pi source of truth**. For Ubuntu-only fixes, copy/adapt into `linux/` instead of editing these trees.
 

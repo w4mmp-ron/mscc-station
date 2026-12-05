@@ -11,8 +11,7 @@ Use this map when working across Linux and Windows so the right tree is edited a
 | Folder | Role | Primary owner |
 |--------|------|----------------|
 | **`windows-work-tree/`** | Windows **UI + servers** (WPF, ms-sdr-MKII, recv, trans, init) | Stew |
-| **`../rpi/`** | Raspberry Pi **servers + packaging** (guide for Ubuntu) | Ron |
-| **`../linux/`** | Ubuntu x86_64 **servers** (edit here, not `rpi/`) | Stew (laptop) |
+| **`../rpi/`** | Raspberry Pi **servers + packaging** | Ron |
 | Avalonia | Linux **GUI**: in Stew's own repo (https://github.com/N8VET/multus-mscc) since 2026-12-04 | Stew |
 
 Root also holds **release installers** (e.g. `mscc-net9-R*-install.exe`), group docs, and punch lists.
@@ -51,9 +50,9 @@ Two independent parity tracks:
 
 | Concern | Windows path | Linux path |
 |---------|--------------|------------|
-| Command hub | `windows-work-tree/ms-sdr-MKII/` | `../rpi/ms-sdr-linux/` (Pi) and `../linux/ms-sdr-linux/` (Ubuntu) |
-| Receive DSP | `windows-work-tree/SDRcore-recv/` | `../rpi/SDRcore-recv-linux/` / `../linux/SDRcore-recv-linux/` |
-| Transmit DSP | `windows-work-tree/SDRcore-trans/` | `../rpi/SDRcore-trans-linux/` / `../linux/SDRcore-trans-linux/` |
+| Command hub | `windows-work-tree/ms-sdr-MKII/` | `../rpi/ms-sdr-linux/` (Pi) |
+| Receive DSP | `windows-work-tree/SDRcore-recv/` | `../rpi/SDRcore-recv-linux/` |
+| Transmit DSP | `windows-work-tree/SDRcore-trans/` | `../rpi/SDRcore-trans-linux/` |
 
 **When one side gets a protocol or headless change, the other needs a deliberate port** (or a punch list for the other owner).  
 Examples: appliance startup, NR/AN bi-dir, keep-alive tags, keyer `0x9C` USB packing/pacing.
@@ -72,7 +71,7 @@ Cross-cutting features (e.g. keyer CQ memory) touch:
 
 1. **`keyer/`** (PIC)  
 2. **`radio-psoc-firmware/`** (USB → I²C)  
-3. **Servers** (`rpi/` and/or `linux/` and/or Windows)  
+3. **Servers** (`rpi/` and/or Windows)  
 4. **UI** (WPF and/or Avalonia via Core)
 
 ---
@@ -94,10 +93,9 @@ Deploy target for client/servers is typically **`C:\mscc-net9`**.
 
 | Tree | Contents |
 |------|----------|
-| **`../rpi/`** | Ron’s Pi arm64 sources, `mscc-deb`, `pi-install` — **guide only** for Ubuntu work |
-| **`../linux/`** | Ubuntu x86_64 copy — **edit here** for the laptop |
+| **`../rpi/`** | Ron’s Pi arm64 sources, `mscc-deb`, `pi-install` |
 
-See [`../rpi/README.md`](../rpi/README.md) and [`../linux/README.md`](../linux/README.md).
+See [`../rpi/README.md`](../rpi/README.md). Ubuntu: in Stew's repo (removed here 2026-12-04).
 
 ### Avalonia — Linux UI
 
@@ -141,7 +139,7 @@ In Stew's own repo (https://github.com/N8VET/multus-mscc) since 2026-12-04; remo
 ### Keyer / PSoC change
 
 1. Edit under `../keyer/` or `../radio-psoc-firmware/`.  
-2. Note server dependencies (e.g. `0x9C` packing) for **both** ms-sdr trees (`rpi/` and `linux/`).  
+2. Note server dependencies (e.g. `0x9C` packing) for **both** ms-sdr trees (`rpi/` and Windows).  
 3. Note UI dependencies for **both** UIs via Core.
 
 ---
@@ -154,7 +152,6 @@ In Stew's own repo (https://github.com/N8VET/multus-mscc) since 2026-12-04; remo
 | Opcodes / UDP send-receive | `windows-work-tree/mscc-mscc/mscc-new/src/MSCC.Core/` |
 | Windows ms-sdr / appliance | `windows-work-tree/ms-sdr-MKII/` |
 | Linux ms-sdr (Pi) | `../rpi/ms-sdr-linux/` |
-| Linux ms-sdr (Ubuntu) | `../linux/ms-sdr-linux/` |
 | Avalonia / Linux GUI | Stew's repo (N8VET/multus-mscc) |
 | PIC CQ memory | `../keyer/` |
 | Radio PSoC firmware | `../radio-psoc-firmware/` |
@@ -165,7 +162,6 @@ In Stew's own repo (https://github.com/N8VET/multus-mscc) since 2026-12-04; remo
 ## Optional hygiene (not required to work)
 
 1. One **canonical** keyer protocol doc: prefer `../keyer/KEYER-MEMORY.md`.  
-2. After server ports, note Pi (`rpi/`) vs Ubuntu (`linux/`) separately.
 
 ---
 

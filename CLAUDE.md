@@ -39,7 +39,6 @@ The Pi and Windows servers do the same job and are kept functionally identical (
   "cut release":
   - Pi: `rpi/ms-sdr-linux`, `rpi/SDRcore-recv-linux`, `rpi/SDRcore-trans-linux`
   - Windows: `mscc-ui/windows-work-tree/ms-sdr-MKII`, `.../SDRcore-recv`, `.../SDRcore-trans`
-  - Debian / Ubuntu: `linux/*-linux` (see `rpi/CLAUDE.md` for when this starts)
 - Platform code stays different (USB, sockets, paths, audio device discovery).
 - **Clients have separate owners (2026-11-28, Stew OK'd):** the WPF client
   (`mscc-ui/windows-work-tree/mscc-mscc/mscc-new`) is Ron's; Avalonia is Stew's, in his own repo
@@ -63,15 +62,13 @@ The Pi and Windows servers do the same job and are kept functionally identical (
 releases and Stew's releases use the same routine (below) and carry everything current from
 both sides in the same release:
 - Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
-- Stew's: the Windows servers (inside the Windows installer) and the Ubuntu servers, when Stew is
-  ready to ship them.
+- Stew's: the Windows servers (inside the Windows installer).
 - **No Avalonia in a release (Ron 2026-11-30).** No Pi `mscc-avalonia` .deb, no Windows or Ubuntu
   Avalonia files, no Avalonia rows in the version table, Downloads lines or the Addendum installer
   list. Avalonia is not built or attached at "cut release".
 - Whatever the other side has not changed is carried over unchanged from the last release (the
   same files, marked "unchanged" in the version table). Never a separate release for "my part".
-- When Stew ships Ubuntu packages, they go in this same release (table rows + Downloads lines);
-  until then a release has no Ubuntu files.
+- **No Ubuntu in a release (Ron 2026-12-04):** the Ubuntu files were removed from this repo.
 
 1. **Pi ms-sdr version.h:** raised by hand in the repo once per change (a Pi build no longer
    changes it); check that the built ms-sdr reports the same number.
@@ -112,8 +109,6 @@ both sides in the same release:
      - **File-by-file check:** unpack both (`dpkg-deb -R old.deb old`, `dpkg-deb -R new.deb new`),
        md5sum every file, diff the lists. Only the expected files may differ (control, the changed
        servers, firmware), and the file count stays the same unless a file was meant to be added.
-   - Ubuntu (amd64): Stew's; in the release only once he ships it (Stew, 2026-11-25). Ron's side
-     builds it only when asked; how it was done for R11-25-0 is in `rpi/CLAUDE-history.md`.
 3. **Docs:** the Addendum (`python docs/manuals/make-addendum-pdf.py`, keep it to 2 pages), the
    Updating Firmware guide if a firmware tool or step changed (`python docs/manuals/make-addendum-pdf.py MSCC-Updating-Firmware.md`),
    `installers/windows/CHANGELOG.md`, `installers/windows/INSTALL.md`, `installers/rpi/INSTALL.md`,
@@ -124,8 +119,7 @@ both sides in the same release:
    `gh release create R.. --title R.. --target main --notes-file notes.md <installers>`.
    **Every release carries ALL the installers** (Ron and Stew, 2026-11-19), changed or not: the
    Windows installer, the Pi (arm64) `mscc` .deb and the Pi Zero 2 W
-   `mscc_<ver>+zero<N>` .deb, plus Stew's Ubuntu server files once he ships them (one
-   release, see the top of this checklist). No Avalonia files (Ron 2026-11-30). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
+   `mscc_<ver>+zero<N>` .deb, and the 32-bit .debs (one release, see the top of this checklist). No Avalonia files (Ron 2026-11-30). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
    unchanged), then what changed, then **"Downloads: which file do I need?"** (one line per file, what
    computer it's for), then the links:
    [Windows install guide](https://github.com/w4mmp-ron/mscc-station/blob/main/installers/windows/INSTALL.md) ·
@@ -134,8 +128,6 @@ both sides in the same release:
    [Documentation](https://github.com/w4mmp-ron/mscc-station/blob/main/docs/manuals/README.md)
    (the user documentation page: every guide, one line each; add new guides to it).
    Use links, not repo paths (people on the release page have no repo). Check the uploaded sizes.
-   **Ubuntu .debs:** none until Stew ships them (Stew, 2026-11-25); then they go in the one
-   release with everything else, with table rows and Downloads lines.
    **Keep only the newest release and one earlier one** as the fallback: after publishing, delete
    the older releases (`gh release delete R.. -R w4mmp-ron/mscc-station --yes`; keep the git tags,
    so an old version can still be rebuilt from the repo).

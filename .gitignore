@@ -51,8 +51,6 @@ Desktop.ini
 !bootloader/**/*.cywrk.*
 !bootloader/**/*.cyprj.*
 
-# Ubuntu laptop x86 UI publish (Pi arm64 publish stays tracked)
-linux-build/.pa-arm64/
 
 # Large local logs
 **/*.log
@@ -88,7 +86,6 @@ installers/*/old/
 installers/windows/*.exe
 installers/rpi/*.deb
 installers/rpi/zero/*.deb
-installers/linux/*.deb
 # Possible original (stock) radio firmware, local only until Stew confirms what it is and that it may be shared (Ron 2026-11-11)
 radio-psoc-firmware/original/
 radio-psoc-firmware/original-firmware-for-Stew-*.zip

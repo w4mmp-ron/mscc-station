@@ -481,10 +481,6 @@ rm -rf "$STAGE"
 echo
 echo "OK: $OUT"
 ls -la "$OUT"
-DROP="$(cd "$ROOT/../.." && pwd)/linux-build/drop-installers.sh"
-if [[ -x "$DROP" ]]; then
-  "$DROP" rpi
-fi
 echo
 if [[ "$ARCH" == armhf ]]; then
   echo "Install on Raspberry Pi OS (32-bit, Pi 4/5):"

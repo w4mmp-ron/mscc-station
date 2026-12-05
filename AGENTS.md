@@ -38,7 +38,7 @@ disagree on these points, `CLAUDE.md` wins.
 - **Server trees in step:** a server change goes into every server tree. On a non-Pi host the Pi
   part is a note for Ron, not an edit (see Hard don'ts).
 - **Who owns what (2026-11-28):** the WPF client (`mscc-ui/windows-work-tree/mscc-mscc/mscc-new`)
-  is Ron's; Avalonia, the Windows servers and the Ubuntu servers are Stew's. Ron's releases put
+  is Ron's; Avalonia and the Windows servers are Stew's. Ron's releases put
   Stew's pushed Windows server builds in as they are (never rebuilt); Stew's releases put Ron's
   pushed WPF and Pi builds in as they are.
 
@@ -46,15 +46,14 @@ disagree on these points, `CLAUDE.md` wins.
 releases and Stew's releases use the same routine (below) and carry everything current from
 both sides in the same release:
 - Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
-- Stew's: the Windows servers (inside the Windows installer) and the Ubuntu servers, when Stew is
-  ready to ship them.
+- Stew's: the Windows servers (inside the Windows installer).
 - **No Avalonia in a release (Ron 2026-11-30).** No Pi `mscc-avalonia` .deb, no Windows or Ubuntu
   Avalonia files, no Avalonia rows in the version table, Downloads lines or the Addendum installer
   list. Avalonia is not built or attached at "cut release".
 - Whatever the other side has not changed is carried over unchanged from the last release (the
   same files, marked "unchanged" in the version table). Never a separate release for "my part".
-- When Stew ships Ubuntu packages, they go in this same release (table rows + Downloads lines);
-  until then a release has no Ubuntu files.
+- No Ubuntu in a release (Ron 2026-12-04): the Ubuntu files (linux/, linux-build/,
+  installers/linux/) were removed from this repo.
 
 **How a release is cut (the steps in `CLAUDE.md`, short form)**
 
@@ -87,8 +86,7 @@ both sides in the same release:
 
 1. **Every release carries ALL the installers**, changed or not: the Windows installer, the Pi
    (arm64) `mscc` .deb, and the Pi **Zero 2 W** `mscc_<ver>+zero<N>_arm64.deb`
-   (since 2026-11-26), plus Stew's Ubuntu server files once he ships them. No Avalonia files (Ron
-   2026-11-30). The newest release is always the complete current set.
+   (since 2026-11-26), and the 32-bit .debs. No Avalonia or Ubuntu files. The newest release is always the complete current set.
 2. **The notes start with a short version table** (each package, the computer it's for, its
    version, changed or unchanged), then what changed, then **"Downloads: which file do I need?"**
    (one line per file), then links to the Windows and Pi install guides and the Addendum PDF.
@@ -101,9 +99,6 @@ both sides in the same release:
    git tags (no `--cleanup-tag`), so an old version can be rebuilt from the repo.
 
 Command: `gh release create R.. -R w4mmp-ron/mscc-station --title R.. --target main --notes-file notes.md <all installers>`.
-
-**Ubuntu .debs:** none until Stew ships them (Stew, 2026-11-25); when he does, they go in the one
-release with everything else (see ONE release above), not in a release of their own.
 
 ---
 
@@ -176,30 +171,20 @@ Prefer **one Grok Build at a time**.
 
 | Tree | Role |
 |------|------|
-| `linux/` | Ubuntu x86_64 servers / helpers. **Edit here** for this laptop. |
 | `rpi/` | Pi arm64 source of truth. **`rpi` host only** — read-only on every other host (see Hard don’ts). |
 | `mscc-ui/` | WPF + `MSCC.Core`, Windows installer |
-| `installers/{linux,rpi,windows}/` | Current kits for GitHub web |
-| `linux-build/` | Ubuntu scripts (`mscc-linux.sh`, UI publish/deb, `drop-installers.sh`) |
+| `installers/{rpi,windows}/` | Current kits for GitHub web |
 
-- Ubuntu ELFs → `$HOME/mscc`. **Never** copy x86 binaries into `rpi/mscc-binaries/`.
-- Cross-arm64 servers on this laptop: `linux-build/cross-arm64.sh`. Use `pwd -P`.
 - Persist radio `AUDIO_DEVICE` **0/1** only (never boot 2/3).
 
 ---
 
 ## Installer drop (required)
 
-When a kit is built, copy the newest file into `installers/<platform>/` and add an entry to that folder's `CHANGELOG.md` (windows / linux). History stays in the builder folder.
-
-```bash
-./linux-build/drop-installers.sh          # all three
-./linux-build/drop-installers.sh linux
-```
+When a kit is built, copy the newest file into `installers/<platform>/` and add an entry to that folder's `CHANGELOG.md` (windows). History stays in the builder folder.
 
 | Platform | Current kit | History |
 |----------|-------------|---------|
-| Ubuntu | `installers/linux/` (+ `CHANGELOG.md`) | `linux/mscc-deb/` |
 | Pi | `installers/rpi/` | `rpi/mscc-deb/`, `rpi/mscc-init-gui/`, `rpi/mscc-portaudio/` |
 | Windows | `installers/windows/` (+ `CHANGELOG.md`) | `mscc-ui/Release/windows-wpf/` |
 

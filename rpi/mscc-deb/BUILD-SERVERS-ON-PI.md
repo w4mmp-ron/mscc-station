@@ -201,4 +201,3 @@ mscc start && mscc status
 
 Operator install of finished packages: **[../../installers/rpi/INSTALL.md](../../installers/rpi/INSTALL.md)** and **[INSTALL-FOR-PI.md](INSTALL-FOR-PI.md)**.
 
-Optional: an Ubuntu **x86 laptop** can cross-compile these same trees to AArch64 (`linux-build/cross-arm64.sh`) without changing this Pi `make` path. That output must never replace `$HOME/mscc` on the laptop (that dir is the x86 station).

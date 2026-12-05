@@ -19,12 +19,12 @@ git clone https://github.com/w4mmp-ron/mscc-station.git
 
 | What | Where |
 |------|-------|
-| **Installers** (pick your computer) | [`installers/`](installers/) — [`windows/`](installers/windows/), [`linux/`](installers/linux/) (Ubuntu amd64), [`rpi/`](installers/rpi/) (Pi OS 64-bit) |
-| **What changed** | Windows: [`installers/windows/CHANGELOG.md`](installers/windows/CHANGELOG.md) · Ubuntu: [`installers/linux/CHANGELOG.md`](installers/linux/CHANGELOG.md) · Raspberry Pi: see git history for `installers/rpi/` |
+| **Installers** (pick your computer) | [`installers/`](installers/) — [`windows/`](installers/windows/), [`rpi/`](installers/rpi/) (Pi OS 64-bit) |
+| **What changed** | Windows: [`installers/windows/CHANGELOG.md`](installers/windows/CHANGELOG.md) · Raspberry Pi: see git history for `installers/rpi/` |
 | **Operator's guides (PDF)** | [`docs/manuals/`](docs/manuals/README.md) — Windows Operator's Guide Release 0; Linux/Raspberry Pi and Remote (preliminary) |
 | **Problems / questions** | https://multussdr.groups.io/g/main/topics |
 
-Do not install `*_arm64.deb` on Ubuntu or `*_amd64.deb` on a Pi.
+Ubuntu files are not in this repo (removed 2026-12-04).
 
 ---
 
@@ -63,17 +63,15 @@ Do not install `*_arm64.deb` on Ubuntu or `*_amd64.deb` on a Pi.
 
 ---
 
-## Two Linux trees (do not mix)
+## Linux tree
 
-Pi work lives under **`rpi/`**. Ubuntu laptop work lives under **`linux/`**. Treat `rpi/` as a **guide** when changing Ubuntu; do **not** edit `rpi/` for x86_64 fixes.
+Pi work lives under **`rpi/`**.
 
 | Tree | Who / host | How-to |
 |------|------------|--------|
 | **`rpi/`** | Ron / Raspberry Pi OS **arm64** | [`rpi/README.md`](rpi/README.md), [`installers/rpi/INSTALL.md`](installers/rpi/INSTALL.md) |
-| **`linux/`** | n8vet (Stew) / Ubuntu Desktop **x86_64** | [`linux/README.md`](linux/README.md), [`installers/linux/INSTALL.md`](installers/linux/INSTALL.md), [`INSTALL-UBUNTU.md`](INSTALL-UBUNTU.md) (from source) |
-| **`linux-build/`** | Scripts | Ubuntu: `mscc-linux.sh`. Pi cross (optional): `cross-arm64.sh` uses **`rpi/`** |
 
-**Current kits:** [`installers/`](installers/). When a package is rebuilt, copy the newest file there (`./linux-build/drop-installers.sh`) and add an entry to that folder's `CHANGELOG.md` (Windows and Ubuntu).
+**Current kits:** [`installers/`](installers/). When a package is rebuilt, copy the newest file there and add an entry to that folder's `CHANGELOG.md` (Windows).
 
 ## Pi install kit (RPi)
 
@@ -87,10 +85,10 @@ Pi work lives under **`rpi/`**. Ubuntu laptop work lives under **`linux/`**. Tre
 
 | Path | Notes |
 |------|--------|
-| `rpi/ms-sdr-linux/` / `linux/ms-sdr-linux/` | Command hub (Pi / Ubuntu) |
-| `rpi/SDRcore-recv-linux/` / `linux/SDRcore-recv-linux/` | RX DSP |
-| `rpi/SDRcore-trans-linux/` / `linux/SDRcore-trans-linux/` | TX DSP |
-| `firmware-programmers/rpi/psoc-usb-bootload/` / `firmware-programmers/debian/psoc-usb-bootload/` | Firmware **CLI** (`make` → `psoc-bootloader`) + **GUI** (`psoc-bootloader.gui`) — not the same file |
+| `rpi/ms-sdr-linux/` | Command hub |
+| `rpi/SDRcore-recv-linux/` | RX DSP |
+| `rpi/SDRcore-trans-linux/` | TX DSP |
+| `firmware-programmers/rpi/psoc-usb-bootload/` | Firmware **CLI** (`make` → `psoc-bootloader`) + **GUI** (`psoc-bootloader.gui`) — not the same file |
 | `rpi/mscc-init-gui/` | Init wizard (`mscc-init`, Architecture: all `.deb`) |
 | `factory/` | Factory calibration tables per radio line (shipped in the `mscc` debs at `/usr/share/mscc/factory/` and next to the Windows servers) |
 
@@ -120,8 +118,7 @@ See `docs/manuals/` (Remote Operation guide) and `mscc-remote-audio/STEW-REMOTE-
 | `radio-psoc-firmware/Proficio-Legacy/` | Legacy Proficio |
 | `radio-psoc-firmware/Proficio-bootloader/` | PSoC Creator bootloader project |
 | `radio-psoc-firmware/release/<RadioName>/` | Shipping `.cyacd` / `.hex` (packaged as the optional `mscc-firmware` deb → `/usr/share/mscc/firmware/`) |
-| `firmware-programmers/debian/psoc-usb-bootload/` | Ubuntu firmware **upload** tools (CLI + GUI) |
-| `firmware-programmers/rpi/psoc-usb-bootload/` | Pi firmware upload tools (guide for Ubuntu) |
+| `firmware-programmers/rpi/psoc-usb-bootload/` | Pi firmware upload tools |
 
 ### PIC keyer
 
@@ -145,7 +142,6 @@ Contains `proficio-stm32f411-25MHz/` (production) and `proficio-stm32f411-8MHz/`
 |------|--------|
 | `Solidus/` | Archived Solidus snapshot + current Solidus display work (Ron) |
 | `swr-meter/` | External SWR helper |
-| `linux/tty0tty-master/` | Virtual serial (Ubuntu) |
 | `rpi/tty0tty-master/` | Virtual serial (Pi) |
 
 ---
@@ -157,4 +153,4 @@ Contains `proficio-stm32f411-25MHz/` (production) and `proficio-stm32f411-8MHz/`
 | Linux servers, packaging, remote AF path, STM32 FW | Ron |
 | Windows WPF, Avalonia parity, MSCC.Core client, daughter PCB / pinout | n8vet (Stew) |
 
-When one side changes opcodes or host behavior, note it for the other trees (`linux/` ↔ `rpi/` ↔ Windows servers, WPF ↔ Avalonia).
+When one side changes opcodes or host behavior, note it for the other tree (`rpi/` ↔ Windows servers).

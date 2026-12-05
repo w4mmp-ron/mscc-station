@@ -11,12 +11,10 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
 
 ## Working with Ron (extras)
 
-- Server trees in step = `rpi/*-linux` (also copied to V:), Windows `mscc-ui/windows-work-tree/`,
-  Debian `linux/*-linux` (since 2026-11-13, Stew copied the Pi trees there). Avalonia is in Stew's
-  own repo (removed from this repo 2026-12-04).
+- Server trees in step = `rpi/*-linux` (also copied to V:), Windows `mscc-ui/windows-work-tree/`.
+  Avalonia and Ubuntu (`linux/`) are in Stew's own repo (removed from this repo 2026-12-04).
 - Ron does **not** `git pull` on the Pi. He copies the changed source files from Windows to the
   Pi and builds there. Give him the file list, not git steps.
-- After a pull, report Stew's Windows and `linux/` changes and whether the Pi needs a matching port.
 
 ## "Cut release": Ron's extras to the shared checklist
 
@@ -158,7 +156,7 @@ Reading / investigating is fine.
   wrong for today's kit, cal now in the radio).
 - **Ubuntu not in releases (Ron 2026-11-25):** Stew does not want future releases to include Ubuntu
   (reason not asked). R11-25-0 got the Ubuntu 1.0.105 / 1.7.08 amd64 files once (92699f0a) and stays
-  as it is. "cut release" builds no Ubuntu packages; how-to in `CLAUDE-history.md` if ever asked.
+  as it is. "cut release" builds no Ubuntu packages. Ubuntu files removed from this repo 2026-12-04 (Ron).
 - **32-bit (armhf) Pi servers (Ron 2026-11-22, NOT started; for users on 32-bit Pi OS, Bookworm or Trixie):**
   set up a 32-bit build in a new folder `~/mscc-32b` on proficio (proficio stays 64-bit), copy the
   relevant source in, build all three servers + PortAudio as 32-bit. Proposal: a Bookworm armhf chroot
