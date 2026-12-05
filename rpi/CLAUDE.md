@@ -38,8 +38,9 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   his .hex + .cyacd there (stage.ps1 takes the newest per radio into the payload; the Pi .deb takes
   them from the payload). Same -> "unchanged". Never take `original/` (stock firmware). Never rebuild.
   R12-04-1: all 8 identical to his R12-03-0.
-  **Exception (Ron 2026-12-05, option 1): Proficio-Ultimus-MKII-PTT and -MKII-ATU become ours** (stored
-  CW carrier 0x15, pcm3060.c; PTT 3.247 / Ultimus 8.247, ATU 4.248 / Ultimus 7.248). Built 2026-12-05,
+  **Exception (Ron 2026-12-05, option 1): Proficio-Ultimus-MKII-PTT, -MKII-ATU and -Legacy become ours**
+  (stored CW carrier 0x15, pcm3060.c; PTT 3.247 / Ultimus 8.247, ATU 4.248 / Ultimus 7.248, Legacy
+  1.238 / Ultimus 6.238). Built 2026-12-05,
   NOT tested (no PSoC radio here): the builds are in `<tree>/Test/`, not `Release/`, so stage.ps1
   doesn't ship them. Until a radio test passes, take his MKII PTT / ATU as usual. After that, every
   release: compare his trees `source/firmware/radio-psoc/Proficio-Ultimus-MKII-PTT/` and `-MKII-ATU/`

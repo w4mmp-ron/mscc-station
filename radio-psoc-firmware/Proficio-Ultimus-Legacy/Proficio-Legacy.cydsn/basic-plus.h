@@ -45,7 +45,8 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 1
 #endif
-#define FIRMWARE_VERSION_MINOR 237   // 1.237 / Ultimus 6.237 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
+#define FIRMWARE_VERSION_MINOR 238   // 1.238 / Ultimus 6.238 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
+                                     // 1.237 / Ultimus 6.237 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
                                      // 1.236 (2026-10-31): TUN/PTT DAC soft mute + mode-change drain (MKII PTT 3.241/3.242)
 #define FIRMWARE_VERSION ((((FIRMWARE_VERSION_MINOR) << 8) & 0xff00) | ((FIRMWARE_VERSION_MAJOR) & 0x00ff))
 #define EEPROM_PCB_VERSION_LOCATION 11
@@ -261,6 +262,12 @@ uint8 PCM3060_Stop(void);
 uint8 PCM3060_SetRegister(uint8 reg, uint8 val);
 uint8* PCM3060_TxBuf(void);
 uint8* PCM3060_RxBuf(void);
+#define CW_CARRIER_PIECE     64u     // CMD_SET_CW_CARRIER 0x15 (usbvend.h): 6 x 64 = I2S_BUF_SIZE
+#define CW_CARRIER_PIECES    6u
+uint8* PCM3060_CarPiece(uint8 n);     // stored CW carrier (1.238): where piece n goes, 0 = refused
+void PCM3060_CarClear(void);
+uint8 PCM3060_CarStatus(void);       // bit 0 = feature, bit 1 = block active
+void PCM3060_CarMain(void);          // main loop: in CW with a block, the DMA plays it
 void PCM3060_Adj_Output_Volume(uint8 level);
 extern void PCM3060_SetTxBufAddress(uint16 source);
 extern void PCM3060_SetTxBufAddressDefault();

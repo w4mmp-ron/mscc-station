@@ -39,10 +39,10 @@ each other and nothing has to be dug out of `DP8051\...\Debug`:
 
 Builds that have not been tried on a radio yet go in the tree's `Test/` folder, never `Release/`
 (the installer takes the newest file from `Release/`). Now there: MKII PTT 3.247 / Ultimus 8.247 and
-MKII ATU 4.248 / Ultimus 7.248, the stored CW carrier (`CMD_SET_CW_CARRIER` 0x15, as the Black Pill
+MKII ATU 4.248 / Ultimus 7.248 and Legacy 1.238 / Ultimus 6.238, the stored CW carrier (`CMD_SET_CW_CARRIER` 0x15, as the Black Pill
 3.25: the host sends one 1 ms block of transmit I/Q in 6 x 64 bytes; in CW the transmit DMA plays
 that block instead of the USB audio, so the server need not stream in CW). Code in `pcm3060.c`
-(`PCM3060_Car*`), `usbvend01.c`, `main.c`. Pi ms-sdr 3.230+ uses it with `CW_CARRIER=1` in mscc.ini.
+(`PCM3060_Car*`), `usbvend01.c`, `main.c`. Pi ms-sdr 3.230+ uses it (Legacy: 3.231+) with `CW_CARRIER=1` in mscc.ini.
 Test: CW keying with `CW_CARRIER=1` (carrier on key-down, clean element edges, receive back after),
 then SSB / digital to check the normal transmit audio still plays. Once tested, move the files to
 `Release/`.
