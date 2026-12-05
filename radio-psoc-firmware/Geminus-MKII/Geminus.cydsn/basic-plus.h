@@ -38,7 +38,8 @@
 
 
 #define FIRMWARE_VERSION_MAJOR 2
-#define FIRMWARE_VERSION_MINOR 156   // 2.156 (2026-11-15): pass 0x9D SET_PADDLE_FARNSWORTH to the keyer PIC like 0x76
+#define FIRMWARE_VERSION_MINOR 157   // 2.157 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
+                                     // 2.156 (2026-11-15): pass 0x9D SET_PADDLE_FARNSWORTH to the keyer PIC like 0x76
                                      // 2.155 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
                                      // 2.154 (2026-11-12): keyer update over USB (CMD_KEYER_BOOT 0x9F I2C pass-through)
                                      // 2.153 (2026-10-31): DAC soft-mute ramps on TUN/PTT edges and CW elements (Proficio 3.240-3.242)
@@ -272,6 +273,12 @@ void PCM3060_Start(void);
 uint8 PCM3060_Stop(void);
 uint8* PCM3060_TxBuf(void);
 uint8* PCM3060_RxBuf(void);
+#define CW_CARRIER_PIECE     64u     // CMD_SET_CW_CARRIER 0x15 (usbvend.h): 6 x 64 = I2S_BUF_SIZE
+#define CW_CARRIER_PIECES    6u
+uint8* PCM3060_CarPiece(uint8 n);     // stored CW carrier (2.157): where piece n goes, 0 = refused
+void PCM3060_CarClear(void);
+uint8 PCM3060_CarStatus(void);       // bit 0 = feature, bit 1 = block active
+void PCM3060_CarMain(void);          // main loop: in CW with a block, the DMA plays it
 void PCM3060_Adj_Output_Volume(uint8 level);
 extern void PCM3060_SetTxBufAddress(uint16 source);
 extern void PCM3060_SetTxBufAddressDefault();

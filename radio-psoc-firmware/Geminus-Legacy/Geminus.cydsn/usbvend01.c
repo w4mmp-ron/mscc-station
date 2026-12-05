@@ -23,6 +23,8 @@
 
 #include <basic-plus.h>
 #include <usbvend.h>
+
+uint8 USBFS_InitNoDataControlTransfer(void);   // USBFS_pvt.h (5.155: 0x15 clear has no data)
 #define PPM_INT 0
 #define PPM_DEC 1
 #define PPM_INT_RECEIVED 0x01
@@ -191,6 +193,13 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 PPM_result = swap32_int(PPM_temp);
                 USBFS_currentTD.pData = (void *)&PPM_result;
                 USBFS_currentTD.count = 2;
+                requestHandled  = USBFS_InitControlRead();
+                break;
+
+            case CMD_SET_CW_CARRIER:    // 5.155 stored CW carrier: status byte (pcm3060.c)
+                *(uint8*)&result = PCM3060_CarStatus();
+                USBFS_currentTD.pData = (void *)&result;
+                USBFS_currentTD.count = 1;
                 requestHandled  = USBFS_InitControlRead();
                 break;
 
@@ -426,6 +435,23 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 break;
            
           
+            /* 5.155 stored CW carrier (pcm3060.c): wValue 0..5 + 64 bytes = one piece;
+             * wValue 0xFF, no data = forget the block. Anything else: not handled (stall). */
+            case CMD_SET_CW_CARRIER:
+                l_cal_len = ((uint16)CY_GET_REG8(USBFS_lengthHi) << 8) | CY_GET_REG8(USBFS_length);
+                if (CY_GET_REG8(USBFS_wValueHi) != 0u) break;
+                if (CY_GET_REG8(USBFS_wValueLo) == 0xFFu && l_cal_len == 0u) {
+                    PCM3060_CarClear();
+                    requestHandled = USBFS_InitNoDataControlTransfer();
+                    break;
+                }
+                if (l_cal_len != CW_CARRIER_PIECE) break;
+                USBFS_currentTD.pData = (void *)PCM3060_CarPiece(CY_GET_REG8(USBFS_wValueLo));
+                if (USBFS_currentTD.pData == 0) break;
+                USBFS_currentTD.count = CW_CARRIER_PIECE;
+                requestHandled = USBFS_InitControlWrite();
+                break;
+
         }//End switch (reqCmd)
     }//End if ((reqType & USBFS_RQST_DIR_MASK) == USBFS_RQST_DIR_D2H)
     return(requestHandled);

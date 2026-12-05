@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 1   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE CW
@@ -62,7 +62,7 @@ line level    source
   50          
   51          CY_ISR(QSK_interrupt){
   52   1          QSK_pop_filter = FALSE;
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 2   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 2   
 
   53   1      }
   54          
@@ -126,7 +126,7 @@ line level    source
  112   3                  E_keyer_mem_q_count++;
  113   3              }
  114   2          }
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 3   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 3   
 
  115   1                 
  116   1          switch(state){
@@ -190,7 +190,7 @@ line level    source
  174   3                  buffer[0] = SET_WPM;
  175   3                  buffer[1] = E_wpm;
  176   3                  wpm = E_wpm;
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 4   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 4   
 
  177   3                  state = 10;
  178   3              }else{
@@ -254,7 +254,7 @@ line level    source
  236   2              break;
  237   2              
  238   2              default:
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 5   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 5   
 
  239   2                  break;
  240   2          }
@@ -318,7 +318,7 @@ line level    source
  298          {
  299   1          key_delay_active = FALSE;
  300   1          key_delay_busy = FALSE;
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 6   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 6   
 
  301   1          rf_on = FALSE;
  302   1          if (dac_muted) cw_dac_mute(FALSE);
@@ -382,7 +382,7 @@ line level    source
  358   2              rf_off_ms++;
  359   2          }
  360   1          key_delay_idx = (key_delay_idx + 1u) & (KEY_DELAY_BUF_SIZE - 1u);
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 7   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 7   
 
  361   1          key_delay_busy = (key_up_ms <= CW_KEY_DELAY_MS) || rf_on || (rf_off_ms < DAC_RAMP_MS);
  362   1      }
@@ -446,7 +446,7 @@ line level    source
  420   3                      rf_on = FALSE;
  421   3                      rf_off_ms = 255;
  422   3                      key_delay_active = TRUE;    /* start recording the key now: first element not clipped */
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 8   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 8   
 
  423   3                      cw_session_relays_on();
  424   3                      state = CW_ST_SESSION_START;
@@ -492,7 +492,7 @@ line level    source
  463   2                  break;
  464   2          }
  465   1      }
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 9   
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 9   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -556,7 +556,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION QSK_interrupt (END)
 
              ; FUNCTION _keyer_write (BEGIN)
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 10  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 10  
 
                                            ; SOURCE LINE # 55
 ;---- Variable 'buffer' assigned to Register 'R7' ----
@@ -620,7 +620,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 75
                  R     MOV     DPTR,#ret_status
                        MOV     A,#01H
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 11  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 11  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 76
@@ -684,7 +684,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R7
                        XRL     A,R5
                  R     xJNZ    ?C0011
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 12  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 12  
 
                  R     MOV     DPTR,#last_mem_seq
                        MOVX    A,@DPTR
@@ -748,7 +748,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     LJMP    ?C0032
                  R     LJMP    ?C0035
                  R     LJMP    ?C0013
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 13  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 13  
 
                  R     LJMP    ?C0013
                  R     LJMP    ?C0038
@@ -812,7 +812,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 133
                  R     MOV     DPTR,#state
                        MOV     A,#0AH
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 14  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 14  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 134
@@ -876,7 +876,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#buffer
                        MOV     A,#077H
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 15  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 15  
 
                                            ; SOURCE LINE # 153
                        INC     DPTR
@@ -940,7 +940,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0029:
                                            ; SOURCE LINE # 173
                  E     MOV     DPTR,#E_wpm
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 16  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 16  
 
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -1004,7 +1004,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0033:
                                            ; SOURCE LINE # 191
                  R     MOV     DPTR,#state
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 17  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 17  
 
                        MOVX    A,@DPTR
                        INC     A
@@ -1068,7 +1068,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#send_state
                        MOVX    A,@DPTR
                        DEC     A
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 18  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 18  
 
                  R     xJZ     ?C0043
                        INC     A
@@ -1132,7 +1132,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 228
                  R     xJMP    ?C0013
              ?C0044:
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 19  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 19  
 
                                            ; SOURCE LINE # 229
                        CLR     A
@@ -1196,7 +1196,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     xJZ     ?C0052
                  R     CALL    _cw_dac_mute
                                            ; SOURCE LINE # 294
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 20  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 20  
 
              ?C0052:
                        RET     
@@ -1260,7 +1260,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                  E     MOV     DPTR,#E_key_0
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 21  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 21  
 
              ?C0056:
                                            ; SOURCE LINE # 317
@@ -1324,7 +1324,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#key_delay_busy
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 335
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 22  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 22  
 
                  R     MOV     DPTR,#key_delay_active
                        MOVX    @DPTR,A
@@ -1388,7 +1388,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#key_delay_idx
                        MOVX    A,@DPTR
                        ADD     A,#0F0H
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 23  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 23  
 
                        ANL     A,#03FH
                  R     ADD     A,#LOW key_delay_buf
@@ -1452,7 +1452,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        CLR     C
                        SUBB    A,#0FFH
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 24  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 24  
 
                  R     xJGE    ?C0075
                                            ; SOURCE LINE # 358
@@ -1516,7 +1516,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 373
                  E     CALL    _Control_Write
                                            ; SOURCE LINE # 374
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 25  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 25  
 
                  E     CALL    Band_Control_Read
                        MOV     A,R7
@@ -1580,7 +1580,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION Manage_Paddles_Port (BEGIN)
                                            ; SOURCE LINE # 394
                                            ; SOURCE LINE # 395
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 26  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 26  
 
                                            ; SOURCE LINE # 400
                  R     MOV     DPTR,#state
@@ -1644,7 +1644,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                        MOVX    A,@DPTR
                        MOV     R6,A
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 27  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 27  
 
                        INC     DPTR
                        MOVX    A,@DPTR
@@ -1708,7 +1708,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0117:
                        MOVX    @DPTR,A
                        INC     DPTR
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 28  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 28  
 
                  R     DJNZ    R7,?C0117
                        MOV     R7,#040H
@@ -1772,7 +1772,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                        MOVX    A,@DPTR
                        MOV     R1,A
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 29  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 29  
 
                        INC     DPTR
                        MOVX    A,@DPTR
@@ -1836,7 +1836,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 443
                                            ; SOURCE LINE # 444
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 30  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 30  
 
                        RET     
                                            ; SOURCE LINE # 445
@@ -1900,7 +1900,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0113:
                                            ; SOURCE LINE # 462
                        CLR     A
-C51 COMPILER V9.51   CW                                                                    11/02/2026 15:36:10 PAGE 31  
+C51 COMPILER V9.51   CW                                                                    12/05/2026 12:35:07 PAGE 31  
 
                  R     MOV     DPTR,#state
                        MOVX    @DPTR,A

@@ -1149,7 +1149,9 @@ int main(int argc, char **argv) {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] main . srGetVersion returned Transceiver Firmware Version: %d.%d \n",
                     line_number++, G_major_version, G_minor_version);
-            G_firmware_type = (G_minor_version >= FIRMWARE_PSOC_MINOR_MIN) ? FIRMWARE_TYPE_PSOC
+            G_firmware_type = (G_minor_version >= FIRMWARE_PSOC_MINOR_MIN ||
+                                G_major_version == FIRMWARE_MAJOR_GEMINUS_MKII ||
+                                G_major_version == FIRMWARE_MAJOR_GEMINUS_LEGACY) ? FIRMWARE_TYPE_PSOC
                                                                           : FIRMWARE_TYPE_STM32;
             print_time(0);
             fprintf(G_fp_logfile, "[%d] main . Firmware type: %s (minor %d)\n", line_number++,

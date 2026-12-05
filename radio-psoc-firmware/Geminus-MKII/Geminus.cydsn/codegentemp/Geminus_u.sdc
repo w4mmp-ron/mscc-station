@@ -1,3 +1,3 @@
-# Component constraints for C:\Users\n8vet\OneDrive\Documents\github\mscc-station\radio-psoc-firmware\Geminus-MKII\Geminus.cydsn\TopDesign\TopDesign.cysch
-# Project: C:\Users\n8vet\OneDrive\Documents\github\mscc-station\radio-psoc-firmware\Geminus-MKII\Geminus.cydsn\Geminus.cyprj
-# Date: Sun, 15 Nov 2026 15:12:05 GMT
+# Component constraints for C:\Users\Ron\.grok\worktrees\radio-psoc-firmware\Geminus-MKII\Geminus.cydsn\TopDesign\TopDesign.cysch
+# Project: C:\Users\Ron\.grok\worktrees\radio-psoc-firmware\Geminus-MKII\Geminus.cydsn\Geminus.cyprj
+# Date: Sat, 05 Dec 2026 17:34:25 GMT

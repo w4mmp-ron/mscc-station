@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 1   
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE PCM3060
@@ -45,196 +45,271 @@ line level    source
   33          
   34          uint8 RxI2S_Stage_TD[3], RxI2S_Buff_TD[USB_AUDIO_BUFS];
   35          
-  36          void DmaRxInit() {
-  37   1          uint8 i;
-  38   1          RxI2S_Stage_DmaInitialize(1, 1, HI16(CYDEV_PERIPH_BASE), HI16(CYDEV_SRAM_BASE));
-  39   1          RxI2S_Buff_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_SRAM_BASE));
-  40   1          for (i=0; i < 3; i++) RxI2S_Stage_TD[i]=CyDmaTdAllocate();
-  41   1          for (i=0; i < USB_AUDIO_BUFS; i++) RxI2S_Buff_TD[i]=CyDmaTdAllocate();
-  42   1      }
-  43          
-  44          void DmaRxStart(void) {
-  45   1          uint8 i, n;
-  46   1      
-  47   1          for (i=0; i < 3; i++) {
-  48   2              if (i==2) {
-  49   3                  CyDmaTdSetConfiguration(RxI2S_Stage_TD[i], 1, RxI2S_Stage_TD[0], 0 );
-  50   3              } else {
-  51   3                  CyDmaTdSetConfiguration(RxI2S_Stage_TD[i], 1, RxI2S_Stage_TD[i+1], RxI2S_Stage__TD_TERMOUT_EN 
-             -);
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 2   
+  36          /* Stored CW carrier (2.157, as Black Pill 3.25). The host (ms-sdr with CW_CARRIER=1) sends one
+  37           * 1 ms block of transmit I/Q (96 frames, 384 bytes, same bytes as USB audio) in 6 pieces. In CW
+  38           * with a block stored, the transmit DMA reads that block over and over instead of the USB
+  39           * buffers, so the host need not stream transmit audio in CW. Two copies: a new block is written
+  40           * into the copy not playing. The block goes active when the host reads the status after the
+  41           * last piece (the host always does; by then the data stage has finished), like CMD_KEYER_BOOT. */
+  42          #define CAR_NONE 0xFFu
+  43          volatile uint8 CwCar[2][I2S_BUF_SIZE];
+  44          static volatile uint8 car_active = CAR_NONE;   // copy the DMA plays, or CAR_NONE
+  45          static uint8 car_fill = 0;                      // copy being written
+  46          static uint8 car_got = 0;                       // pieces received, one bit each
+  47          static uint8 car_pending = 0;                   // last piece in: activate at the status read
+  48          static uint8 car_applied = CAR_NONE;           // what the DMA TDs point at now (main loop)
+  49          
+  50          void DmaRxInit() {
+  51   1          uint8 i;
+  52   1          RxI2S_Stage_DmaInitialize(1, 1, HI16(CYDEV_PERIPH_BASE), HI16(CYDEV_SRAM_BASE));
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 2   
 
-  52   3              }
-  53   2              CyDmaTdSetAddress(RxI2S_Stage_TD[i], LO16((uint32)I2S_RX_FIFO_0_PTR), LO16((uint32)&RxI2S_Stage));
-  54   2          }
-  55   1          CyDmaClearPendingDrq(RxI2S_Stage_DmaHandle);
-  56   1          CyDmaChSetInitialTd(RxI2S_Stage_DmaHandle, RxI2S_Stage_TD[0]);
-  57   1      
-  58   1          for (i=0; i < USB_AUDIO_BUFS; i++) {
-  59   2              n = i + 1;
-  60   2              if (n >= USB_AUDIO_BUFS) n=0;
-  61   2              CyDmaTdSetConfiguration(RxI2S_Buff_TD[i], I2S_BUF_SIZE, RxI2S_Buff_TD[n], TD_INC_DST_ADR);
-  62   2              CyDmaTdSetAddress(RxI2S_Buff_TD[i], LO16((uint32)&RxI2S_Stage), LO16((uint32)RxI2S[i]));
-  63   2          }
-  64   1          CyDmaClearPendingDrq(RxI2S_Buff_DmaHandle);
-  65   1          CyDmaChSetInitialTd(RxI2S_Buff_DmaHandle, RxI2S_Buff_TD[0]);
-  66   1      
-  67   1          CyDmaChEnable(RxI2S_Buff_DmaHandle, 1u);
-  68   1          CyDmaChEnable(RxI2S_Stage_DmaHandle, 1u);
-  69   1      }
-  70          
-  71          
-  72          uint8 TxI2S_Stage_TD[3], TxI2S_Buff_TD[USB_AUDIO_BUFS], TxI2S_Zero_TD[USB_AUDIO_BUFS];
-  73          
-  74          void DmaTxInit() {
-  75   1          uint8 i;
-  76   1          TxI2S_Buff_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_SRAM_BASE));
-  77   1          TxI2S_Stage_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_PERIPH_BASE));
-  78   1          TxI2S_Zero_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_SRAM_BASE));
-  79   1          for (i=0; i < 3; i++) TxI2S_Stage_TD[i]=CyDmaTdAllocate();
-  80   1          for (i=0; i < USB_AUDIO_BUFS; i++) TxI2S_Buff_TD[i]=CyDmaTdAllocate();
-  81   1          for (i=0; i < USB_AUDIO_BUFS; i++) TxI2S_Zero_TD[i]=CyDmaTdAllocate();
-  82   1      }
-  83          
-  84          void DmaTxStart(void) {
-  85   1          uint8 i, n;
-  86   1          
-  87   1          for (i=0; i < 3; i++) {
-  88   2              if (i==2) {
-  89   3                  CyDmaTdSetConfiguration(TxI2S_Stage_TD[i], 1, TxI2S_Stage_TD[0], 0 );
-  90   3                  CyDmaTdSetAddress(TxI2S_Stage_TD[i], LO16((uint32)&TxI2S_Zero), LO16((uint32)I2S_TX_FIFO_0_PTR
+  53   1          RxI2S_Buff_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_SRAM_BASE));
+  54   1          for (i=0; i < 3; i++) RxI2S_Stage_TD[i]=CyDmaTdAllocate();
+  55   1          for (i=0; i < USB_AUDIO_BUFS; i++) RxI2S_Buff_TD[i]=CyDmaTdAllocate();
+  56   1      }
+  57          
+  58          void DmaRxStart(void) {
+  59   1          uint8 i, n;
+  60   1      
+  61   1          for (i=0; i < 3; i++) {
+  62   2              if (i==2) {
+  63   3                  CyDmaTdSetConfiguration(RxI2S_Stage_TD[i], 1, RxI2S_Stage_TD[0], 0 );
+  64   3              } else {
+  65   3                  CyDmaTdSetConfiguration(RxI2S_Stage_TD[i], 1, RxI2S_Stage_TD[i+1], RxI2S_Stage__TD_TERMOUT_EN 
+             -);
+  66   3              }
+  67   2              CyDmaTdSetAddress(RxI2S_Stage_TD[i], LO16((uint32)I2S_RX_FIFO_0_PTR), LO16((uint32)&RxI2S_Stage));
+  68   2          }
+  69   1          CyDmaClearPendingDrq(RxI2S_Stage_DmaHandle);
+  70   1          CyDmaChSetInitialTd(RxI2S_Stage_DmaHandle, RxI2S_Stage_TD[0]);
+  71   1      
+  72   1          for (i=0; i < USB_AUDIO_BUFS; i++) {
+  73   2              n = i + 1;
+  74   2              if (n >= USB_AUDIO_BUFS) n=0;
+  75   2              CyDmaTdSetConfiguration(RxI2S_Buff_TD[i], I2S_BUF_SIZE, RxI2S_Buff_TD[n], TD_INC_DST_ADR);
+  76   2              CyDmaTdSetAddress(RxI2S_Buff_TD[i], LO16((uint32)&RxI2S_Stage), LO16((uint32)RxI2S[i]));
+  77   2          }
+  78   1          CyDmaClearPendingDrq(RxI2S_Buff_DmaHandle);
+  79   1          CyDmaChSetInitialTd(RxI2S_Buff_DmaHandle, RxI2S_Buff_TD[0]);
+  80   1      
+  81   1          CyDmaChEnable(RxI2S_Buff_DmaHandle, 1u);
+  82   1          CyDmaChEnable(RxI2S_Stage_DmaHandle, 1u);
+  83   1      }
+  84          
+  85          
+  86          uint8 TxI2S_Stage_TD[3], TxI2S_Buff_TD[USB_AUDIO_BUFS], TxI2S_Zero_TD[USB_AUDIO_BUFS];
+  87          
+  88          void DmaTxInit() {
+  89   1          uint8 i;
+  90   1          TxI2S_Buff_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_SRAM_BASE));
+  91   1          TxI2S_Stage_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_PERIPH_BASE));
+  92   1          TxI2S_Zero_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_SRAM_BASE));
+  93   1          for (i=0; i < 3; i++) TxI2S_Stage_TD[i]=CyDmaTdAllocate();
+  94   1          for (i=0; i < USB_AUDIO_BUFS; i++) TxI2S_Buff_TD[i]=CyDmaTdAllocate();
+  95   1          for (i=0; i < USB_AUDIO_BUFS; i++) TxI2S_Zero_TD[i]=CyDmaTdAllocate();
+  96   1      }
+  97          
+  98          void DmaTxStart(void) {
+  99   1          uint8 i, n;
+ 100   1          
+ 101   1          for (i=0; i < 3; i++) {
+ 102   2              if (i==2) {
+ 103   3                  CyDmaTdSetConfiguration(TxI2S_Stage_TD[i], 1, TxI2S_Stage_TD[0], 0 );
+ 104   3                  CyDmaTdSetAddress(TxI2S_Stage_TD[i], LO16((uint32)&TxI2S_Zero), LO16((uint32)I2S_TX_FIFO_0_PTR
              -));
-  91   3              } else {
-  92   3                  CyDmaTdSetConfiguration(TxI2S_Stage_TD[i], 1, TxI2S_Stage_TD[i+1], TxI2S_Stage__TD_TERMOUT_EN 
+ 105   3              } else {
+ 106   3                  CyDmaTdSetConfiguration(TxI2S_Stage_TD[i], 1, TxI2S_Stage_TD[i+1], TxI2S_Stage__TD_TERMOUT_EN 
              -);
-  93   3                  CyDmaTdSetAddress(TxI2S_Stage_TD[i], LO16((uint32)&TxI2S_Stage), LO16((uint32)I2S_TX_FIFO_0_PT
+ 107   3                  CyDmaTdSetAddress(TxI2S_Stage_TD[i], LO16((uint32)&TxI2S_Stage), LO16((uint32)I2S_TX_FIFO_0_PT
              -R));
-  94   3              }
-  95   2          }
-  96   1          CyDmaClearPendingDrq(TxI2S_Stage_DmaHandle);
-  97   1          CyDmaChSetInitialTd(TxI2S_Stage_DmaHandle, TxI2S_Stage_TD[0]);
-  98   1          
-  99   1          for (i=0; i < USB_AUDIO_BUFS; i++) {
- 100   2              n = i + 1;
- 101   2              if (n >= USB_AUDIO_BUFS) {
- 102   3                  n=0;
- 103   3                  CyDmaTdSetConfiguration(TxI2S_Buff_TD[i], I2S_BUF_SIZE, TxI2S_Buff_TD[n], TD_INC_SRC_ADR | TxI
+ 108   3              }
+ 109   2          }
+ 110   1          CyDmaClearPendingDrq(TxI2S_Stage_DmaHandle);
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 3   
+
+ 111   1          CyDmaChSetInitialTd(TxI2S_Stage_DmaHandle, TxI2S_Stage_TD[0]);
+ 112   1          
+ 113   1          for (i=0; i < USB_AUDIO_BUFS; i++) {
+ 114   2              n = i + 1;
+ 115   2              if (n >= USB_AUDIO_BUFS) {
+ 116   3                  n=0;
+ 117   3                  CyDmaTdSetConfiguration(TxI2S_Buff_TD[i], I2S_BUF_SIZE, TxI2S_Buff_TD[n], TD_INC_SRC_ADR | TxI
              -2S_Buff__TD_TERMOUT_EN);    
- 104   3              } else {
- 105   3                  CyDmaTdSetConfiguration(TxI2S_Buff_TD[i], I2S_BUF_SIZE, TxI2S_Buff_TD[n], TD_INC_SRC_ADR);    
- 106   3              }
- 107   2              CyDmaTdSetAddress(TxI2S_Buff_TD[i], LO16((uint32)TxI2S[i]), LO16((uint32)&TxI2S_Stage));
- 108   2              CyDmaTdSetConfiguration(TxI2S_Zero_TD[i], I2S_BUF_SIZE, TxI2S_Zero_TD[n], TD_INC_DST_ADR );
- 109   2              CyDmaTdSetAddress(TxI2S_Zero_TD[i], LO16((uint32)&TxI2S_Zero), LO16((uint32)TxI2S[i]));
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 3   
+ 118   3              } else {
+ 119   3                  CyDmaTdSetConfiguration(TxI2S_Buff_TD[i], I2S_BUF_SIZE, TxI2S_Buff_TD[n], TD_INC_SRC_ADR);    
+ 120   3              }
+ 121   2              CyDmaTdSetAddress(TxI2S_Buff_TD[i], LO16((uint32)TxI2S[i]), LO16((uint32)&TxI2S_Stage));
+ 122   2              CyDmaTdSetConfiguration(TxI2S_Zero_TD[i], I2S_BUF_SIZE, TxI2S_Zero_TD[n], TD_INC_DST_ADR );
+ 123   2              CyDmaTdSetAddress(TxI2S_Zero_TD[i], LO16((uint32)&TxI2S_Zero), LO16((uint32)TxI2S[i]));
+ 124   2          }
+ 125   1          CyDmaClearPendingDrq(TxI2S_Buff_DmaHandle);
+ 126   1          CyDmaChSetInitialTd(TxI2S_Buff_DmaHandle, TxI2S_Buff_TD[0]);
+ 127   1          CyDmaClearPendingDrq(TxI2S_Zero_DmaHandle);
+ 128   1          CyDmaChSetInitialTd(TxI2S_Zero_DmaHandle, TxI2S_Zero_TD[0]);
+ 129   1      
+ 130   1          CyDmaChEnable(TxI2S_Zero_DmaHandle, 1u);
+ 131   1          CyDmaChSetRequest(TxI2S_Buff_DmaHandle, CPU_REQ);
+ 132   1          CyDmaChEnable(TxI2S_Buff_DmaHandle, 1u);
+ 133   1          CyDmaChEnable(TxI2S_Stage_DmaHandle, 1u);
+ 134   1      }
+ 135          
+ 136          uint8* PCM3060_TxBuf(void) {
+ 137   1          return TxI2S[SyncSOF_USB_Buffer()];
+ 138   1      }
+ 139          
+ 140          uint8* PCM3060_RxBuf(void) {
+ 141   1          return RxI2S[SyncSOF_USB_Buffer()];
+ 142   1      }
+ 143          
+ 144          void PCM3060_SetTxBufAddress(uint16 source) 
+ 145          {
+ 146   1          uint8 buffer_idx = SyncSOF_USB_Buffer();
+ 147   1          // DMA register of the buffer source address.
+ 148   1          CY_SET_REG16((reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[buffer_idx]].TD1[0u], source);
+ 149   1      }
+ 150          
+ 151          // Set the address of the TX buffer to be transmitted by the DMA to a default buffer address.
+ 152          void PCM3060_SetTxBufAddressDefault()
+ 153          {
+ 154   1          uint8 buffer_idx = SyncSOF_USB_Buffer();
+ 155   1          // DMA register of the buffer source address.
+ 156   1          CY_SET_REG16(
+ 158   1              (reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[buffer_idx]].TD1[0u], 
+ 158   1              LO16((uint32)TxI2S[buffer_idx]));
+ 159   1      }
+ 160          
+ 161          /* USB (OUT setup): buffer for piece n of a new block, 0 = refused. */
+ 162          uint8* PCM3060_CarPiece(uint8 n) {
+ 163   1          if (n >= CW_CARRIER_PIECES) return 0;
+ 164   1          if (n == 0) {
+ 165   2              car_got = 0;
+ 166   2              car_pending = 0;
+ 167   2              car_fill = (car_active == 0) ? 1 : 0;
+ 168   2          }
+ 169   1          car_got |= (uint8)(1u << n);
+ 170   1          if (n == CW_CARRIER_PIECES - 1 && car_got == (uint8)((1u << CW_CARRIER_PIECES) - 1u)) {
+ 171   2              car_pending = 1;
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 4   
 
- 110   2          }
- 111   1          CyDmaClearPendingDrq(TxI2S_Buff_DmaHandle);
- 112   1          CyDmaChSetInitialTd(TxI2S_Buff_DmaHandle, TxI2S_Buff_TD[0]);
- 113   1          CyDmaClearPendingDrq(TxI2S_Zero_DmaHandle);
- 114   1          CyDmaChSetInitialTd(TxI2S_Zero_DmaHandle, TxI2S_Zero_TD[0]);
- 115   1      
- 116   1          CyDmaChEnable(TxI2S_Zero_DmaHandle, 1u);
- 117   1          CyDmaChSetRequest(TxI2S_Buff_DmaHandle, CPU_REQ);
- 118   1          CyDmaChEnable(TxI2S_Buff_DmaHandle, 1u);
- 119   1          CyDmaChEnable(TxI2S_Stage_DmaHandle, 1u);
- 120   1      }
- 121          
- 122          uint8* PCM3060_TxBuf(void) {
- 123   1          return TxI2S[SyncSOF_USB_Buffer()];
- 124   1      }
- 125          
- 126          uint8* PCM3060_RxBuf(void) {
- 127   1          return RxI2S[SyncSOF_USB_Buffer()];
- 128   1      }
- 129          
- 130          void PCM3060_SetTxBufAddress(uint16 source) 
- 131          {
- 132   1          uint8 buffer_idx = SyncSOF_USB_Buffer();
- 133   1          // DMA register of the buffer source address.
- 134   1          CY_SET_REG16((reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[buffer_idx]].TD1[0u], source);
- 135   1      }
- 136          
- 137          // Set the address of the TX buffer to be transmitted by the DMA to a default buffer address.
- 138          void PCM3060_SetTxBufAddressDefault()
- 139          {
- 140   1          uint8 buffer_idx = SyncSOF_USB_Buffer();
- 141   1          // DMA register of the buffer source address.
- 142   1          CY_SET_REG16(
- 144   1              (reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[buffer_idx]].TD1[0u], 
- 144   1              LO16((uint32)TxI2S[buffer_idx]));
- 145   1      }
- 146          
- 147          uint8 PCM3060_SetRegister(uint8 reg, uint8 val) {
- 148   1          uint8 pcm3060_cmd[2], i, state = 0;
- 149   1          uint16 err = 0;
- 150   1      
- 151   1          while (state < 2) {
- 152   2              switch (state) {
- 153   3              case 0:
- 154   3                  pcm3060_cmd[0] = reg;
- 155   3                  pcm3060_cmd[1] = val;
- 156   3                  I2C_DISPLAY_MasterWriteBuf(PCM3060_I2C_ADDR, pcm3060_cmd, 2, I2C_DISPLAY_MODE_COMPLETE_XFER);
- 157   3                  state++;
- 158   3                  break;
- 159   3              case 1:
- 160   3                  i = I2C_DISPLAY_MasterStatus();
- 161   3                  if (i & I2C_DISPLAY_MSTAT_ERR_XFER) {
- 162   4                      state--;
- 163   4                  } else if (i & I2C_DISPLAY_MSTAT_WR_CMPLT) {
- 164   4                      state++;
- 165   4                  }
- 166   3                  if (!--err) return 1;
- 167   3                  break;
- 168   3              }
- 169   2          }
- 170   1          return 0;
- 171   1      }
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 4   
-
- 172          
- 173          
- 174          uint8 PCM3060_Init(void) {
- 175   1          I2S_Start();
- 176   1          DmaRxInit();
- 177   1          DmaTxInit();
- 178   1          return PCM3060_Stop();
- 179   1      }
- 180          
- 181          void PCM3060_Start(void) {
- 182   1          PCM3060_SetRegister(0x40, 0xC0); // Wakeup
- 183   1          PCM3060_SetRegister(0x45, 0x80); // Slow rolloff filter
- 184   1          PCM3060_SetRegister(0x41, 0xff); //Set the volume to full
- 185   1          PCM3060_SetRegister(0x42, 0xff); //Set the volume to full
- 186   1          DmaRxStart();
- 187   1          DmaTxStart();
- 188   1          I2S_EnableRx();
- 189   1          I2S_EnableTx();
- 190   1      }
- 191          
- 192          uint8 PCM3060_Stop(void) {
- 193   1          uint8 ret;
- 194   1          ret = PCM3060_SetRegister(0x40, 0xF0); // Sleep
- 195   1          I2S_DisableRx();
- 196   1          I2S_DisableTx();
- 197   1          CyDmaChDisable(RxI2S_Stage_DmaHandle);
- 198   1          CyDmaChDisable(RxI2S_Buff_DmaHandle);
- 199   1          CyDmaChDisable(TxI2S_Stage_DmaHandle);
- 200   1          CyDmaChDisable(TxI2S_Buff_DmaHandle);
- 201   1          CyDmaChDisable(TxI2S_Zero_DmaHandle);
- 202   1          I2S_ClearRxFIFO();
- 203   1          I2S_ClearTxFIFO();
- 204   1          return ret;
+ 172   2          }
+ 173   1          return (uint8*)&CwCar[car_fill][(uint16)n * CW_CARRIER_PIECE];
+ 174   1      }
+ 175          
+ 176          void PCM3060_CarClear(void) {
+ 177   1          car_active = CAR_NONE;
+ 178   1          car_got = 0;
+ 179   1          car_pending = 0;
+ 180   1      }
+ 181          
+ 182          /* USB (IN): status byte; a finished block goes active here. The bytes are put in the order the
+ 183           * USB DMA would have stored them (Audio_USB_ReadOutEP: 2- or 4-byte swap, Audio_IQ_Channels). */
+ 184          uint8 PCM3060_CarStatus(void) {
+ 185   1          uint16 i;
+ 186   1          uint8 a, b;
+ 187   1          volatile uint8 *p;
+ 188   1          if (car_pending) {
+ 189   2              car_pending = 0;
+ 190   2              car_got = 0;
+ 191   2              p = CwCar[car_fill];
+ 192   2              for (i = 0; i < I2S_BUF_SIZE; i += 4) {
+ 193   3                  if (Audio_IQ_Channels & 0x02) {          // 2-byte swap: a1 a0 b1 b0
+ 194   4                      a = p[i]; p[i] = p[i + 1]; p[i + 1] = a;
+ 195   4                      a = p[i + 2]; p[i + 2] = p[i + 3]; p[i + 3] = a;
+ 196   4                  } else {                                 // 4-byte swap: b1 b0 a1 a0
+ 197   4                      a = p[i]; b = p[i + 1];
+ 198   4                      p[i] = p[i + 3]; p[i + 1] = p[i + 2];
+ 199   4                      p[i + 2] = b; p[i + 3] = a;
+ 200   4                  }
+ 201   3              }
+ 202   2              car_active = car_fill;                       // one byte: the main loop sees old or new
+ 203   2          }
+ 204   1          return (uint8)(0x01u | ((car_active != CAR_NONE) ? 0x02u : 0x00u));
  205   1      }
  206          
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 5   
+ 207          /* Main loop: point the three transmit buffer TDs at the stored block in CW, back at the USB
+ 208           * buffers otherwise (same TD field as PCM3060_SetTxBufAddress). */
+ 209          void PCM3060_CarMain(void) {
+ 210   1          uint8 want = (E_host_mode == 'C') ? car_active : CAR_NONE;
+ 211   1          uint8 i;
+ 212   1          if (want == car_applied) return;
+ 213   1          for (i = 0; i < USB_AUDIO_BUFS; i++) {
+ 214   2              CY_SET_REG16((reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[i]].TD1[0u],
+ 215   2                           (want == CAR_NONE) ? LO16((uint32)TxI2S[i]) : LO16((uint32)CwCar[want]));
+ 216   2          }
+ 217   1          car_applied = want;
+ 218   1      }
+ 219          
+ 220          uint8 PCM3060_SetRegister(uint8 reg, uint8 val) {
+ 221   1          uint8 pcm3060_cmd[2], i, state = 0;
+ 222   1          uint16 err = 0;
+ 223   1      
+ 224   1          while (state < 2) {
+ 225   2              switch (state) {
+ 226   3              case 0:
+ 227   3                  pcm3060_cmd[0] = reg;
+ 228   3                  pcm3060_cmd[1] = val;
+ 229   3                  I2C_DISPLAY_MasterWriteBuf(PCM3060_I2C_ADDR, pcm3060_cmd, 2, I2C_DISPLAY_MODE_COMPLETE_XFER);
+ 230   3                  state++;
+ 231   3                  break;
+ 232   3              case 1:
+ 233   3                  i = I2C_DISPLAY_MasterStatus();
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 5   
+
+ 234   3                  if (i & I2C_DISPLAY_MSTAT_ERR_XFER) {
+ 235   4                      state--;
+ 236   4                  } else if (i & I2C_DISPLAY_MSTAT_WR_CMPLT) {
+ 237   4                      state++;
+ 238   4                  }
+ 239   3                  if (!--err) return 1;
+ 240   3                  break;
+ 241   3              }
+ 242   2          }
+ 243   1          return 0;
+ 244   1      }
+ 245          
+ 246          
+ 247          uint8 PCM3060_Init(void) {
+ 248   1          I2S_Start();
+ 249   1          DmaRxInit();
+ 250   1          DmaTxInit();
+ 251   1          return PCM3060_Stop();
+ 252   1      }
+ 253          
+ 254          void PCM3060_Start(void) {
+ 255   1          PCM3060_SetRegister(0x40, 0xC0); // Wakeup
+ 256   1          PCM3060_SetRegister(0x45, 0x80); // Slow rolloff filter
+ 257   1          PCM3060_SetRegister(0x41, 0xff); //Set the volume to full
+ 258   1          PCM3060_SetRegister(0x42, 0xff); //Set the volume to full
+ 259   1          DmaRxStart();
+ 260   1          DmaTxStart();
+ 261   1          I2S_EnableRx();
+ 262   1          I2S_EnableTx();
+ 263   1      }
+ 264          
+ 265          uint8 PCM3060_Stop(void) {
+ 266   1          uint8 ret;
+ 267   1          ret = PCM3060_SetRegister(0x40, 0xF0); // Sleep
+ 268   1          I2S_DisableRx();
+ 269   1          I2S_DisableTx();
+ 270   1          CyDmaChDisable(RxI2S_Stage_DmaHandle);
+ 271   1          CyDmaChDisable(RxI2S_Buff_DmaHandle);
+ 272   1          CyDmaChDisable(TxI2S_Stage_DmaHandle);
+ 273   1          CyDmaChDisable(TxI2S_Buff_DmaHandle);
+ 274   1          CyDmaChDisable(TxI2S_Zero_DmaHandle);
+ 275   1          I2S_ClearRxFIFO();
+ 276   1          I2S_ClearTxFIFO();
+ 277   1          return ret;
+ 278   1      }
+ 279          
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 6   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
 
              ; FUNCTION DmaRxInit (BEGIN)
-                                           ; SOURCE LINE # 36
-                                           ; SOURCE LINE # 38
+                                           ; SOURCE LINE # 50
+                                           ; SOURCE LINE # 52
                        CLR     A
                  E     MOV     DPTR,#?_RxI2S_Stage_DmaInitialize?BYTE+04H
                        MOVX    @DPTR,A
@@ -245,7 +320,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R7,#01H
                  E     CALL    _RxI2S_Stage_DmaInitialize
-                                           ; SOURCE LINE # 39
+                                           ; SOURCE LINE # 53
                        CLR     A
                  E     MOV     DPTR,#?_RxI2S_Buff_DmaInitialize?BYTE+04H
                        MOVX    @DPTR,A
@@ -256,7 +331,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R7,#01H
                  E     CALL    _RxI2S_Buff_DmaInitialize
-                                           ; SOURCE LINE # 40
+                                           ; SOURCE LINE # 54
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
@@ -282,7 +357,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                  R     xJMP    ?C0001
              ?C0002:
-                                           ; SOURCE LINE # 41
+                                           ; SOURCE LINE # 55
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
@@ -291,7 +366,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        CLR     C
                        SUBB    A,#03H
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 6   
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 7   
 
                  R     xJGE    ?C0007
                  E     CALL    CyDmaTdAllocate
@@ -309,14 +384,14 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     A
                        MOVX    @DPTR,A
                  R     xJMP    ?C0004
-                                           ; SOURCE LINE # 42
+                                           ; SOURCE LINE # 56
              ?C0007:
                        RET     
              ; FUNCTION DmaRxInit (END)
 
              ; FUNCTION DmaRxStart (BEGIN)
-                                           ; SOURCE LINE # 44
-                                           ; SOURCE LINE # 47
+                                           ; SOURCE LINE # 58
+                                           ; SOURCE LINE # 61
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
@@ -327,10 +402,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     C
                        SUBB    A,#03H
                  R     xJGE    ?C0009
-                                           ; SOURCE LINE # 48
+                                           ; SOURCE LINE # 62
                        MOV     A,R7
                  R     xJNE    A,#02H,?C0011
-                                           ; SOURCE LINE # 49
+                                           ; SOURCE LINE # 63
                  R     ADD     A,#LOW RxI2S_Stage_TD
                        MOV     DPL,A
                        CLR     A
@@ -347,15 +422,15 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R4,A
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 50
+                                           ; SOURCE LINE # 64
                  R     xJMP    ?C0012
              ?C0011:
-                                           ; SOURCE LINE # 51
+                                           ; SOURCE LINE # 65
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        MOV     R6,A
                  R     ADD     A,#LOW RxI2S_Stage_TD
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 7   
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 8   
 
                        MOV     DPL,A
                        CLR     A
@@ -377,9 +452,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R4,#00H
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 52
+                                           ; SOURCE LINE # 66
              ?C0012:
-                                           ; SOURCE LINE # 53
+                                           ; SOURCE LINE # 67
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW RxI2S_Stage_TD
@@ -399,19 +474,19 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#049H
                        MOV     R4,#065H
                  E     CALL    _CyDmaTdSetAddress
-                                           ; SOURCE LINE # 54
+                                           ; SOURCE LINE # 68
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
                  R     xJMP    ?C0008
              ?C0009:
-                                           ; SOURCE LINE # 55
+                                           ; SOURCE LINE # 69
                  E     MOV     DPTR,#RxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaClearPendingDrq
-                                           ; SOURCE LINE # 56
+                                           ; SOURCE LINE # 70
                  E     MOV     DPTR,#RxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -419,9 +494,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R5,A
                  E     CALL    _CyDmaChSetInitialTd
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 8   
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 9   
 
-                                           ; SOURCE LINE # 58
+                                           ; SOURCE LINE # 72
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
@@ -432,19 +507,19 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     C
                        SUBB    A,#03H
                  R     xJGE    ?C0014
-                                           ; SOURCE LINE # 59
+                                           ; SOURCE LINE # 73
                        MOV     A,R7
                        INC     A
                        INC     DPTR
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 60
+                                           ; SOURCE LINE # 74
                        CLR     C
                        SUBB    A,#03H
                  R     xJLT    ?C0016
                        CLR     A
                        MOVX    @DPTR,A
              ?C0016:
-                                           ; SOURCE LINE # 61
+                                           ; SOURCE LINE # 75
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW RxI2S_Buff_TD
@@ -469,7 +544,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#080H
                        MOV     R4,#01H
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 62
+                                           ; SOURCE LINE # 76
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        MOV     R1,A
@@ -483,7 +558,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R1
                        ADD     A,DPH
                        MOV     DPH,A
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 9   
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 10  
 
                        MOV     R6,A
                        MOV     A,DPL
@@ -512,19 +587,19 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        POP     AR3
                        POP     AR2
                  E     CALL    _CyDmaTdSetAddress
-                                           ; SOURCE LINE # 63
+                                           ; SOURCE LINE # 77
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
                  R     xJMP    ?C0013
              ?C0014:
-                                           ; SOURCE LINE # 64
+                                           ; SOURCE LINE # 78
                  E     MOV     DPTR,#RxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaClearPendingDrq
-                                           ; SOURCE LINE # 65
+                                           ; SOURCE LINE # 79
                  E     MOV     DPTR,#RxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -532,27 +607,27 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R5,A
                  E     CALL    _CyDmaChSetInitialTd
-                                           ; SOURCE LINE # 67
+                                           ; SOURCE LINE # 81
                  E     MOV     DPTR,#RxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                        MOV     R5,#01H
                  E     CALL    _CyDmaChEnable
-                                           ; SOURCE LINE # 68
+                                           ; SOURCE LINE # 82
                  E     MOV     DPTR,#RxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                        MOV     R5,#01H
                  E     CALL    _CyDmaChEnable
-                                           ; SOURCE LINE # 69
+                                           ; SOURCE LINE # 83
                        RET     
              ; FUNCTION DmaRxStart (END)
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 10  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 11  
 
 
              ; FUNCTION DmaTxInit (BEGIN)
-                                           ; SOURCE LINE # 74
-                                           ; SOURCE LINE # 76
+                                           ; SOURCE LINE # 88
+                                           ; SOURCE LINE # 90
                        CLR     A
                  E     MOV     DPTR,#?_TxI2S_Buff_DmaInitialize?BYTE+04H
                        MOVX    @DPTR,A
@@ -563,7 +638,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R7,#01H
                  E     CALL    _TxI2S_Buff_DmaInitialize
-                                           ; SOURCE LINE # 77
+                                           ; SOURCE LINE # 91
                        CLR     A
                  E     MOV     DPTR,#?_TxI2S_Stage_DmaInitialize?BYTE+04H
                        MOVX    @DPTR,A
@@ -574,7 +649,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R7,#01H
                  E     CALL    _TxI2S_Stage_DmaInitialize
-                                           ; SOURCE LINE # 78
+                                           ; SOURCE LINE # 92
                        CLR     A
                  E     MOV     DPTR,#?_TxI2S_Zero_DmaInitialize?BYTE+04H
                        MOVX    @DPTR,A
@@ -585,7 +660,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R7,#01H
                  E     CALL    _TxI2S_Zero_DmaInitialize
-                                           ; SOURCE LINE # 79
+                                           ; SOURCE LINE # 93
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
@@ -611,9 +686,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                  R     xJMP    ?C0018
              ?C0019:
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 11  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 12  
 
-                                           ; SOURCE LINE # 80
+                                           ; SOURCE LINE # 94
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
@@ -639,7 +714,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                  R     xJMP    ?C0021
              ?C0022:
-                                           ; SOURCE LINE # 81
+                                           ; SOURCE LINE # 95
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
@@ -664,18 +739,18 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     A
                        MOVX    @DPTR,A
                  R     xJMP    ?C0024
-                                           ; SOURCE LINE # 82
+                                           ; SOURCE LINE # 96
              ?C0027:
                        RET     
              ; FUNCTION DmaTxInit (END)
 
              ; FUNCTION DmaTxStart (BEGIN)
-                                           ; SOURCE LINE # 84
-                                           ; SOURCE LINE # 87
+                                           ; SOURCE LINE # 98
+                                           ; SOURCE LINE # 101
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 12  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 13  
 
              ?C0028:
                  R     MOV     DPTR,#i
@@ -684,11 +759,11 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     C
                        SUBB    A,#03H
                  R     xJGE    ?C0029
-                                           ; SOURCE LINE # 88
+                                           ; SOURCE LINE # 102
                        MOV     A,R7
                        XRL     A,#02H
                  R     xJNZ    ?C0031
-                                           ; SOURCE LINE # 89
+                                           ; SOURCE LINE # 103
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Stage_TD
                        MOV     DPL,A
@@ -706,7 +781,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R4,A
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 90
+                                           ; SOURCE LINE # 104
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Stage_TD
@@ -727,10 +802,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R3,#04BH
                        MOV     R2,#065H
                  E     CALL    _CyDmaTdSetAddress
-                                           ; SOURCE LINE # 91
+                                           ; SOURCE LINE # 105
                  R     xJMP    ?C0030
              ?C0031:
-                                           ; SOURCE LINE # 92
+                                           ; SOURCE LINE # 106
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        MOV     R6,A
@@ -739,7 +814,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                  R     ADDC    A,#HIGH TxI2S_Stage_TD
                        MOV     DPH,A
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 13  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 14  
 
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -757,7 +832,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#01H
                        MOV     R4,#00H
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 93
+                                           ; SOURCE LINE # 107
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Stage_TD
@@ -778,8 +853,8 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R3,#04BH
                        MOV     R2,#065H
                  E     CALL    _CyDmaTdSetAddress
-                                           ; SOURCE LINE # 94
-                                           ; SOURCE LINE # 95
+                                           ; SOURCE LINE # 108
+                                           ; SOURCE LINE # 109
              ?C0030:
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
@@ -787,12 +862,12 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                  R     xJMP    ?C0028
              ?C0029:
-                                           ; SOURCE LINE # 96
+                                           ; SOURCE LINE # 110
                  E     MOV     DPTR,#TxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaClearPendingDrq
-                                           ; SOURCE LINE # 97
+                                           ; SOURCE LINE # 111
                  E     MOV     DPTR,#TxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -800,10 +875,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R5,A
                  E     CALL    _CyDmaChSetInitialTd
-                                           ; SOURCE LINE # 99
+                                           ; SOURCE LINE # 113
                        CLR     A
                  R     MOV     DPTR,#i
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 14  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 15  
 
                        MOVX    @DPTR,A
              ?C0033:
@@ -813,19 +888,19 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     C
                        SUBB    A,#03H
                  R     xJGE    ?C0034
-                                           ; SOURCE LINE # 100
+                                           ; SOURCE LINE # 114
                        MOV     A,R7
                        INC     A
                        INC     DPTR
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 101
+                                           ; SOURCE LINE # 115
                        CLR     C
                        SUBB    A,#03H
                  R     xJLT    ?C0036
-                                           ; SOURCE LINE # 102
+                                           ; SOURCE LINE # 116
                        CLR     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 103
+                                           ; SOURCE LINE # 117
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Buff_TD
@@ -850,10 +925,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#080H
                        MOV     R4,#01H
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 104
+                                           ; SOURCE LINE # 118
                  R     xJMP    ?C0037
              ?C0036:
-                                           ; SOURCE LINE # 105
+                                           ; SOURCE LINE # 119
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Buff_TD
@@ -867,7 +942,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Buff_TD
                        MOV     DPL,A
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 15  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 16  
 
                        CLR     A
                  R     ADDC    A,#HIGH TxI2S_Buff_TD
@@ -880,9 +955,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#080H
                        MOV     R4,A
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 106
+                                           ; SOURCE LINE # 120
              ?C0037:
-                                           ; SOURCE LINE # 107
+                                           ; SOURCE LINE # 121
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        MOV     R3,A
@@ -920,7 +995,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R3,AR1
                        POP     AR5
                  E     CALL    _CyDmaTdSetAddress
-                                           ; SOURCE LINE # 108
+                                           ; SOURCE LINE # 122
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Zero_TD
@@ -931,7 +1006,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R7,A
                  R     MOV     DPTR,#n
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 16  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 17  
 
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Zero_TD
@@ -947,7 +1022,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,#080H
                        MOV     R4,#01H
                  E     CALL    _CyDmaTdSetConfiguration
-                                           ; SOURCE LINE # 109
+                                           ; SOURCE LINE # 123
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        MOV     R1,A
@@ -988,21 +1063,21 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        POP     AR3
                        POP     AR2
                  E     CALL    _CyDmaTdSetAddress
-                                           ; SOURCE LINE # 110
+                                           ; SOURCE LINE # 124
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
                  R     xJMP    ?C0033
              ?C0034:
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 17  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 18  
 
-                                           ; SOURCE LINE # 111
+                                           ; SOURCE LINE # 125
                  E     MOV     DPTR,#TxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaClearPendingDrq
-                                           ; SOURCE LINE # 112
+                                           ; SOURCE LINE # 126
                  E     MOV     DPTR,#TxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -1010,12 +1085,12 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R5,A
                  E     CALL    _CyDmaChSetInitialTd
-                                           ; SOURCE LINE # 113
+                                           ; SOURCE LINE # 127
                  E     MOV     DPTR,#TxI2S_Zero_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaClearPendingDrq
-                                           ; SOURCE LINE # 114
+                                           ; SOURCE LINE # 128
                  E     MOV     DPTR,#TxI2S_Zero_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -1023,43 +1098,43 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R5,A
                  E     CALL    _CyDmaChSetInitialTd
-                                           ; SOURCE LINE # 116
+                                           ; SOURCE LINE # 130
                  E     MOV     DPTR,#TxI2S_Zero_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                        MOV     R5,#01H
                  E     CALL    _CyDmaChEnable
-                                           ; SOURCE LINE # 117
+                                           ; SOURCE LINE # 131
                  E     MOV     DPTR,#TxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                        MOV     R5,#01H
                  E     CALL    _CyDmaChSetRequest
-                                           ; SOURCE LINE # 118
+                                           ; SOURCE LINE # 132
                  E     MOV     DPTR,#TxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                        MOV     R5,#01H
                  E     CALL    _CyDmaChEnable
-                                           ; SOURCE LINE # 119
+                                           ; SOURCE LINE # 133
                  E     MOV     DPTR,#TxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                        MOV     R5,#01H
                  E     CALL    _CyDmaChEnable
-                                           ; SOURCE LINE # 120
+                                           ; SOURCE LINE # 134
                        RET     
              ; FUNCTION DmaTxStart (END)
 
              ; FUNCTION PCM3060_TxBuf (BEGIN)
-                                           ; SOURCE LINE # 122
-                                           ; SOURCE LINE # 123
+                                           ; SOURCE LINE # 136
+                                           ; SOURCE LINE # 137
                  E     CALL    SyncSOF_USB_Buffer
                        MOV     R6,#00H
                        MOV     R4,#01H
                        MOV     R5,#080H
                  E     CALL    ?C?IMUL
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 18  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 19  
 
                  R     MOV     A,#LOW TxI2S
                        ADD     A,R7
@@ -1068,14 +1143,14 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ADDC    A,R6
                        MOV     R2,A
                        MOV     R3,#01H
-                                           ; SOURCE LINE # 124
+                                           ; SOURCE LINE # 138
              ?C0039:
                        RET     
              ; FUNCTION PCM3060_TxBuf (END)
 
              ; FUNCTION PCM3060_RxBuf (BEGIN)
-                                           ; SOURCE LINE # 126
-                                           ; SOURCE LINE # 127
+                                           ; SOURCE LINE # 140
+                                           ; SOURCE LINE # 141
                  E     CALL    SyncSOF_USB_Buffer
                        MOV     R6,#00H
                        MOV     R4,#01H
@@ -1088,24 +1163,24 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ADDC    A,R6
                        MOV     R2,A
                        MOV     R3,#01H
-                                           ; SOURCE LINE # 128
+                                           ; SOURCE LINE # 142
              ?C0040:
                        RET     
              ; FUNCTION PCM3060_RxBuf (END)
 
              ; FUNCTION _PCM3060_SetTxBufAddress (BEGIN)
-                                           ; SOURCE LINE # 130
+                                           ; SOURCE LINE # 144
                  R     MOV     DPTR,#source
                        MOV     A,R6
                        MOVX    @DPTR,A
                        INC     DPTR
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 131
-                                           ; SOURCE LINE # 132
+                                           ; SOURCE LINE # 145
+                                           ; SOURCE LINE # 146
                  E     CALL    SyncSOF_USB_Buffer
 ;---- Variable 'buffer_idx' assigned to Register 'R7' ----
-                                           ; SOURCE LINE # 134
+                                           ; SOURCE LINE # 148
                  R     MOV     A,#LOW TxI2S_Buff_TD
                        ADD     A,R7
                        MOV     DPL,A
@@ -1123,7 +1198,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R1,AR7
                        MOV     R3,#01H
                  R     MOV     DPTR,#source
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 19  
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 20  
 
                        MOVX    A,@DPTR
                        MOV     R4,A
@@ -1131,19 +1206,19 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R5,A
                  E     CALL    _cywrite16_nodpx
-                                           ; SOURCE LINE # 135
+                                           ; SOURCE LINE # 149
                        RET     
              ; FUNCTION _PCM3060_SetTxBufAddress (END)
 
              ; FUNCTION PCM3060_SetTxBufAddressDefault (BEGIN)
-                                           ; SOURCE LINE # 138
-                                           ; SOURCE LINE # 139
-                                           ; SOURCE LINE # 140
+                                           ; SOURCE LINE # 152
+                                           ; SOURCE LINE # 153
+                                           ; SOURCE LINE # 154
                  E     CALL    SyncSOF_USB_Buffer
                  R     MOV     DPTR,#buffer_idx
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 144
+                                           ; SOURCE LINE # 158
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Buff_TD
                        MOV     DPL,A
@@ -1180,56 +1255,795 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,DPL
                        MOV     R4,AR6
                  E     CALL    _cywrite16_nodpx
-                                           ; SOURCE LINE # 145
+                                           ; SOURCE LINE # 159
                        RET     
              ; FUNCTION PCM3060_SetTxBufAddressDefault (END)
 
-             ; FUNCTION _PCM3060_SetRegister (BEGIN)
-                                           ; SOURCE LINE # 147
-                 R     MOV     DPTR,#reg
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 20  
+             ; FUNCTION _PCM3060_CarPiece (BEGIN)
+                                           ; SOURCE LINE # 162
+                 R     MOV     DPTR,#n
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 21  
 
+                       MOV     A,R7
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 163
+                       CLR     C
+                       SUBB    A,#06H
+                 R     xJLT    ?C0043
+                       MOV     R3,#00H
+                       MOV     R2,#00H
+                       MOV     R1,#00H
+                       RET     
+             ?C0043:
+                                           ; SOURCE LINE # 164
+                 R     MOV     DPTR,#n
+                       MOVX    A,@DPTR
+                 R     xJNZ    ?C0045
+                                           ; SOURCE LINE # 165
+                 R     MOV     DPTR,#car_got
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 166
+                 R     MOV     DPTR,#car_pending
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 167
+                 R     MOV     DPTR,#car_active
+                       MOVX    A,@DPTR
+                 R     xJNZ    ?C0046
+                       MOV     R7,#01H
+                 R     xJMP    ?C0047
+             ?C0046:
+                       MOV     R7,#00H
+             ?C0047:
+                 R     MOV     DPTR,#car_fill
+                       MOV     A,R7
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 168
+             ?C0045:
+                                           ; SOURCE LINE # 169
+                 R     MOV     DPTR,#car_got
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                 R     MOV     DPTR,#n
+                       MOVX    A,@DPTR
+                       MOV     R6,A
+                       MOV     A,#01H
+                       MOV     R0,AR6
+                       INC     R0
+                 R     xJMP    ?C0082
+             ?C0081:
+                       CLR     C
+                       RLC     A
+             ?C0082:
+                 R     DJNZ    R0,?C0081
+                       ORL     A,R7
+                 R     MOV     DPTR,#car_got
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 170
+                       MOV     A,R6
+                 R     xJNE    A,#05H,?C0048
+                       MOVX    A,@DPTR
+                 R     xJNE    A,#03FH,?C0048
+                                           ; SOURCE LINE # 171
+                 R     MOV     DPTR,#car_pending
+                       MOV     A,#01H
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 22  
+
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 172
+             ?C0048:
+                                           ; SOURCE LINE # 173
+                 R     MOV     DPTR,#car_fill
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       MOV     R6,#00H
+                       MOV     R4,#01H
+                       MOV     R5,#080H
+                 E     CALL    ?C?IMUL
+                 R     MOV     A,#LOW CwCar
+                       ADD     A,R7
+                       MOV     R1,A
+                 R     MOV     A,#HIGH CwCar
+                       ADDC    A,R6
+                       MOV     R2,A
+                       MOV     R3,#01H
+                 R     MOV     DPTR,#n
+                       MOVX    A,@DPTR
+                       MOV     B,#040H
+                       MUL     AB
+                       ADD     A,R1
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,B
+                       MOV     R2,A
+                                           ; SOURCE LINE # 174
+             ?C0044:
+                       RET     
+             ; FUNCTION _PCM3060_CarPiece (END)
+
+             ; FUNCTION PCM3060_CarClear (BEGIN)
+                                           ; SOURCE LINE # 176
+                                           ; SOURCE LINE # 177
+                 R     MOV     DPTR,#car_active
+                       MOV     A,#0FFH
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 178
+                       CLR     A
+                 R     MOV     DPTR,#car_got
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 179
+                 R     MOV     DPTR,#car_pending
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 180
+                       RET     
+             ; FUNCTION PCM3060_CarClear (END)
+
+             ; FUNCTION PCM3060_CarStatus (BEGIN)
+                                           ; SOURCE LINE # 184
+                                           ; SOURCE LINE # 188
+                 R     MOV     DPTR,#car_pending
+                       MOVX    A,@DPTR
+                 R     xJZ     ?C0050
+                                           ; SOURCE LINE # 189
+                       CLR     A
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 190
+                 R     MOV     DPTR,#car_got
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 191
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 23  
+
+                 R     MOV     DPTR,#car_fill
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       MOV     R6,#00H
+                       MOV     R4,#01H
+                       MOV     R5,#080H
+                 E     CALL    ?C?IMUL
+                 R     MOV     A,#LOW CwCar
+                       ADD     A,R7
+                       MOV     R1,A
+                 R     MOV     A,#HIGH CwCar
+                       ADDC    A,R6
+                       MOV     R2,A
+                 R     MOV     DPTR,#p
+                       MOV     A,#01H
+                       MOVX    @DPTR,A
+                       INC     DPTR
+                       MOV     A,R2
+                       MOVX    @DPTR,A
+                       INC     DPTR
+                       MOV     A,R1
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 192
+                       CLR     A
+                 R     MOV     DPTR,#i
+                       MOVX    @DPTR,A
+                       INC     DPTR
+                       MOVX    @DPTR,A
+             ?C0051:
+                       CLR     C
+                 R     MOV     DPTR,#i+01H
+                       MOVX    A,@DPTR
+                       SUBB    A,#080H
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       SUBB    A,#01H
+                 R     xJGE    ?C0052
+                                           ; SOURCE LINE # 193
+                 E     MOV     DPTR,#Audio_IQ_Channels
+                       MOVX    A,@DPTR
+                 R     xJNB    ACC.1,?C0054
+                                           ; SOURCE LINE # 194
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       MOV     R6,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       MOV     A,R1
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R6
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 24  
+
+                       MOV     R2,A
+                 E     CALL    ?C?CLDPTR
+                 R     MOV     DPTR,#a
+                       MOVX    @DPTR,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                       MOV     A,R7
+                       ADD     A,#01H
+                       MOV     R7,A
+                       CLR     A
+                       ADDC    A,R6
+                       MOV     R6,A
+                       MOV     A,R1
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R6
+                       MOV     R2,A
+                 E     CALL    ?C?CLDPTR
+                       MOV     R7,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       MOV     R4,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R5,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+                       MOV     R2,A
+                       MOV     A,R7
+                 E     CALL    ?C?CSTPTR
+                 R     MOV     DPTR,#a
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                       MOV     A,R5
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 25  
+
+                       ADD     A,#01H
+                       MOV     R5,A
+                       CLR     A
+                       ADDC    A,R4
+                       MOV     R4,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+                       MOV     R2,A
+                       MOV     A,R7
+                 E     CALL    ?C?CSTPTR
+                                           ; SOURCE LINE # 195
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i+01H
+                       MOVX    A,@DPTR
+                       ADD     A,#02H
+                       MOV     R7,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       ADDC    A,#00H
+                       MOV     R6,A
+                       MOV     A,R1
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R6
+                       MOV     R2,A
+                 E     CALL    ?C?CLDPTR
+                 R     MOV     DPTR,#a
+                       MOVX    @DPTR,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i+01H
+                       MOVX    A,@DPTR
+                       ADD     A,#03H
+                       MOV     R5,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       ADDC    A,#00H
+                       MOV     R4,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 26  
+
+                       MOV     R2,A
+                 E     CALL    ?C?CLDPTR
+                       MOV     R5,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R6
+                       MOV     R2,A
+                       MOV     A,R5
+                 E     CALL    ?C?CSTPTR
+                 R     MOV     DPTR,#a
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i+01H
+                       MOVX    A,@DPTR
+                       ADD     A,#03H
+                       MOV     R5,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       ADDC    A,#00H
+                       MOV     R4,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+                       MOV     R2,A
+                       MOV     A,R7
+                 E     CALL    ?C?CSTPTR
+                                           ; SOURCE LINE # 196
+                 R     xJMP    ?C0053
+             ?C0054:
+                                           ; SOURCE LINE # 197
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       MOV     R6,A
+                       INC     DPTR
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 27  
+
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       MOV     A,R1
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R6
+                       MOV     R2,A
+                 E     CALL    ?C?CLDPTR
+                 R     MOV     DPTR,#a
+                       MOVX    @DPTR,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                       MOV     A,R7
+                       ADD     A,#01H
+                       MOV     R7,A
+                       CLR     A
+                       ADDC    A,R6
+                       MOV     R6,A
+                       MOV     A,R1
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R6
+                       MOV     R2,A
+                 E     CALL    ?C?CLDPTR
+                 R     MOV     DPTR,#b
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 198
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       MOV     R6,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       ADD     A,#03H
+                       MOV     R5,A
+                       CLR     A
+                       ADDC    A,R6
+                       MOV     R4,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+                       MOV     R2,A
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 28  
+
+                 E     CALL    ?C?CLDPTR
+                       MOV     R5,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R6
+                       MOV     R2,A
+                       MOV     A,R5
+                 E     CALL    ?C?CSTPTR
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       MOV     R6,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       ADD     A,#02H
+                       MOV     R5,A
+                       CLR     A
+                       ADDC    A,R6
+                       MOV     R4,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+                       MOV     R2,A
+                 E     CALL    ?C?CLDPTR
+                       MOV     R5,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                       MOV     A,R7
+                       ADD     A,#01H
+                       MOV     R7,A
+                       CLR     A
+                       ADDC    A,R6
+                       MOV     R6,A
+                       MOV     A,R1
+                       ADD     A,R7
+                       MOV     R1,A
+                       MOV     A,R2
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 29  
+
+                       ADDC    A,R6
+                       MOV     R2,A
+                       MOV     A,R5
+                 E     CALL    ?C?CSTPTR
+                                           ; SOURCE LINE # 199
+                 R     MOV     DPTR,#b
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i+01H
+                       MOVX    A,@DPTR
+                       ADD     A,#02H
+                       MOV     R5,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       ADDC    A,#00H
+                       MOV     R4,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+                       MOV     R2,A
+                       MOV     A,R7
+                 E     CALL    ?C?CSTPTR
+                 R     MOV     DPTR,#a
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                 R     MOV     DPTR,#p
+                       MOVX    A,@DPTR
+                       MOV     R3,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R2,A
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R1,A
+                 R     MOV     DPTR,#i+01H
+                       MOVX    A,@DPTR
+                       ADD     A,#03H
+                       MOV     R5,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       ADDC    A,#00H
+                       MOV     R4,A
+                       MOV     A,R1
+                       ADD     A,R5
+                       MOV     R1,A
+                       MOV     A,R2
+                       ADDC    A,R4
+                       MOV     R2,A
+                       MOV     A,R7
+                 E     CALL    ?C?CSTPTR
+                                           ; SOURCE LINE # 200
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 30  
+
+                                           ; SOURCE LINE # 201
+             ?C0053:
+                 R     MOV     DPTR,#i+01H
+                       MOVX    A,@DPTR
+                       ADD     A,#04H
+                       MOVX    @DPTR,A
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       ADDC    A,#00H
+                       MOVX    @DPTR,A
+                 R     xJMP    ?C0051
+             ?C0052:
+                                           ; SOURCE LINE # 202
+                 R     MOV     DPTR,#car_fill
+                       MOVX    A,@DPTR
+                 R     MOV     DPTR,#car_active
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 203
+             ?C0050:
+                                           ; SOURCE LINE # 204
+                 R     MOV     DPTR,#car_active
+                       MOVX    A,@DPTR
+                       CPL     A
+                 R     xJZ     ?C0056
+                       MOV     R7,#02H
+                 R     xJMP    ?C0057
+             ?C0056:
+                       MOV     R7,#00H
+             ?C0057:
+                       MOV     A,R7
+                       ORL     A,#01H
+                       MOV     R7,A
+                                           ; SOURCE LINE # 205
+             ?C0058:
+                       RET     
+             ; FUNCTION PCM3060_CarStatus (END)
+
+             ; FUNCTION PCM3060_CarMain (BEGIN)
+                                           ; SOURCE LINE # 209
+                                           ; SOURCE LINE # 210
+                 E     MOV     DPTR,#E_host_mode
+                       MOVX    A,@DPTR
+                 R     xJNE    A,#043H,?C0059
+                 R     MOV     DPTR,#car_active
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                 R     xJMP    ?C0060
+             ?C0059:
+                       MOV     R7,#0FFH
+             ?C0060:
+                 R     MOV     DPTR,#want
+                       MOV     A,R7
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 212
+                 R     MOV     DPTR,#car_applied
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                 R     MOV     DPTR,#want
+                       MOVX    A,@DPTR
+                       XRL     A,R7
+                 R     xJZ     ?C0062
+             ?C0061:
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 31  
+
+                                           ; SOURCE LINE # 213
+                       CLR     A
+                 R     MOV     DPTR,#i
+                       MOVX    @DPTR,A
+             ?C0063:
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       CLR     C
+                       SUBB    A,#03H
+                 R     xJGE    ?C0064
+                                           ; SOURCE LINE # 215
+                 R     MOV     A,#LOW TxI2S_Buff_TD
+                       ADD     A,R7
+                       MOV     DPL,A
+                       CLR     A
+                 R     ADDC    A,#HIGH TxI2S_Buff_TD
+                       MOV     DPH,A
+                       MOVX    A,@DPTR
+                       MOV     B,#08H
+                       MUL     AB
+                       ADD     A,#04H
+                       MOV     R7,A
+                       MOV     A,B
+                       ADDC    A,#078H
+                       MOV     R2,A
+                       MOV     R1,AR7
+                       MOV     R3,#01H
+                 R     MOV     DPTR,#want
+                       MOVX    A,@DPTR
+                 R     xJNE    A,#0FFH,?C0066
+                       INC     DPTR
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       MOV     B,#080H
+                       MUL     AB
+                 R     ADD     A,#LOW TxI2S
+                       MOV     DPL,A
+                       MOV     A,B
+                 R     ADDC    A,#HIGH TxI2S
+                       MOV     DPH,A
+                       MOV     A,R7
+                       ADD     A,DPH
+                       MOV     DPH,A
+                       MOV     R7,DPL
+                       MOV     R6,A
+                       MOV     A,DPL
+                       MOV     A,R6
+                       CLR     A
+                       MOV     R4,AR6
+                       MOV     R5,AR7
+                 R     xJMP    ?C0067
+             ?C0066:
+                 R     MOV     DPTR,#want
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       MOV     B,#080H
+                       MUL     AB
+                 R     ADD     A,#LOW CwCar
+                       MOV     DPL,A
+                       MOV     A,B
+                 R     ADDC    A,#HIGH CwCar
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 32  
+
+                       MOV     DPH,A
+                       MOV     A,R7
+                       ADD     A,DPH
+                       MOV     DPH,A
+                       MOV     R7,DPL
+                       MOV     R6,A
+                       MOV     A,DPL
+                       MOV     A,R6
+                       CLR     A
+                       MOV     R4,AR6
+                       MOV     R5,AR7
+             ?C0067:
+                 E     CALL    _cywrite16_nodpx
+                                           ; SOURCE LINE # 216
+                 R     MOV     DPTR,#i
+                       MOVX    A,@DPTR
+                       INC     A
+                       MOVX    @DPTR,A
+                 R     xJMP    ?C0063
+             ?C0064:
+                                           ; SOURCE LINE # 217
+                 R     MOV     DPTR,#want
+                       MOVX    A,@DPTR
+                 R     MOV     DPTR,#car_applied
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 218
+             ?C0062:
+                       RET     
+             ; FUNCTION PCM3060_CarMain (END)
+
+             ; FUNCTION _PCM3060_SetRegister (BEGIN)
+                                           ; SOURCE LINE # 220
+                 R     MOV     DPTR,#reg
                        MOV     A,R7
                        MOVX    @DPTR,A
                        INC     DPTR
                        MOV     A,R5
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 148
+                                           ; SOURCE LINE # 221
                        CLR     A
                  R     MOV     DPTR,#state
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 149
+                                           ; SOURCE LINE # 222
                        INC     DPTR
                        MOVX    @DPTR,A
                        INC     DPTR
                        MOVX    @DPTR,A
-             ?C0043:
-                                           ; SOURCE LINE # 151
+             ?C0068:
+                                           ; SOURCE LINE # 224
                  R     MOV     DPTR,#state
                        MOVX    A,@DPTR
                        MOV     R7,A
                        CLR     C
                        SUBB    A,#02H
-                 R     xJGE    ?C0044
-                                           ; SOURCE LINE # 152
+                 R     xJGE    ?C0069
+                                           ; SOURCE LINE # 225
                        MOV     A,R7
                        DEC     A
-                 R     xJZ     ?C0047
+                 R     xJZ     ?C0072
                        INC     A
-                 R     xJNZ    ?C0043
-                                           ; SOURCE LINE # 153
-             ?C0046:
-                                           ; SOURCE LINE # 154
+                 R     xJNZ    ?C0068
+                                           ; SOURCE LINE # 226
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 33  
+
+             ?C0071:
+                                           ; SOURCE LINE # 227
                  R     MOV     DPTR,#reg
                        MOVX    A,@DPTR
                  R     MOV     DPTR,#pcm3060_cmd
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 155
+                                           ; SOURCE LINE # 228
                  R     MOV     DPTR,#val
                        MOVX    A,@DPTR
                  R     MOV     DPTR,#pcm3060_cmd+01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 156
+                                           ; SOURCE LINE # 229
                        MOV     R3,#01H
                  R     MOV     R2,#HIGH pcm3060_cmd
                  R     MOV     R1,#LOW pcm3060_cmd
@@ -1241,167 +2055,165 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                        MOV     R7,#046H
                  E     CALL    _I2C_DISPLAY_MasterWriteBuf
-                                           ; SOURCE LINE # 157
+                                           ; SOURCE LINE # 230
                  R     MOV     DPTR,#state
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 158
-                 R     xJMP    ?C0043
-                                           ; SOURCE LINE # 159
-             ?C0047:
-                                           ; SOURCE LINE # 160
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 21  
-
+                                           ; SOURCE LINE # 231
+                 R     xJMP    ?C0068
+                                           ; SOURCE LINE # 232
+             ?C0072:
+                                           ; SOURCE LINE # 233
                  E     CALL    I2C_DISPLAY_MasterStatus
 ;---- Variable 'i' assigned to Register 'R7' ----
-                                           ; SOURCE LINE # 161
+                                           ; SOURCE LINE # 234
                        MOV     A,R7
-                 R     xJNB    ACC.7,?C0048
-                                           ; SOURCE LINE # 162
+                 R     xJNB    ACC.7,?C0073
+                                           ; SOURCE LINE # 235
                  R     MOV     DPTR,#state
                        MOVX    A,@DPTR
                        DEC     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 163
-                 R     xJMP    ?C0049
-             ?C0048:
+                                           ; SOURCE LINE # 236
+                 R     xJMP    ?C0074
+             ?C0073:
                        MOV     A,R7
-                 R     xJNB    ACC.1,?C0049
-                                           ; SOURCE LINE # 164
+                 R     xJNB    ACC.1,?C0074
+                                           ; SOURCE LINE # 237
                  R     MOV     DPTR,#state
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 165
-             ?C0049:
-                                           ; SOURCE LINE # 166
+                                           ; SOURCE LINE # 238
+             ?C0074:
+                                           ; SOURCE LINE # 239
                  R     MOV     DPTR,#err
                        MOV     A,#0FFH
                        MOV     B,A
                  E     CALL    ?C?IILDX
                        ORL     A,B
-                 R     xJNZ    ?C0043
+                 R     xJNZ    ?C0068
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 34  
+
                        MOV     R7,#01H
                        RET     
-                                           ; SOURCE LINE # 167
-                                           ; SOURCE LINE # 168
-                                           ; SOURCE LINE # 169
-                 R     xJMP    ?C0043
-             ?C0044:
-                                           ; SOURCE LINE # 170
+                                           ; SOURCE LINE # 240
+                                           ; SOURCE LINE # 241
+                                           ; SOURCE LINE # 242
+                 R     xJMP    ?C0068
+             ?C0069:
+                                           ; SOURCE LINE # 243
                        MOV     R7,#00H
-                                           ; SOURCE LINE # 171
-             ?C0052:
+                                           ; SOURCE LINE # 244
+             ?C0077:
                        RET     
              ; FUNCTION _PCM3060_SetRegister (END)
 
              ; FUNCTION PCM3060_Init (BEGIN)
-                                           ; SOURCE LINE # 174
-                                           ; SOURCE LINE # 175
+                                           ; SOURCE LINE # 247
+                                           ; SOURCE LINE # 248
                  E     CALL    I2S_Start
-                                           ; SOURCE LINE # 176
+                                           ; SOURCE LINE # 249
                  R     CALL    DmaRxInit
-                                           ; SOURCE LINE # 177
+                                           ; SOURCE LINE # 250
                  R     CALL    DmaTxInit
-                                           ; SOURCE LINE # 178
+                                           ; SOURCE LINE # 251
                  R     CALL    PCM3060_Stop
-                                           ; SOURCE LINE # 179
-             ?C0053:
+                                           ; SOURCE LINE # 252
+             ?C0078:
                        RET     
              ; FUNCTION PCM3060_Init (END)
 
              ; FUNCTION PCM3060_Start (BEGIN)
-                                           ; SOURCE LINE # 181
-                                           ; SOURCE LINE # 182
+                                           ; SOURCE LINE # 254
+                                           ; SOURCE LINE # 255
                        MOV     R5,#0C0H
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 22  
-
                        MOV     R7,#040H
                  R     CALL    _PCM3060_SetRegister
-                                           ; SOURCE LINE # 183
+                                           ; SOURCE LINE # 256
                        MOV     R5,#080H
                        MOV     R7,#045H
                  R     CALL    _PCM3060_SetRegister
-                                           ; SOURCE LINE # 184
+                                           ; SOURCE LINE # 257
                        MOV     R5,#0FFH
                        MOV     R7,#041H
                  R     CALL    _PCM3060_SetRegister
-                                           ; SOURCE LINE # 185
+                                           ; SOURCE LINE # 258
                        MOV     R5,#0FFH
                        MOV     R7,#042H
                  R     CALL    _PCM3060_SetRegister
-                                           ; SOURCE LINE # 186
+                                           ; SOURCE LINE # 259
                  R     CALL    DmaRxStart
-                                           ; SOURCE LINE # 187
+                                           ; SOURCE LINE # 260
                  R     CALL    DmaTxStart
-                                           ; SOURCE LINE # 188
+                                           ; SOURCE LINE # 261
                  E     CALL    I2S_EnableRx
-                                           ; SOURCE LINE # 189
+                                           ; SOURCE LINE # 262
                  E     CALL    I2S_EnableTx
-                                           ; SOURCE LINE # 190
+                                           ; SOURCE LINE # 263
                        RET     
              ; FUNCTION PCM3060_Start (END)
 
              ; FUNCTION PCM3060_Stop (BEGIN)
-                                           ; SOURCE LINE # 192
-                                           ; SOURCE LINE # 194
+                                           ; SOURCE LINE # 265
+                                           ; SOURCE LINE # 267
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 35  
+
                        MOV     R5,#0F0H
                        MOV     R7,#040H
                  R     CALL    _PCM3060_SetRegister
                  R     MOV     DPTR,#ret
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 195
+                                           ; SOURCE LINE # 268
                  E     CALL    I2S_DisableRx
-                                           ; SOURCE LINE # 196
+                                           ; SOURCE LINE # 269
                  E     CALL    I2S_DisableTx
-                                           ; SOURCE LINE # 197
+                                           ; SOURCE LINE # 270
                  E     MOV     DPTR,#RxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaChDisable
-                                           ; SOURCE LINE # 198
+                                           ; SOURCE LINE # 271
                  E     MOV     DPTR,#RxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaChDisable
-                                           ; SOURCE LINE # 199
+                                           ; SOURCE LINE # 272
                  E     MOV     DPTR,#TxI2S_Stage_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaChDisable
-                                           ; SOURCE LINE # 200
+                                           ; SOURCE LINE # 273
                  E     MOV     DPTR,#TxI2S_Buff_DmaHandle
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _CyDmaChDisable
-                                           ; SOURCE LINE # 201
+                                           ; SOURCE LINE # 274
                  E     MOV     DPTR,#TxI2S_Zero_DmaHandle
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   PCM3060                                                               11/12/2026 20:12:55 PAGE 23  
-
                        MOV     R7,A
                  E     CALL    _CyDmaChDisable
-                                           ; SOURCE LINE # 202
+                                           ; SOURCE LINE # 275
                  E     CALL    I2S_ClearRxFIFO
-                                           ; SOURCE LINE # 203
+                                           ; SOURCE LINE # 276
                  E     CALL    I2S_ClearTxFIFO
-                                           ; SOURCE LINE # 204
+                                           ; SOURCE LINE # 277
                  R     MOV     DPTR,#ret
                        MOVX    A,@DPTR
                        MOV     R7,A
-                                           ; SOURCE LINE # 205
-             ?C0055:
+                                           ; SOURCE LINE # 278
+             ?C0080:
                        RET     
              ; FUNCTION PCM3060_Stop (END)
 
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =   1681    ----
+   CODE SIZE        =   2676    ----
    CONSTANT SIZE    =   ----    ----
-   XDATA SIZE       =   2322      17
+   XDATA SIZE       =   3095      27
    PDATA SIZE       =   ----    ----
    DATA SIZE        =   ----    ----
    IDATA SIZE       =   ----    ----
@@ -1410,6 +2222,8 @@ MODULE INFORMATION:   STATIC OVERLAYABLE
    HDATA SIZE       =   ----    ----
    XDATA CONST SIZE =   ----    ----
    FAR CONST SIZE   =   ----    ----
+C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:34:40 PAGE 36  
+
 END OF MODULE INFORMATION.
 
 

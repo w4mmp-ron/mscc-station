@@ -39,7 +39,8 @@
 
 
 #define FIRMWARE_VERSION_MAJOR 5     // Geminus Legacy (Geminus MKII is 2)
-#define FIRMWARE_VERSION_MINOR 154   // 5.154 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
+#define FIRMWARE_VERSION_MINOR 155   // 5.155 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
+                                     // 5.154 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
                                      // 5.153 (2026-11-02): Geminus MKII 2.153 code ported to Geminus Legacy (no onboard PIC keyer):
                                      //   DAC soft-mute ramps on TUN/PTT edges and CW elements, per-band calibration 0xC8,
                                      //   entering CW drops TUN/PTT TX. Was 5.120.
@@ -251,6 +252,12 @@ void PCM3060_Start(void);
 uint8 PCM3060_Stop(void);
 uint8* PCM3060_TxBuf(void);
 uint8* PCM3060_RxBuf(void);
+#define CW_CARRIER_PIECE     64u     // CMD_SET_CW_CARRIER 0x15 (usbvend.h): 6 x 64 = I2S_BUF_SIZE
+#define CW_CARRIER_PIECES    6u
+uint8* PCM3060_CarPiece(uint8 n);     // stored CW carrier (5.155): where piece n goes, 0 = refused
+void PCM3060_CarClear(void);
+uint8 PCM3060_CarStatus(void);       // bit 0 = feature, bit 1 = block active
+void PCM3060_CarMain(void);          // main loop: in CW with a block, the DMA plays it
 void PCM3060_Adj_Output_Volume(uint8 level);
 extern void PCM3060_SetTxBufAddress(uint16 source);
 extern void PCM3060_SetTxBufAddressDefault();

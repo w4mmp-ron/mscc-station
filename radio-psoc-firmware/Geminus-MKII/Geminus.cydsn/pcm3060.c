@@ -33,6 +33,20 @@ volatile uint8 TxI2S[USB_AUDIO_BUFS][I2S_BUF_SIZE], TxI2S_Stage, TxI2S_Zero = 0;
 
 uint8 RxI2S_Stage_TD[3], RxI2S_Buff_TD[USB_AUDIO_BUFS];
 
+/* Stored CW carrier (2.157, as Black Pill 3.25). The host (ms-sdr with CW_CARRIER=1) sends one
+ * 1 ms block of transmit I/Q (96 frames, 384 bytes, same bytes as USB audio) in 6 pieces. In CW
+ * with a block stored, the transmit DMA reads that block over and over instead of the USB
+ * buffers, so the host need not stream transmit audio in CW. Two copies: a new block is written
+ * into the copy not playing. The block goes active when the host reads the status after the
+ * last piece (the host always does; by then the data stage has finished), like CMD_KEYER_BOOT. */
+#define CAR_NONE 0xFFu
+volatile uint8 CwCar[2][I2S_BUF_SIZE];
+static volatile uint8 car_active = CAR_NONE;   // copy the DMA plays, or CAR_NONE
+static uint8 car_fill = 0;                      // copy being written
+static uint8 car_got = 0;                       // pieces received, one bit each
+static uint8 car_pending = 0;                   // last piece in: activate at the status read
+static uint8 car_applied = CAR_NONE;           // what the DMA TDs point at now (main loop)
+
 void DmaRxInit() {
     uint8 i;
     RxI2S_Stage_DmaInitialize(1, 1, HI16(CYDEV_PERIPH_BASE), HI16(CYDEV_SRAM_BASE));
@@ -142,6 +156,65 @@ void PCM3060_SetTxBufAddressDefault()
     CY_SET_REG16(
         (reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[buffer_idx]].TD1[0u], 
         LO16((uint32)TxI2S[buffer_idx]));
+}
+
+/* USB (OUT setup): buffer for piece n of a new block, 0 = refused. */
+uint8* PCM3060_CarPiece(uint8 n) {
+    if (n >= CW_CARRIER_PIECES) return 0;
+    if (n == 0) {
+        car_got = 0;
+        car_pending = 0;
+        car_fill = (car_active == 0) ? 1 : 0;
+    }
+    car_got |= (uint8)(1u << n);
+    if (n == CW_CARRIER_PIECES - 1 && car_got == (uint8)((1u << CW_CARRIER_PIECES) - 1u)) {
+        car_pending = 1;
+    }
+    return (uint8*)&CwCar[car_fill][(uint16)n * CW_CARRIER_PIECE];
+}
+
+void PCM3060_CarClear(void) {
+    car_active = CAR_NONE;
+    car_got = 0;
+    car_pending = 0;
+}
+
+/* USB (IN): status byte; a finished block goes active here. The bytes are put in the order the
+ * USB DMA would have stored them (Audio_USB_ReadOutEP: 2- or 4-byte swap, Audio_IQ_Channels). */
+uint8 PCM3060_CarStatus(void) {
+    uint16 i;
+    uint8 a, b;
+    volatile uint8 *p;
+    if (car_pending) {
+        car_pending = 0;
+        car_got = 0;
+        p = CwCar[car_fill];
+        for (i = 0; i < I2S_BUF_SIZE; i += 4) {
+            if (Audio_IQ_Channels & 0x02) {          // 2-byte swap: a1 a0 b1 b0
+                a = p[i]; p[i] = p[i + 1]; p[i + 1] = a;
+                a = p[i + 2]; p[i + 2] = p[i + 3]; p[i + 3] = a;
+            } else {                                 // 4-byte swap: b1 b0 a1 a0
+                a = p[i]; b = p[i + 1];
+                p[i] = p[i + 3]; p[i + 1] = p[i + 2];
+                p[i + 2] = b; p[i + 3] = a;
+            }
+        }
+        car_active = car_fill;                       // one byte: the main loop sees old or new
+    }
+    return (uint8)(0x01u | ((car_active != CAR_NONE) ? 0x02u : 0x00u));
+}
+
+/* Main loop: point the three transmit buffer TDs at the stored block in CW, back at the USB
+ * buffers otherwise (same TD field as PCM3060_SetTxBufAddress). */
+void PCM3060_CarMain(void) {
+    uint8 want = (E_host_mode == 'C') ? car_active : CAR_NONE;
+    uint8 i;
+    if (want == car_applied) return;
+    for (i = 0; i < USB_AUDIO_BUFS; i++) {
+        CY_SET_REG16((reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[i]].TD1[0u],
+                     (want == CAR_NONE) ? LO16((uint32)TxI2S[i]) : LO16((uint32)CwCar[want]));
+    }
+    car_applied = want;
 }
 
 uint8 PCM3060_SetRegister(uint8 reg, uint8 val) {

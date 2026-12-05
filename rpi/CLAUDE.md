@@ -40,10 +40,10 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   R12-04-1: all 8 identical to his R12-03-0.
   **Exception (Ron 2026-12-05, option 1): Proficio-Ultimus-MKII-PTT, -MKII-ATU and -Legacy become ours**
   (stored CW carrier 0x15, pcm3060.c; PTT 3.247 / Ultimus 8.247, ATU 4.248 / Ultimus 7.248, Legacy
-  1.238 / Ultimus 6.238). Built 2026-12-05,
+  1.238 / Ultimus 6.238; Geminus-MKII 2.157 and Geminus-Legacy 5.155 too). Built 2026-12-05,
   NOT tested (no PSoC radio here): the builds are in `<tree>/Test/`, not `Release/`, so stage.ps1
   doesn't ship them. Until a radio test passes, take his MKII PTT / ATU as usual. After that, every
-  release: compare his trees `source/firmware/radio-psoc/Proficio-Ultimus-MKII-PTT/` and `-MKII-ATU/`
+  release: compare each of his trees `source/firmware/radio-psoc/<tree>/`
   at the tag with ours (git blob SHAs of the .c / .h / TopDesign files; 3.246 / 4.247 were identical);
   port any change of his to ours, bump our minor above his, build with cyprjmgr (Proficio),
   `py -3 build-ultimus.py mkii-ptt` / `mkii-atu` (Ultimus), and ship ours. Post-build in the .cyprj points at Stew's PC path: run

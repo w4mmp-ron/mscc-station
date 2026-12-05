@@ -142,6 +142,7 @@ int main()
     for(;;) {
         // USB Audio is very high priority
         Audio_Main();
+        PCM3060_CarMain();              //2.157 stored CW carrier: DMA source
         Sync_Main();
         if(E_host_mode == 'C') {
             if(previous_host_mode != E_host_mode){

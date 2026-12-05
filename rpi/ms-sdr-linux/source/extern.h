@@ -429,8 +429,12 @@ extern int G_minor_version;
 /* USB FW word repacked for client 0xB2: (minor<<8)|major — same as Proficio FIRMWARE_VERSION */
 extern int G_firmware_version_packed;
 /* Radio firmware type from the version MINOR (Ron, 2026-10-25): the STM32 Black Pill
- * uses 1-199, the PSoC 200 and up (3.240). Set in main() after srGetVersion. */
+ * uses 1-199, the PSoC 200 and up (3.240). Set in main() after srGetVersion.
+ * 3.231: Geminus is always PSoC (no pill exists for it) but its minors are below 200
+ * (MKII 2.156, Legacy 5.154): its majors decide. */
 #define FIRMWARE_PSOC_MINOR_MIN 200
+#define FIRMWARE_MAJOR_GEMINUS_MKII   2
+#define FIRMWARE_MAJOR_GEMINUS_LEGACY 5
 #define FIRMWARE_TYPE_UNKNOWN 0
 #define FIRMWARE_TYPE_PSOC    1
 #define FIRMWARE_TYPE_STM32   2

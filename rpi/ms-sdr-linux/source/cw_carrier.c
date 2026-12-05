@@ -1,6 +1,7 @@
 /*
  * cw-carrier (2026-11-20, separate cw-carrier repo): the radio (Black Pill 3.90+; PSoC MKII PTT
- * 3.247+ / ATU 4.248+ / Legacy 1.238+ since ms-sdr 3.230) plays a
+ * 3.247+ / ATU 4.248+ / Legacy 1.238+ since ms-sdr 3.230;
+ * Geminus MKII 2.157+ / Legacy 5.155+ since 3.231) plays a
  * stored 1 ms CW carrier block, so sdrcore-trans need not stream to the radio while
  * receiving or in CW, and sdrcore-recv stops receive during voice / digital transmit.
  * For a Pi Zero 2 W, whose USB loses receive when both streams run.
@@ -26,7 +27,8 @@
 #define CWC_CHECK_SECONDS 5
 
  /* PSoC firmware with the stored carrier (pcm3060.c): MKII PTT (major 3, Ultimus 8) from 247,
- * MKII ATU (major 4, Ultimus 7) from 248, Legacy (major 1, Ultimus 6) from 238. Geminus doesn't. */
+ * MKII ATU (major 4, Ultimus 7) from 248, Legacy (major 1, Ultimus 6) from 238,
+ * Geminus MKII (major 2) from 157, Geminus Legacy (major 5) from 155. */
 static int psoc_has_carrier(void) {
     if (G_firmware_type != FIRMWARE_TYPE_PSOC) {
         return FALSE;
@@ -35,6 +37,8 @@ static int psoc_has_carrier(void) {
     case 3: case 8: return G_minor_version >= 247;
     case 4: case 7: return G_minor_version >= 248;
     case 1: case 6: return G_minor_version >= 238;
+    case 2:         return G_minor_version >= 157;   /* Geminus MKII */
+    case 5:         return G_minor_version >= 155;   /* Geminus Legacy */
     default:        return FALSE;
     }
 }
