@@ -28,6 +28,16 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   portaudio_x86 DLLs match ours, copy the three into `mscc-ui/Release/windows-wpf` as
   `ms-sdr-MKII.exe`, `mscc-recv.exe`, `Mscc-trans.exe`, then stage.ps1. Never rebuild them here.
   Commit them in `mscc-ui/Release/windows-wpf` and the payload.
+- **PSoC firmware = Stew's newest builds too, every release (Ron 2026-12-04):** from the same release
+  of his. The named files are in his repo at the release tag:
+  `source/firmware/radio-psoc/<tree>/[Rr]elease/<Radio>-<major>.<minor>.hex` / `.cyacd`
+  (`gh api "repos/N8VET/multus-mscc/git/trees/<tag>?recursive=1"`, then download those). Check each one
+  is byte-identical to a file in his unpacked installer (= what he shipped); if not, stop and tell Ron.
+  For each of the 8 radios (Proficio / Ultimus / Geminus: Legacy, MKII-ATU, MKII-PTT; Geminus has no
+  ATU/PTT split) compare version and md5 with our `radio-psoc-firmware/<tree>/Release/`. Newer -> copy
+  his .hex + .cyacd there (stage.ps1 takes the newest per radio into the payload; the Pi .deb takes
+  them from the payload). Same -> "unchanged". Never take `original/` (stock firmware). Never rebuild.
+  R12-04-1: all 8 identical to his R12-03-0.
 - Pi .deb: from the Pi build's binaries; the new .deb goes to `installers/rpi/` and V:\.
 - **Pi Zero 2 W .deb (Ron 2026-11-26), every release:** after the normal mscc .deb, run
   `rpi/mscc-zero/make-zero-deb.sh <mscc_VER_arm64.deb> 1` (WSL; N = 1 for a new mscc version,

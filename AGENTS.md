@@ -112,6 +112,10 @@ Command: `gh release create R.. -R w4mmp-ron/mscc-station --title R.. --target m
 - Windows servers in our installer: Stew's newest built ones, taken from his release installer
   in https://github.com/N8VET/multus-mscc (never rebuilt here). R12-04-1: ms-sdr 3.220,
   recv 3.158, trans 3.162.
+- PSoC firmware in our installer and Pi .deb: Stew's newest built files from his newest
+  release (Ron 2026-12-04; never rebuilt here, never the original stock firmware).
+  R12-04-1 = his R12-03-0, all 8 radios identical. Checked at every cut release;
+  how-to in rpi/CLAUDE.md.
 - Pi `ms-sdr` server: 3.229, released in R12-04-0 (mscc 1.0.116). At client connect it sends
   the power.ini levels (USB, CW, TUNE, AM, FM).
 - 32-bit Pi servers are built on mscc-zero2 (32-bit Trixie); squireoaks is no longer used.

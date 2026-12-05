@@ -70,10 +70,17 @@ both sides in the same release:
   same files, marked "unchanged" in the version table). Never a separate release for "my part".
 - **No Ubuntu in a release (Ron 2026-12-04):** the Ubuntu files were removed from this repo.
 
+0. **Stew's parts first (Ron 2026-12-04):** Stew works in his own repo,
+   https://github.com/N8VET/multus-mscc. From his newest release (`gh release list -R N8VET/multus-mscc`)
+   take his **Windows servers** and his **PSoC firmware** as he built them; never rebuild them here.
+   How-to: `rpi/CLAUDE.md` ("Windows servers and PSoC firmware = Stew's newest builds"). Never take
+   the original (stock) firmware from his repo. The release notes and the Addendum say which of his
+   parts changed or "unchanged".
 1. **Pi ms-sdr version.h:** raised by hand in the repo once per change (a Pi build no longer
    changes it); check that the built ms-sdr reports the same number.
 2. **Installers** for whatever changed (an unchanged one is reused and marked "unchanged"):
-   - Windows: build the servers and/or the client, run `pwsh mscc-ui/installer/windows/stage.ps1`,
+   - Windows: Stew's servers and PSoC firmware in place (step 0), build the client, run
+     `pwsh mscc-ui/installer/windows/stage.ps1`,
      set `AppVersion` and `SetupFileName` in `MSCC.aip`, run
      `"C:\Program Files (x86)\Actual Installer\actinst.exe" /S MSCC.aip` -> `installers/windows/`.
      - **Virus check (Ron 2026-11-30):** the installer is not signed, so scan it before the release:
