@@ -1,6 +1,12 @@
 # MSCC for Windows (WPF): Manual
 
-Client version 12.4.12. Draft, 2026-12-06.
+Client version 12.6.1. Draft, 2026-12-06.
+
+**Contents** (click a heading to go to it)
+
+[TOC]
+
+<div style="page-break-after: always"></div>
 
 ## Part 1: The main window and the MAIN tab
 

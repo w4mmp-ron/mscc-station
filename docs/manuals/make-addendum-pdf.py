@@ -35,6 +35,12 @@ h3 { font-size: 12pt; margin: 12pt 0 4pt 0; break-after: avoid; page-break-after
 img { max-width: 100%; display: block; margin: 6pt 0 2pt 0; break-inside: avoid; }
 img[src*="rail"] { max-height: 4.2in; }
 p:has(> img) + p > em { font-size: 9.5pt; }
+
+.toc ul { list-style: none; padding-left: 1.2em; margin: 0.1em 0; }
+.toc > ul { padding-left: 0; }
+.toc > ul > li { margin-top: 0.4em; font-weight: bold; }
+.toc > ul > li li { font-weight: normal; }
+.toc a { text-decoration: none; color: #1a4d8f; }
 """
 
 
@@ -44,7 +50,8 @@ def main():
         SRC = os.path.join(HERE, sys.argv[1])
         OUT = os.path.splitext(SRC)[0] + ".pdf"
     with open(SRC, encoding="utf-8") as f:
-        body = markdown.markdown(f.read(), extensions=["tables"])
+        body = markdown.markdown(f.read(), extensions=["tables", "toc"],
+                                     extension_configs={"toc": {"toc_depth": "2-3"}})
     html = ("<!doctype html><html><head><meta charset='utf-8'><base href='%s'><title>%s</title><style>%s</style></head><body>%s</body></html>" % ("file:///" + HERE.replace("\\", "/") + "/", os.path.splitext(os.path.basename(SRC))[0], CSS, body))
     edge = next((e for e in EDGE if os.path.exists(e)), None)
     if not edge:
