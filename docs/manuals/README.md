@@ -6,9 +6,11 @@ Click a guide to open it.
 
 | Guide | Read this if |
 | --- | --- |
+| [Configurations: which setup is yours?](MSCC-Configurations-Release-1.pdf) | you are new to MSCC: read this first to pick your setup (which computer has the radio, where you sit) and which guide to read next |
 | [Operator's Guide: Windows](MSCC-Operators-Guide-Windows-Release-0.pdf) | you run MSCC on a Windows PC |
 | [Operator's Guide: Linux (Ubuntu and Raspberry Pi)](MSCC-Operators-Guide-Linux-Release-0.pdf) | you run MSCC on Ubuntu or a Raspberry Pi |
 | [Operator's Guide: Remote Operation](MSCC-Operators-Guide-Remote-Release-0.pdf) | you run the client on one computer and the radio on another, on your home network |
+| [MSCC for Windows (WPF): Manual](MSCC-WPF-Manual.pdf) | you want every button, meter, tab and window of the Windows client explained |
 | [Software Versions Addendum](MSCC-Software-Versions-Addendum.pdf) | you want the version numbers in the current release. The guides refer to it. |
 
 ## Installing
