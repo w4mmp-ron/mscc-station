@@ -1835,10 +1835,11 @@
                                             </Border>
                                         </StackPanel>
 
-                                        <!-- Same column as the 320px slider → centered under the track -->
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal"
-                                                    HorizontalAlignment="Center" Margin="0,12,0,0">
-                                            <Button Content="TX" Width="120" Height="28" Margin="0,0,16,0"
+                                        <!-- Whole width, left, same sizes as QRP CAL (the row was wider than the 320 px slider
+                                             column, which cut RESET ALL to "RESET AL"; Ron 2026-12-06) -->
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal"
+                                                    HorizontalAlignment="Left" Margin="0,12,0,0">
+                                            <Button Content="TX" Width="90" Height="28" Margin="0,0,8,0"
                                                     Command="{Binding ToggleAmpCalTxCommand}"
                                                     FontSize="12" FontWeight="Bold" Foreground="Black"
                                                     ToolTip="Send a tune carrier through the amplifier path.">
@@ -2311,14 +2312,14 @@
                             <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="#664444" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
                                 <StackPanel>
                                     <TextBlock Text="Configuration" FontWeight="Bold" Foreground="#FFAA66" FontSize="13" Margin="0,0,0,4"/>
-                                    <TextBlock Text="Reset restores UI/audio/COM templates under %LocalAppData%\MSCC-NET9\ (keeps logs). Radio IQ, freq cal, and QRP are not copied from generic init-files — they reseed from factory tables for the radio connected when servers start. Requires MSCC restart."
+                                    <TextBlock Text="Resets MSCC's settings on this PC (screen, audio, COM port, colours) under %LocalAppData%\MSCC-NET9\ and closes MSCC. Your calibration is kept (TX IQ, RX IQ, QRP power, frequency, amplifier and the Save settings copies), and so are the logs. To reset calibration, use the reset button on its own tab."
                                                Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <Button Content="Reset configuration to defaults…"
                                             Width="240" Height="28" HorizontalAlignment="Left"
                                             FontSize="12" FontWeight="Bold"
                                             Click="SettingsConfigReset_Click"
                                             Background="#553333" Foreground="{DynamicResource UiWellTextBrush}" BorderBrush="#884444"
-                                            ToolTip="Erase MSCC settings on this PC (logs kept) and close MSCC. Radio calibration reloads from factory values for your radio at the next server start."/>
+                                            ToolTip="Reset MSCC's settings on this PC and close MSCC. Calibration and logs are kept."/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

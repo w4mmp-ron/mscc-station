@@ -31,6 +31,10 @@ th { background: #e8e8e8; }
 code { font-family: Consolas, monospace; font-size: 10pt; }
 a { color: #000; }
 h2, h2 + p { break-after: avoid; page-break-after: avoid; }
+h3 { font-size: 12pt; margin: 12pt 0 4pt 0; break-after: avoid; page-break-after: avoid; }
+img { max-width: 100%; display: block; margin: 6pt 0 2pt 0; break-inside: avoid; }
+img[src*="rail"] { max-height: 4.2in; }
+p:has(> img) + p > em { font-size: 9.5pt; }
 """
 
 
@@ -41,7 +45,7 @@ def main():
         OUT = os.path.splitext(SRC)[0] + ".pdf"
     with open(SRC, encoding="utf-8") as f:
         body = markdown.markdown(f.read(), extensions=["tables"])
-    html = ("<!doctype html><html><head><meta charset='utf-8'><title>%s</title><style>%s</style></head><body>%s</body></html>" % (os.path.splitext(os.path.basename(SRC))[0], CSS, body))
+    html = ("<!doctype html><html><head><meta charset='utf-8'><base href='%s'><title>%s</title><style>%s</style></head><body>%s</body></html>" % ("file:///" + HERE.replace("\\", "/") + "/", os.path.splitext(os.path.basename(SRC))[0], CSS, body))
     edge = next((e for e in EDGE if os.path.exists(e)), None)
     if not edge:
         sys.exit("Microsoft Edge not found")

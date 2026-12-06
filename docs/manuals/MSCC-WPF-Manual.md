@@ -1,0 +1,1075 @@
+# MSCC for Windows (WPF): Manual
+
+Client version 12.4.12. Draft, 2026-12-06.
+
+## Part 1: The main window and the MAIN tab
+
+![The main window, connected to a radio on a Raspberry Pi, receiving FT8 on 15 m](images/main-window.png)
+
+*The main window, connected to a radio on a Raspberry Pi, receiving FT8 on 15 m*
+
+The main window has three columns:
+
+- **Left rail:** server connection, audio, filters, zoom and Save settings.
+- **Center:** the meters and VFOs at the top, the band buttons, then the tabs. The MAIN tab holds the spectrum and waterfall.
+- **Right rail:** the operating controls: PTT, TUN, power, modes, noise controls, CW, RIT and LOG.
+
+Both rails stay on screen whatever tab is open.
+
+**Buttons**
+
+- A button that stays on or off has a thin light along its bottom edge. Dark = off. Lit in the theme color = on or selected. Red = a transmit switch that is on (PTT, TUN, AMP).
+- A button with no light acts once each click: copy, step a value, open a window.
+- A dimmed button isn't available right now.
+- Colors follow the skin chosen in SETTINGS; the pictures here use the default.
+
+**Right-click.** These controls do something different with a right-click. Each one is described in its own section below.
+
+- VFO B: XFC (listen on the transmit frequency while split is on).
+- SPLIT: the Quick split menu.
+- Band buttons: the band stack menu.
+- TUN: switches between TUN and AUTO TUN.
+- Spectrum and waterfall: the peak marker.
+
+**Tooltips.** Rest the mouse on any control to see a short description.
+
+---
+
+## 1. Left rail
+
+![Left rail (Remote on, so Phones and Digital are dimmed)](images/main-left-rail.png)
+
+*Left rail (Remote on, so Phones and Digital are dimmed)*
+
+### SERVER
+
+**Connect / Disconnect**  
+Click Connect to connect to the radio. If Launch Servers is checked, Connect also starts the servers on this PC. While connected the button reads Disconnect. Click it to disconnect (and to stop the servers that Connect launched).
+
+**Setup note (orange text)**  
+Appears under Connect when something isn't set up yet, for example no speaker chosen in SETTINGS → Audio, or no COM port. It disappears when everything is set.
+
+**Auto Start**  
+Checked: MSCC presses Connect by itself when the window opens.
+
+**Launch Servers**  
+Checked: Connect also runs the radio servers on this PC, and Disconnect stops them. Leave it unchecked if the servers are already running, for example on a Raspberry Pi. It only applies when Host is this PC (127.0.0.1). Typing another Host turns it off.
+
+**Host**  
+The address of the computer running the servers: 127.0.0.1 for this PC, or the Pi's address or name. The change takes effect at the next Connect. The arrow beside it lists recent hosts.
+
+**Port**  
+The servers' port, normally 8888. It can't be changed while connected.
+
+### Audio levels
+
+**Phones: Volume and Mic Gain** (0-100)  
+Speaker or headphone volume, and microphone level, for the Phones audio path.
+
+**Digital: Volume and Mic Gain** (0-100)  
+Receive level to your digital program (WSJT-X and so on), and transmit level from it. Grayed while Remote is on.
+
+### AUDIO
+
+**Phones**  
+Use your speaker or headphones and microphone.
+
+**Digital**  
+Use the virtual audio cable for a digital program. Selecting DIG-U mode switches here by itself. While Remote is on, Digital closes Remote and takes local Digital.
+
+**Remote**  
+Makes this PC the operator position for a radio on another computer, and opens the Remote Audio window. Click it again to bring that window to the front. To leave Remote, click Phones or Digital, or close the window. Grayed if Launch Servers is checked or Host is 127.0.0.1. See the Remote Operation guide.
+
+### FILTERS
+
+**Lo**  
+Low edge of the receive filter. Each click steps 75 → 100 → 200 → 300 → 500 Hz, then back to 75.
+
+**Hi**  
+High edge of the receive filter. In DIG-U: 1.0k, 1.4k, 2.4k, 2.7k, 3.0k, 4.0k, 5.5k. In other modes: 2.4k to 5.5k. In AM the filter is plus and minus the Hi value around the carrier. FM always uses at least ±5.5 kHz.
+
+**CW**  
+CW filter width. Each click steps 1.8 kHz → 400 Hz → 200 Hz.
+
+Lo, Hi and CW are remembered for each mode and each band.
+
+### SPECTRUM ZOOM
+
+A slider from 1× to 4×. It magnifies the spectrum and waterfall around your frequency. It changes only the picture, not what the radio receives.
+
+### Save settings
+
+Keeps a copy of this radio's calibration files on the host computer. AMP CAL needs it, and so do radios that can't store calibration themselves. Current firmware keeps QRP CAL, TX IQ and RX IQ in the radio.
+
+---
+
+## 2. Meters
+
+![S-meter, VFO A, VFO B with the VFO buttons, and the ALC meter](images/main-meters-vfos.png)
+
+*S-meter, VFO A, VFO B with the VFO buttons, and the ALC meter*
+
+### S-meter (left of VFO A)
+
+Shows received signal strength.
+
+**Reading box**  
+The number under the needle. Click it to switch between S units (S9, S9+10) and dBm. MSCC remembers your choice.
+
+**HOLD**  
+Checked: the needle falls back slowly when the signal drops. Unchecked: it follows the signal instantly.
+
+**Peak**  
+Checked: an orange needle holds the highest reading for about 2 seconds, then falls.
+
+**Legend on the face**  
+S-METER on receive. With a Wi-Fi SWR meter set up, the meter becomes a power meter while you transmit: the legend reads FWD and the reading box shows SWR.
+
+**SWR fault**  
+If the SWR goes above the meter's limit, the legend reads SWR FAULT, the reading box turns into a red RESET button, and transmit is blocked. Fix the cause, then click RESET.
+
+### ALC meter (right of VFO B)
+
+Shows the transmit ALC level. It rests at zero on receive. HOLD and Peak work as on the S-meter.
+
+---
+
+## 3. VFOs
+
+### VFO A and VFO B
+
+Each VFO is a lit display with:
+
+- the frequency: large digits for MHz and kHz, small digits for Hz
+- the mode (LSB, USB, DIG-U, CW, AM, FM)
+- a strip at the bottom naming the US band plan section, for example "20m CW"
+- the RIT offset in yellow, shown only while RIT is on
+
+**Click** a VFO to make it the active one. The active VFO has a red dot; the idle one is dimmed.
+
+**Mouse wheel over a digit** tunes that digit up or down. Digits to its right go to zero.
+
+Each VFO remembers its own band, frequency, mode and filters.
+
+**VFO B right-click: XFC.** With SPLIT on, right-click VFO B to listen on VFO B, the transmit frequency. VFO B gets an amber frame and shows XFC, and the wheel tunes VFO B. Use it to find a clear spot or to hear who the DX station is working. Right-click VFO B again to go back to listening on VFO A. Without SPLIT on, the right-click does nothing (the log says "turn SPLIT on first").
+
+**TX mark on VFO B.** While SPLIT is on, VFO B shows TX: you transmit on VFO B.
+
+### VFO buttons (under VFO B)
+
+**A>B**  
+Copies VFO A's frequency and mode to VFO B.
+
+**B>A**  
+Copies VFO B's frequency and mode to VFO A.
+
+**A<>B**  
+Swaps VFO A and VFO B, frequency and mode. Both VFOs must be set. The radio retunes to whatever the active VFO now holds.
+
+**SPLIT**  
+Receive on VFO A, transmit on VFO B, in VFO A's mode. Both VFOs must be on the same band. Split turns off if you select VFO B, open a calibration or IQ tab, disconnect, or change band on either VFO. SPLIT is also lit when FM repeater offset is in use (FM with SIMPLEX off).
+
+**SPLIT right-click: Quick split menu**
+
+- **QUICK SPLIT: B = A + offset**: sets VFO B to VFO A plus the offset, in VFO A's mode, and turns split on, in one click. It refuses if VFO B would land outside VFO A's band.
+- **Quick split offset**: choose the offset: -10, -5, -2, -1, +1, +2, +3, +5 or +10 kHz. The default is +1 kHz. MSCC remembers it.
+
+**KNOB**  
+Opens or closes the tuning knob window. Spin the knob with the mouse, or roll the wheel over it. Each step tunes the active VFO by STEP, about 100 steps a turn. A fast spin tunes faster. KNOB is lit while the window is open.
+
+**STEP** (the button showing the step size)  
+The tuning step for the mouse wheel over the spectrum and the KNOB. Each click steps 1 Hz → 10 Hz → 100 Hz → 1 kHz → 10 kHz → 100 kHz.
+
+A>B, B>A, A<>B and SPLIT are grayed on the calibration and IQ tabs, and in FM while the repeater offset is in use.
+
+---
+
+## 4. Band buttons
+
+![Band buttons (15 m selected; 2200 and 630 are dimmed on a Proficio) and the tabs](images/main-bands-tabs.png)
+
+*Band buttons (15 m selected; 2200 and 630 are dimmed on a Proficio) and the tabs*
+
+**2200, 630, 160, 80, 60, 40, 30, 20, 17, 15, 12, 10**
+
+Click a band to go there. You return to your last frequency, mode and filters on that band. The first visit goes to the bottom of the band (2200 m: 136.000 kHz, 630 m: 474.200 kHz).
+
+Bands your radio can't use are grayed: Proficio and Ultimus are HF (160 to 10 m); Geminus is 2200 and 630 m.
+
+**Band stack.** Each band keeps up to three spots (registers), each with a frequency and mode.
+
+- When you leave a band, the spot you were on goes into register 1.
+- Clicking the band you are already on steps to its next register.
+- When a band has more than one register, its button shows which one you're on, for example "20²".
+
+**Band button right-click: band stack menu.** It lists the band's three registers with frequency and mode. Click one to go straight there, even from another band. **Clear (keep register 1)** empties registers 2 and 3. The menu heading shows whether it is VFO A's or VFO B's band stack.
+
+If AUTO TUN is set (see TUN), changing band starts a 10-second tune.
+
+**USER**  
+General coverage and time stations. Each click steps to the next station:
+
+- Proficio and Ultimus: WWV 5, 10, 15 and 20 MHz; CHU 3.330 and 7.850 MHz; RWM 9.996 MHz; then USER, your own frequency, which MSCC remembers.
+- Geminus: 198, 660 and 880 kHz broadcast carriers.
+
+These are good references for FREQ CAL. The button shows the station you're on.
+
+---
+
+## 5. MAIN tab: spectrum and waterfall
+
+![Spectrum and waterfall; the shaded strip is the receive passband](images/main-spectrum.png)
+
+*Spectrum and waterfall; the shaded strip is the receive passband*
+
+The spectrum (top) and waterfall (below) are centered on the active VFO.
+
+**Clock**  
+Local and UTC time above the spectrum. Turn it on with TIME DISPLAY in the S/W window.
+
+**Shaded band**  
+Your receive filter passband.
+
+**Hover**  
+A line follows the mouse and shows the frequency under it and its offset from your frequency.
+
+**Left-click**  
+Tunes to that spot. With AUTO SNAP on (S/W window) the frequency rounds to 1 kHz, 500 Hz or 100 Hz (not in CW). In CW it allows for your CW pitch, so the clicked signal lands on your tone.
+
+**Right-click: peak marker**  
+Marks the strongest signal near the click and shows its frequency and level at the top left. It doesn't change your frequency. Turn it on with PEAK MARKER in the S/W window.
+
+**Mouse wheel**  
+Tunes the active VFO by STEP, when the pointer isn't on a button or slider.
+
+---
+
+## 6. Right rail
+
+![Right rail in USB (the FM and CW controls appear only in those modes)](images/main-right-rail.png)
+
+*Right rail in USB (the FM and CW controls appear only in those modes)*
+
+### Top buttons
+
+**PTT**  
+Transmit on and off. Red while transmitting. It also turns red when WSJT-X or another CAT program keys the radio; it is then locked until the radio returns to receive.
+
+**TUN**  
+A steady carrier at Tune power for tuning an antenna tuner or amplifier. Red while on. Click again to go back to your mode.
+
+**TUN right-click: TUN / AUTO TUN**  
+Switches the button between TUN and AUTO TUN. With AUTO TUN, every band change (band button, band stack or CAT) on the MAIN tab, inside an amateur band, tunes for 10 seconds by itself. The button counts down ("AUTO 7"). Click TUN or PTT to stop it early.
+
+**SLO / MED / FST**  
+AGC speed. Each click steps slow → medium → fast.
+
+**AMP**  
+On: power follows the AMP CAL table, to drive an external amplifier. Multus amplifiers need about 75% drive; full 5 W overdrives them. Off: normal QRP, up to 5 W. Red while on. QRP CAL and TX IQ are grayed while AMP is on, and AMP CAL while it is off.
+
+**CMP**  
+Speech compressor on and off. Grayed on the Digital audio path.
+
+**S/W**  
+Opens the Spectrum / Waterfall Controls window. Click again to close it.
+
+### Sliders
+
+**Power** (0-100%)  
+Drive power for what you're doing. The label follows the mode: TUNE POWER, CW POWER, AM CARRIER, FM POWER, or SSB POWER (LSB, USB and DIG-U). With AMP off, 100% is your QRP CAL power (5 W); with AMP on, the AMP CAL table sets the drive. These are the same settings as on the RX/TX tab.
+
+**COMPRESSION** (0-24 dB)  
+How much the compressor works. Phones path only; grayed on Digital.
+
+**AGC FAST RELEASE** (0-2000 ms)  
+How quickly the AGC recovers after a strong signal.
+
+### MODE
+
+**LSB, USB, DIG-U, CW, AM, FM**  
+Sets the mode of the active VFO. Each mode remembers its own filters.
+
+- DIG-U is upper sideband for digital modes. It has its own filters (Hi down to 1.0k) and switches audio to Digital.
+- FM is narrow FM.
+
+### FM controls (shown only in FM)
+
+**SIMPLEX**  
+Lit: transmit on the receive frequency. Off: on the 10 m repeater outputs (29.610-29.700 MHz) you transmit 100 kHz lower, on VFO B, using split. Anywhere else, FM is always simplex.
+
+**TONE**  
+CTCSS tone sent with FM transmit, for repeaters that need one. TONE off = no tone.
+
+**SQL**  
+Lit: FM noise squelch on (audio muted when only noise is heard). Off: always open.
+
+### NOISE
+
+**NB**  
+Noise blanker on and off.
+
+**NR**  
+Noise reduction on and off.
+
+**AN**  
+Automatic notch on and off. Removes steady tones (carriers).
+
+**Pulse** (50-510)  
+Noise blanker pulse width.
+
+**Thr: LOW / MED / HIGH**  
+Noise blanker threshold:
+
+- LOW: blanks only big pulses (8× the band level).
+- MED: 6× the band level, a good place to start.
+- HIGH: blanks smaller pulses too (5× the band level).
+
+**NR: LOW / MED / HIGH**  
+Noise reduction level:
+
+- LOW: about 7-8 dB less hiss, natural sound.
+- MED: about 12 dB less hiss, a touch of warble.
+- HIGH: about 16 dB less hiss, more warble. For weak signals in heavy noise.
+
+### Transmit audio
+
+**MON**  
+Lets you hear your own transmit audio.
+
+**TX BW**  
+Transmit bandwidth. Each click steps 2.4 → 2.7 → 3.0 → 5.5 kHz.
+
+### CW controls (shown only in CW)
+
+**CW SPEED - / +**  
+Keyer speed in words per minute.
+
+**CW PITCH**  
+Each click steps 400 → 600 → 800 → 1000 Hz. This is the tone you hear and where CW signals sit in the filter. It's the same setting as on the CW tab.
+
+### RIT
+
+**RIT**  
+Receive offset on the active VFO; you still transmit on the VFO frequency. Lit = on. The offset shows in yellow on the VFO.
+
+**Clear**  
+Sets the offset to 0. RIT stays on or off as it was.
+
+**Offset slider** (-500 to +500 Hz)  
+Sets the receive offset.
+
+### LOG
+
+Opens the Debug Log window. Use it when reporting a problem.
+
+---
+
+## Part 2: CW tab
+
+![The CW tab](images/cw-tab.png)
+
+*The CW tab: keyer settings at the top, the four CQ memories below*
+
+The CW tab sets up the radio's built-in keyer and its message memories. CW SPEED and CW PITCH also appear on the right rail in CW mode; both places change the same setting.
+
+### CW CONTROLS
+
+**Use external electronic keyer (legacy)**  
+Check this if you use your own external keyer, or have a Legacy radio, which has no built-in keyer. The built-in keyer controls gray out; HOLD still works. The change takes effect when the servers restart: MSCC asks you to Disconnect and Connect if you are connected.
+
+**KEYER MODE**
+
+- STRAIGHT: a straight key, a bug, or an external keyer plugged into the key jack.
+- IAMBIC-A and IAMBIC-B: paddles with squeeze keying. In mode B, letting go during a squeeze adds one more opposite element; mode A doesn't.
+
+**SPACING**
+
+- ELEMENT: the keyer spaces the dots and dashes; you time the gaps between letters.
+- LETTER: the keyer also makes the gap between letters.
+
+**PADDLE**  
+NORMAL, or REVERSE to swap the dot and dash sides.
+
+**WEIGHT**  
+25, 50 or 75. 50 is standard. Lower makes the elements lighter (shorter), higher makes them heavier.
+
+**PITCH**  
+400, 600, 800 or 1000 Hz: the tone you hear, and where CW signals sit in the filter.
+
+**SPEED** (5-60 WPM)  
+Keyer speed. Click - or + to change it by one.
+
+**FARNSWORTH** (off, or 5-60 WPM)  
+Letters are sent at SPEED, with longer gaps between them, as if sent at the Farnsworth speed. It applies to the CQ memories. Step below 5 to turn it off.
+
+**PADDLE** (next to FARNSWORTH)  
+Checked: Farnsworth spacing on the paddles too. You key at your own pace and the keyer sends at SPEED with Farnsworth gaps. If you get 20 letters ahead you hear STP and the paddles pause; when the keyer catches up you hear RES.
+
+**HOLD** (50-2550 ms, steps of 50)  
+How long the radio stays in transmit after the last key-up.
+
+**AUTO** (next to HOLD)  
+Checked: MSCC sets HOLD from SPEED and FARNSWORTH, so the radio stays in transmit between letters and drops to receive between words.
+
+**POTENTIA / QSK**  
+Check this when a Potentia 50/100 amplifier is attached. The amplifier and the radio's PA are keyed together, with no amplifier key delay, for full break-in (QSK).
+
+### CQ MEMORY
+
+Four message memories, each up to 48 characters. The counter at the right of each line (for example 31/48) shows how many are used.
+
+**Message line**  
+Type the message. Letters, numbers and punctuation are allowed. The text is kept by MSCC on this PC; it is not read back from the radio.
+
+**R**  
+Stores this line in the radio's keyer, where it stays after power-off. Do this after any change to the text.
+
+**P**  
+Sends the stored message once. Touch the paddle to stop it.
+
+R and P are grayed while MSCC isn't connected.
+
+![REPEAT, PAUSE and the prosigns](images/cw-tab-bottom.png)
+
+*REPEAT, PAUSE and the prosign list, at the bottom of the tab*
+
+**REPEAT**  
+Checked: P sends the message over and over, receiving during the pause between sends. Tap the paddle to stop. Needs keyer firmware 20261126 or later.
+
+**PAUSE** (1-30 seconds)  
+The time between repeats.
+
+**Prosigns**  
+Type one of these characters in a message to send a prosign as one sign, with no gap inside:
+
+- `=` sends BT
+- `+` sends AR
+- `*` sends SK
+- `(` sends KN
+- `&` sends AS
+
+`*`, `(` and `&` need keyer firmware 20261126 or later.
+
+---
+
+## Part 3: RX/TX tab
+
+![The RX/TX tab](images/rxtx-tab.png)
+
+*The RX/TX tab*
+
+Power levels, the filters the servers keep, and transmit options. Several of these are also on the right rail; both places change the same setting.
+
+### POWER LEVELS
+
+Each slider is 0-100% of your QRP CAL power (5 W) with AMP off. With AMP on, the AMP CAL table sets the drive.
+
+**Tune Power**  
+Carrier level for TUN.
+
+**CW Power**  
+Output in CW.
+
+**SSB Power**  
+Output in LSB, USB and DIG-U.
+
+**AM Carrier**  
+Carrier level in AM.
+
+**FM Power**  
+Output in FM, set apart from the AM carrier.
+
+The right rail's power slider shows whichever one of these fits the mode you're in.
+
+### DEFAULT FILTERS
+
+**LOW, HIGH, CW, TX**  
+The filter settings the radio servers keep and start with. While you operate, the Lo, Hi and CW buttons on the left rail and TX BW on the right rail set the filters, remembered for each mode and band.
+
+### TX OPTIONS
+
+**TX BW**  
+Transmit bandwidth: 2.4, 2.7, 3.0 or 5.5 kHz. Same as TX BW on the right rail.
+
+### PROCESSING
+
+**AGC**  
+SLOW, MED or FAST. Same as the SLO / MED / FST button on the right rail. NB, NR, AN and AGC FAST RELEASE are on the right rail.
+
+### Buttons
+
+**QRP**  
+Barefoot power: the same as AMP off. 100% is your QRP CAL level (5 W).
+
+**AMP**  
+Amplifier power: the same as AMP on. Uses the AMP CAL table and never drives above your QRP CAL level.
+
+**Tune**  
+The same as TUN on the right rail.
+
+**2 TONE**  
+Arms the two-tone test: 700 Hz and 1900 Hz together, for checking an amplifier's linearity. Once armed, TUN transmits the two tones in SSB (USB, unless you are already in USB or LSB). The level follows the SSB Power slider; at 100% the peaks reach the TUN level, each tone 6 dB down. Click 2 TONE again to disarm it.
+
+---
+
+## Part 4: FAVORITES tab
+
+![The FAVORITES tab](images/favorites-tab.png)
+
+*The FAVORITES tab, showing two 15 m favorites*
+
+Favorites are named spots you can go back to, kept separately for each band. FT-8 on 20 m and FT-8 on 15 m are two different favorites. They are kept by MSCC on this PC (in MSCC_Favorites.ini), not in the radio or the servers.
+
+Each favorite keeps the VFO, band, frequency, mode, low cut, high cut, CW filter and FM tone.
+
+**Band**  
+Shows the favorites of one band.
+
+**Name**  
+Type a name for a new favorite.
+
+**SAVE**  
+Saves what you are on now under the name, in the radio's current band.
+
+**DELETE**  
+Removes the selected favorite, from this band only.
+
+**The list**  
+Double-click a favorite, or select it and press Enter, to go back to it.
+
+---
+
+## Part 5: Calibration
+
+Factory values for your radio model are loaded automatically, so calibration is a touch-up, not a must on day one. When you do it, go in this order:
+
+1. FREQ CAL: frequency accuracy. Everything else depends on being on frequency.
+2. RX IQ: receive image balance.
+3. QRP CAL: output power on each band (dummy load and wattmeter).
+4. TX IQ: transmit image balance (needs QRP CAL done).
+5. AMP CAL: only if you use an amplifier (needs QRP CAL done).
+6. Save settings (left rail): keeps a copy on the PC.
+
+**While a calibration tab is open**
+
+- SPLIT turns off, and A>B, B>A, A<>B and SPLIT are grayed.
+- QRP CAL, TX IQ and AMP CAL stop any transmit as you enter and set Tune power to 100% for the calibration.
+- When you leave the tab, MSCC puts back the frequency, mode, filters and power you had.
+
+### QRP CAL (AMP must be off)
+
+![The QRP CAL tab](images/qrp-cal-tab.png)
+
+*The QRP CAL tab: every HF band calibrated (green)*
+
+QRP CAL sets the radio's full output, 5 W, on each band. Everything else (the power sliders, AMP CAL) is a percentage of it. It is stored in the radio.
+
+**Do not set more than 5 W.** More than 5 W causes spurious emissions on all current models.
+
+**Steps**
+
+1. Turn AMP off.
+2. Connect a 50-ohm dummy load (5 W or more) through a wattmeter.
+3. Open QRP CAL and click a band under BAND SELECTION. The radio tunes to that band's calibration frequency.
+4. Click CALIBRATE. The radio transmits and the POWER slider comes alive. The first time, MSCC asks you to confirm that a dummy load or matched antenna is connected.
+5. Move POWER until the wattmeter reads 5 W, not more.
+6. Click CALIBRATE again. MSCC asks "SAVE THIS CALIBRATION?". Yes stores it in the radio and the band's lamp turns green. No goes back to the previous value.
+7. Repeat for each band.
+
+**CALIBRATION STATUS**  
+One lamp per band: green = calibrated, white = not yet. Bands your radio can't use stay white.
+
+**BAND SELECTION**  
+Picks the band to calibrate.
+
+**POWER**  
+Sets the output. It works only while CALIBRATE is on.
+
+**CALIBRATION STEP**  
+The current setting, as the radio reports it.
+
+**TX**  
+Sends a test carrier, to check the power without changing anything.
+
+**CALIBRATE**  
+Starts calibration. Click again to save it (Yes) or go back to the previous value (No).
+
+**RESET ALL**  
+Puts the factory power table back on every band, in the radio and the files, after a warning. TX must be off.
+
+### RX IQ (receive image balance)
+
+![The RX IQ tab](images/rx-iq-tab.png)
+
+*The RX IQ tab before START: the controls are grayed until a session is running*
+
+An unbalanced receiver shows a weak mirror copy (image) of a strong signal 24 kHz away. RX IQ moves the image down into the noise. The value is stored in the radio, one per band.
+
+**Steps**
+
+1. On the MAIN tab choose an amateur band (on a Geminus, 2200 m or 630 m) and tune near a strong, steady signal. RX IQ doesn't work in general coverage (USER).
+2. Open RX IQ and press START. Find the image on the spectrum, 24 kHz from the signal. UP 24 kHz shifts the receiver to help you find it.
+3. Move I/Q OFFSET until the image drops into the noise. The best value is different for every radio and band.
+4. Press SAVE and answer Yes to "SAVE THE CURRENT I/Q VALUE?". No keeps the old value.
+5. Repeat for each band you use.
+
+**BAND / FREQ**  
+The band and frequency being balanced.
+
+**START**  
+Starts or ends the session. The other controls work only while it runs.
+
+**UP 24 kHz**  
+Shifts the receiver up 24 kHz, to help find the image.
+
+**SAVE**  
+Saves the value for this band in the radio, after asking.
+
+**APPLY ALL**  
+Copies the current value to every band, in the PC files only. Use SAVE on each band to store it in the radio.
+
+**RESET ALL**  
+Sets every band back to no correction, in the radio and the files, after a warning. TX must be off.
+
+**I/Q OFFSET** (-200 to +200)  
+Adjust for the weakest image.
+
+**ZERO**  
+Sets the offset to 0 and saves it.
+
+**LO FINE (Hz)** (-1000 to +2009)  
+Fine retuning during the session.
+
+**RESET FREQ**  
+Clears LO FINE.
+
+### TX IQ (transmit image balance; AMP must be off)
+
+![The TX IQ tab](images/tx-iq-tab.png)
+
+*The TX IQ tab*
+
+An unbalanced transmitter sends a weak image 24 kHz from your signal. MSCC can't hear its own transmit image, so you need a second receiver. Use a dummy load, and keep the second receiver's antenna well away so it doesn't overload. Do QRP CAL first. The values are stored in the radio, one pair per band.
+
+**Steps**
+
+1. Turn AMP off. Open TX IQ and pick a band. The radio tunes to that band's TX IQ frequency.
+2. Tune the second receiver about 24 kHz from that frequency, to find the image.
+3. Set POWER (default 100) and press TX.
+4. Move OFFSET for the weakest image on the second receiver.
+5. Step PHASE one click at a time for the weakest image, then recheck OFFSET. Go back and forth until neither improves it.
+6. Press SAVE and answer Yes to "SAVE THE CURRENT I/Q VALUE?".
+7. Press TX again to stop the carrier. Repeat for each band.
+
+**BAND SELECTION**  
+Tunes to the band's TX IQ frequency. Locked while TX is on.
+
+**POWER** (0-100)  
+Test carrier power.
+
+**OFFSET** (-200 to +200)  
+Amplitude balance. Works only while TX is on.
+
+**PHASE** (-100 to +100)  
+Phase balance in steps of 0.05 degree (±5 degrees). Set OFFSET first, then PHASE.
+
+**TX**  
+Starts or stops the test carrier.
+
+**SAVE**  
+Saves this band's values in the radio, after asking.
+
+**RESET ALL**  
+Writes the factory values into the radio and the files on every band, after a warning. TX must be off.
+
+### AMP CAL (AMP must be on)
+
+![The AMP CAL tab](images/amp-cal-tab.png)
+
+*The AMP CAL tab*
+
+AMP CAL sets the drive the radio uses when AMP is on, so your amplifier reaches its rated output without being overdriven. A band needs QRP CAL (green lamp on QRP CAL) first; otherwise MSCC shows "QRP / TRANSCEIVER HAS NOT BEEN CALIBRATED FOR THIS BAND". AMP CAL is kept on the PC, not in the radio.
+
+**Steps**
+
+1. Put the amplifier in line, with a dummy load and wattmeter on its output. Turn AMP on.
+2. Open AMP CAL, pick a band and click CALIBRATE.
+3. Move POWER until the amplifier just reaches its rated output. Not more.
+4. Click CALIBRATE again and accept.
+5. Repeat for each band you use with the amplifier, then press Save settings on the left rail.
+
+If you move the radio to another PC, redo AMP CAL there.
+
+**CALIBRATION STATUS**  
+One lamp per band: green = calibrated, white = not yet.
+
+**BAND SELECTION**  
+Picks the band to calibrate.
+
+**POWER** (-99 to 0)  
+Amplifier drive. 0 is the full QRP CAL drive; lower numbers drive less. It works only while CALIBRATE is on. The box beside it shows the number, and STEP shows the setting the radio uses.
+
+**TX**  
+Sends a tune carrier through the amplifier path, to check the output without changing anything.
+
+**CALIBRATE**  
+Starts calibration. Click again to accept it.
+
+**RESET ALL**  
+Clears the amplifier calibration on every band, after a warning. Until you redo AMP CAL, those bands get the full QRP drive.
+
+### FREQ CAL (frequency calibration)
+
+![The FREQ CAL tab](images/freq-cal-tab.png)
+
+*The FREQ CAL tab, idle. The tab switched the radio to CW and zoomed the spectrum*
+
+FREQ CAL corrects the radio's frequency against a carrier of known frequency: a time station at S7 or better, such as WWV or CHU on HF, or 198, 660 or 880 kHz on a Geminus. Use the USER band button to get there.
+
+Opening FREQ CAL switches the radio to CW with a 600 Hz pitch and the 200 Hz filter, which the measurement needs. When you leave the tab, your mode, filter and pitch come back. If the mode shows anything but CW, press CW before AUTO or CHECK.
+
+**Steps**
+
+1. Click USER on the band bar until you reach a strong time station, for example WWV 10.000 MHz.
+2. Open FREQ CAL.
+3. Click AUTO and choose Yes (COARSE): ±250 Hz in 5 Hz steps. Wait for AUTO COMPLETED.
+4. Click AUTO again and choose No (FINE): ±50 Hz in 1 Hz steps. Wait for AUTO COMPLETED.
+5. Click CHECK to confirm. An error of a few Hz is a good result; "(good)" is shown at ±5 Hz or less.
+
+Stay on the tab until each run finishes. While a run is going, MSCC won't open QRP CAL, AMP CAL or TX IQ.
+
+**LOOSE / TIGHT**  
+How close the measurement must get before it calls the job done. AUTO and CHECK use it.
+
+**AUTO**  
+Automatic calibration against the carrier you're tuned to, COARSE or FINE.
+
+**MANUAL**  
+Adjust by ear: the carrier is heard as a 600 Hz tone. Use MANUAL steps - / + one step at a time, then click MANUAL again; MSCC asks "ACCEPT THIS MANUAL CALIBRATION SETTING?". You can't leave the tab while MANUAL is on.
+
+**CHECK**  
+Measures the error without changing anything. It looks only within ±50 Hz; if the radio is further off (for example right after RESET), CHECK fails and suggests AUTO (COARSE).
+
+**RESET**  
+Returns to the factory calibration, after asking.
+
+**STOP**  
+Ends an AUTO or CHECK run. The calibration is not changed.
+
+**MANUAL steps** and **ST:**  
+The number of MANUAL steps taken, and the status: RUNNING or CHECKING in amber, then COMPLETED in green with a number in Hz, FAILED in red, or STOPPED.
+
+---
+
+## Part 6: SETTINGS tab
+
+The SETTINGS tab scrolls; it is shown here in three parts.
+
+![SETTINGS: skins and appearance](images/settings-1.png)
+
+*SETTINGS, top: SKINS and UI Appearance*
+
+### SKINS
+
+**Off, Steel, Classic, Dark, Olive and your own skins**  
+A skin sets all the colors at once. Off uses the colors chosen under UI Appearance. BACKLIGHT and TINT stay as you set them whatever the skin.
+
+**Create Skin...**  
+Makes your own skin from three colors: the face, the text and the buttons.
+
+**Export...**  
+Saves the selected skin to a .skin file. MSCC Avalonia can open it too.
+
+**Import...**  
+Adds a skin from a .skin file, made here or in MSCC Avalonia.
+
+**Delete**  
+Deletes the selected skin you made. The built-in skins can't be deleted.
+
+### UI Appearance
+
+Changes show at once.
+
+**UI BACKGROUND**  
+Window background color, or CUSTOM, which opens a color chart (click CUSTOM again to change it).
+
+**UI PANEL**  
+Panel color. AUTO is a little lighter than the background. A CUSTOM background sets this to AUTO.
+
+**UI BUTTON**  
+Button color.
+
+**UI ACCENT**  
+Color of the headings and readouts. AUTO follows the background.
+
+The color swatch and code under each list show the color in use.
+
+**Reset defaults**  
+Back to the standard colors: background black, panel AUTO, buttons yellow, accent AUTO.
+
+**BACKLIGHT**  
+Brightness of the lit VFO and meter faces. 100% is full.
+
+**TINT**  
+The color of the lit VFO and meter faces.
+
+![SETTINGS: audio](images/settings-2.png)
+
+*SETTINGS, middle: Audio*
+
+### Audio
+
+Disconnect and Connect after any change here.
+
+**Operator (phones) Out**  
+Your speaker or headphones. This is the only device Connect needs.
+
+**Operator (phones) Mic**  
+Your microphone, for voice transmit. Optional.
+
+**Digital Out**  
+Audio out to your digital program, for example CABLE Input (VB-Audio). Needed for digital modes.
+
+**Digital Mic**  
+Audio in from your digital program, for example CABLE Output. Needed to transmit in DIG-U.
+
+**Refresh**  
+Looks for audio devices again, for example after plugging in a headset.
+
+**Apply**  
+Saves your choices. Changing a list also saves.
+
+The radio's own USB sound device is not offered in these lists. It must never be used as a speaker or mic.
+
+![SETTINGS: COM port, temperatures and reset](images/settings-3.png)
+
+*SETTINGS, bottom: COM Port, Radio temperatures and Configuration*
+
+### COM Port
+
+Optional. Disconnect and Connect after a change.
+
+**Port**  
+The serial port the servers use for CAT and keyer hardware. Leave it blank if you don't use CAT.
+
+**Refresh**  
+Looks for serial ports again.
+
+**Apply**  
+Saves the port.
+
+**Baud**  
+Default 9600.
+
+**PTT via serial pin (PIN=1)**  
+Lets a program key the radio with the serial port's RTS line.
+
+### Radio temperatures
+
+**Transceiver temperature**  
+Labeled with the radio's name, for example "Proficio: 33.0 °C".
+
+**Heat sink**  
+The heat sink temperature, on radios with a Black Pill. OPEN or SHORTED means a thermistor fault: open or unplugged, or shorted.
+
+**Amplifier temperature and current**  
+Reserved for a future amplifier.
+
+### Configuration
+
+**Reset configuration to defaults...**  
+Resets MSCC's settings on this PC (screen, audio, COM port, colors) and closes MSCC; start it again afterwards. A last resort. Your calibration is not touched: TX IQ, RX IQ, QRP power, frequency and amplifier calibration and the Save settings copies are all kept, and so are the logs. To reset calibration, use the RESET or RESET ALL button on its own tab.
+
+---
+
+## Part 7: Other windows
+
+These windows open from buttons in the main window. Each can stay open while you operate.
+
+### Spectrum / Waterfall Controls (S/W)
+
+![The S/W window, top](images/sw-window.png)
+
+*The S/W window, top: the spectrum settings*
+
+Opened and closed with S/W on the right rail. The window scrolls. Changes show at once and are saved.
+
+**Spectrum**
+
+**FILL, BACKGROUND, CURSOR, LINE**  
+Colors of the spectrum: the fill under the trace, the background, the VFO cursor and the trace line. SCOPE means no fill: just the trace line, like an oscilloscope. CUSTOM (background) opens a color chart.
+
+**BASELINE** (0-100, < and > step one)  
+Raises or lowers the noise floor on the display. 50 is neutral.
+
+**dB CAL** (-20 to +20, RST = 0)  
+Trims the level the spectrum shows, so a known signal reads right. 0 is the factory setting; − lowers the display, + raises it.
+
+**GRID MAX / MIN** (RST = −20 / −155)  
+The top and bottom of the spectrum in dBm. Lower GRID MAX to see weak signals bigger.
+
+**SMOOTHING** (0-30)  
+Averages the spectrum and waterfall over time: higher is steadier but slower. 0 is a light average.
+
+**AUTO SNAP** and **1 kHz / 500 Hz / 100 Hz**  
+When ticked, clicking the spectrum rounds the frequency to the step chosen beside it. Not used in CW.
+
+**VIEW GRID**  
+Horizontal dB lines on the spectrum.
+
+**dB LABELS**  
+dB numbers down the left side.
+
+**PEAK MARKER**  
+Right-click the spectrum to mark the nearest peak and show its frequency and level. Left-click still tunes.
+
+**TIME DISPLAY**  
+Local and UTC time above the spectrum.
+
+![The S/W window, bottom](images/sw-window-2.png)
+
+*The S/W window, bottom: the waterfall settings*
+
+**Waterfall**
+
+**PALETTE COLOR**  
+Red/Yellow, Enhanced, Spectran or BlackWhite.
+
+**WF HIGH (hot)** (−100 to −20)  
+The level shown in the hottest color. Lower it for more contrast on weak signals.
+
+**WF LOW (cold)** (−160 to −90)  
+The level shown as background. Raise it a little if the background looks milky.
+
+**RST**  
+Back to the standard range: HF −40 / −115, LF −35 / −105.
+
+**GAIN (fine)** and **ZERO (fine)**  
+Fine trims. Set WF HIGH and LOW first; Gain 50 and Zero 0 are neutral.
+
+**TIME MARKER** (0-5)  
+Click to step 0 → 1 → … → 5. Draws a white time line across the waterfall every so many seconds (labeled in UTC); 0 is off.
+
+**Climbing**  
+Ticked: new lines appear at the bottom and move up. Unticked (normal): new lines at the top, moving down.
+
+**SPECTRUM SIZE** (20-80%)  
+How much of the display height the spectrum gets; the waterfall gets the rest.
+
+**SAVE TO SKIN**  
+Saves the spectrum colors and the waterfall palette into the skin that is on. Grayed when skins are Off.
+
+**Close**  
+Closes the window (the same as S/W again).
+
+### Debug Log
+
+![The Debug Log window](images/debug-log-window.png)
+
+*The Debug Log window*
+
+Opened with LOG on the right rail. A running list of what MSCC is doing: connections, button presses, audio statistics and errors. It's also written to a file in MSCC's logs folder. Useful when reporting a problem.
+
+**RESET LOGS**  
+Clears the list and starts a new log file.
+
+**Pause**  
+Stops the list scrolling so you can read it. The file keeps logging.
+
+**EXIT**  
+Closes the window.
+
+### Remote Audio
+
+![The Remote Audio window in Digital](images/remote-audio-window.png)
+
+*The Remote Audio window, set for Digital (title "Remote Digital")*
+
+Opened with Remote on the left rail, when this PC operates a radio connected to another computer. The radio's audio comes over the network to this PC, and your microphone (or digital program) goes back. The title shows Remote Phones or Remote Digital.
+
+**Phones / Digital**  
+Phones: your headphones and mic on this PC. Digital: WSJT-X, fldigi and so on, on this PC through the virtual audio cable; MSCC provides the TS-2000 CAT. The lines below the heading show how to set up the digital program and which COM port the CAT is on.
+
+**Setup** with **SAVE**, **SAVE AS**, **DELETE**  
+A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it.
+
+**RX: Device and Volume**  
+Where the radio's audio plays on this PC, and how loud.
+
+**Mute phones** (Mute digital play)  
+Silences the audio here without stopping it.
+
+**Monitor at radio**  
+Keeps the speaker at the radio's computer playing while you operate remotely. Off by default.
+
+**Playback EQ: Low, Mid, High** (±12 dB)  
+Tone control for the received audio (Phones). **Reset EQ** sets all three to 0.
+
+**MIC TX: Mic and Mic vol**  
+The microphone (or, in Digital, the cable output from your program) sent to the radio, and its level.
+
+**Statistics box**  
+A running count of audio packets. drops, underruns and late should stay at or near 0; if they climb, the network is struggling.
+
+**Status line**  
+RX and TX on or off, and the audio buffer (in ms).
+
+### Tuning Knob
+
+![The Tuning Knob window](images/knob-window.png)
+
+*The Tuning Knob window*
+
+Opened and closed with KNOB by the VFOs. It shows the active VFO's frequency.
+
+- **Drag** round the knob with the left mouse button: about 100 steps a turn. A fast spin multiplies the steps.
+- **Mouse wheel** over the knob: one step per click; hold **Ctrl** for 10 steps.
+- Each step is the STEP shown at the bottom (set with the STEP button in the main window). The first step from an odd frequency rounds it to the step, as the spectrum wheel does.
+
+### Create Skin
+
+![The Create Skin window](images/create-skin-window.png)
+
+*The Create Skin window*
+
+Opened with Create Skin… on SETTINGS. Makes your own skin from three colors.
+
+**EDIT: Skin, Text, Buttons**  
+Pick which color you are setting: the faceplate, all the writing, or the buttons.
+
+**1. Hue, 2. Saturation, 3. Brightness**  
+Set the color in that order: the shade, how strong it is, how light. Type a number or drag the bar.
+
+**HEX**  
+The color as a code, for example #3E4A58. You can type one in.
+
+**Text contrast**  
+How readable the text is on the faceplate. 4.5:1 or better is recommended; a lower value is shown as a warning, but you can still save.
+
+**SAMPLE**  
+Shows the colors as you change them.
+
+**Name** and **Save As**  
+Saves the skin under the name, adds it to the SKINS list on SETTINGS and turns it on.
+
+**Apply**  
+Tries the colors on the main window without saving.
+
+**Close**  
+Closes the window. If you used Apply but didn't save, the skin you had comes back.
+
+### Custom color
+
+Choosing CUSTOM in a color list (SETTINGS, or BACKGROUND in the S/W window) opens a small color chart.
+
+**R, G, B** (0-255)  
+Red, green and blue sliders.
+
+**Hex**  
+The color as a code; you can type one in.
+
+**LINK**  
+For grays: while lit, R, G and B move together.
+
+**OK / Cancel**  
+Use the color, or keep the old one.
