@@ -1,6 +1,10 @@
 # MSCC for Windows (WPF): Manual
 
+![MSCC for Windows (WPF)](images/main-window.png)
+
 Client version 12.6.1. Draft, 2026-12-06.
+
+<div style="page-break-after: always"></div>
 
 **Contents** (click a heading to go to it)
 
