@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-06-0** · 2026-12-06
+**Release R12-07-0** · 2026-12-07
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-06-0-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R12-07-0-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.117_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.117+zero1_arm64.deb` instead of `mscc_1.0.117_arm64.deb` |
 | Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.117_armhf.deb` (Zero 2 W: `mscc_1.0.117+zero1_armhf.deb`) |
@@ -22,12 +22,12 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.6.0 | — | — |
+| MSCC client | WPF 12.7.0 | — | — |
 | ms-sdr (server) | 3.220 | 3.232 | 3.215 |
 | recv (receive server) | 3.158 | 3.160 | 3.157 |
 | trans (transmit server) | 3.162 | 3.169 | 3.163 |
 
-WPF 12.6.0: RADE V2 digital voice in Remote Digital (own devices and setups, fixed transmit level, end of over on PTT release; PTT orange while it goes out). 12.4.x: quick split, XFC, band stack, Remote AF setups. Windows servers (Stew's builds) ms-sdr 3.220 / recv 3.158 / trans 3.162: not yet the Pi ms-sdr 3.228 to 3.232 changes. Details: Windows change log.
+WPF 12.7.0: FreeDV Reporter (REPORTER in the Remote window: live FreeDV stations, reports your RADE V2 station). 12.6.0: RADE V2 digital voice in Remote Digital (end of over on PTT release). 12.4.x: quick split, XFC, band stack, Remote AF setups. Windows servers (Stew's builds) ms-sdr 3.220 / recv 3.158 / trans 3.162: not yet the Pi ms-sdr 3.228 to 3.232 changes. Details: Windows change log.
 
 Pi ms-sdr 3.232: with RADE on, releasing the radio's PTT / foot switch holds transmit 0.6 s for the end of over. 3.230 / 3.231: stored CW carrier per radio. trans 3.169: ALC meter reads 0 at power 0. 3.229: power settings to the client at connect. 3.228 / trans 3.168: FM deviation 2.5 kHz below 29.0 MHz. 32-bit packages: same servers, for 32-bit Trixie.
 

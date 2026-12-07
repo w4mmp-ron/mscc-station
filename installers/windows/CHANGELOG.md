@@ -2,6 +2,15 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-07-0 — 2026-12-07  (WPF 12.7.0; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
+
+### Added
+- **FreeDV Reporter** (qso.freedv.org): the **REPORTER** button beside RADE V2 voice in the Remote AF window opens a live list of FreeDV stations (press again to close; the button is green while it is open). It shows callsign, locator, frequency, mode, last transmit, what they hear (SNR) and the update time. **This band only** (on at first) shows just the band you are on and follows band changes. Stations on the air show in red. Double-click a station to tune to it.
+- **Report your station:** type your callsign and grid, tick **REPORT**. While RADE V2 voice is on, the client sends your frequency, transmit on / off (mode RADEV2) and, while a RADE signal is in sync, its SNR every 10 seconds. Nothing is sent with RADE off. No chat, frequency requests or status messages.
+
+### Tested
+- Station list, band filter, red transmitting rows, double-click tuning, and our own report (callsign, grid, 14.236 MHz, RADEV2) seen on qso.freedv.org. Receive SNR reports not seen yet (need a RADE signal in sync).
+
 ## R12-06-0 — 2026-12-06  (WPF 12.6.0; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
 
 ### Added
