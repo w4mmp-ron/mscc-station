@@ -278,6 +278,15 @@ public interface IRadioService : IDisposable
     /// true = server controls TX (disable user PTT/TUN), false = user control enabled.
     /// </summary>
     event Action<bool> TxSetByServerReported;
+
+    /// <summary>
+    /// ms-sdr 3.232+: 0xBC value 2 = foot switch released in RADE V2; TX stays on ~600 ms
+    /// for the end-of-over frame, then ms-sdr unkeys and sends 0.
+    /// </summary>
+    event Action RadeEndOfOverByServer;
+
+    /// <summary>Tell ms-sdr (3.232+) RADE V2 voice is on / off (0xBC 1 / 0 from the client).</summary>
+    Task SetRadeModeAsync(bool on, CancellationToken cancellationToken = default);
     Task SetTxBandwidthAsync(int index, CancellationToken cancellationToken = default);
 
     /// <summary>Noise blanker on/off (CMD_GET_SET_NB_ENABLE 0x80). Bidirectional.</summary>

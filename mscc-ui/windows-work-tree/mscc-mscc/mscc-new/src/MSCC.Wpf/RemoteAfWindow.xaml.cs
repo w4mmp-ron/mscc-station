@@ -10,6 +10,7 @@ public partial class RemoteAfWindow : Window
     private static double? s_left, s_top, s_width, s_height;
     private MainViewModel? _vm;
     private bool _ready;
+    private readonly System.Windows.Threading.DispatcherTimer _radeTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
     public RemoteAfWindow()
     {
@@ -101,6 +102,8 @@ public partial class RemoteAfWindow : Window
             _ready = true;
             ApplyEq();
             StatusText.Text = _vm.RemoteAf?.Status ?? "—";
+            _radeTimer.Tick += (_, _) => UpdateRadeStatus();
+            _radeTimer.Start();
         }
         catch (Exception ex)
         {
@@ -109,8 +112,61 @@ public partial class RemoteAfWindow : Window
         }
     }
 
+    private void UpdateRadeStatus()
+    {
+        string s = _vm?.RemoteAf?.RadeStatus ?? "";
+        RadeStatusText.Text = s;
+        RadeStatusText.Visibility = s.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Rade_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || _vm == null) return;
+        bool on = RadeCheck.IsChecked == true;
+        // Tick: the last RADE setup used. Untick: the last Digital setup used (devices, volumes, mute).
+        if (on != _vm.RemoteRadeAudio && TryApplyLastSetup(digital: true, rade: on))
+        {
+            UpdateRadeStatus();
+            return;
+        }
+        if (_vm.RemoteRadeAudio != on)
+            _vm.RemoteRadeAudio = on;
+        UpdateRadeStatus();
+    }
+
+    /// <summary>
+    /// Apply the last setup used of one kind (Phones, Digital, or Digital + RADE), if it still exists.
+    /// Returns false when there is none (the caller then just switches as before).
+    /// </summary>
+    private bool TryApplyLastSetup(bool digital, bool rade = false)
+    {
+        string last = !digital ? SpectrumWaterfallSettings.RemoteLastPhonesSetup
+                    : rade ? SpectrumWaterfallSettings.RemoteLastRadeSetup
+                    : SpectrumWaterfallSettings.RemoteLastDigitalSetup;
+        if (string.IsNullOrWhiteSpace(last)) return false;
+        var s = _setups.Find(x => x.Digital == digital && x.Rade == (digital && rade) &&
+            string.Equals(x.Name, last, StringComparison.OrdinalIgnoreCase));
+        if (s == null) return false;
+        FillSetupCombo(s.Name);
+        ApplySetup(s);
+        return true;
+    }
+
+    /// <summary>Remember the last Phones, Digital and RADE setup used.</summary>
+    private static void NoteSetupUsed(RemoteAudio.RemoteAudioSetup s)
+    {
+        if (!s.Digital)
+            SpectrumWaterfallSettings.RemoteLastPhonesSetup = s.Name;
+        else if (s.Rade)
+            SpectrumWaterfallSettings.RemoteLastRadeSetup = s.Name;
+        else
+            SpectrumWaterfallSettings.RemoteLastDigitalSetup = s.Name;
+        try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
+        _radeTimer.Stop();
         if (WindowState == WindowState.Normal)
         {
             s_left = Left;
@@ -133,13 +189,17 @@ public partial class RemoteAfWindow : Window
     {
         if (_vm == null) return;
         bool digi = _vm.RemoteDigitalAudio;
-        Title = digi ? "Remote Digital" : "Remote Phones";
-        TitleBlock.Text = digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
-        RxHeading.Text = digi ? "DIGITAL RX" : "PHONES RX";
-        MicHeading.Text = digi ? "DIGITAL MIC TX" : "MIC TX";
-        VacHint.Text = digi
+        bool rade = digi && _vm.RemoteRadeAudio;
+        Title = rade ? "Remote Digital - RADE V2" : digi ? "Remote Digital" : "Remote Phones";
+        TitleBlock.Text = rade ? "REMOTE DIGITAL - RADE V2" : digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
+        RxHeading.Text = rade ? "RADE V2 RX (decoded speech)" : digi ? "DIGITAL RX" : "PHONES RX";
+        MicHeading.Text = rade ? "RADE V2 MIC TX" : digi ? "DIGITAL MIC TX" : "MIC TX";
+        VacHint.Text = rade
+            ? "RADE V2: radio in USB, Play = your headset, Mic = your microphone, talk with PTT. Set Mic vol so ALC just moves. Tip: save this as a setup named RADE."
+            : digi
             ? "WSJT-X: TS-2000, CAT on the COM in Settings, PTT as on the CAT line below, audio CABLE Output / CABLE Input, Tx ~1500 Hz. Play=CABLE Input, Mic=CABLE Output."
             : "";
+        RadeCheck.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         VacHint.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         string catPort = _vm.RemoteCat?.PortName ?? CommPortConfig.Load().PortName;
         bool catOpen = _vm.RemoteCat?.IsOpen == true;
@@ -157,9 +217,7 @@ public partial class RemoteAfWindow : Window
         EqPanel.Visibility = digi ? Visibility.Collapsed : Visibility.Visible;
         MuteCheck.Content = digi ? "Mute digital play" : "Mute phones";
         MicVolumeSlider.IsEnabled = true;
-        int micPct = digi
-            ? SpectrumWaterfallSettings.RemoteDigitalMicVolume
-            : SpectrumWaterfallSettings.RemoteMicVolume;
+        int micPct = SpectrumWaterfallSettings.RemoteMicVolumePercent(digi, rade);
         MicVolumeSlider.Value = micPct;
         if (MicVolumeLabel != null)
             MicVolumeLabel.Text = micPct.ToString();
@@ -170,6 +228,7 @@ public partial class RemoteAfWindow : Window
         _ready = false;
         PathPhones.IsChecked = !digi;
         PathDigital.IsChecked = digi;
+        RadeCheck.IsChecked = _vm.RemoteRadeAudio;
         // Saved name for this path first (Phones and Digital each keep their own).
         SelectByTag(PlayDeviceCombo, _vm.ResolveRemotePlayDevice());
         SelectByTag(MicDeviceCombo, _vm.ResolveRemoteMicDevice());
@@ -206,6 +265,9 @@ public partial class RemoteAfWindow : Window
         if (!_ready || _vm == null) return;
         bool digi = PathDigital.IsChecked == true;
         if (_vm.RemoteDigitalAudio == digi) return;
+        // Phones / Digital click: back to the last setup used on that path (Ron 2026-12-06).
+        if (TryApplyLastSetup(digi))
+            return;
         _vm.RemoteDigitalAudio = digi;
     }
 
@@ -248,7 +310,9 @@ public partial class RemoteAfWindow : Window
         if (!_ready || _vm?.RemoteAf == null) return;
         int v = (int)MicVolumeSlider.Value;
         _vm.RemoteAf.MicVolume = v / 100f;
-        if (_vm.RemoteDigitalAudio)
+        if (_vm.RemoteRadePath)
+            SpectrumWaterfallSettings.RemoteRadeMicVolume = v;
+        else if (_vm.RemoteDigitalAudio)
             SpectrumWaterfallSettings.RemoteDigitalMicVolume = v;
         else
             SpectrumWaterfallSettings.RemoteMicVolume = v;
@@ -339,7 +403,13 @@ public partial class RemoteAfWindow : Window
     {
         if (_vm == null) return;
         // 1. The saved Remote settings for that path take the setup's values ...
-        if (s.Digital)
+        if (s.Digital && s.Rade)
+        {
+            SpectrumWaterfallSettings.RemoteRadePlayDeviceName = s.PlayDevice;
+            SpectrumWaterfallSettings.RemoteRadeMicDeviceName = s.MicDevice;
+            SpectrumWaterfallSettings.RemoteRadeMicVolume = s.MicVolume;
+        }
+        else if (s.Digital)
         {
             SpectrumWaterfallSettings.RemoteDigiPlayDeviceName = s.PlayDevice;
             SpectrumWaterfallSettings.RemoteDigiMicDeviceName = s.MicDevice;
@@ -358,6 +428,9 @@ public partial class RemoteAfWindow : Window
         SaveSettings();
 
         // 2. ... then the path switch (or a restart on the same path) picks the devices up.
+        bool rade = s.Digital && s.Rade;
+        if (s.Digital && _vm.RemoteRadeAudio != rade)
+            _vm.RemoteRadeAudio = rade;
         if (_vm.RemoteDigitalAudio != s.Digital)
         {
             _vm.RemoteDigitalAudio = s.Digital;   // restarts audio + CAT, calls RefreshPath
@@ -390,7 +463,8 @@ public partial class RemoteAfWindow : Window
 
         _lastSetup = s.Name;
         PersistSetups();
-        AppendLog($"Setup \"{s.Name}\": {(s.Digital ? "Digital" : "Phones")}, play {Show(s.PlayDevice)}, mic {Show(s.MicDevice)}");
+        NoteSetupUsed(s);
+        AppendLog($"Setup \"{s.Name}\": {(s.Digital ? (s.Rade ? "Digital + RADE V2" : "Digital") : "Phones")}, play {Show(s.PlayDevice)}, mic {Show(s.MicDevice)}");
     }
 
     private static string Show(string device) => device.Length > 0 ? device : "(default)";
@@ -411,6 +485,7 @@ public partial class RemoteAfWindow : Window
         {
             Name = name,
             Digital = digi,
+            Rade = digi && _vm?.RemoteRadeAudio == true,
             PlayDevice = (PlayDeviceCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "",
             MicDevice = (MicDeviceCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "",
             PlayVolume = (int)PlayVolumeSlider.Value,
@@ -435,6 +510,7 @@ public partial class RemoteAfWindow : Window
         _setups[i] = now;
         _lastSetup = now.Name;
         PersistSetups();
+        NoteSetupUsed(now);
         FillSetupCombo(now.Name);
         AppendLog($"Setup \"{now.Name}\" saved.");
     }
@@ -459,6 +535,7 @@ public partial class RemoteAfWindow : Window
         }
         _lastSetup = name;
         PersistSetups();
+        NoteSetupUsed(now);
         FillSetupCombo(name);
         AppendLog($"Setup \"{name}\" saved.");
     }

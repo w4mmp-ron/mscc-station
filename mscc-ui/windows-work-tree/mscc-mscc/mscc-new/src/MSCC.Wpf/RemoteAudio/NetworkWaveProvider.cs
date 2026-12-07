@@ -49,6 +49,9 @@ public sealed class NetworkWaveProvider : IWaveProvider
         set => _txSilence = value;
     }
 
+    /// <summary>RADE V2 receive decoder, or null for plain audio.</summary>
+    public RadeRxStream? Rade { get; set; }
+
     public int Read(byte[] buffer, int offset, int count)
     {
         // count is bytes; stereo s16 → 4 bytes per frame
@@ -66,6 +69,18 @@ public sealed class NetworkWaveProvider : IWaveProvider
         }
 
         _buffer.ReadSamples(_srcScratch.AsSpan(0, srcSamplesNeeded), srcCh);
+
+        // RADE V2: radio audio in, decoded speech out (left channel decoded, copied to right).
+        var rade = _format.SampleRate == 48000 ? Rade : null;
+        if (rade != null)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                short y = rade.Process(_srcScratch[i * srcCh]);
+                for (int c = 0; c < srcCh; c++)
+                    _srcScratch[i * srcCh + c] = y;
+            }
+        }
 
         float vol = (_muted || _txSilence) ? 0f : _volume;
         var eq = _eq;

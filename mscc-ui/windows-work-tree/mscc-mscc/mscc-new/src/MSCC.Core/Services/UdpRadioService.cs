@@ -173,6 +173,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<int>? CalDeltaReported;
 
     public event Action<bool>? TxSetByServerReported;
+    public event Action? RadeEndOfOverByServer;
     public event Action<bool>? PaBypassReported;
     public event Action<int>? BandPowerReported;
 
@@ -1212,6 +1213,14 @@ public class UdpRadioService : IRadioService, IDisposable
         await _transport.SendAsync(Opcodes.CMD_SET_PA_BYPASS, mode, cancellationToken);
     }
 
+    public async Task SetRadeModeAsync(bool on, CancellationToken cancellationToken = default)
+    {
+        if (!_started) return;
+        // 0xBC from the client = RADE V2 on / off (ms-sdr 3.232; older servers ignore it).
+        DebugMonitor.MonitorTextBoxText($" Send CMD_SET_TX_SET_BY_SERVER (0xBC) RADE mode={(on ? 1 : 0)}");
+        await _transport.SendAsync(Opcodes.CMD_SET_TX_SET_BY_SERVER, (short)(on ? 1 : 0), cancellationToken);
+    }
+
     public async Task SetTransmitAsync(bool on, CancellationToken cancellationToken = default)
     {
         if (!_started) return;
@@ -1939,6 +1948,8 @@ public class UdpRadioService : IRadioService, IDisposable
                 {
                     byte val = e.Payload[0];
                     TxSetByServerReported?.Invoke(val != 0);
+                    if (val == 2)
+                        RadeEndOfOverByServer?.Invoke();   // ms-sdr 3.232: RADE end of over, unkey follows
                     DebugMonitor.MonitorTextBoxText($" Processed TX set by server (0xBC): {val} (server control={(val != 0)})");
                 }
                 break;

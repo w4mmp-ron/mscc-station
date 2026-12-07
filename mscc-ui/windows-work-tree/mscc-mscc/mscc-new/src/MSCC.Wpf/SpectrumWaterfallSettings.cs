@@ -143,6 +143,18 @@ public static class SpectrumWaterfallSettings
     public static string RemoteDigiMicDeviceName { get; set; } = "";
     /// <summary>Remote window Phones (false) / Digital (true), kept across starts (as Avalonia 1.6.85).</summary>
     public static bool RemoteDigital { get; set; }
+    /// <summary>RADE V2 voice on the Remote Digital path (REMOTE_RADE), kept across starts.</summary>
+    public static bool RemoteRade { get; set; }
+    /// <summary>RADE V2 keeps its own play / mic device and drive (REMOTE_RADE_*), apart from Digital (VB cable).</summary>
+    public static string RemoteRadePlayDeviceName { get; set; } = "";
+    public static string RemoteRadeMicDeviceName { get; set; } = "";
+    public static int RemoteRadeMicVolume { get; set; } = 50;
+    /// <summary>Last Digital (non-RADE) named setup used; unticking RADE goes back to it (REMOTE_LAST_DIGI_SETUP).</summary>
+    public static string RemoteLastDigitalSetup { get; set; } = "";
+    /// <summary>Last Phones named setup used; clicking Phones goes back to it (REMOTE_LAST_PHONES_SETUP).</summary>
+    public static string RemoteLastPhonesSetup { get; set; } = "";
+    /// <summary>Last RADE V2 named setup used; ticking RADE goes to it (REMOTE_LAST_RADE_SETUP).</summary>
+    public static string RemoteLastRadeSetup { get; set; } = "";
     /// <summary>RIT checkbox and offset (Hz), kept across starts; same keys as Avalonia (RIT_ON / RIT_OFFSET).</summary>
     public static bool RitOn { get; set; }
     public static int RitOffsetHz { get; set; }
@@ -151,13 +163,12 @@ public static class SpectrumWaterfallSettings
     /// <summary>Remote Digital MSA1 TX drive (0–100). Separate from phones REMOTE_MIC_VOL.</summary>
     public static int RemoteDigitalMicVolume { get; set; } = 100;
 
-    public static float RemoteMicVolumeLinear(bool digitalAudio)
-    {
-        int pct = digitalAudio
-            ? Math.Clamp(RemoteDigitalMicVolume, 0, 100)
-            : Math.Clamp(RemoteMicVolume, 0, 100);
-        return pct / 100f;
-    }
+    public static float RemoteMicVolumeLinear(bool digitalAudio, bool rade = false)
+        => RemoteMicVolumePercent(digitalAudio, rade) / 100f;
+
+    /// <summary>Mic vol for the Remote path: Phones, Digital, or Digital + RADE V2.</summary>
+    public static int RemoteMicVolumePercent(bool digitalAudio, bool rade)
+        => Math.Clamp(digitalAudio ? (rade ? RemoteRadeMicVolume : RemoteDigitalMicVolume) : RemoteMicVolume, 0, 100);
     public static bool RemotePlayMute { get; set; }
     public static bool RemoteEqEnabled { get; set; }
     public static float RemoteEqLowDb { get; set; }
@@ -998,6 +1009,20 @@ public static class SpectrumWaterfallSettings
                         RemoteDigiMicDeviceName = ParseIniString(line, "");
                     if (LineMatchesKey(line, "REMOTE_DIGITAL"))
                         RemoteDigital = ParseIniBool(line, RemoteDigital);
+                    if (LineMatchesKey(line, "REMOTE_RADE"))
+                        RemoteRade = ParseIniBool(line, RemoteRade);
+                    if (LineMatchesKey(line, "REMOTE_RADE_PLAY_NAME"))
+                        RemoteRadePlayDeviceName = ParseIniString(line, "");
+                    if (LineMatchesKey(line, "REMOTE_RADE_MIC_NAME"))
+                        RemoteRadeMicDeviceName = ParseIniString(line, "");
+                    if (LineMatchesKey(line, "REMOTE_RADE_MIC_VOL"))
+                        RemoteRadeMicVolume = Math.Clamp(ParseIniInt(line, RemoteRadeMicVolume), 0, 100);
+                    if (LineMatchesKey(line, "REMOTE_LAST_DIGI_SETUP"))
+                        RemoteLastDigitalSetup = ParseIniString(line, "");
+                    if (LineMatchesKey(line, "REMOTE_LAST_PHONES_SETUP"))
+                        RemoteLastPhonesSetup = ParseIniString(line, "");
+                    if (LineMatchesKey(line, "REMOTE_LAST_RADE_SETUP"))
+                        RemoteLastRadeSetup = ParseIniString(line, "");
                     if (LineMatchesKey(line, "RIT_ON"))
                         RitOn = ParseIniBool(line, RitOn);
                     if (LineMatchesKey(line, "RIT_OFFSET"))
@@ -1325,6 +1350,13 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "REMOTE_DIGI_PLAY_NAME", RemoteDigiPlayDeviceName ?? "");
         UpdateOrAdd(lines, "REMOTE_DIGI_MIC_NAME", RemoteDigiMicDeviceName ?? "");
         UpdateOrAdd(lines, "REMOTE_DIGITAL", RemoteDigital ? "1" : "0");
+        UpdateOrAdd(lines, "REMOTE_RADE", RemoteRade ? "1" : "0");
+        UpdateOrAdd(lines, "REMOTE_RADE_PLAY_NAME", RemoteRadePlayDeviceName ?? "");
+        UpdateOrAdd(lines, "REMOTE_RADE_MIC_NAME", RemoteRadeMicDeviceName ?? "");
+        UpdateOrAdd(lines, "REMOTE_RADE_MIC_VOL", Math.Clamp(RemoteRadeMicVolume, 0, 100).ToString());
+        UpdateOrAdd(lines, "REMOTE_LAST_DIGI_SETUP", RemoteLastDigitalSetup ?? "");
+        UpdateOrAdd(lines, "REMOTE_LAST_PHONES_SETUP", RemoteLastPhonesSetup ?? "");
+        UpdateOrAdd(lines, "REMOTE_LAST_RADE_SETUP", RemoteLastRadeSetup ?? "");
         UpdateOrAdd(lines, "RIT_ON", RitOn ? "1" : "0");
         UpdateOrAdd(lines, "RIT_OFFSET", Math.Clamp(RitOffsetHz, -500, 500).ToString());
         UpdateOrAdd(lines, "REMOTE_PLAY_VOL", Math.Clamp(RemotePlayVolume, 0, 100).ToString());

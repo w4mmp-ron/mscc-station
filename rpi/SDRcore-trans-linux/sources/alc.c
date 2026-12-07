@@ -79,7 +79,11 @@ void* ALC_Meter_thread(void* t) {
         if (G_tx_mode == TRUE && G_Do_ALC == TRUE && G_Allow_ALC_Send == TRUE) {
             new_session = TRUE;
             alc = G_ALC_gain;
-            if (G_audio_mode == DIGITAL_AUDIO || G_audio_mode == REMOTE_DIGITAL_AUDIO) {
+            if (G_ALC_limit <= 0.0f) {
+                /* trans 3.169 (Ron 2026-12-06): power 0 = ALC limit 0, gain pinned at the
+                 * 0.1 floor, meter read 100 with nothing going out. No drive = no ALC. */
+                result_average = 0;
+            } else if (G_audio_mode == DIGITAL_AUDIO || G_audio_mode == REMOTE_DIGITAL_AUDIO) {
                 result_average = alc_float_to_meter(alc);
             } else {
                 /* trans 3.149: voice ALC meter = peak envelope / ALC ceiling. 100 = the ALC

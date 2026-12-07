@@ -417,6 +417,7 @@ extern int G_High_Power_Count;
 extern uint8_t G_Tune;
 extern uint8_t G_PTT;
 extern uint8_t G_PTT_Switch_Allow;
+extern volatile uint8_t G_rade_mode;   /* 3.232: client in RADE V2 (client 0xBC 1/0) */
 extern byte G_Split;
 extern int32_t G_Split_RX_FREQ;
 extern int32_t G_Split_TX_FREQ;

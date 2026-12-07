@@ -2357,6 +2357,12 @@
                                         <Setter Property="BorderBrush" Value="{DynamicResource UiButtonAlertBorderBrush}"/>
                                         <Setter Property="Foreground" Value="White"/>
                                     </DataTrigger>
+                                    <!-- RADE V2 end of over (2026-12-06): orange while the end-of-over frame goes out, before unkey -->
+                                    <DataTrigger Binding="{Binding RadeEndOfOverActive}" Value="True">
+                                        <Setter Property="Background" Value="#FFFB8C00"/>
+                                        <Setter Property="BorderBrush" Value="#FFEF6C00"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>

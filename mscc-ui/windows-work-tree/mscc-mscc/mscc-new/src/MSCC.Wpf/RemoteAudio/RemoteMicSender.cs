@@ -57,6 +57,10 @@ public sealed class RemoteMicSender : IDisposable
 
     public event Action<string>? Log;
 
+    /// <summary>RADE V2 on: each mic sample is replaced by RADE modem audio before the
+    /// silence / ramp / volume steps (so Mic vol sets the drive). Null = plain mic.</summary>
+    public RadeTxStream? Rade { get; set; }
+
     public bool IsRunning { get; private set; }
     public long PacketsSent => Interlocked.Read(ref _packetsSent);
     public long SamplesSent => Interlocked.Read(ref _samplesSent);
@@ -306,6 +310,7 @@ public sealed class RemoteMicSender : IDisposable
 
         float vol = _volume;
         int srcCh = _waveIn.WaveFormat.Channels;
+        var rade = _sampleRate == 48000 ? Rade : null;
 
         lock (_gate)
         {
@@ -338,6 +343,17 @@ public sealed class RemoteMicSender : IDisposable
                     mono = al >= ar ? l : r;
                 }
 
+                /* RADE V2 (Ron 2026-12-06): Mic vol is the voice level INTO the encoder.
+                 * The RADE signal leaves at one fixed level (RadeTxStream.ModemGain) and the
+                 * server's ALC holds it at the power slider, so Mic vol never sets power out. */
+                if (rade != null)
+                {
+                    int sv = (int)(mono * vol);
+                    if (sv > short.MaxValue) sv = short.MaxValue;
+                    if (sv < short.MinValue) sv = short.MinValue;
+                    mono = rade.Process((short)sv);
+                }
+
                 if (InTxSilenceDump() || InIdleSilence())
                 {
                     mono = 0;
@@ -353,7 +369,7 @@ public sealed class RemoteMicSender : IDisposable
                     _rampSamplesLeft--;
                 }
 
-                if (vol < 0.999f)
+                if (rade == null && vol < 0.999f)
                 {
                     if (vol <= 0.001f)
                         mono = 0;

@@ -678,6 +678,56 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ActivePathDigital))]
     private bool _remoteDigitalAudio;
 
+    /// <summary>RADE V2 voice on the Remote Digital path (2026-12-06): mic -> RADE, radio -> decoded speech.</summary>
+    [ObservableProperty]
+    private bool _remoteRadeAudio;
+
+    partial void OnRemoteRadeAudioChanged(bool value)
+    {
+        if (_suppressAudioDeviceSend) return;
+        SpectrumWaterfallSettings.RemoteRade = value;
+        try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        // RADE keeps its own devices + Mic vol: switching swaps them, like Phones <-> Digital.
+        if (RemoteAudio && RemoteDigitalAudio)
+            ApplyRemoteAfDevicesAndRestart(value ? "RADE on" : "RADE off");
+        ApplyRemoteRade();
+        _remoteAfWindow?.RefreshPath();
+    }
+
+    /// <summary>Remote path is Digital with RADE V2 ticked (own devices + Mic vol).</summary>
+    internal bool RemoteRadePath => RemoteDigitalAudio && RemoteRadeAudio;
+
+    /// <summary>RADE runs only while Remote is on and the path is Digital.</summary>
+    private void ApplyRemoteRade()
+    {
+        if (RemoteAf == null) return;
+        bool want = RemoteAudio && RemoteDigitalAudio && RemoteRadeAudio;
+        if (!RemoteAf.SetRade(want) && want)
+            MonitorTextBoxText(" RADE V2 could not start (see the Remote window log)");
+        SendRadeModeToServer();
+    }
+
+    private bool? _radeModeSent;
+
+    /// <summary>
+    /// ms-sdr 3.232: RADE V2 on / off, so the radio's foot switch holds TX for the end of over.
+    /// Sent on change and at connect (force).
+    /// </summary>
+    private void SendRadeModeToServer(bool force = false)
+    {
+        bool on = RemoteAf?.RadeOn == true;
+        if (!IsRadioRunning) { _radeModeSent = null; return; }
+        if (!force && _radeModeSent == on) return;
+        _radeModeSent = on;
+        _ = SendRadeModeAsync(on);
+    }
+
+    private async Task SendRadeModeAsync(bool on)
+    {
+        try { await _radioService.SetRadeModeAsync(on).ConfigureAwait(false); }
+        catch (Exception ex) { MonitorTextBoxText($" RADE mode send failed: {ex.Message}"); }
+    }
+
     /// <summary>Master: this PC is the operator seat. Do not grey on Digital.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AudioDeviceButtonText))]
@@ -911,6 +961,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         PushAudioToRadio(value ? "R-path→D" : "R-path→P");
         ApplyRemoteAfDevicesAndRestart(value ? "R-path→D" : "R-path→P");
         if (value) StartRemoteCat(); else StopRemoteCat();
+        ApplyRemoteRade();
         _remoteAfWindow?.RefreshPath();
         NotifyMainOperatePower();
         OnPropertyChanged(nameof(AudioDeviceButtonText));
@@ -967,9 +1018,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RemoteAf.Log += OnRemoteAfEngineLog;
         RemoteAf.PlayVolume = SpectrumWaterfallSettings.RemotePlayVolume / 100f;
         /* R-Digital: WSJT/VAC already has Pwr. Don't apply the phones Mic slider (default 80). */
-        RemoteAf.MicVolume = SpectrumWaterfallSettings.RemoteMicVolumeLinear(RemoteDigitalAudio);
+        RemoteAf.MicVolume = SpectrumWaterfallSettings.RemoteMicVolumeLinear(RemoteDigitalAudio, RemoteRadePath);
         RemoteAf.PlayMuted = SpectrumWaterfallSettings.RemotePlayMute;
         ApplyRemoteAfDevices();
+        ApplyRemoteRade();
         // Before capture, so the first Digital receive packets are already silence.
         RemoteAf.ApplyDigitalGuard(RemoteDigitalAudio, PttOn || TuneMode);
         try
@@ -977,7 +1029,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RemoteAf.StartRx();
             string host = RemoteMicHost();
             RemoteAf.StartMic(host);
-            string seat = RemoteDigitalAudio ? "Digital VAC" : "Phones";
+            string seat = RemoteDigitalAudio ? (RemoteAf.RadeOn ? "Digital RADE V2" : "Digital VAC") : "Phones";
             MonitorTextBoxText($" Remote AF started ({reason}) {seat} TX host={host}:9101 play={RemoteAf.PlayDeviceIndex} mic={RemoteAf.MicDeviceIndex} micVol={RemoteAf.MicVolume:0.00}");
         }
         catch (Exception ex)
@@ -1000,6 +1052,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         StopRemoteCat();
         try { RemoteAf?.Stop(); } catch { /* ignore */ }
+        try { RemoteAf?.SetRade(false); } catch { /* ignore */ }
+        SendRadeModeToServer();
         if (closeWindow)
             CloseRemoteAfWindow();
     }
@@ -1078,7 +1132,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         int mic = ResolveRemoteMicDevice();
         RemoteAf.PlayDeviceIndex = play;
         RemoteAf.MicDeviceIndex = mic;
-        if (RemoteDigitalAudio)
+        if (RemoteRadePath)
+        {
+            RemoteAf.ApplyEq(false, 0, 0, 0);
+            MonitorTextBoxText($" RADE V2 play idx={play} mic idx={mic}");
+        }
+        else if (RemoteDigitalAudio)
         {
             RemoteAf.ApplyEq(false, 0, 0, 0);
             MonitorTextBoxText($" Digital VAC play idx={play} mic idx={mic}");
@@ -1099,7 +1158,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!RemoteAudio || RemoteAf == null) return;
         ApplyRemoteAfDevices();
-        RemoteAf.MicVolume = SpectrumWaterfallSettings.RemoteMicVolumeLinear(RemoteDigitalAudio);
+        RemoteAf.MicVolume = SpectrumWaterfallSettings.RemoteMicVolumeLinear(RemoteDigitalAudio, RemoteRadePath);
         RestartRemoteAfRx();
         RestartRemoteAfMic();
         MonitorTextBoxText($" Remote AF devices restarted ({reason})");
@@ -1112,6 +1171,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal int ResolveRemotePlayDevice()
     {
         var devs = RemoteAfEngine.PlayDevices;
+        if (RemoteRadePath)
+        {
+            // RADE: own saved headset, else the Phones headset (never the VB cable by default).
+            int r = FindSavedAfDevice(devs, SpectrumWaterfallSettings.RemoteRadePlayDeviceName);
+            if (r < 0) r = FindSavedAfDevice(devs, SpectrumWaterfallSettings.RemotePlayDeviceName);
+            return r >= 0 ? r : SpectrumWaterfallSettings.RemotePlayDeviceIndex;
+        }
         if (RemoteDigitalAudio)
         {
             int i = FindSavedAfDevice(devs, SpectrumWaterfallSettings.RemoteDigiPlayDeviceName);
@@ -1127,6 +1193,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal int ResolveRemoteMicDevice()
     {
         var devs = RemoteAfEngine.MicDevices;
+        if (RemoteRadePath)
+        {
+            int r = FindSavedAfDevice(devs, SpectrumWaterfallSettings.RemoteRadeMicDeviceName);
+            if (r < 0) r = FindSavedAfDevice(devs, SpectrumWaterfallSettings.RemoteMicDeviceName);
+            return r >= 0 ? r : SpectrumWaterfallSettings.RemoteMicDeviceIndex;
+        }
         if (RemoteDigitalAudio)
         {
             int i = FindSavedAfDevice(devs, SpectrumWaterfallSettings.RemoteDigiMicDeviceName);
@@ -1147,7 +1219,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (d.Index == index) { name = d.Name ?? ""; break; }
         }
-        if (RemoteDigitalAudio)
+        if (RemoteRadePath)
+        {
+            if (play) SpectrumWaterfallSettings.RemoteRadePlayDeviceName = name;
+            else SpectrumWaterfallSettings.RemoteRadeMicDeviceName = name;
+        }
+        else if (RemoteDigitalAudio)
         {
             if (play) SpectrumWaterfallSettings.RemoteDigiPlayDeviceName = name;
             else SpectrumWaterfallSettings.RemoteDigiMicDeviceName = name;
@@ -1163,7 +1240,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SpectrumWaterfallSettings.RemoteMicDeviceName = name;
         }
         try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
-        MonitorTextBoxText($" Remote {(RemoteDigitalAudio ? "Digital" : "Phones")} {(play ? "play" : "mic")} saved: {(name.Length > 0 ? name : "(default)")}");
+        MonitorTextBoxText($" Remote {(RemoteRadePath ? "RADE V2" : RemoteDigitalAudio ? "Digital" : "Phones")} {(play ? "play" : "mic")} saved: {(name.Length > 0 ? name : "(default)")}");
     }
 
     /// <summary>Exact saved-name match (empty = none).</summary>
@@ -1499,6 +1576,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (value)
+            RemoteAf?.RadeResume();           // new RADE over at key-down
+        else if (_radeEooCts != null)
+        {
+            _radeEooCts.Cancel();             // unkeyed some other way (SWR, disconnect): no hold
+            _radeEooCts = null;
+        }
+        if (!value)
+            RadeEndOfOverActive = false;
+
         RadioState.IsTransmitting = value;
         if (!_suppressTransmitCommands && !TxSetByServer)
             _ = _radioService.SetTransmitAsync(value);
@@ -1517,7 +1604,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void UpdateRemoteDigitalTxGuard()
     {
         bool inDigital = RemoteAudio && RemoteDigitalAudio;
-        bool keyed = PttOn || TuneMode;
+        // RADE V2 (2026-12-06): the radio's PTT / foot switch (MKII PTT firmware, ms-sdr 0xBC)
+        // keys the radio itself; send RADE then too, like the client PTT button.
+        bool keyed = PttOn || TuneMode || (TxSetByServer && RemoteRadePath);
         bool guard = inDigital && keyed;
         RemoteAf?.ApplyDigitalGuard(inDigital, keyed);
         if (guard == _remoteTxGuard)
@@ -1560,6 +1649,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ToggleTuneCommand.NotifyCanExecuteChanged();
         TogglePttCommand.NotifyCanExecuteChanged();
         UpdateShowExternalSwrFace();   // cmd-121 port: CAT TX shows the FWD / SWR face too
+        if (value)
+            RemoteAf?.RadeResume();    // foot switch down: new RADE over
+        else if (!PttOn)
+            RadeEndOfOverActive = false;   // ms-sdr unkeyed after the foot switch end of over
+        UpdateRemoteDigitalTxGuard();  // RADE: foot switch sends RADE and mutes receive
     }
 
     [ObservableProperty] private bool _ampOn;
@@ -2407,6 +2501,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SplitOn = false;   // lost link / stop: the flag never outlives the session
         else
             _ = SendFmToneSquelchAsync("connect");   // servers start with tone off, squelch from their ini
+        SendRadeModeToServer(force: true);           // ms-sdr 3.232: forgets RADE at session release
         RefreshVfoRow();
     }
 
@@ -2896,6 +2991,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             IsDigitalAudio = mode == 0;
             RemoteAudio = false;
             RemoteDigitalAudio = SpectrumWaterfallSettings.RemoteDigital;
+            RemoteRadeAudio = SpectrumWaterfallSettings.RemoteRade;
             RemoteMonitorAtRadio = SpectrumWaterfallSettings.RemoteMonitorAtRadio;
         }
         finally
@@ -5275,7 +5371,55 @@ public partial class MainViewModel : ObservableObject, IDisposable
             MonitorTextBoxText(" PTT click ignored: WSJT-X / CAT holds transmit");
             return;
         }
+        // RADE end of over (2026-12-06): clicked again during the hold = stay on the air, new over.
+        if (_radeEooCts != null && PttOn)
+        {
+            _radeEooCts.Cancel();
+            _radeEooCts = null;
+            RadeEndOfOverActive = false;
+            RemoteAf?.RadeResume();
+            MonitorTextBoxText(" RADE V2: end of over cancelled, still transmitting");
+            return;
+        }
+        // RADE on: send the end-of-over frame, then unkey after it has reached the radio.
+        if (PttOn && !_swrTxInhibited && RemoteAudio && RemoteRadePath && RemoteAf?.RadeOn == true)
+        {
+            StartRadeEndOfOver();
+            return;
+        }
         PttOn = !PttOn;
+    }
+
+    /// <summary>
+    /// Hold after a RADE PTT release: 120 ms end-of-over frame + client queue (~100 ms) +
+    /// server transmit buffer (200 ms on zero2) + margin. Only the PTT button waits;
+    /// SWR fault, disconnect, close and CAT still unkey at once.
+    /// </summary>
+    private const int RadeEndOfOverHoldMs = 600;
+    private CancellationTokenSource? _radeEooCts;
+
+    /// <summary>PTT light bar orange: RADE end-of-over frame going out, unkey follows (Ron 2026-12-06).</summary>
+    [ObservableProperty]
+    private bool _radeEndOfOverActive;
+
+    private void StartRadeEndOfOver()
+    {
+        var cts = new CancellationTokenSource();
+        _radeEooCts = cts;
+        RadeEndOfOverActive = true;
+        RemoteAf?.RadeEndOfOver();
+        MonitorTextBoxText($" RADE V2: end of over, unkey in {RadeEndOfOverHoldMs} ms");
+        _ = Task.Delay(RadeEndOfOverHoldMs, cts.Token).ContinueWith(t =>
+        {
+            if (t.IsCanceled) return;
+            RunOnUi(() =>
+            {
+                if (_radeEooCts != cts) return;
+                _radeEooCts = null;
+                RadeEndOfOverActive = false;
+                if (PttOn) PttOn = false;
+            });
+        }, TaskScheduler.Default);
     }
 
     [RelayCommand] private void CycleAgc() => AgcLevel = (AgcLevel + 1) % 3;
@@ -8004,6 +8148,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Ownership only. Do not light PTT/TUN or enter TuneMode (host digi TX is not client TUNE).
             TxSetByServer = v;
             MonitorTextBoxText($" TxSetByServer reported: {v} (server owns TX; PTT/TUN not mirrored)");
+            // ms-sdr 3.232: 1 again during the foot switch end of over = switch pressed again, stay on air
+            if (v && RadeEndOfOverActive && _radeEooCts == null)
+            {
+                RadeEndOfOverActive = false;
+                RemoteAf?.RadeResume();
+            }
+        };
+        // ms-sdr 3.232: foot switch released in RADE; TX held ~600 ms by ms-sdr, send the end of over
+        svc.RadeEndOfOverByServer += () =>
+        {
+            if (RemoteAf?.RadeOn != true) return;
+            RadeEndOfOverActive = true;
+            RemoteAf.RadeEndOfOver();
+            MonitorTextBoxText(" RADE V2: foot switch end of over (ms-sdr unkeys in 600 ms)");
         };
 
         // AMP button bidirectional: ms-sdr pushes CMD_SET_PA_BYPASS (0xF7) at start / on change.

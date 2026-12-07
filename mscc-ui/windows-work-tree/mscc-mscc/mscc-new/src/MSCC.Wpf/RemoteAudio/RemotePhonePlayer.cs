@@ -56,6 +56,20 @@ public sealed class RemotePhonePlayer : IDisposable
                 _provider.TxSilence = value;
         }
     }
+    private RadeRxStream? _rade;
+
+    /// <summary>RADE V2 receive decoder (null = plain audio). Kept across player restarts.</summary>
+    public RadeRxStream? Rade
+    {
+        get => _rade;
+        set
+        {
+            _rade = value;
+            if (_provider is not null)
+                _provider.Rade = value;
+        }
+    }
+
     public int BufferedMs
     {
         get
@@ -110,6 +124,7 @@ public sealed class RemotePhonePlayer : IDisposable
             Volume = _volume,
             Muted = _muted,
             TxSilence = _txSilence,
+            Rade = _rade,
         };
 
         Exception? last = null;

@@ -98,6 +98,49 @@ public sealed class RemoteAfEngine : IDisposable
     public string Status =>
         $"RX: {(_rx.IsRunning ? "on" : "off")}  TX: {(_mic.IsRunning ? "on" : "off")}  buf={_player.BufferedMs} ms";
 
+    private RadeSession? _rade;
+
+    public bool RadeOn => _rade != null;
+
+    /// <summary>PTT released with RADE on: send the end-of-over frame after the current one.</summary>
+    public void RadeEndOfOver() => _rade?.Tx.RequestEndOfOver();
+
+    /// <summary>Key-down (or PTT again during the end-of-over hold): start a new RADE over.</summary>
+    public void RadeResume() => _rade?.Tx.Resume();
+
+    /// <summary>RADE V2 receive state for the window, or "" when RADE is off.</summary>
+    public string RadeStatus => _rade != null ? RadeSession.Status() : "";
+
+    /// <summary>
+    /// Turn RADE V2 on or off for both directions. On: mic -> RADE modem audio, radio
+    /// audio -> decoded speech. Returns false (and logs why) if the RADE DLLs can't open.
+    /// </summary>
+    public bool SetRade(bool on)
+    {
+        if (on == (_rade != null))
+            return true;
+        if (!on)
+        {
+            _mic.Rade = null;
+            _player.Rade = null;
+            _rade.Dispose();
+            _rade = null;
+            Log?.Invoke("RADE V2 off");
+            return true;
+        }
+        var session = RadeSession.Open(out string error);
+        if (session == null)
+        {
+            Log?.Invoke("RADE V2 NOT started: " + error);
+            return false;
+        }
+        _rade = session;
+        _player.Rade = session.Rx;
+        _mic.Rade = session.Tx;
+        Log?.Invoke("RADE V2 on: radio in USB, talk with PTT; phones are quiet until sync");
+        return true;
+    }
+
     public static IReadOnlyList<(int Index, string Name)> PlayDevices => RemotePhonePlayer.ListPlayDevices();
     public static IReadOnlyList<(int Index, string Name)> MicDevices => RemoteMicSender.ListCaptureDevices();
 
@@ -123,5 +166,9 @@ public sealed class RemoteAfEngine : IDisposable
     public void ApplyEq(bool enabled, float lowDb, float midDb, float highDb)
         => _player.Eq.ApplySettings(enabled, lowDb, midDb, highDb);
 
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Stop();
+        SetRade(false);
+    }
 }

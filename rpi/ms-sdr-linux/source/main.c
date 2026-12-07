@@ -1,6 +1,7 @@
 #include "extern.h"
 #define _CRT_SECURE_NO_WARNINGS 1
 #include <math.h>
+#include <time.h>   /* 3.232: clock_gettime (RADE end-of-over hold) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>
@@ -110,6 +111,9 @@ uint8_t G_Tune = FALSE;
 uint8_t G_PTT = FALSE;
 uint8_t G_PTT_Switch_Allow = TRUE;
 uint8_t G_PTT_Switch_Active = 0;
+/* 3.232: the client runs RADE V2 voice (client sends 0xBC 1 / 0). Foot switch release then
+ * holds TX for RADE_EOO_HOLD_MS so the client's end-of-over frame goes out (Manage_MKII_PTT_Switch). */
+volatile uint8_t G_rade_mode = FALSE;
 uint8_t G_Allow_Log_Write = TRUE;
 uint8_t G_Threads_Started = FALSE;
 int G_major_version = 0;
@@ -690,6 +694,28 @@ int Tune_button(int on_off, uint8_t allow_MKII_PTT_Switch) {
     return on_off;
 }
 
+/* 3.232: foot switch key / unkey as before (Set_PTT, cores, client 0xBC = G_PTT). */
+static void Ptt_switch_apply(int tx_mode) {
+    Set_PTT(tx_mode, TRUE);
+    /* 2026-11-19: real state, so a refused TX (SWR meter fault) keeps the cores in RX */
+    SDRcore_recv_send_param(CMD_SET_TX_ON, G_PTT);
+    SDRcore_trans_send_param(CMD_SET_TX_ON, G_PTT);
+    Gui_send_param(CMD_SET_TX_SET_BY_SERVER, G_PTT);
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. Set_PTT. tx_mode: %d\n",
+            line_number++, tx_mode);
+}
+
+static uint64_t ptt_now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)(ts.tv_nsec / 1000000);
+}
+
+/* 3.232 (Ron 2026-12-06): RADE end of over from the foot switch. The client's encoder needs
+ * ~120 ms for the end-of-over frame plus its queue and trans's buffer before RF stops. */
+#define RADE_EOO_HOLD_MS 600
+
 void *Manage_MKII_PTT_Switch(void *my_parm) {
     (void)my_parm;
     Set_Thread_Name("ptt-switch");
@@ -699,6 +725,8 @@ void *Manage_MKII_PTT_Switch(void *my_parm) {
     uint8_t ptt = FALSE;   /* the radio answers 1 byte */
     int read_failing = FALSE;
     int sleep_time = 20;   /* ms (delayMicroseconds = Sleep, ms); was 1 (Ron, 2026-10-24) */
+    int rade_hold = FALSE;          /* 3.232: switch released, TX held for the RADE end of over */
+    uint64_t rade_hold_until = 0;
 
     while (G_all_threads_run) {
         if (G_PTT_Switch_Allow == TRUE) {
@@ -720,16 +748,41 @@ void *Manage_MKII_PTT_Switch(void *my_parm) {
                             line_number++);
                 }
                 tx_mode = ptt ? TRUE : FALSE;
-                if (previous_tx_mode != tx_mode) {
-                    Set_PTT(tx_mode, TRUE);
-                    /* 2026-11-19: real state, so a refused TX (SWR meter fault) keeps the cores in RX */
-                    SDRcore_recv_send_param(CMD_SET_TX_ON, G_PTT);
-                    SDRcore_trans_send_param(CMD_SET_TX_ON, G_PTT);
-                    Gui_send_param(CMD_SET_TX_SET_BY_SERVER, G_PTT);
-                    previous_tx_mode = tx_mode;
-                    print_time(0);
-                    fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. Set_PTT. tx_mode: %d\n",
-                            line_number++, tx_mode);
+                if (rade_hold) {
+                    /* 3.232: switch released in RADE; TX held, unkey when the time is up */
+                    if (!G_PTT) {
+                        /* unkeyed meanwhile (SWR fault, client): nothing left to hold */
+                        rade_hold = FALSE;
+                        previous_tx_mode = FALSE;
+                        print_time(0);
+                        fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. RADE hold dropped: TX already off\n",
+                                line_number++);
+                    } else if (tx_mode) {
+                        /* switch pressed again: stay on the air, client starts a new over */
+                        rade_hold = FALSE;
+                        Gui_send_param(CMD_SET_TX_SET_BY_SERVER, 1);
+                        print_time(0);
+                        fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. RADE hold cancelled: switch pressed again\n",
+                                line_number++);
+                    } else if (ptt_now_ms() >= rade_hold_until) {
+                        rade_hold = FALSE;
+                        Ptt_switch_apply(FALSE);
+                        previous_tx_mode = FALSE;
+                    }
+                } else if (previous_tx_mode != tx_mode) {
+                    if (!tx_mode && G_PTT && G_rade_mode) {
+                        /* 3.232: RADE on: tell the client (0xBC 2 = ending; it sends the
+                         * end-of-over frame and shows orange), unkey after RADE_EOO_HOLD_MS */
+                        rade_hold = TRUE;
+                        rade_hold_until = ptt_now_ms() + RADE_EOO_HOLD_MS;
+                        Gui_send_param(CMD_SET_TX_SET_BY_SERVER, 2);
+                        print_time(0);
+                        fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. RADE end of over: unkey in %d ms\n",
+                                line_number++, RADE_EOO_HOLD_MS);
+                    } else {
+                        Ptt_switch_apply(tx_mode);
+                        previous_tx_mode = tx_mode;
+                    }
                 }
 
             }

@@ -53,7 +53,14 @@
                              Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
                              Checked="Path_Changed"
                              ToolTip="Digital: WSJT-X / fldigi on this PC through the virtual audio cable. MSCC provides TS-2000 CAT."/>
+                <CheckBox x:Name="RadeCheck" Content="RADE V2 voice" Margin="16,0,0,0"
+                          VerticalAlignment="Center"
+                          Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
+                          Checked="Rade_Changed" Unchecked="Rade_Changed"
+                          ToolTip="FreeDV RADE V2 digital voice in MSCC (Digital path only).&#x0a;Pick your headset and mic below, radio in USB, talk with PTT.&#x0a;Phones stay quiet until a RADE signal is in sync."/>
             </StackPanel>
+            <TextBlock x:Name="RadeStatusText" Margin="0,4,0,0" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""/>
             <!-- Named setups (2026-12-04): path + devices + volumes + mute + EQ in one pick -->
             <Grid Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>

@@ -2,6 +2,18 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-06-0 — 2026-12-06  (WPF 12.6.0; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
+
+### Added
+- **RADE V2 digital voice** (FreeDV's radio autoencoder, beta) in Remote Digital: tick **RADE V2 voice** beside Digital in the Remote AF window, radio in USB. Your voice is encoded on this PC and sent as the RADE signal; received RADE is decoded to the phones (quiet until sync; the window shows sync, SNR and which way to move the dial). RADE has its own play / mic devices and its own setups (Phones, Digital and RADE each come back to the last setup used). Mic vol sets the voice level into the encoder; the RADE signal goes out at a fixed level, so the server ALC stays at 0 and SSB power sets the power.
+- **End of over:** releasing PTT in RADE sends the RADE end-of-over frame before unkeying, so the other station drops sync at once; the PTT button is orange while it goes out (click PTT again to stay on the air). With the Pi servers (ms-sdr 3.232) the radio's PTT / foot switch does the same; the radio's PTT switch now also sends RADE.
+
+### Changed
+- AMP CAL button row and the Reset config text (12.6.1 build).
+
+### Tested
+- RADE on the air through the radio: transmit power, ALC, end of over (client PTT and foot switch, Pi servers). Not yet tested against another station running FreeDV RADE V2.
+
 ## R12-04-1 — 2026-12-04  (WPF 12.4.1; Windows servers ms-sdr 3.220, recv 3.158, trans 3.162)
 
 ### Changed

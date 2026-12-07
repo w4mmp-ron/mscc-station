@@ -234,6 +234,17 @@ Details and pictures: `.mscc-coord/NOTE-FOR-RON-TX-EDGE-COMB-DAC-SOFT-MUTE-2026-
 - LSB image = no audio low-pass before the DSB mixer (21-24 kHz mic hiss -> opposite sideband).
 - ALC ceiling 0.45 x drive (0.89 since 3.157); meter shows the peak level against the ceiling.
 
+## RADE V2 in the WPF client (12.6.0, 2026-12-06)
+
+- FreeDV RADE V2 (beta) runs in the client only: `mscc-new/native/rade/` has `mscc_rade.c` (a small C
+  shim over librade) and `build-rade.sh` (WSL Debian, MinGW cross-compile of freedv/rade_c, pinned
+  commit in `bin/VERSION.txt`). Built DLLs in `native/rade/bin/` (librade.dll ~30 MB, mscc_rade.dll,
+  libssp-0.dll) are copied to the client output by MSCC.Wpf.csproj. Rebuild them only if rade_c changes.
+- Client code: `src/MSCC.Wpf/RemoteAudio/RadeEngine.cs` (48 kHz <-> 8 / 16 kHz, encoder / decoder,
+  end of over). Transmit level fixed (`ModemGain` 0.9: ALC 0 with the Pi trans Remote Digital gain).
+- Pi ms-sdr 3.232 only: 0xBC from the client = RADE on / off; 0xBC 2 to the client = foot switch end
+  of over (unkey in 600 ms). The Windows ms-sdr doesn't have it (foot switch: no end of over).
+
 ## Open / next
 
 - **Round 1 done 11-01** (ms-sdr 3.189, trans 3.154, client 11.1.0; tested by Stew on several

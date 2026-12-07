@@ -2315,3 +2315,10 @@ Remote Digital TX spurs (Stew's NOTE-FOR-RON-REMOTE-DIGITAL-TX-SPURS-2026-11-17)
 
 - Windows installer R12-04-1: Stew's Windows servers ms-sdr 3.220, recv 3.158, trans 3.162 (taken from his N8VET/multus-mscc R12-03-0 installer), WPF 12.4.1 (renumber of 12.4.0). Pi packages from R12-04-0 reused unchanged.
 - Rule (Ron 2026-12-04): every cut release uses Stew's newest built Windows servers.
+
+## R12-06-0 (2026-12-06)
+
+- Pi ms-sdr 3.232: RADE V2 end of over from the radio's PTT / foot switch. The client sends 0xBC 1 / 0 = RADE on / off (cleared at session release); with RADE on, a foot switch release sends the client 0xBC 2 (end of over) and unkeys after 600 ms on ms-sdr's own timer; pressed again in that time = 0xBC 1, stays keyed. 3.230 / 3.231 (stored CW carrier gate, Geminus seen as PSoC) ship here too.
+- trans 3.169: ALC meter sends 0 when the ALC limit (power) is 0 (it read 100).
+- mscc 1.0.117 arm64 (built on proficio) + armhf (first build on mscc-zero2, 32-bit setup done), Zero 1.0.117+zero1 both; recv 3.160 unchanged.
+- Windows installer R12-06-0: WPF 12.6.0 (RADE V2 in Remote Digital, `native/rade` DLLs, ~30 MB); Stew's Windows servers and PSoC firmware unchanged (his newest is still R12-03-0). The Windows ms-sdr has no foot switch hold.

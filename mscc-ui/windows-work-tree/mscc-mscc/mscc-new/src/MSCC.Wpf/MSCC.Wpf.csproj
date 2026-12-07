@@ -14,6 +14,12 @@
     <Resource Include="mscc-icon-1.ico" />
   </ItemGroup>
 
+  <!-- RADE V2 (2026-12-06): native DLLs built by native/rade/build-rade.sh, copied beside MSCC.Wpf.exe -->
+  <ItemGroup>
+    <None Include="..\..\native\rade\bin\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\native\rade\bin\*-LICENSE.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>

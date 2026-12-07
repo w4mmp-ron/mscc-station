@@ -201,6 +201,7 @@ void Session_Release(void) {
     memset(&G_session_client, 0, sizeof(G_session_client));
     G_MSCC_Initialized = FALSE;
     G_gui_running = 0;
+    G_rade_mode = FALSE;   /* 3.232: the next client says again */
     /*
      * 3.219 (Stew's NOTE-FOR-RON-server-session-release, 2026-11-28): a released server must stop
      * talking to the last client. Before, si_gui kept the last peer and G_Remote_GUI_Attached stayed
@@ -1556,6 +1557,15 @@ void * Command_Processor(void *my_param) {
             if (G_MSCC_Initialized == TRUE) {
                 Gui_send_param(CMD_SET_TRANS_SMETER, s_opcode_data);
             }
+            break;
+
+        case CMD_SET_TX_SET_BY_SERVER:
+            /* 3.232 (Ron 2026-12-06): from the client, 0xBC = RADE V2 voice on (1) / off (0).
+             * RADE on: foot switch release holds TX for the end of over (main.c). */
+            G_rade_mode = t_opcode_data ? TRUE : FALSE;
+            print_time(0);
+            fprintf(G_fp_logfile, "[%d] CMD_SET_TX_SET_BY_SERVER from client: RADE mode %d\n",
+                line_number++, G_rade_mode);
             break;
 
         case CMD_SET_TX_ON:

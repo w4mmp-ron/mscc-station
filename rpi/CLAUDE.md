@@ -37,7 +37,7 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   ATU/PTT split) compare version and md5 with our `radio-psoc-firmware/<tree>/Release/`. Newer -> copy
   his .hex + .cyacd there (stage.ps1 takes the newest per radio into the payload; the Pi .deb takes
   them from the payload). Same -> "unchanged". Never take `original/` (stock firmware). Never rebuild.
-  R12-04-1: all 8 identical to his R12-03-0.
+  R12-04-1 and R12-06-0: all 8 identical to his R12-03-0.
   **Exception (Ron 2026-12-05, option 1): Proficio-Ultimus-MKII-PTT, -MKII-ATU and -Legacy become ours**
   (stored CW carrier 0x15, pcm3060.c; PTT 3.247 / Ultimus 8.247, ATU 4.248 / Ultimus 7.248, Legacy
   1.238 / Ultimus 6.238; Geminus-MKII 2.157 and Geminus-Legacy 5.155 too). Built 2026-12-05,
@@ -62,8 +62,8 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   **Built on mscc-zero2 (32-bit Trixie) since 2026-12-04 (Ron); squireoaks is no longer used.**
   Trixie-built programs need glibc 2.41, so the 32-bit packages are Trixie only (32-bit Bookworm
   not supported; it was never tested). Login: `ssh -i ~/.ssh/proficio_ed25519 ron@mscc-zero2.local`.
-  First time only (not done yet): `sudo apt install -y build-essential libusb-1.0-0-dev` and the
-  PortAudio headers / lib from `rpi/mscc-portaudio/armhf-t64` into `~/mscc-32b/local`.
+  First time only (DONE 2026-12-06): `libusb-1.0-0-dev`, PortAudio headers (from `~/pa-trixie`) and
+  the lib from `rpi/mscc-portaudio/armhf-t64` in `~/mscc-32b/local`; source goes in `~/mscc-32b/src`.
   If any Pi server changed: put the current source in `~/mscc-32b` on mscc-zero2
   (`git archive HEAD rpi/ms-sdr-linux rpi/SDRcore-recv-linux rpi/SDRcore-trans-linux`, old copy to
   `~/mscc-32b/old-<date>/`, strip CR), then in each tree
