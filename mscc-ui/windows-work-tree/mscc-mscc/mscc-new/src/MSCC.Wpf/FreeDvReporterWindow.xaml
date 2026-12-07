@@ -23,7 +23,7 @@
                      Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}"
                      Foreground="{DynamicResource UiInputTextBrush}" VerticalContentAlignment="Center"
                      LostFocus="Settings_LostFocus"
-                     ToolTip="Your callsign as shown on FreeDV Reporter."/>
+                     ToolTip="Your callsign as shown on FreeDV Reporter. RADE also sends it on the air:&#x0a;V1 at the end of each over (first 8 characters), V2 during each over (up to 32, about 4.5 s per 8)."/>
             <TextBlock Text="Grid" VerticalAlignment="Center" FontWeight="SemiBold"
                        Foreground="{DynamicResource UiAccentTextBrush}"/>
             <TextBox x:Name="GridBox" Width="70" Margin="6,0,14,0" MaxLength="8"

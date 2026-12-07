@@ -47,11 +47,15 @@ public partial class MainViewModel
 
     private string? _radeCallSent;
     private float _fdvrLastSnr;
+    private string? _radeLastLogged;
+    private bool _radeSyncLostSinceLog = true;
 
     /// <summary>
-    /// RADE V1 callsign (2026-12-07, freedv-gui format): ours (the FreeDV Reporter callsign) goes
-    /// into every end-of-over; one decoded from another station's end-of-over is logged and,
-    /// with REPORT on, sent to FreeDV Reporter as heard with the last in-sync SNR.
+    /// RADE callsign (2026-12-07, freedv-gui format): ours (the FreeDV Reporter callsign) goes out
+    /// in V1's end of over, or streamed through each V2 over. One decoded from another station is
+    /// logged (once per over: V2 decodes it again every few seconds while they talk) and, with
+    /// REPORT on, every decode goes to FreeDV Reporter as heard with the last in-sync SNR, as
+    /// freedv-gui does (keeps the station highlighted there).
     /// </summary>
     private void RadeCallsignTick(bool report)
     {
@@ -62,11 +66,20 @@ public partial class MainViewModel
             _radeCallSent = call;
             RadeSession.SetCallsign(call);
         }
+        if (RemoteAf.RadeRxInSync(out float inSyncSnr))
+            _fdvrLastSnr = inSyncSnr;
+        else
+            _radeSyncLostSinceLog = true;
         string? heard = RadeSession.PollHeard();
         if (heard == null) return;
         int snr = (int)Math.Round(_fdvrLastSnr);
-        RemoteAfLog?.Invoke($"{RemoteAf.RadeName}: heard {heard} (SNR {snr} dB)");
-        MonitorTextBoxText($" {RemoteAf.RadeName}: heard {heard} (SNR {snr} dB)");
+        if (heard != _radeLastLogged || _radeSyncLostSinceLog)
+        {
+            _radeLastLogged = heard;
+            _radeSyncLostSinceLog = false;
+            RemoteAfLog?.Invoke($"{RemoteAf.RadeName}: heard {heard} (SNR {snr} dB)");
+            MonitorTextBoxText($" {RemoteAf.RadeName}: heard {heard} (SNR {snr} dB)");
+        }
         if (report)
             FreeDvReporter.SendReceive(heard, FdvrMode, snr);
     }

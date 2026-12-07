@@ -89,8 +89,9 @@ public sealed class RadeSession : IDisposable
     private static readonly TimeSpan HeardShown = TimeSpan.FromMinutes(2);
 
     /// <summary>
-    /// V1 (2026-12-07): callsign sent in our end-of-over frame, freedv-gui format
-    /// (up to 8 of A-Z 0-9 /). "" = none. Kept by the DLL across open / close.
+    /// Our callsign, freedv-gui format (A-Z 0-9 /). "" = none. Kept by the DLL across open / close.
+    /// V1 (2026-12-07): sent in the end-of-over frame (first 8 characters).
+    /// V2 (2026-12-07): streamed through each over, up to 32 characters (about 4.5 s per 8).
     /// </summary>
     public static void SetCallsign(string call)
     {
@@ -99,14 +100,14 @@ public sealed class RadeSession : IDisposable
     }
 
     /// <summary>
-    /// V1: a callsign newly decoded from another station's end-of-over (checksum good),
-    /// or null. Poll from one place (the UI timer).
+    /// A callsign newly decoded from another station (checksum good): V1 from its end of over,
+    /// V2 from the text streamed during its over. Null if none. Poll from one place (the UI timer).
     /// </summary>
     public static string? PollHeard()
     {
         try
         {
-            var buf = new byte[16];
+            var buf = new byte[40];
             int count = RadeNative.mrade_heard(buf, buf.Length);
             if (count == s_heardCount) return null;
             bool reopened = count < s_heardCount;   // counter restarts at each open

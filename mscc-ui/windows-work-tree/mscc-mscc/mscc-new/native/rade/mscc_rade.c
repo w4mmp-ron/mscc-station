@@ -21,6 +21,17 @@
 #include "cpu_support.h"
 #include "rade_text.h"   /* fdvtext/: freedv-backend V1 callsign text (BSD-2) */
 
+/* fdvtext2/: freedv-backend radev2-dev V2 callsign text (BSD-2), streamed one BPSK bit per
+   modem frame. Same function names as V1, renamed rade2_text_* by build-rade.sh. */
+rade_text_t rade2_text_create(void);
+void rade2_text_destroy(rade_text_t ptr);
+void rade2_text_generate_tx_string(rade_text_t ptr, const char *str, int strlength);
+float rade2_text_tx_next_symbol(rade_text_t ptr);
+void rade2_text_set_rx_callback(rade_text_t ptr, on_text_rx_t text_rx_fn, void *state);
+void rade2_text_rx_symbol(rade_text_t ptr, float sym);
+void rade2_text_enable_stats_output(rade_text_t ptr, int enable);
+void rade2_text_rx_reset(rade_text_t ptr);
+
 #define MR_EXPORT __declspec(dllexport)
 
 static CRITICAL_SECTION g_tx_cs, g_rx_cs;
@@ -40,12 +51,16 @@ static int g_fargan_ready = 0, g_cont_frames = 0;
 static float g_cont_buf[5 * NB_TOTAL_FEATURES];
 static RADE_COMP g_rx_buf[4096];
 static float g_feat_out[RADE_NB_TOTAL_FEATURES * 16];
-/* V1 callsign in the end-of-over frame (freedv-gui format, fdvtext/rade_text.cpp) */
-static rade_text_t g_text = NULL;
+/* Callsign, freedv-gui formats. V1: in the end-of-over frame (fdvtext/, up to 8 characters).
+   V2: streamed through the over, one bit per modem frame (fdvtext2/, up to 32 characters). */
+static rade_text_t g_text = NULL;      /* V1 */
+static rade_text_t g_text2 = NULL;     /* V2 */
 static int g_v1 = 0;
-static char g_tx_call[16] = "";
-static char g_heard[16] = "";          /* guarded by g_rx_cs */
+static int g_v2_call_set = 0;          /* tx lock: V2 text has a callsign to stream */
+static char g_tx_call[40] = "";
+static char g_heard[40] = "";          /* guarded by g_rx_cs */
 static volatile int g_heard_count = 0;
+static volatile LONG g_text2_rx_reset = 0; /* set by transmit: V2 text receive restarts after our over */
 /* V1 end-of-over soft bits: rade_rx (V1) copies them out without a NULL check */
 static float g_eoo_soft[4096];
 
@@ -89,15 +104,23 @@ static void on_text_rx(rade_text_t rt, const char *txt, int length, void *state)
     g_heard_count++;
 }
 
-/* Put g_tx_call into the V1 end-of-over bits (tx lock held). */
+/* Put g_tx_call into the V1 end-of-over bits, or the V2 streamed text (tx lock held). */
 static void apply_tx_call_locked(void)
 {
-    if (!g_r || !g_text || !g_v1) return;
-    int n = rade_n_eoo_bits(g_r);
-    if (n <= 0 || n > 4096) return;
-    float bits[4096];
-    rade_text_generate_tx_string(g_text, g_tx_call, (int)strlen(g_tx_call), bits, n);
-    rade_tx_set_eoo_bits(g_r, bits);
+    if (!g_r) return;
+    if (g_v1) {
+        if (!g_text) return;
+        int n = rade_n_eoo_bits(g_r);
+        if (n <= 0 || n > 4096) return;
+        float bits[4096];
+        rade_text_generate_tx_string(g_text, g_tx_call, (int)strlen(g_tx_call), bits, n);
+        rade_tx_set_eoo_bits(g_r, bits);
+    } else {
+        g_v2_call_set = 0;
+        if (!g_text2 || g_tx_call[0] == 0) return;
+        rade2_text_generate_tx_string(g_text2, g_tx_call, (int)strlen(g_tx_call));
+        g_v2_call_set = 1;
+    }
 }
 
 static void close_locked(void)
@@ -105,6 +128,8 @@ static void close_locked(void)
     if (g_enc) { lpcnet_encoder_destroy(g_enc); g_enc = NULL; }
     if (g_r) { rade_close(g_r); g_r = NULL; rade_finalize(); }
     if (g_text) { rade_text_destroy(g_text); g_text = NULL; }
+    if (g_text2) { rade2_text_destroy(g_text2); g_text2 = NULL; }
+    g_v2_call_set = 0;
     g_heard[0] = 0;
     g_sync = 0; g_mistune = 0; g_snr = 0.0f; g_foff = 0.0f;
 }
@@ -134,12 +159,21 @@ MR_EXPORT int mrade_open(int v2)
                 g_feat_idx = 0;
                 rx_reset_vocoder();
                 g_v1 = !v2;
-                g_text = rade_text_create();
-                if (g_text) {
-                    rade_text_enable_stats_output(g_text, 0);
-                    rade_text_set_rx_callback(g_text, on_text_rx, NULL);
-                    apply_tx_call_locked();
+                if (g_v1) {
+                    g_text = rade_text_create();
+                    if (g_text) {
+                        rade_text_enable_stats_output(g_text, 0);
+                        rade_text_set_rx_callback(g_text, on_text_rx, NULL);
+                    }
+                } else {
+                    g_text2 = rade2_text_create();
+                    if (g_text2) {
+                        rade2_text_enable_stats_output(g_text2, 0);
+                        rade2_text_set_rx_callback(g_text2, on_text_rx, NULL);
+                    }
                 }
+                g_text2_rx_reset = 0;
+                apply_tx_call_locked();
                 rc = 0;
             }
         }
@@ -185,6 +219,13 @@ MR_EXPORT int mrade_tx(const short *speech, short *out, int out_max)
             &g_features_in[g_feat_idx * RADE_NB_TOTAL_FEATURES], g_arch);
         if (++g_feat_idx >= g_frames_per_mf) {
             g_feat_idx = 0;
+            if (!g_v1) {
+                /* V2: one bit of our (repeating) callsign per modem frame, as freedv-gui */
+                if (g_text2 && g_v2_call_set)
+                    rade_tx_set_data_symbol(g_r, rade2_text_tx_next_symbol(g_text2));
+                /* our over breaks the other station's text stream: restart its receive after */
+                g_text2_rx_reset = 1;
+            }
             int nt = rade_tx(g_r, g_tx_out, g_features_in);
             if (nt > out_max) nt = out_max;
             for (int i = 0; i < nt; i++)
@@ -234,6 +275,8 @@ MR_EXPORT int mrade_rx(const short *in, int n_in, short *out, int out_max)
             g_rx_buf[i].real = in[i] * (2.0f / RADE_INT16_SCALE);
             g_rx_buf[i].imag = 0.0f;
         }
+        if (g_text2 && InterlockedExchange(&g_text2_rx_reset, 0))
+            rade2_text_rx_reset(g_text2);
         int has_eoo = 0;
         int nf = rade_rx(g_r, g_feat_out, &has_eoo, g_eoo_soft, g_rx_buf);
         if (has_eoo) {
@@ -241,6 +284,8 @@ MR_EXPORT int mrade_rx(const short *in, int n_in, short *out, int out_max)
             if (g_v1 && g_text)   /* V1: callsign from the end-of-over soft bits */
                 rade_text_rx(g_text, g_eoo_soft, rade_n_eoo_bits(g_r) / 2);
         }
+        if (nf > 0 && !g_v1 && g_text2)   /* V2: one streamed callsign bit per decoded frame */
+            rade2_text_rx_symbol(g_text2, rade_rx_get_data_symbol(g_r));
 
         struct rade_stats st;
         rade_get_stats(g_r, &st);
@@ -249,8 +294,11 @@ MR_EXPORT int mrade_rx(const short *in, int n_in, short *out, int out_max)
         g_mistune = rade_mistune(g_r);
         g_snr = rade_snrdB_3k_est(g_r);
         g_foff = rade_freq_offset(g_r);
-        if (was_sync && !g_sync)
+        if (was_sync && !g_sync) {
             rx_reset_vocoder(); /* fresh warm-up at the next sync */
+            if (g_text2)        /* position in the text cycle is lost with sync */
+                rade2_text_rx_reset(g_text2);
+        }
 
         int frames = nf / RADE_NB_TOTAL_FEATURES;
         for (int fi = 0; fi < frames; fi++) {
@@ -293,8 +341,8 @@ MR_EXPORT void mrade_status(int *sync, float *snr_db, float *foff_hz, int *mistu
     if (eoo_count) *eoo_count = g_eoo_count;
 }
 
-/* V1: callsign sent in our end-of-over frame (up to 8 of A-Z 0-9 /; "" = none).
-   Kept across open / close. V2: stored, not sent yet. */
+/* Our callsign (A-Z 0-9 /; "" = none). V1: sent in the end-of-over frame (first 8 characters).
+   V2: streamed through each over (up to 32 characters). Kept across open / close. */
 MR_EXPORT void mrade_set_callsign(const char *call)
 {
     init_locks();
@@ -307,7 +355,7 @@ MR_EXPORT void mrade_set_callsign(const char *call)
     LeaveCriticalSection(&g_tx_cs);
 }
 
-/* V1: last callsign decoded from another station's end-of-over (CRC good).
+/* Last callsign decoded from another station (CRC good): V1 end of over, V2 streamed text.
    Copies it to buf (NUL-terminated) and returns how many have been decoded since open. */
 MR_EXPORT int mrade_heard(char *buf, int len)
 {
