@@ -2,6 +2,17 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-07-2 — 2026-12-07  (WPF 12.7.2; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
+
+### Added
+- **RADE V2 callsign**, as FreeDV's RADE V2 work does it (freedv-backend, BSD-2): in V2 your callsign (the Callsign box in the FreeDV Reporter window, up to 32 characters with /) is sent all through each over, one bit per modem frame, about 4.5 s per 8 characters. The other station's callsign is decoded while it talks (about 5 s into its over) and shown as "heard"; an over shorter than about 5 s carries no callsign. The "heard" line is logged once per over; every decode goes to FreeDV Reporter with REPORT on.
+
+### Changed
+- The SNR on the "heard" line now updates with REPORT off too. Callsign box tooltip explains V1 / V2.
+
+### Tested
+- Offline: W4MMP decoded 5.3 s into the over down to about 9 dB SNR; 10-character calls 9 s, VE3/KG6AOV/MM 18 s; V1 unchanged. Not yet tested on the air against a FreeDV V2 station.
+
 ## R12-07-1 — 2026-12-07  (WPF 12.7.1; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
 
 ### Added
