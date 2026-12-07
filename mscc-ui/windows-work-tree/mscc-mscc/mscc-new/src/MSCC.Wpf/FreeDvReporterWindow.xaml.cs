@@ -1,0 +1,208 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using MSCC.Wpf.Reporter;
+using MSCC.Wpf.ViewModels;
+
+namespace MSCC.Wpf;
+
+/// <summary>
+/// FreeDV Reporter station list (Ron 2026-12-07). Shows only stations on the band the client
+/// is on (follows band changes, no band picker), sorted by frequency, transmitting rows red.
+/// Double-click tunes the active VFO to the station's frequency. Callsign / grid / REPORT are
+/// saved in MSCC_Client.ini (FDVR_*).
+/// </summary>
+public partial class FreeDvReporterWindow : Window
+{
+    private static FreeDvReporterWindow? _open;
+
+    /// <summary>True while the window is open (the reporter then stays connected to view).</summary>
+    public static bool IsOpen => _open != null;
+
+    /// <summary>Raised when the window opens or closes (REPORTER button lights while open).</summary>
+    public static event Action? OpenChanged;
+
+    /// <summary>REPORTER button: opens the window, or closes it when it is already open.</summary>
+    public static void Toggle(Window owner, MainViewModel vm)
+    {
+        if (_open != null) { _open.Close(); return; }
+        ShowFor(owner, vm);
+    }
+
+    private readonly MainViewModel _vm;
+    private readonly ListCollectionView _view;
+    private readonly DispatcherTimer _timer;
+    private string _band = "";
+    private bool _loading;
+
+    /// <summary>Opens the window, or brings it to the front.</summary>
+    public static void ShowFor(Window owner, MainViewModel vm)
+    {
+        if (_open != null)
+        {
+            if (_open.WindowState == WindowState.Minimized) _open.WindowState = WindowState.Normal;
+            _open.Activate();
+            return;
+        }
+        _open = new FreeDvReporterWindow(vm) { Owner = owner };
+        _open.Show();
+        OpenChanged?.Invoke();
+    }
+
+    private FreeDvReporterWindow(MainViewModel vm)
+    {
+        InitializeComponent();
+        _vm = vm;
+
+        _loading = true;
+        CallsignBox.Text = SpectrumWaterfallSettings.FdvrCallsign;
+        GridBox.Text = SpectrumWaterfallSettings.FdvrGrid;
+        ReportCheck.IsChecked = SpectrumWaterfallSettings.FdvrReport;
+        BandOnlyCheck.IsChecked = SpectrumWaterfallSettings.FdvrBandOnly;
+        _loading = false;
+
+        double l = SpectrumWaterfallSettings.FdvrLeft, t = SpectrumWaterfallSettings.FdvrTop;
+        if (!double.IsNaN(l) && !double.IsNaN(t) &&
+            l > SystemParameters.VirtualScreenLeft - 50 && l < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50 &&
+            t > SystemParameters.VirtualScreenTop - 20 && t < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 50)
+        {
+            Left = l; Top = t;
+        }
+        else
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
+        if (!double.IsNaN(SpectrumWaterfallSettings.FdvrWidth) && SpectrumWaterfallSettings.FdvrWidth >= MinWidth)
+            Width = SpectrumWaterfallSettings.FdvrWidth;
+        if (!double.IsNaN(SpectrumWaterfallSettings.FdvrHeight) && SpectrumWaterfallSettings.FdvrHeight >= MinHeight)
+            Height = SpectrumWaterfallSettings.FdvrHeight;
+
+        var rep = _vm.FreeDvReporter;
+        _view = new ListCollectionView(rep.Stations)
+        {
+            Filter = o => o is FreeDvStation s && OnOurBand(s),
+            IsLiveFiltering = true,
+            IsLiveSorting = true,
+        };
+        _view.LiveFilteringProperties.Add(nameof(FreeDvStation.FreqHz));
+        _view.LiveSortingProperties.Add(nameof(FreeDvStation.FreqHz));
+        _view.SortDescriptions.Add(new SortDescription(nameof(FreeDvStation.FreqHz), ListSortDirection.Ascending));
+        StationGrid.ItemsSource = _view;
+
+        rep.StatusChanged += UpdateStatus;
+        rep.Stations.CollectionChanged += Stations_CollectionChanged;
+
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _timer.Tick += (_, _) => CheckBand();
+        _timer.Start();
+        CheckBand();
+        UpdateStatus();
+
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            rep.StatusChanged -= UpdateStatus;
+            rep.Stations.CollectionChanged -= Stations_CollectionChanged;
+            SaveSettings();
+            SpectrumWaterfallSettings.FdvrLeft = Left;
+            SpectrumWaterfallSettings.FdvrTop = Top;
+            SpectrumWaterfallSettings.FdvrWidth = Width;
+            SpectrumWaterfallSettings.FdvrHeight = Height;
+            SpectrumWaterfallSettings.Save();
+            _open = null;
+            OpenChanged?.Invoke();
+        };
+    }
+
+    private string CurrentBand() =>
+        MainViewModel.GetBandNameForFrequency(_vm.RadioState.ActiveVfo.FrequencyHz);
+
+    private bool OnOurBand(FreeDvStation s) =>
+        !SpectrumWaterfallSettings.FdvrBandOnly ||
+        s.FreqHz > 0 && _band != "?" && _band != "gen" &&
+        string.Equals(MainViewModel.GetBandNameForFrequency(s.FreqHz), _band, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Band followed from the active VFO; the list refilters when it changes.</summary>
+    private void CheckBand()
+    {
+        string b = CurrentBand();
+        if (b != _band)
+        {
+            _band = b;
+            _view.Refresh();
+        }
+        UpdateStatus();
+    }
+
+    private void UpdateStatus()
+    {
+        var rep = _vm.FreeDvReporter;
+        string bandText = _band is "?" or "gen" or "" ? "no amateur band" : _band;
+        string report = "";
+        if (SpectrumWaterfallSettings.FdvrReport)
+        {
+            if (CallsignBox.Text.Trim().Length == 0 || GridBox.Text.Trim().Length == 0)
+                report = "   ·   REPORT needs callsign and grid";
+            else if (!_vm.FreeDvRadeActive)
+                report = "   ·   REPORT waits for RADE V2 voice (Remote window)";
+        }
+        if (!SpectrumWaterfallSettings.FdvrBandOnly) bandText = "all bands";
+        StatusText.Text = $"{rep.Status}   ·   {bandText}: {_view.Count} station{(_view.Count == 1 ? "" : "s")}{report}";
+        Title = $"FreeDV Reporter - {bandText}";
+    }
+
+    private void SaveSettings()
+    {
+        if (_loading) return;
+        SpectrumWaterfallSettings.FdvrCallsign = CallsignBox.Text.Trim().ToUpperInvariant();
+        SpectrumWaterfallSettings.FdvrGrid = GridBox.Text.Trim();
+        SpectrumWaterfallSettings.FdvrReport = ReportCheck.IsChecked == true;
+    }
+
+    private void Settings_LostFocus(object sender, RoutedEventArgs e)
+    {
+        SaveSettings();
+        SpectrumWaterfallSettings.Save();
+        UpdateStatus();
+    }
+
+    private void Report_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SaveSettings();
+        SpectrumWaterfallSettings.Save();
+        UpdateStatus();
+    }
+
+    private void BandOnly_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SpectrumWaterfallSettings.FdvrBandOnly = BandOnlyCheck.IsChecked == true;
+        SpectrumWaterfallSettings.Save();
+        _view.Refresh();
+        UpdateStatus();
+    }
+
+    private void StationGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Only a double-click on a row (not the header or scroll bar).
+        var dep = e.OriginalSource as DependencyObject;
+        while (dep != null && dep is not DataGridRow)
+            dep = dep is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(dep) : LogicalTreeHelper.GetParent(dep);
+        if (dep is not DataGridRow row || row.Item is not FreeDvStation st) return;
+        if (st.FreqHz <= 0) return;
+        if (!_vm.IsRadioRunning)
+        {
+            StatusText.Text = "Not connected to the radio - can't tune.";
+            return;
+        }
+        _vm.TuneToFrequency(st.FreqHz);
+        _vm.MonitorTextBoxText($" FreeDV Reporter: tuned to {st.Callsign} {st.FrequencyText} MHz");
+    }
+
+    private void Stations_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateStatus();
+}

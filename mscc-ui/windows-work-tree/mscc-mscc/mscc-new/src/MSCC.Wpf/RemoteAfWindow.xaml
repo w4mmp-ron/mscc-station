@@ -58,6 +58,10 @@
                           Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
                           Checked="Rade_Changed" Unchecked="Rade_Changed"
                           ToolTip="FreeDV RADE V2 digital voice in MSCC (Digital path only).&#x0a;Pick your headset and mic below, radio in USB, talk with PTT.&#x0a;Phones stay quiet until a RADE signal is in sync."/>
+                <Button x:Name="ReporterButton" wpf:LightBar.NoBar="True" Content="REPORTER" Style="{StaticResource MsccGoldButtonStyle}"
+                        Margin="16,0,0,0" Padding="8,2" VerticalAlignment="Center"
+                        Click="Reporter_Click"
+                        ToolTip="FreeDV Reporter: press to open, press again to close (green while open).&#x0a;Live FreeDV stations from qso.freedv.org. Double-click a station to tune to it. Report your own station while RADE V2 is on."/>
             </StackPanel>
             <TextBlock x:Name="RadeStatusText" Margin="0,4,0,0" FontSize="11" FontWeight="SemiBold"
                        Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""/>

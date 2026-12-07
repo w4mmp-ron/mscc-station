@@ -111,6 +111,13 @@ public sealed class RemoteAfEngine : IDisposable
     /// <summary>RADE V2 receive state for the window, or "" when RADE is off.</summary>
     public string RadeStatus => _rade != null ? RadeSession.Status() : "";
 
+    /// <summary>RADE V2 receive in sync, with SNR (dB). False when RADE is off or out of sync.</summary>
+    public bool RadeRxInSync(out float snrDb)
+    {
+        snrDb = 0;
+        return _rade != null && RadeSession.TryGetRx(out bool sync, out snrDb) && sync;
+    }
+
     /// <summary>
     /// Turn RADE V2 on or off for both directions. On: mic -> RADE modem audio, radio
     /// audio -> decoded speech. Returns false (and logs why) if the RADE DLLs can't open.

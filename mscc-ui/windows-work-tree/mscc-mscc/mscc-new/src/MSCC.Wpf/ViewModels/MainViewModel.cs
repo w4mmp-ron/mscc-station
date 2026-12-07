@@ -2919,6 +2919,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Client version stamped at build (1.0.N, auto-bumped each build) → AUD/SYS "MSCC:" label
         DisplayVersion = GetClientVersionString();
         MonitorTextBoxText($" MainViewModel initialized (backend: real UDP) client={DisplayVersion}");
+        StartFreeDvReporter();
 
         ToggleVfoCommand = new RelayCommand(ToggleVfo);
         SelectVfoACommand = new RelayCommand(() => SelectVfo(useVfoB: false));
@@ -8820,6 +8821,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _alcIdleTimer = null;
         }
         try { _swrMeter.Dispose(); } catch { /* ignore */ }
+        try { StopFreeDvReporter(); } catch { /* ignore */ }
         try { StopRemoteAf(closeWindow: true); } catch { /* ignore */ }
         try { RemotePhonesLauncher.StopAll(); } catch { /* ignore */ }
         try { RemoteAf?.Dispose(); } catch { /* ignore */ }

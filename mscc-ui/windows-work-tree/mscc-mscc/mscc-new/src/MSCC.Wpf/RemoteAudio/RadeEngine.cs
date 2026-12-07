@@ -66,6 +66,22 @@ public sealed class RadeSession : IDisposable
         return null;
     }
 
+    /// <summary>Receive sync + SNR for FreeDV Reporter. False if the DLL can't answer.</summary>
+    public static bool TryGetRx(out bool sync, out float snrDb)
+    {
+        try
+        {
+            RadeNative.mrade_status(out int s, out snrDb, out _, out _, out _);
+            sync = s != 0;
+            return true;
+        }
+        catch
+        {
+            sync = false; snrDb = 0;
+            return false;
+        }
+    }
+
     /// <summary>Receive state for the window: "SYNC  SNR 12 dB  +3 Hz", "no sync", tuning hint.</summary>
     public static string Status()
     {

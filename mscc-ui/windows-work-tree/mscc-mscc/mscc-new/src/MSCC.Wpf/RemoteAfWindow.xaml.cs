@@ -103,6 +103,8 @@ public partial class RemoteAfWindow : Window
             ApplyEq();
             StatusText.Text = _vm.RemoteAf?.Status ?? "—";
             _radeTimer.Tick += (_, _) => UpdateRadeStatus();
+            FreeDvReporterWindow.OpenChanged += UpdateReporterButton;
+            UpdateReporterButton();
             _radeTimer.Start();
         }
         catch (Exception ex)
@@ -117,6 +119,27 @@ public partial class RemoteAfWindow : Window
         string s = _vm?.RemoteAf?.RadeStatus ?? "";
         RadeStatusText.Text = s;
         RadeStatusText.Visibility = s.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Reporter_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm == null) return;
+        FreeDvReporterWindow.Toggle(Application.Current?.MainWindow ?? this, _vm);
+    }
+
+    /// <summary>REPORTER lit green (like Connect) while the reporter window is open.</summary>
+    private void UpdateReporterButton()
+    {
+        if (FreeDvReporterWindow.IsOpen)
+        {
+            ReporterButton.Background = new SolidColorBrush(Color.FromRgb(0x2E, 0x7D, 0x32));
+            ReporterButton.Foreground = Brushes.White;
+        }
+        else
+        {
+            ReporterButton.ClearValue(BackgroundProperty);
+            ReporterButton.ClearValue(ForegroundProperty);
+        }
     }
 
     private void Rade_Changed(object sender, RoutedEventArgs e)
@@ -167,6 +190,7 @@ public partial class RemoteAfWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _radeTimer.Stop();
+        FreeDvReporterWindow.OpenChanged -= UpdateReporterButton;
         if (WindowState == WindowState.Normal)
         {
             s_left = Left;

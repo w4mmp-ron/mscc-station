@@ -145,6 +145,17 @@ public static class SpectrumWaterfallSettings
     public static bool RemoteDigital { get; set; }
     /// <summary>RADE V2 voice on the Remote Digital path (REMOTE_RADE), kept across starts.</summary>
     public static bool RemoteRade { get; set; }
+    /// <summary>FreeDV Reporter (qso.freedv.org, 2026-12-07): report our station while RADE V2 is on,
+    /// with this callsign + grid (FDVR_*); window position FDVR_LEFT/TOP/WIDTH/HEIGHT (NaN = default).</summary>
+    public static bool FdvrReport { get; set; }
+    /// <summary>Station list shows only the client's band (FDVR_BAND_ONLY, default on).</summary>
+    public static bool FdvrBandOnly { get; set; } = true;
+    public static string FdvrCallsign { get; set; } = "";
+    public static string FdvrGrid { get; set; } = "";
+    public static double FdvrLeft { get; set; } = double.NaN;
+    public static double FdvrTop { get; set; } = double.NaN;
+    public static double FdvrWidth { get; set; } = double.NaN;
+    public static double FdvrHeight { get; set; } = double.NaN;
     /// <summary>RADE V2 keeps its own play / mic device and drive (REMOTE_RADE_*), apart from Digital (VB cable).</summary>
     public static string RemoteRadePlayDeviceName { get; set; } = "";
     public static string RemoteRadeMicDeviceName { get; set; } = "";
@@ -1011,6 +1022,14 @@ public static class SpectrumWaterfallSettings
                         RemoteDigital = ParseIniBool(line, RemoteDigital);
                     if (LineMatchesKey(line, "REMOTE_RADE"))
                         RemoteRade = ParseIniBool(line, RemoteRade);
+                    if (LineMatchesKey(line, "FDVR_REPORT")) FdvrReport = ParseIniBool(line, FdvrReport);
+                    if (LineMatchesKey(line, "FDVR_BAND_ONLY")) FdvrBandOnly = ParseIniBool(line, FdvrBandOnly);
+                    if (LineMatchesKey(line, "FDVR_CALLSIGN")) FdvrCallsign = ParseIniString(line, "");
+                    if (LineMatchesKey(line, "FDVR_GRID")) FdvrGrid = ParseIniString(line, "");
+                    if (LineMatchesKey(line, "FDVR_LEFT")) FdvrLeft = ParseIniDouble(line, FdvrLeft);
+                    if (LineMatchesKey(line, "FDVR_TOP")) FdvrTop = ParseIniDouble(line, FdvrTop);
+                    if (LineMatchesKey(line, "FDVR_WIDTH")) FdvrWidth = ParseIniDouble(line, FdvrWidth);
+                    if (LineMatchesKey(line, "FDVR_HEIGHT")) FdvrHeight = ParseIniDouble(line, FdvrHeight);
                     if (LineMatchesKey(line, "REMOTE_RADE_PLAY_NAME"))
                         RemoteRadePlayDeviceName = ParseIniString(line, "");
                     if (LineMatchesKey(line, "REMOTE_RADE_MIC_NAME"))
@@ -1351,6 +1370,15 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "REMOTE_DIGI_MIC_NAME", RemoteDigiMicDeviceName ?? "");
         UpdateOrAdd(lines, "REMOTE_DIGITAL", RemoteDigital ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_RADE", RemoteRade ? "1" : "0");
+        UpdateOrAdd(lines, "FDVR_REPORT", FdvrReport ? "1" : "0");
+        UpdateOrAdd(lines, "FDVR_BAND_ONLY", FdvrBandOnly ? "1" : "0");
+        UpdateOrAdd(lines, "FDVR_CALLSIGN", (FdvrCallsign ?? "").Replace(";", "").Trim());
+        UpdateOrAdd(lines, "FDVR_GRID", (FdvrGrid ?? "").Replace(";", "").Trim());
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        if (!double.IsNaN(FdvrLeft)) UpdateOrAdd(lines, "FDVR_LEFT", FdvrLeft.ToString(inv));
+        if (!double.IsNaN(FdvrTop)) UpdateOrAdd(lines, "FDVR_TOP", FdvrTop.ToString(inv));
+        if (!double.IsNaN(FdvrWidth)) UpdateOrAdd(lines, "FDVR_WIDTH", FdvrWidth.ToString(inv));
+        if (!double.IsNaN(FdvrHeight)) UpdateOrAdd(lines, "FDVR_HEIGHT", FdvrHeight.ToString(inv));
         UpdateOrAdd(lines, "REMOTE_RADE_PLAY_NAME", RemoteRadePlayDeviceName ?? "");
         UpdateOrAdd(lines, "REMOTE_RADE_MIC_NAME", RemoteRadeMicDeviceName ?? "");
         UpdateOrAdd(lines, "REMOTE_RADE_MIC_VOL", Math.Clamp(RemoteRadeMicVolume, 0, 100).ToString());
