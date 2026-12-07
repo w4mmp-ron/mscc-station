@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace MSCC.Wpf.RemoteAudio;
 
 /// <summary>
-/// RADE V2 (FreeDV radio autoencoder) through mscc_rade.dll (native/rade, built from freedv/rade_c).
+/// RADE V1 or V2 (FreeDV radio autoencoder; V1 added 2026-12-07) through mscc_rade.dll (native/rade, built from freedv/rade_c).
 /// The library holds one RADE context; transmit and receive streams share it.
 /// Both streams work per 48 kHz sample, one sample out for each sample in, so they drop
 /// into the existing mic sender and phones player without changing their timing.
@@ -22,6 +22,10 @@ internal static class RadeNative
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] public static extern int mrade_rx(short[] input, int nIn, short[] output, int outMax);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mrade_status(out int sync, out float snrDb, out float foffHz, out int mistune, out int eooCount);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    public static extern void mrade_set_callsign(string call);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int mrade_heard(byte[] buf, int len);
 }
 
 /// <summary>Opens / closes the native RADE context and makes the two streams.</summary>
@@ -32,23 +36,35 @@ public sealed class RadeSession : IDisposable
     public RadeTxStream Tx { get; private set; } = null!;
     public RadeRxStream Rx { get; private set; } = null!;
 
-    /// <summary>Open RADE V2. Returns null (and the reason) if the DLLs are missing or open fails.</summary>
-    public static RadeSession? Open(out string error)
+    /// <summary>True = RADE V1 (what freedv-gui 2.x sends), false = RADE V2. Not compatible on air.</summary>
+    public bool V1 { get; private set; }
+
+    /// <summary>"RADE V1" / "RADE V2" for logs and status.</summary>
+    public string Name => V1 ? "RADE V1" : "RADE V2";
+
+    /// <summary>Mode of the open session, for the static status calls.</summary>
+    private static volatile string s_name = "RADE V2";
+
+    /// <summary>Open RADE V1 or V2. Returns null (and the reason) if the DLLs are missing or open fails.</summary>
+    public static RadeSession? Open(bool v1, out string error)
     {
         error = "";
         try
         {
-            if (RadeNative.mrade_open(1) != 0)
+            if (RadeNative.mrade_open(v1 ? 0 : 1) != 0)
             {
                 error = "mrade_open failed";
                 return null;
             }
             int speechFrame = RadeNative.mrade_speech_frame();
             int txMax = RadeNative.mrade_tx_max();
+            s_name = v1 ? "RADE V1" : "RADE V2";
             return new RadeSession
             {
-                Tx = new RadeTxStream(speechFrame, txMax),
-                Rx = new RadeRxStream(),
+                V1 = v1,
+                Tx = new RadeTxStream(speechFrame, txMax, v1 ? RadeTxStream.ModemGainV1 : RadeTxStream.ModemGain),
+                // Speech comes out per modem frame: 40 ms (V2) or 120 ms (V1); cushion = frame + margin.
+                Rx = new RadeRxStream(v1 ? 160 : 60),
             };
         }
         catch (DllNotFoundException ex)
@@ -65,6 +81,52 @@ public sealed class RadeSession : IDisposable
         }
         return null;
     }
+
+    private static string s_heardCall = "";
+    private static DateTime s_heardAtUtc;
+    private static int s_heardCount;
+    /// <summary>How long "heard CALL" stays on the status line.</summary>
+    private static readonly TimeSpan HeardShown = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// V1 (2026-12-07): callsign sent in our end-of-over frame, freedv-gui format
+    /// (up to 8 of A-Z 0-9 /). "" = none. Kept by the DLL across open / close.
+    /// </summary>
+    public static void SetCallsign(string call)
+    {
+        try { RadeNative.mrade_set_callsign((call ?? "").Trim().ToUpperInvariant()); }
+        catch { /* old / missing DLL: no callsign */ }
+    }
+
+    /// <summary>
+    /// V1: a callsign newly decoded from another station's end-of-over (checksum good),
+    /// or null. Poll from one place (the UI timer).
+    /// </summary>
+    public static string? PollHeard()
+    {
+        try
+        {
+            var buf = new byte[16];
+            int count = RadeNative.mrade_heard(buf, buf.Length);
+            if (count == s_heardCount) return null;
+            bool reopened = count < s_heardCount;   // counter restarts at each open
+            s_heardCount = count;
+            if (reopened && count == 0) return null;
+            int n = Array.IndexOf(buf, (byte)0);
+            string call = System.Text.Encoding.ASCII.GetString(buf, 0, n < 0 ? buf.Length : n).Trim();
+            if (call.Length == 0) return null;
+            s_heardCall = call;
+            s_heardAtUtc = DateTime.UtcNow;
+            return call;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string HeardSuffix() =>
+        s_heardCall.Length > 0 && DateTime.UtcNow - s_heardAtUtc < HeardShown ? "  ·  heard " + s_heardCall : "";
 
     /// <summary>Receive sync + SNR for FreeDV Reporter. False if the DLL can't answer.</summary>
     public static bool TryGetRx(out bool sync, out float snrDb)
@@ -88,17 +150,19 @@ public sealed class RadeSession : IDisposable
         try
         {
             RadeNative.mrade_status(out int sync, out float snr, out float foff, out int mistune, out _);
+            string name = s_name;
             if (sync != 0)
-                return $"RADE V2: SYNC  SNR {snr:0} dB  {foff:+0;-0;0} Hz";
+                return $"{name}: SYNC  SNR {snr:0} dB  {foff:+0;-0;0} Hz{HeardSuffix()}";
             // Mistune = signal seen but more than 31 Hz off (receiver only pulls +-31 Hz).
             // In USB, audio too high means the dial is too low.
-            return mistune > 0 ? "RADE V2: no sync - signal too high, move the dial UP"
-                 : mistune < 0 ? "RADE V2: no sync - signal too low, move the dial DOWN"
-                 : "RADE V2: no sync";
+            // V1 has no mistune indicator (always 0).
+            return mistune > 0 ? $"{name}: no sync - signal too high, move the dial UP"
+                 : mistune < 0 ? $"{name}: no sync - signal too low, move the dial DOWN"
+                 : $"{name}: no sync{HeardSuffix()}";
         }
         catch
         {
-            return "RADE V2: —";
+            return s_name + ": —";
         }
     }
 
@@ -126,6 +190,12 @@ public sealed class RadeTxStream
     /// </summary>
     public const float ModemGain = 0.9f;
 
+    /// <summary>RADE V1 level (2026-12-07): at 0.9 V1 peaked 1.5 dB above V2 (-5.3 vs -6.8 dBFS),
+    /// so 0.75 puts V1 peaks level with V2 (ALC idle) and RMS within 1 dB.</summary>
+    public const float ModemGainV1 = 0.75f;
+
+    private readonly float _gain;
+
     private readonly FirDecimator _down = new(3, 7200f / 48000f);
     private readonly FirInterpolator _up = new(6, 3600f / 48000f);
     private readonly short[] _speech;
@@ -134,8 +204,9 @@ public sealed class RadeTxStream
     private readonly SampleFifo _out = new(48000);
     private readonly float[] _upScratch = new float[6];
 
-    internal RadeTxStream(int speechFrame, int txMax)
+    internal RadeTxStream(int speechFrame, int txMax, float gain)
     {
+        _gain = gain;
         _speech = new short[Math.Max(1, speechFrame)];
         _modem = new short[Math.Max(1, txMax)];
     }
@@ -188,7 +259,7 @@ public sealed class RadeTxStream
     {
         for (int i = 0; i < n; i++)
         {
-            _up.Push(_modem[i] * (ModemGain / 32768f), _upScratch);
+            _up.Push(_modem[i] * (_gain / 32768f), _upScratch);
             for (int k = 0; k < 6; k++)
                 _out.Write(ToShort(_upScratch[k]));
         }
@@ -204,12 +275,14 @@ public sealed class RadeTxStream
 /// <summary>
 /// Receive: radio audio at 48 kHz in, decoded speech at 48 kHz out (silence when not in sync).
 /// 48k -> 8k (decimate 6) -> mrade_rx in rade_nin() blocks -> 16 kHz speech -> 48k (interpolate 3).
-/// A 60 ms cushion is built before speech plays, and again after any gap.
+/// A cushion (60 ms V2, 160 ms V1) is built before speech plays, and again after any gap.
 /// Called from the playback thread only.
 /// </summary>
 public sealed class RadeRxStream
 {
-    private const int Cushion = 48000 * 60 / 1000;
+    private readonly int Cushion;
+
+    internal RadeRxStream(int cushionMs) => Cushion = 48000 * cushionMs / 1000;
     private readonly FirDecimator _down = new(6, 3600f / 48000f);
     private readonly FirInterpolator _up = new(3, 7200f / 48000f);
     private readonly short[] _modem = new short[4096];
@@ -219,6 +292,58 @@ public sealed class RadeRxStream
     private readonly SampleFifo _out = new(48000);
     private readonly float[] _upScratch = new float[3];
     private bool _playing;
+
+    // Sync statistics (Ron 2026-12-07), counted in 8 kHz modem samples on the playback thread.
+    private const int ModemRate = 8000;
+    private const int RealSyncSamples = ModemRate;   // a sync of 1 s or more counts; shorter = "short"
+    private readonly object _statsLock = new();
+    private bool _inSync;
+    private long _curSamples, _longestSamples, _totalSamples;
+    private int _syncs, _shortSyncs;
+    private volatile bool _resetStats;
+
+    /// <summary>Clear the sync counters (UI thread); done on the playback thread at the next frame.</summary>
+    public void ResetSyncStats() => _resetStats = true;
+
+    /// <summary>Sync counters since RADE opened or the last reset.</summary>
+    public RadeSyncStats GetSyncStats()
+    {
+        lock (_statsLock)
+            return new RadeSyncStats(_syncs, _shortSyncs,
+                _longestSamples / (double)ModemRate,
+                _inSync ? _curSamples / (double)ModemRate : 0,
+                _totalSamples / (double)ModemRate, _inSync);
+    }
+
+    private void CountSync(int modemSamples)
+    {
+        RadeNative.mrade_status(out int sync, out _, out _, out _, out _);
+        lock (_statsLock)
+        {
+            if (_resetStats)
+            {
+                _resetStats = false;
+                _syncs = _shortSyncs = 0;
+                _longestSamples = _totalSamples = 0;
+                _curSamples = 0;   // a sync now running restarts from here
+            }
+            if (sync != 0)
+            {
+                if (!_inSync) { _inSync = true; _curSamples = 0; }
+                long before = _curSamples;
+                _curSamples += modemSamples;
+                _totalSamples += modemSamples;
+                if (before < RealSyncSamples && _curSamples >= RealSyncSamples) _syncs++;
+                if (_curSamples > _longestSamples && _curSamples >= RealSyncSamples) _longestSamples = _curSamples;
+            }
+            else if (_inSync)
+            {
+                _inSync = false;
+                if (_curSamples < RealSyncSamples) _shortSyncs++;
+                _curSamples = 0;
+            }
+        }
+    }
 
     public short Process(short radioSample)
     {
@@ -230,6 +355,7 @@ public sealed class RadeRxStream
             if (_modemCount >= _nin && _nin > 0)
             {
                 int n = RadeNative.mrade_rx(_modem, _modemCount, _speech, _speech.Length);
+                CountSync(_modemCount);
                 _modemCount = 0;
                 _nin = 0;
                 for (int i = 0; i < n; i++)
@@ -258,6 +384,17 @@ public sealed class RadeRxStream
         int v = (int)MathF.Round(x * 32768f);
         return (short)Math.Clamp(v, short.MinValue, short.MaxValue);
     }
+}
+
+/// <summary>RADE receive sync counters: syncs of 1 s or more, shorter ones, longest / current / total seconds.</summary>
+public readonly record struct RadeSyncStats(int Syncs, int ShortSyncs, double LongestSec, double CurrentSec, double TotalSec, bool InSync)
+{
+    public static string Time(double s) => s < 60 ? $"{s:0.0} s" : $"{(int)(s / 60)} m {(int)s % 60:00} s";
+
+    /// <summary>"Syncs 14 (+6 short)  ·  longest 23.6 s  ·  now 4.2 s  ·  total 1 m 52 s"</summary>
+    public override string ToString() =>
+        $"Syncs {Syncs}{(ShortSyncs > 0 ? $" (+{ShortSyncs} short)" : "")}  ·  longest {Time(LongestSec)}" +
+        (InSync ? $"  ·  now {Time(CurrentSec)}" : "") + $"  ·  total {Time(TotalSec)}";
 }
 
 /// <summary>Single-thread ring of int16 samples. Overflow drops the oldest.</summary>

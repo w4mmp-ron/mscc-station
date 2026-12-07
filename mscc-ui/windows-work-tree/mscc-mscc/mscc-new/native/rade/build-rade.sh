@@ -21,9 +21,16 @@ cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE
 make -j8 rade > make.log
 
 OPUS=build_opus-prefix/src/build_opus
-$CC -O2 -Wall -shared -o mscc_rade.dll "$HERE/mscc_rade.c" \
-    -I../src -I$OPUS/dnn -I$OPUS/celt -I$OPUS/include -I$OPUS \
-    -Lsrc -lrade $OPUS/.libs/libopus.a -lm -lssp -static-libgcc
+CXX=x86_64-w64-mingw32-g++
+T="$HERE/fdvtext/pipeline"
+# V1 callsign text (freedv-backend, BSD-2): C++, linked with static libstdc++
+for f in rade_text ldpc_encode ldpc_decode; do
+    $CXX -O2 -std=c++17 -c -o fdv_$f.o "$T/$f.cpp" -I"$T" -I../src -I$OPUS/dnn -I$OPUS/celt -I$OPUS/include -I$OPUS
+done
+$CC -O2 -Wall -c -o mscc_rade.o "$HERE/mscc_rade.c" \
+    -I../src -I"$T" -I$OPUS/dnn -I$OPUS/celt -I$OPUS/include -I$OPUS
+$CXX -shared -o mscc_rade.dll mscc_rade.o fdv_rade_text.o fdv_ldpc_encode.o fdv_ldpc_decode.o \
+    -Lsrc -lrade $OPUS/.libs/libopus.a -lm -lssp -static-libgcc -static-libstdc++ -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
 
 mkdir -p "$HERE/bin"
 cp src/librade.dll mscc_rade.dll "$HERE/bin/"

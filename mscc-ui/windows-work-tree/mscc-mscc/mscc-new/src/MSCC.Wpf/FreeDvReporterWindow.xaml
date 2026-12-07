@@ -8,7 +8,7 @@
         ShowInTaskbar="False"
         Background="#FF1C1C1C" Foreground="{DynamicResource UiWellTextBrush}">
     <!-- FreeDV Reporter (Ron 2026-12-07): live list of FreeDV stations on the band the client is on
-         (qso.freedv.org). Double-click a station to tune to it. REPORT sends our station while RADE V2 is on. -->
+         (qso.freedv.org). Double-click a station to tune to it. REPORT sends our station while RADE (V1 or V2) is on. -->
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -34,7 +34,7 @@
             <CheckBox x:Name="ReportCheck" Content="REPORT my station" VerticalAlignment="Center"
                       Foreground="{DynamicResource UiWellTextBrush}" FontWeight="SemiBold"
                       Checked="Report_Changed" Unchecked="Report_Changed"
-                      ToolTip="Send your frequency, transmit on/off and receive SNR to FreeDV Reporter&#x0a;while RADE V2 voice is on (Remote window). Needs callsign and grid."/>
+                      ToolTip="Send your frequency, transmit on/off and receive SNR to FreeDV Reporter&#x0a;while RADE voice is on (Remote window). Needs callsign and grid."/>
             <CheckBox x:Name="BandOnlyCheck" Content="This band only" Margin="16,0,0,0" VerticalAlignment="Center"
                       Foreground="{DynamicResource UiWellTextBrush}" FontWeight="SemiBold"
                       Checked="BandOnly_Changed" Unchecked="BandOnly_Changed"

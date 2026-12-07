@@ -53,18 +53,28 @@
                              Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
                              Checked="Path_Changed"
                              ToolTip="Digital: WSJT-X / fldigi on this PC through the virtual audio cable. MSCC provides TS-2000 CAT."/>
-                <CheckBox x:Name="RadeCheck" Content="RADE V2 voice" Margin="16,0,0,0"
+                <CheckBox x:Name="RadeCheck" Content="RADE voice" Margin="16,0,0,0"
                           VerticalAlignment="Center"
                           Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
                           Checked="Rade_Changed" Unchecked="Rade_Changed"
-                          ToolTip="FreeDV RADE V2 digital voice in MSCC (Digital path only).&#x0a;Pick your headset and mic below, radio in USB, talk with PTT.&#x0a;Phones stay quiet until a RADE signal is in sync."/>
+                          ToolTip="FreeDV RADE digital voice in MSCC (Digital path only).&#x0a;Pick your headset and mic below, radio in USB, talk with PTT.&#x0a;Phones stay quiet until a RADE signal is in sync."/>
+                <ComboBox x:Name="RadeVersionCombo" Margin="6,0,0,0" FontSize="11" Width="46"
+                          VerticalAlignment="Center" SelectionChanged="RadeVersion_Changed"
+                          ToolTip="RADE version. V1 = what most FreeDV stations send today (freedv-gui 2.x).&#x0a;V2 = FreeDV 3.0 (beta). V1 and V2 can't hear each other: pick the other station's version.">
+                    <ComboBoxItem Content="V1" Tag="1"/>
+                    <ComboBoxItem Content="V2" Tag="2"/>
+                </ComboBox>
                 <Button x:Name="ReporterButton" wpf:LightBar.NoBar="True" Content="REPORTER" Style="{StaticResource MsccGoldButtonStyle}"
                         Margin="16,0,0,0" Padding="8,2" VerticalAlignment="Center"
                         Click="Reporter_Click"
-                        ToolTip="FreeDV Reporter: press to open, press again to close (green while open).&#x0a;Live FreeDV stations from qso.freedv.org. Double-click a station to tune to it. Report your own station while RADE V2 is on."/>
+                        ToolTip="FreeDV Reporter: press to open, press again to close (green while open).&#x0a;Live FreeDV stations from qso.freedv.org. Double-click a station to tune to it. Report your own station while RADE is on."/>
             </StackPanel>
             <TextBlock x:Name="RadeStatusText" Margin="0,4,0,0" FontSize="11" FontWeight="SemiBold"
                        Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""/>
+            <TextBlock x:Name="RadeSyncText" Margin="0,2,0,0" FontSize="11"
+                       Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text="" Cursor="Hand"
+                       MouseLeftButtonUp="RadeSync_Click"
+                       ToolTip="RADE receive since RADE was turned on: syncs of 1 s or more (short false locks in brackets),&#x0a;the longest unbroken sync, the current one, and all time in sync. Click to reset."/>
             <!-- Named setups (2026-12-04): path + devices + volumes + mute + EQ in one pick -->
             <Grid Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>

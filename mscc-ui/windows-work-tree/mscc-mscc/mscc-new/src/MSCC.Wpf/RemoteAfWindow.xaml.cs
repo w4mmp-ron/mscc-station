@@ -119,6 +119,15 @@ public partial class RemoteAfWindow : Window
         string s = _vm?.RemoteAf?.RadeStatus ?? "";
         RadeStatusText.Text = s;
         RadeStatusText.Visibility = s.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        string sync = _vm?.RemoteAf?.RadeSyncLine ?? "";
+        RadeSyncText.Text = sync;
+        RadeSyncText.Visibility = sync.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void RadeSync_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        _vm?.RemoteAf?.ResetRadeSync();
+        AppendLog("RADE sync counters reset");
     }
 
     private void Reporter_Click(object sender, RoutedEventArgs e)
@@ -161,6 +170,15 @@ public partial class RemoteAfWindow : Window
     /// Apply the last setup used of one kind (Phones, Digital, or Digital + RADE), if it still exists.
     /// Returns false when there is none (the caller then just switches as before).
     /// </summary>
+    private void RadeVersion_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_ready || _vm == null) return;
+        bool v1 = (RadeVersionCombo.SelectedItem as ComboBoxItem)?.Tag as string == "1";
+        if (_vm.RemoteRadeV1 != v1)
+            _vm.RemoteRadeV1 = v1;   // reopens RADE if it runs, refreshes the window
+        UpdateRadeStatus();
+    }
+
     private bool TryApplyLastSetup(bool digital, bool rade = false)
     {
         string last = !digital ? SpectrumWaterfallSettings.RemoteLastPhonesSetup
@@ -214,16 +232,18 @@ public partial class RemoteAfWindow : Window
         if (_vm == null) return;
         bool digi = _vm.RemoteDigitalAudio;
         bool rade = digi && _vm.RemoteRadeAudio;
-        Title = rade ? "Remote Digital - RADE V2" : digi ? "Remote Digital" : "Remote Phones";
-        TitleBlock.Text = rade ? "REMOTE DIGITAL - RADE V2" : digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
-        RxHeading.Text = rade ? "RADE V2 RX (decoded speech)" : digi ? "DIGITAL RX" : "PHONES RX";
-        MicHeading.Text = rade ? "RADE V2 MIC TX" : digi ? "DIGITAL MIC TX" : "MIC TX";
+        string rn = _vm.RadeVersionName;
+        Title = rade ? "Remote Digital - " + rn : digi ? "Remote Digital" : "Remote Phones";
+        TitleBlock.Text = rade ? "REMOTE DIGITAL - " + rn : digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
+        RxHeading.Text = rade ? rn + " RX (decoded speech)" : digi ? "DIGITAL RX" : "PHONES RX";
+        MicHeading.Text = rade ? rn + " MIC TX" : digi ? "DIGITAL MIC TX" : "MIC TX";
         VacHint.Text = rade
-            ? "RADE V2: radio in USB, Play = your headset, Mic = your microphone, talk with PTT. Set Mic vol so ALC just moves. Tip: save this as a setup named RADE."
+            ? rn + ": radio in USB, Play = your headset, Mic = your microphone, talk with PTT. Set Mic vol so ALC just moves. Tip: save this as a setup named RADE."
             : digi
             ? "WSJT-X: TS-2000, CAT on the COM in Settings, PTT as on the CAT line below, audio CABLE Output / CABLE Input, Tx ~1500 Hz. Play=CABLE Input, Mic=CABLE Output."
             : "";
         RadeCheck.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
+        RadeVersionCombo.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         VacHint.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         string catPort = _vm.RemoteCat?.PortName ?? CommPortConfig.Load().PortName;
         bool catOpen = _vm.RemoteCat?.IsOpen == true;
@@ -253,6 +273,7 @@ public partial class RemoteAfWindow : Window
         PathPhones.IsChecked = !digi;
         PathDigital.IsChecked = digi;
         RadeCheck.IsChecked = _vm.RemoteRadeAudio;
+        RadeVersionCombo.SelectedIndex = _vm.RemoteRadeV1 ? 0 : 1;
         // Saved name for this path first (Phones and Digital each keep their own).
         SelectByTag(PlayDeviceCombo, _vm.ResolveRemotePlayDevice());
         SelectByTag(MicDeviceCombo, _vm.ResolveRemoteMicDevice());
@@ -453,6 +474,8 @@ public partial class RemoteAfWindow : Window
 
         // 2. ... then the path switch (or a restart on the same path) picks the devices up.
         bool rade = s.Digital && s.Rade;
+        if (rade && _vm.RemoteRadeV1 != s.RadeV1)
+            _vm.RemoteRadeV1 = s.RadeV1;
         if (s.Digital && _vm.RemoteRadeAudio != rade)
             _vm.RemoteRadeAudio = rade;
         if (_vm.RemoteDigitalAudio != s.Digital)
@@ -488,7 +511,7 @@ public partial class RemoteAfWindow : Window
         _lastSetup = s.Name;
         PersistSetups();
         NoteSetupUsed(s);
-        AppendLog($"Setup \"{s.Name}\": {(s.Digital ? (s.Rade ? "Digital + RADE V2" : "Digital") : "Phones")}, play {Show(s.PlayDevice)}, mic {Show(s.MicDevice)}");
+        AppendLog($"Setup \"{s.Name}\": {(s.Digital ? (s.Rade ? (s.RadeV1 ? "Digital + RADE V1" : "Digital + RADE V2") : "Digital") : "Phones")}, play {Show(s.PlayDevice)}, mic {Show(s.MicDevice)}");
     }
 
     private static string Show(string device) => device.Length > 0 ? device : "(default)";
@@ -510,6 +533,7 @@ public partial class RemoteAfWindow : Window
             Name = name,
             Digital = digi,
             Rade = digi && _vm?.RemoteRadeAudio == true,
+            RadeV1 = digi && _vm?.RemoteRadeAudio == true && _vm.RemoteRadeV1,
             PlayDevice = (PlayDeviceCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "",
             MicDevice = (MicDeviceCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "",
             PlayVolume = (int)PlayVolumeSlider.Value,

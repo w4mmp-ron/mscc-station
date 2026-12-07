@@ -14,8 +14,10 @@ public sealed class RemoteAudioSetup
 {
     public string Name { get; set; } = "";
     public bool Digital { get; set; }
-    /// <summary>RADE V2 voice on (Digital path only); stored as PATH "R".</summary>
+    /// <summary>RADE voice on (Digital path only); stored as PATH "R" (V2) or "R1" (V1).</summary>
     public bool Rade { get; set; }
+    /// <summary>RADE V1 instead of V2 (2026-12-07); PATH "R1".</summary>
+    public bool RadeV1 { get; set; }
     public string PlayDevice { get; set; } = "";
     public string MicDevice { get; set; } = "";
     public int PlayVolume { get; set; } = 80;
@@ -72,8 +74,9 @@ public static class RemoteAudioSetupStore
             {
                 Name = p[0].Trim(),
                 Digital = p[1].Trim().Equals("D", StringComparison.OrdinalIgnoreCase)
-                       || p[1].Trim().Equals("R", StringComparison.OrdinalIgnoreCase),
-                Rade = p[1].Trim().Equals("R", StringComparison.OrdinalIgnoreCase),
+                       || p[1].Trim().StartsWith("R", StringComparison.OrdinalIgnoreCase),
+                Rade = p[1].Trim().StartsWith("R", StringComparison.OrdinalIgnoreCase),
+                RadeV1 = p[1].Trim().Equals("R1", StringComparison.OrdinalIgnoreCase),
                 PlayDevice = p[2].Trim(),
                 MicDevice = p[3].Trim(),
                 PlayVolume = Int(p[4], 80),
@@ -96,7 +99,7 @@ public static class RemoteAudioSetupStore
         var lines = new List<string>
         {
             "# MSCC Remote window audio setups (client only)",
-            "# NAME|PATH(P/D/R = Phones / Digital / Digital + RADE V2)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH",
+            "# NAME|PATH(P/D/R/R1 = Phones / Digital / Digital + RADE V2 / Digital + RADE V1)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH",
             "LAST=" + Clean(last),
         };
         foreach (var s in setups)
@@ -104,7 +107,7 @@ public static class RemoteAudioSetupStore
             if (string.IsNullOrWhiteSpace(s.Name))
                 continue;
             lines.Add(string.Join(Sep,
-                Clean(s.Name), s.Digital ? (s.Rade ? "R" : "D") : "P", Clean(s.PlayDevice), Clean(s.MicDevice),
+                Clean(s.Name), s.Digital ? (s.Rade ? (s.RadeV1 ? "R1" : "R") : "D") : "P", Clean(s.PlayDevice), Clean(s.MicDevice),
                 Math.Clamp(s.PlayVolume, 0, 100).ToString(CultureInfo.InvariantCulture),
                 Math.Clamp(s.MicVolume, 0, 100).ToString(CultureInfo.InvariantCulture),
                 s.Mute ? "1" : "0", s.EqOn ? "1" : "0",

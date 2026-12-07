@@ -694,7 +694,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _remoteAfWindow?.RefreshPath();
     }
 
-    /// <summary>Remote path is Digital with RADE V2 ticked (own devices + Mic vol).</summary>
+    /// <summary>RADE version (2026-12-07): true = V1 (what most FreeDV stations send today), false = V2.
+    /// The two are not compatible on air; pick the one the other station uses.</summary>
+    [ObservableProperty]
+    private bool _remoteRadeV1;
+
+    partial void OnRemoteRadeV1Changed(bool value)
+    {
+        if (_suppressAudioDeviceSend) return;
+        SpectrumWaterfallSettings.RemoteRadeV1 = value;
+        try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        ApplyRemoteRade();
+        _remoteAfWindow?.RefreshPath();
+    }
+
+    /// <summary>"RADE V1" / "RADE V2" as chosen (whether or not RADE runs now).</summary>
+    internal string RadeVersionName => RemoteRadeV1 ? "RADE V1" : "RADE V2";
+
+    /// <summary>Remote path is Digital with RADE ticked (own devices + Mic vol).</summary>
     internal bool RemoteRadePath => RemoteDigitalAudio && RemoteRadeAudio;
 
     /// <summary>RADE runs only while Remote is on and the path is Digital.</summary>
@@ -702,8 +719,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (RemoteAf == null) return;
         bool want = RemoteAudio && RemoteDigitalAudio && RemoteRadeAudio;
-        if (!RemoteAf.SetRade(want) && want)
-            MonitorTextBoxText(" RADE V2 could not start (see the Remote window log)");
+        if (!RemoteAf.SetRade(want, RemoteRadeV1) && want)
+            MonitorTextBoxText($" {RadeVersionName} could not start (see the Remote window log)");
         SendRadeModeToServer();
     }
 
@@ -1029,7 +1046,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RemoteAf.StartRx();
             string host = RemoteMicHost();
             RemoteAf.StartMic(host);
-            string seat = RemoteDigitalAudio ? (RemoteAf.RadeOn ? "Digital RADE V2" : "Digital VAC") : "Phones";
+            string seat = RemoteDigitalAudio ? (RemoteAf.RadeOn ? "Digital " + RemoteAf.RadeName : "Digital VAC") : "Phones";
             MonitorTextBoxText($" Remote AF started ({reason}) {seat} TX host={host}:9101 play={RemoteAf.PlayDeviceIndex} mic={RemoteAf.MicDeviceIndex} micVol={RemoteAf.MicVolume:0.00}");
         }
         catch (Exception ex)
@@ -1135,7 +1152,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (RemoteRadePath)
         {
             RemoteAf.ApplyEq(false, 0, 0, 0);
-            MonitorTextBoxText($" RADE V2 play idx={play} mic idx={mic}");
+            MonitorTextBoxText($" {RadeVersionName} play idx={play} mic idx={mic}");
         }
         else if (RemoteDigitalAudio)
         {
@@ -1240,7 +1257,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SpectrumWaterfallSettings.RemoteMicDeviceName = name;
         }
         try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
-        MonitorTextBoxText($" Remote {(RemoteRadePath ? "RADE V2" : RemoteDigitalAudio ? "Digital" : "Phones")} {(play ? "play" : "mic")} saved: {(name.Length > 0 ? name : "(default)")}");
+        MonitorTextBoxText($" Remote {(RemoteRadePath ? RadeVersionName : RemoteDigitalAudio ? "Digital" : "Phones")} {(play ? "play" : "mic")} saved: {(name.Length > 0 ? name : "(default)")}");
     }
 
     /// <summary>Exact saved-name match (empty = none).</summary>
@@ -2993,6 +3010,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RemoteAudio = false;
             RemoteDigitalAudio = SpectrumWaterfallSettings.RemoteDigital;
             RemoteRadeAudio = SpectrumWaterfallSettings.RemoteRade;
+            RemoteRadeV1 = SpectrumWaterfallSettings.RemoteRadeV1;
             RemoteMonitorAtRadio = SpectrumWaterfallSettings.RemoteMonitorAtRadio;
         }
         finally
@@ -5379,7 +5397,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _radeEooCts = null;
             RadeEndOfOverActive = false;
             RemoteAf?.RadeResume();
-            MonitorTextBoxText(" RADE V2: end of over cancelled, still transmitting");
+            MonitorTextBoxText($" {RadeVersionName}: end of over cancelled, still transmitting");
             return;
         }
         // RADE on: send the end-of-over frame, then unkey after it has reached the radio.
@@ -5409,7 +5427,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _radeEooCts = cts;
         RadeEndOfOverActive = true;
         RemoteAf?.RadeEndOfOver();
-        MonitorTextBoxText($" RADE V2: end of over, unkey in {RadeEndOfOverHoldMs} ms");
+        MonitorTextBoxText($" {RadeVersionName}: end of over, unkey in {RadeEndOfOverHoldMs} ms");
         _ = Task.Delay(RadeEndOfOverHoldMs, cts.Token).ContinueWith(t =>
         {
             if (t.IsCanceled) return;
@@ -8162,7 +8180,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (RemoteAf?.RadeOn != true) return;
             RadeEndOfOverActive = true;
             RemoteAf.RadeEndOfOver();
-            MonitorTextBoxText(" RADE V2: foot switch end of over (ms-sdr unkeys in 600 ms)");
+            MonitorTextBoxText($" {RadeVersionName}: foot switch end of over (ms-sdr unkeys in 600 ms)");
         };
 
         // AMP button bidirectional: ms-sdr pushes CMD_SET_PA_BYPASS (0xF7) at start / on change.

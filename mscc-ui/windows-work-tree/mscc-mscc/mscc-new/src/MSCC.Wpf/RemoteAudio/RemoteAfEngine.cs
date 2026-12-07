@@ -102,16 +102,28 @@ public sealed class RemoteAfEngine : IDisposable
 
     public bool RadeOn => _rade != null;
 
+    /// <summary>"RADE V1" / "RADE V2" while RADE runs, else "RADE".</summary>
+    public string RadeName => _rade?.Name ?? "RADE";
+
+    /// <summary>The running session is RADE V1.</summary>
+    public bool RadeV1 => _rade?.V1 == true;
+
     /// <summary>PTT released with RADE on: send the end-of-over frame after the current one.</summary>
     public void RadeEndOfOver() => _rade?.Tx.RequestEndOfOver();
 
     /// <summary>Key-down (or PTT again during the end-of-over hold): start a new RADE over.</summary>
     public void RadeResume() => _rade?.Tx.Resume();
 
-    /// <summary>RADE V2 receive state for the window, or "" when RADE is off.</summary>
+    /// <summary>RADE receive state for the window, or "" when RADE is off.</summary>
     public string RadeStatus => _rade != null ? RadeSession.Status() : "";
 
-    /// <summary>RADE V2 receive in sync, with SNR (dB). False when RADE is off or out of sync.</summary>
+    /// <summary>RADE sync counters line for the window, or "" when RADE is off.</summary>
+    public string RadeSyncLine => _rade != null ? _rade.Rx.GetSyncStats().ToString() : "";
+
+    /// <summary>Clear the RADE sync counters (click on the counter line).</summary>
+    public void ResetRadeSync() => _rade?.Rx.ResetSyncStats();
+
+    /// <summary>RADE receive in sync, with SNR (dB). False when RADE is off or out of sync.</summary>
     public bool RadeRxInSync(out float snrDb)
     {
         snrDb = 0;
@@ -119,32 +131,38 @@ public sealed class RemoteAfEngine : IDisposable
     }
 
     /// <summary>
-    /// Turn RADE V2 on or off for both directions. On: mic -> RADE modem audio, radio
-    /// audio -> decoded speech. Returns false (and logs why) if the RADE DLLs can't open.
+    /// Turn RADE (V1 or V2) on or off for both directions. On: mic -> RADE modem audio, radio
+    /// audio -> decoded speech. Changing V1 / V2 while on reopens RADE.
+    /// Returns false (and logs why) if the RADE DLLs can't open.
     /// </summary>
-    public bool SetRade(bool on)
+    public bool SetRade(bool on, bool v1 = false)
     {
-        if (on == (_rade != null))
+        if (!on && _rade == null)
             return true;
-        if (!on)
+        if (on && _rade != null && _rade.V1 == v1)
+            return true;
+        if (_rade != null)
         {
+            string was = _rade.Name;
             _mic.Rade = null;
             _player.Rade = null;
             _rade.Dispose();
             _rade = null;
-            Log?.Invoke("RADE V2 off");
-            return true;
+            Log?.Invoke(was + " off");
+            if (!on)
+                return true;
         }
-        var session = RadeSession.Open(out string error);
+        string name = v1 ? "RADE V1" : "RADE V2";
+        var session = RadeSession.Open(v1, out string error);
         if (session == null)
         {
-            Log?.Invoke("RADE V2 NOT started: " + error);
+            Log?.Invoke(name + " NOT started: " + error);
             return false;
         }
         _rade = session;
         _player.Rade = session.Rx;
         _mic.Rade = session.Tx;
-        Log?.Invoke("RADE V2 on: radio in USB, talk with PTT; phones are quiet until sync");
+        Log?.Invoke(name + " on: radio in USB, talk with PTT; phones are quiet until sync");
         return true;
     }
 

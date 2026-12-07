@@ -148,7 +148,7 @@ public partial class FreeDvReporterWindow : Window
             if (CallsignBox.Text.Trim().Length == 0 || GridBox.Text.Trim().Length == 0)
                 report = "   ·   REPORT needs callsign and grid";
             else if (!_vm.FreeDvRadeActive)
-                report = "   ·   REPORT waits for RADE V2 voice (Remote window)";
+                report = "   ·   REPORT waits for RADE voice (Remote window)";
         }
         if (!SpectrumWaterfallSettings.FdvrBandOnly) bandText = "all bands";
         StatusText.Text = $"{rep.Status}   ·   {bandText}: {_view.Count} station{(_view.Count == 1 ? "" : "s")}{report}";
