@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.7.0. Draft, 2026-12-07.
+Client version 12.7.6. Draft, 2026-12-07.
 
 <div style="page-break-after: always"></div>
 
@@ -263,7 +263,7 @@ Tunes the active VFO by STEP, when the pointer isn't on a button or slider.
 ### Top buttons
 
 **PTT**  
-Transmit on and off. Red while transmitting. It also turns red when WSJT-X or another CAT program keys the radio; it is then locked until the radio returns to receive. With RADE V2 voice on, PTT turns orange for about half a second after you release it, while the end of over goes out (see RADE V2 voice in Part 7).
+Transmit on and off. Red while transmitting. It also turns red when WSJT-X or another CAT program keys the radio; it is then locked until the radio returns to receive. With RADE voice on, PTT turns orange for about half a second after you release it, while the end of over goes out (see RADE voice in Part 7).
 
 **TUN**  
 A steady carrier at Tune power for tuning an antenna tuner or amplifier. Red while on. Click again to go back to your mode.
@@ -991,23 +991,26 @@ Closes the window.
 
 ### Remote Audio
 
-![The Remote Audio window in Digital with RADE V2 voice](images/remote-audio-window.png)
+![The Remote Audio window in Digital with RADE V1 voice](images/remote-audio-window.png)
 
-*The Remote Audio window, set for Digital with RADE V2 voice ticked (title "Remote Digital - RADE V2"); REPORTER is green because the FreeDV Reporter list is open*
+*The Remote Audio window in Digital with RADE voice on, set to V1 (title "Remote Digital - RADE V1"): in sync at 14 dB, KG5RF's callsign decoded, and the sync counters below. REPORTER is green because the FreeDV Reporter list is open*
 
 Opened with Remote on the left rail, when this PC operates a radio connected to another computer. The radio's audio comes over the network to this PC, and your microphone (or digital program) goes back. The title shows Remote Phones or Remote Digital.
 
 **Phones / Digital**  
 Phones: your headphones and mic on this PC. Digital: WSJT-X, fldigi and so on, on this PC through the virtual audio cable; MSCC provides the TS-2000 CAT. The lines below the heading show how to set up the digital program and which COM port the CAT is on.
 
-**RADE V2 voice** (shown in Digital)  
-FreeDV's RADE V2 digital voice, done inside MSCC: no FreeDV program needed. Tick it to talk RADE with your headset; untick it to go back to plain Digital. See RADE V2 voice below.
+**RADE voice** and **V1 / V2** (shown in Digital)  
+FreeDV's RADE digital voice, done inside MSCC: no FreeDV program needed. Tick RADE voice to talk RADE with your headset; untick it to go back to plain Digital. The box beside it picks the RADE version, V1 or V2. See RADE voice below.
 
 **REPORTER**  
 Opens the FreeDV Reporter station list; press again to close it. Green while the list is open. See FreeDV Reporter below.
 
 **RADE status line** (under the heading, while RADE is on)  
-"SYNC SNR 12 dB +3 Hz" while a RADE signal is decoded. Without sync it says "no sync", or which way to move the dial when a signal is there but too far off.
+"RADE V1: SYNC SNR 14 dB +2 Hz" while a RADE signal is decoded. Without sync it says "no sync", or which way to move the dial when a signal is there but too far off. When a V1 station's callsign is decoded, "heard" and the callsign are added for 2 minutes.
+
+**Sync counters** (the line under the status line)  
+How receive has gone since RADE was turned on: **Syncs** = how many times a signal came into sync for 1 second or more (shorter false locks are counted in brackets as "short"), **longest** = the longest unbroken sync, **now** = the current sync (only while in sync), **total** = all the time in sync. Click the line to set the counters back to 0.
 
 **Setup** with **SAVE**, **SAVE AS**, **DELETE**  
 A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it.
@@ -1033,22 +1036,29 @@ A running count of audio packets. drops, underruns and late should stay at or ne
 **Status line**  
 RX and TX on or off, and the audio buffer (in ms).
 
-### RADE V2 voice
+### RADE voice (V1 and V2)
 
-RADE V2 is FreeDV's newest digital voice (still beta at FreeDV). MSCC turns your voice into the RADE signal on this PC and decodes the RADE signal it receives back into speech, so you need only a headset.
+RADE is FreeDV's newest digital voice. MSCC turns your voice into the RADE signal on this PC and decodes the RADE signal it receives back into speech, so you need only a headset. It does both versions:
+
+- **V1**: what most FreeDV stations send today (FreeDV 2.x, mode RADEV1 on FreeDV Reporter).
+- **V2**: FreeDV 3.0, still beta at FreeDV (mode RADEV2).
+
+V1 and V2 cannot hear each other, and neither works with the older FreeDV modes (700D, 1600 and so on). Pick the version the other station uses: FreeDV Reporter's Mode column shows it.
 
 1. Open Remote on the left rail and pick **Digital**.
-2. Tick **RADE V2 voice**. The first time, choose your headset in **RX Device** and your mic in **Mic**. RADE keeps its own devices and setups, apart from plain Digital (your WSJT-X cable settings stay as they are).
+2. Tick **RADE voice** and pick **V1** or **V2** in the box beside it. The first time, choose your headset in the RX **Device** and your mic in **Mic**. RADE keeps its own devices and setups, apart from plain Digital (your WSJT-X cable settings stay as they are). Tip: save them as a setup named RADE.
 3. Put the radio in **USB** (DIGU) on a FreeDV frequency, for example 14.236 MHz.
 4. Talk with PTT (the button, the foot switch or the radio's PTT).
 
-**Receiving.** The phones stay quiet until a RADE signal is in sync. The status line shows SYNC, the SNR and the offset. The receiver only pulls about ±30 Hz: if the status line says "move the dial UP" or "DOWN", tune a little that way.
+You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new version. The choice is remembered, and setups save it too.
+
+**Receiving.** The phones stay quiet until a RADE signal is in sync. The status line shows SYNC, the SNR and the offset; the line under it counts the syncs (see Sync counters above). The receiver only pulls about ±30 Hz: if the status line says "move the dial UP" or "DOWN", tune a little that way. Below about 5 dB SNR, sync comes and goes and little speech gets through.
 
 **Transmitting.** **Mic vol** sets how loud your voice goes into the RADE encoder. The RADE signal itself always goes out at the same level, so the ALC meter stays at 0 and the SSB power slider sets the power out.
 
 **End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. With the Pi servers the radio's PTT / foot switch does the same.
 
-**Both stations need RADE V2.** RADE V2 does not work with the older RADE V1 or the older FreeDV modes. The other station needs FreeDV 3.0 (or another program) set to RADE V2.
+**Callsign (V1).** In V1 the end of over also carries your callsign, as FreeDV does, so other stations see you in FreeDV Reporter's "heard" column. MSCC takes it from the **Callsign** box in the FreeDV Reporter window (up to 8 letters and numbers), so type it there once, even if you don't tick REPORT. In the same way MSCC decodes the callsign at the end of the other station's over: the status line shows "heard" and the call, and the log box and the main window's message line say so too. RADE V2 sends no callsign yet.
 
 ### FreeDV Reporter
 
@@ -1059,7 +1069,7 @@ RADE V2 is FreeDV's newest digital voice (still beta at FreeDV). MSCC turns your
 Opened and closed with **REPORTER** in the Remote Audio window. A live list of FreeDV stations from qso.freedv.org (the FreeDV Reporter website), updated as they change.
 
 **Callsign, Grid, REPORT my station**  
-Type your callsign and grid square (for example FM19) and tick REPORT to show your own station on FreeDV Reporter. It is sent only while RADE V2 voice is on: your frequency, transmit on and off (as mode RADEV2) and, every 10 seconds while a RADE signal is in sync, the SNR you hear. With RADE off nothing is sent. MSCC does not decode the other station's callsign yet, so your reports show the SNR with a blank callsign.
+Type your callsign and grid square (for example FM19) and tick REPORT to show your own station on FreeDV Reporter. It is sent only while RADE voice is on: your frequency, transmit on and off (as mode RADEV1 or RADEV2, the version you picked) and, every 10 seconds while a RADE signal is in sync, the SNR you hear. With RADE off nothing is sent. In V1, when MSCC decodes the other station's callsign, it reports that call with the SNR, so the station sees you heard it; otherwise the report has a blank callsign. The Callsign box is also the callsign MSCC sends at the end of your V1 overs.
 
 **This band only**  
 Ticked (the default): only stations on the band you are on; the list follows your band changes. Untick it to see every station.
