@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.6.1. Draft, 2026-12-06.
+Client version 12.7.0. Draft, 2026-12-07.
 
 <div style="page-break-after: always"></div>
 
@@ -263,7 +263,7 @@ Tunes the active VFO by STEP, when the pointer isn't on a button or slider.
 ### Top buttons
 
 **PTT**  
-Transmit on and off. Red while transmitting. It also turns red when WSJT-X or another CAT program keys the radio; it is then locked until the radio returns to receive.
+Transmit on and off. Red while transmitting. It also turns red when WSJT-X or another CAT program keys the radio; it is then locked until the radio returns to receive. With RADE V2 voice on, PTT turns orange for about half a second after you release it, while the end of over goes out (see RADE V2 voice in Part 7).
 
 **TUN**  
 A steady carrier at Tune power for tuning an antenna tuner or amplifier. Red while on. Click again to go back to your mode.
@@ -991,14 +991,23 @@ Closes the window.
 
 ### Remote Audio
 
-![The Remote Audio window in Digital](images/remote-audio-window.png)
+![The Remote Audio window in Digital with RADE V2 voice](images/remote-audio-window.png)
 
-*The Remote Audio window, set for Digital (title "Remote Digital")*
+*The Remote Audio window, set for Digital with RADE V2 voice ticked (title "Remote Digital - RADE V2"); REPORTER is green because the FreeDV Reporter list is open*
 
 Opened with Remote on the left rail, when this PC operates a radio connected to another computer. The radio's audio comes over the network to this PC, and your microphone (or digital program) goes back. The title shows Remote Phones or Remote Digital.
 
 **Phones / Digital**  
 Phones: your headphones and mic on this PC. Digital: WSJT-X, fldigi and so on, on this PC through the virtual audio cable; MSCC provides the TS-2000 CAT. The lines below the heading show how to set up the digital program and which COM port the CAT is on.
+
+**RADE V2 voice** (shown in Digital)  
+FreeDV's RADE V2 digital voice, done inside MSCC: no FreeDV program needed. Tick it to talk RADE with your headset; untick it to go back to plain Digital. See RADE V2 voice below.
+
+**REPORTER**  
+Opens the FreeDV Reporter station list; press again to close it. Green while the list is open. See FreeDV Reporter below.
+
+**RADE status line** (under the heading, while RADE is on)  
+"SYNC SNR 12 dB +3 Hz" while a RADE signal is decoded. Without sync it says "no sync", or which way to move the dial when a signal is there but too far off.
 
 **Setup** with **SAVE**, **SAVE AS**, **DELETE**  
 A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it.
@@ -1023,6 +1032,47 @@ A running count of audio packets. drops, underruns and late should stay at or ne
 
 **Status line**  
 RX and TX on or off, and the audio buffer (in ms).
+
+### RADE V2 voice
+
+RADE V2 is FreeDV's newest digital voice (still beta at FreeDV). MSCC turns your voice into the RADE signal on this PC and decodes the RADE signal it receives back into speech, so you need only a headset.
+
+1. Open Remote on the left rail and pick **Digital**.
+2. Tick **RADE V2 voice**. The first time, choose your headset in **RX Device** and your mic in **Mic**. RADE keeps its own devices and setups, apart from plain Digital (your WSJT-X cable settings stay as they are).
+3. Put the radio in **USB** (DIGU) on a FreeDV frequency, for example 14.236 MHz.
+4. Talk with PTT (the button, the foot switch or the radio's PTT).
+
+**Receiving.** The phones stay quiet until a RADE signal is in sync. The status line shows SYNC, the SNR and the offset. The receiver only pulls about ±30 Hz: if the status line says "move the dial UP" or "DOWN", tune a little that way.
+
+**Transmitting.** **Mic vol** sets how loud your voice goes into the RADE encoder. The RADE signal itself always goes out at the same level, so the ALC meter stays at 0 and the SSB power slider sets the power out.
+
+**End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. With the Pi servers the radio's PTT / foot switch does the same.
+
+**Both stations need RADE V2.** RADE V2 does not work with the older RADE V1 or the older FreeDV modes. The other station needs FreeDV 3.0 (or another program) set to RADE V2.
+
+### FreeDV Reporter
+
+![The FreeDV Reporter window](images/freedv-reporter-window.png)
+
+*The FreeDV Reporter window on 20 m, reporting; the red row is a station transmitting*
+
+Opened and closed with **REPORTER** in the Remote Audio window. A live list of FreeDV stations from qso.freedv.org (the FreeDV Reporter website), updated as they change.
+
+**Callsign, Grid, REPORT my station**  
+Type your callsign and grid square (for example FM19) and tick REPORT to show your own station on FreeDV Reporter. It is sent only while RADE V2 voice is on: your frequency, transmit on and off (as mode RADEV2) and, every 10 seconds while a RADE signal is in sync, the SNR you hear. With RADE off nothing is sent. MSCC does not decode the other station's callsign yet, so your reports show the SNR with a blank callsign.
+
+**This band only**  
+Ticked (the default): only stations on the band you are on; the list follows your band changes. Untick it to see every station.
+
+**Status line**  
+Connected (reporting or viewing only), the band and how many stations are shown. It also says when REPORT is waiting for a callsign, a grid or RADE.
+
+**The list**  
+Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time) and the program they run. Sorted by frequency. **Stations transmitting right now are red.**
+
+**Double-click a station** to tune your radio to its frequency.
+
+The list needs the internet; the window keeps a connection to qso.freedv.org only while it is open or while you report.
 
 ### Tuning Knob
 
