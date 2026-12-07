@@ -2,6 +2,16 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-07-1 — 2026-12-07  (WPF 12.7.1; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
+
+### Added
+- **RADE V1 and V2:** the Remote AF window's tick is now **RADE voice**, with a **V1 / V2** box beside it. V1 is what most FreeDV stations send today (FreeDV 2.x); V2 is FreeDV 3.0 (beta). The two can't hear each other: pick the other station's version. Switching while RADE is on restarts RADE in the new version; the choice is saved, and setups save it too. FreeDV Reporter shows your mode as RADEV1 or RADEV2.
+- **V1 callsign** (as FreeDV does it): your callsign (the Callsign box in the FreeDV Reporter window, up to 8 characters) goes out in the end of over. The callsign at the end of the other station's over is decoded: the status line shows "heard CALL" for 2 minutes, the logs say so, and with REPORT on it goes into your FreeDV Reporter report with the SNR. RADE V2 sends no callsign yet. Callsign code from freedv-backend (BSD-2, licence in the install folder).
+- **Sync counters** under the RADE status line: syncs of 1 s or more (short false locks in brackets), the longest sync, the current one and the total time in sync. Click the line to reset.
+
+### Tested
+- On the air in V1: voice both ways, other stations see W4MMP in FreeDV Reporter's heard column, W4MMP decoded WA9WUD and KG5RF, sync counters. V2 unchanged from R12-06-0.
+
 ## R12-07-0 — 2026-12-07  (WPF 12.7.0; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
 
 ### Added
