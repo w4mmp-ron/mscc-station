@@ -50,6 +50,7 @@
                   Background="#FF111111" AlternationCount="2"
                   Foreground="White" BorderBrush="#FF555555" HorizontalGridLinesBrush="#FF333333"
                   MouseDoubleClick="StationGrid_MouseDoubleClick"
+                  Sorting="StationGrid_Sorting"
                   ToolTip="Double-click a station to tune to its frequency.">
             <DataGrid.ColumnHeaderStyle>
                 <Style TargetType="DataGridColumnHeader">

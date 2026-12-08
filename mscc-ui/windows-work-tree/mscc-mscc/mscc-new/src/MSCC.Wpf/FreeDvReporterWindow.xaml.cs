@@ -12,7 +12,7 @@ namespace MSCC.Wpf;
 
 /// <summary>
 /// FreeDV Reporter station list (Ron 2026-12-07). Shows only stations on the band the client
-/// is on (follows band changes, no band picker), sorted by frequency, transmitting rows red.
+/// is on (follows band changes, no band picker), sorted by the column last clicked (sticky, FDVR_SORT), transmitting rows red.
 /// Double-click tunes the active VFO to the station's frequency. Callsign / grid / REPORT are
 /// saved in MSCC_Client.ini (FDVR_*).
 /// </summary>
@@ -89,9 +89,8 @@ public partial class FreeDvReporterWindow : Window
             IsLiveSorting = true,
         };
         _view.LiveFilteringProperties.Add(nameof(FreeDvStation.FreqHz));
-        _view.LiveSortingProperties.Add(nameof(FreeDvStation.FreqHz));
-        _view.SortDescriptions.Add(new SortDescription(nameof(FreeDvStation.FreqHz), ListSortDirection.Ascending));
         StationGrid.ItemsSource = _view;
+        LoadSort();
 
         rep.StatusChanged += UpdateStatus;
         rep.Stations.CollectionChanged += Stations_CollectionChanged;
@@ -185,6 +184,54 @@ public partial class FreeDvReporterWindow : Window
         SpectrumWaterfallSettings.Save();
         _view.Refresh();
         UpdateStatus();
+    }
+
+    // ---- Sticky sort (Ron 2026-12-08): the column + direction clicked is kept while stations
+    // update (live sorting on that column, frequency second) and saved as FDVR_SORT.
+
+    private const string FreqMember = nameof(FreeDvStation.FreqHz);
+
+    private void LoadSort()
+    {
+        string member = FreqMember;
+        var dir = ListSortDirection.Ascending;
+        var parts = (SpectrumWaterfallSettings.FdvrSort ?? "").Split(',');
+        if (parts.Length == 2 && StationGrid.Columns.Any(c => c.SortMemberPath == parts[0].Trim()))
+        {
+            member = parts[0].Trim();
+            if (parts[1].Trim().Equals("D", StringComparison.OrdinalIgnoreCase)) dir = ListSortDirection.Descending;
+        }
+        ApplySort(member, dir);
+    }
+
+    private void ApplySort(string member, ListSortDirection dir)
+    {
+        using (_view.DeferRefresh())
+        {
+            _view.SortDescriptions.Clear();
+            _view.LiveSortingProperties.Clear();
+            _view.SortDescriptions.Add(new SortDescription(member, dir));
+            _view.LiveSortingProperties.Add(member);
+            if (member != FreqMember)
+            {
+                _view.SortDescriptions.Add(new SortDescription(FreqMember, ListSortDirection.Ascending));
+                _view.LiveSortingProperties.Add(FreqMember);
+            }
+        }
+        foreach (var c in StationGrid.Columns)
+            c.SortDirection = c.SortMemberPath == member ? dir : null;
+    }
+
+    private void StationGrid_Sorting(object sender, DataGridSortingEventArgs e)
+    {
+        e.Handled = true;   // we sort the view ourselves so live sorting follows the column
+        string member = e.Column.SortMemberPath;
+        if (string.IsNullOrEmpty(member)) return;
+        var dir = e.Column.SortDirection == ListSortDirection.Ascending
+            ? ListSortDirection.Descending : ListSortDirection.Ascending;
+        ApplySort(member, dir);
+        SpectrumWaterfallSettings.FdvrSort = $"{member},{(dir == ListSortDirection.Descending ? "D" : "A")}";
+        SpectrumWaterfallSettings.Save();
     }
 
     private void StationGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

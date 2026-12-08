@@ -158,6 +158,8 @@ public static class SpectrumWaterfallSettings
     public static double FdvrTop { get; set; } = double.NaN;
     public static double FdvrWidth { get; set; } = double.NaN;
     public static double FdvrHeight { get; set; } = double.NaN;
+    /// <summary>Station list sort, sticky: "Member,A" or "Member,D" (FDVR_SORT, default FreqHz ascending).</summary>
+    public static string FdvrSort { get; set; } = "FreqHz,A";
     /// <summary>RADE V2 keeps its own play / mic device and drive (REMOTE_RADE_*), apart from Digital (VB cable).</summary>
     public static string RemoteRadePlayDeviceName { get; set; } = "";
     public static string RemoteRadeMicDeviceName { get; set; } = "";
@@ -1034,6 +1036,7 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "FDVR_TOP")) FdvrTop = ParseIniDouble(line, FdvrTop);
                     if (LineMatchesKey(line, "FDVR_WIDTH")) FdvrWidth = ParseIniDouble(line, FdvrWidth);
                     if (LineMatchesKey(line, "FDVR_HEIGHT")) FdvrHeight = ParseIniDouble(line, FdvrHeight);
+                    if (LineMatchesKey(line, "FDVR_SORT")) FdvrSort = ParseIniString(line, "FreqHz,A");
                     if (LineMatchesKey(line, "REMOTE_RADE_PLAY_NAME"))
                         RemoteRadePlayDeviceName = ParseIniString(line, "");
                     if (LineMatchesKey(line, "REMOTE_RADE_MIC_NAME"))
@@ -1379,6 +1382,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "FDVR_BAND_ONLY", FdvrBandOnly ? "1" : "0");
         UpdateOrAdd(lines, "FDVR_CALLSIGN", (FdvrCallsign ?? "").Replace(";", "").Trim());
         UpdateOrAdd(lines, "FDVR_GRID", (FdvrGrid ?? "").Replace(";", "").Trim());
+        UpdateOrAdd(lines, "FDVR_SORT", (FdvrSort ?? "").Replace(";", "").Trim());
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         if (!double.IsNaN(FdvrLeft)) UpdateOrAdd(lines, "FDVR_LEFT", FdvrLeft.ToString(inv));
         if (!double.IsNaN(FdvrTop)) UpdateOrAdd(lines, "FDVR_TOP", FdvrTop.ToString(inv));
