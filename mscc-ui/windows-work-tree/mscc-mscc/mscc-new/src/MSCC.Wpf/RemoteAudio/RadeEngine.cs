@@ -227,6 +227,97 @@ public sealed class RadeTxStream
         _resumeRequested = true;
     }
 
+    // ---- Mic check (Ron 2026-12-08, on-air report "a bit raspy"): peak and clipped samples of the
+    // voice going into the encoder, per over, and a 16 kHz WAV of each over (the encoder's own input)
+    // in %LOCALAPPDATA%\MSCC-NET9\rade-tx (newest 10 kept). Watching only: the signal is not changed.
+
+    /// <summary>A mic sample at or above this (absolute) counts as clipped.</summary>
+    private const int ClipLevel = 32700;
+    private const int RecMaxSamples = 16000 * 120;   /* 2 minutes per over */
+    private const int RecKeep = 10;
+
+    private readonly short[] _rec = new short[RecMaxSamples];
+    private int _recCount;
+    private bool _inOver;
+    private int _overPeak;
+    private int _overClips;
+    private long _overSamples;
+    private volatile string _lastSaved = "";
+
+    /// <summary>Folder for the per-over encoder input recordings.</summary>
+    public static string RecordFolder =>
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MSCC-NET9", "rade-tx");
+
+    // Live window (Ron 2026-12-08: real time): peak + clips since the window last polled (~0.5 s).
+    private int _livePeak;
+    private int _liveClips;
+    private int _barPeak;
+
+    /// <summary>True while an over is being sent (key-down to end of over).</summary>
+    public bool InOver => _inOver;
+
+    /// <summary>Peak mic sample since the last call (the level bar polls every 50 ms).</summary>
+    public int PollBarPeak() => Interlocked.Exchange(ref _barPeak, 0);
+
+    /// <summary>
+    /// Real-time mic line, polled by the Remote window (~every 0.5 s; each poll starts a new window).
+    /// Transmitting: "MIC: peak -6 dB", or "MIC: Clipping N" (samples cut in this window).
+    /// Not transmitting: "MIC: -".
+    /// </summary>
+    public string PollMicLine(out bool clipped)
+    {
+        int peak = Interlocked.Exchange(ref _livePeak, 0);
+        int clips = Interlocked.Exchange(ref _liveClips, 0);
+        clipped = false;
+        if (!_inOver) return "MIC: -";
+        if (clips > 0) { clipped = true; return $"MIC: Clipping {clips}"; }
+        return peak > 0 ? $"MIC: peak {20 * Math.Log10(peak / 32768.0):0} dB" : "MIC: silent";
+    }
+
+    private void StartOverCheck()
+    {
+        _recCount = 0;
+        Volatile.Write(ref _overPeak, 0);
+        Volatile.Write(ref _overClips, 0);
+        Interlocked.Exchange(ref _overSamples, 0);
+        _inOver = true;
+    }
+
+    private void EndOverCheck()
+    {
+        if (!_inOver) return;
+        _inOver = false;
+        if (_recCount < 1600) return;   /* under 0.1 s: nothing worth keeping */
+        var copy = new short[_recCount];
+        Array.Copy(_rec, copy, _recCount);
+        string name = $"rade-tx-{DateTime.Now:yyyyMMdd-HHmmss}.wav";
+        _lastSaved = name;
+        Task.Run(() => SaveWav(name, copy));
+    }
+
+    private static void SaveWav(string name, short[] pcm)
+    {
+        try
+        {
+            string dir = RecordFolder;
+            System.IO.Directory.CreateDirectory(dir);
+            using (var fs = new System.IO.FileStream(System.IO.Path.Combine(dir, name), System.IO.FileMode.Create))
+            using (var w = new System.IO.BinaryWriter(fs))
+            {
+                int bytes = pcm.Length * 2;
+                w.Write("RIFF"u8); w.Write(36 + bytes); w.Write("WAVE"u8);
+                w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1);
+                w.Write(16000); w.Write(32000); w.Write((short)2); w.Write((short)16);
+                w.Write("data"u8); w.Write(bytes);
+                foreach (short v in pcm) w.Write(v);
+            }
+            var old = new System.IO.DirectoryInfo(dir).GetFiles("rade-tx-*.wav")
+                .OrderByDescending(f => f.Name).Skip(RecKeep);
+            foreach (var f in old) { try { f.Delete(); } catch { } }
+        }
+        catch { /* a failed recording must never touch transmit */ }
+    }
+
     public short Process(short micSample)
     {
         if (_resumeRequested)
@@ -234,19 +325,34 @@ public sealed class RadeTxStream
             _resumeRequested = false;
             _ended = false;
             _speechCount = 0;
+            StartOverCheck();
         }
         if (_eooRequested && !_ended)
         {
             _eooRequested = false;
             _ended = true;
             _speechCount = 0;
+            EndOverCheck();
             int n = RadeNative.mrade_tx_eoo(_modem, _modem.Length);  /* also drops the partial frame */
             AppendModem(n);
         }
 
+        if (_inOver)
+        {
+            int a = micSample < 0 ? -micSample : micSample;
+            if (a > _overPeak) Volatile.Write(ref _overPeak, a);
+            if (a >= ClipLevel) Interlocked.Increment(ref _overClips);
+            Interlocked.Increment(ref _overSamples);
+            if (a > _livePeak) Volatile.Write(ref _livePeak, a);
+            if (a > _barPeak) Volatile.Write(ref _barPeak, a);
+            if (a >= ClipLevel) Interlocked.Increment(ref _liveClips);
+        }
+
         if (_down.Push(micSample / 32768f, out float s16k) && !_ended)
         {
-            _speech[_speechCount++] = ToShort(s16k);
+            short enc = ToShort(s16k);
+            _speech[_speechCount++] = enc;
+            if (_inOver && _recCount < _rec.Length) _rec[_recCount++] = enc;
             if (_speechCount >= _speech.Length)
             {
                 _speechCount = 0;

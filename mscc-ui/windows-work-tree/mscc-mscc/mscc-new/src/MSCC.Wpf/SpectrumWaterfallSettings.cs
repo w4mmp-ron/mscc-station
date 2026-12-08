@@ -189,6 +189,12 @@ public static class SpectrumWaterfallSettings
     public static float RemoteEqLowDb { get; set; }
     public static float RemoteEqMidDb { get; set; }
     public static float RemoteEqHighDb { get; set; }
+    /// <summary>RADE decoded-speech playback EQ, its own set (Ron 2026-12-08: more treble on RADE
+    /// without changing Phones). REMOTE_RADE_EQ / _LOW / _MID / _HIGH.</summary>
+    public static bool RemoteRadeEqEnabled { get; set; }
+    public static float RemoteRadeEqLowDb { get; set; }
+    public static float RemoteRadeEqMidDb { get; set; }
+    public static float RemoteRadeEqHighDb { get; set; }
 
     // Ship / Reset defaults (cmd-017). HF: field-tuned 20m. LF: not-washed first boot.
     public const float ShipHfHighDb = -40f;   // cmd-070 centre −83.6 (was −30)
@@ -1069,6 +1075,14 @@ public static class SpectrumWaterfallSettings
                         RemoteEqMidDb = ParseIniFloat(line, RemoteEqMidDb);
                     if (LineMatchesKey(line, "REMOTE_EQ_HIGH"))
                         RemoteEqHighDb = ParseIniFloat(line, RemoteEqHighDb);
+                    if (LineMatchesKey(line, "REMOTE_RADE_EQ"))
+                        RemoteRadeEqEnabled = ParseIniBool(line, RemoteRadeEqEnabled);
+                    if (LineMatchesKey(line, "REMOTE_RADE_EQ_LOW"))
+                        RemoteRadeEqLowDb = ParseIniFloat(line, RemoteRadeEqLowDb);
+                    if (LineMatchesKey(line, "REMOTE_RADE_EQ_MID"))
+                        RemoteRadeEqMidDb = ParseIniFloat(line, RemoteRadeEqMidDb);
+                    if (LineMatchesKey(line, "REMOTE_RADE_EQ_HIGH"))
+                        RemoteRadeEqHighDb = ParseIniFloat(line, RemoteRadeEqHighDb);
                     if (LineMatchesKey(line, "HOST_RECENT"))
                     {
                         string raw = ParseIniString(line, "");
@@ -1404,6 +1418,10 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "REMOTE_EQ_LOW", RemoteEqLowDb.ToString("0.0"));
         UpdateOrAdd(lines, "REMOTE_EQ_MID", RemoteEqMidDb.ToString("0.0"));
         UpdateOrAdd(lines, "REMOTE_EQ_HIGH", RemoteEqHighDb.ToString("0.0"));
+        UpdateOrAdd(lines, "REMOTE_RADE_EQ", RemoteRadeEqEnabled ? "1" : "0");
+        UpdateOrAdd(lines, "REMOTE_RADE_EQ_LOW", RemoteRadeEqLowDb.ToString("0.0"));
+        UpdateOrAdd(lines, "REMOTE_RADE_EQ_MID", RemoteRadeEqMidDb.ToString("0.0"));
+        UpdateOrAdd(lines, "REMOTE_RADE_EQ_HIGH", RemoteRadeEqHighDb.ToString("0.0"));
         HostRecent = NormalizeHostRecent(null, HostRecent);
         UpdateOrAdd(lines, "HOST_RECENT", string.Join(",", HostRecent));
 

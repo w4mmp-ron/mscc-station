@@ -120,6 +120,20 @@ public sealed class RemoteAfEngine : IDisposable
     /// <summary>RADE sync counters line for the window, or "" when RADE is off.</summary>
     public string RadeSyncLine => _rade != null ? _rade.Rx.GetSyncStats().ToString() : "";
 
+    /// <summary>Real-time RADE mic line (peak / clipping into the encoder), "" when RADE is off.
+    /// Each call starts a new measuring window (the Remote window polls every 0.5 s).</summary>
+    public int PollRadeBarPeak(out bool transmitting)
+    {
+        transmitting = _rade?.Tx.InOver == true;
+        return _rade != null ? _rade.Tx.PollBarPeak() : 0;
+    }
+
+    public string PollRadeMicLine(out bool clipped)
+    {
+        clipped = false;
+        return _rade != null ? _rade.Tx.PollMicLine(out clipped) : "";
+    }
+
     /// <summary>Clear the RADE sync counters (click on the counter line).</summary>
     public void ResetRadeSync() => _rade?.Rx.ResetSyncStats();
 

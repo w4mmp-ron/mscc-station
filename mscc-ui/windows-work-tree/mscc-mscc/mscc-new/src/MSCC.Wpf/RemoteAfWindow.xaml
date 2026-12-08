@@ -69,12 +69,33 @@
                         Click="Reporter_Click"
                         ToolTip="FreeDV Reporter: press to open, press again to close (green while open).&#x0a;Live FreeDV stations from qso.freedv.org. Double-click a station to tune to it. Report your own station while RADE is on."/>
             </StackPanel>
-            <TextBlock x:Name="RadeStatusText" Margin="0,4,0,0" FontSize="11" FontWeight="SemiBold"
+            <TextBlock x:Name="RadeStatusText" Margin="0,4,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                        Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""/>
-            <TextBlock x:Name="RadeSyncText" Margin="0,2,0,0" FontSize="11"
+            <TextBlock x:Name="RadeSyncText" Margin="0,3,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                        Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text="" Cursor="Hand"
                        MouseLeftButtonUp="RadeSync_Click"
                        ToolTip="RADE receive since RADE was turned on: syncs of 1 s or more (short false locks in brackets),&#x0a;the longest unbroken sync, the current one, and all time in sync. Click to reset."/>
+            <!-- MIC line + level bar on one line (Ron 2026-12-08). Bar: -40..0 dB, fast up, slow down,
+                 peak marker held 1 s. Green to -6 dB, amber to -2 dB, red above / clipping. -->
+            <Grid x:Name="RadeMicRow" Margin="0,3,0,0" Visibility="Collapsed" Cursor="Hand"
+                  Background="Transparent" MouseLeftButtonUp="RadeMic_Click"
+                  ToolTip="Your voice going into the RADE encoder while you transmit: live peak,&#x0a;or Clipping and how many samples were cut. Bar: -40 to 0 dB; aim for peaks near -6 dB (end of green).&#x0a;Clipping: turn Mic vol down. Each over is saved as a WAV. Click to open the folder.">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="170"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="RadeMicText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource UiAccentTextBrush}" Text=""/>
+                <Border Grid.Column="1" Height="12" Margin="8,0,0,0" MaxWidth="260" VerticalAlignment="Center"
+                        Background="#FF151515" BorderBrush="#FF555555" BorderThickness="1" SnapsToDevicePixels="True">
+                    <Grid x:Name="MicBarTrack" ClipToBounds="True">
+                        <Rectangle x:Name="MicBarFill" HorizontalAlignment="Left" Width="0" Fill="#FF2E9D3E"/>
+                        <!-- -6 dB target tick -->
+                        <Rectangle x:Name="MicBarTarget" HorizontalAlignment="Left" Width="1" Fill="#FF888888"/>
+                        <Rectangle x:Name="MicBarHold" HorizontalAlignment="Left" Width="2" Fill="White" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+            </Grid>
             <!-- Named setups (2026-12-04): path + devices + volumes + mute + EQ in one pick -->
             <Grid Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>

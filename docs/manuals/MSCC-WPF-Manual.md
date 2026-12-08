@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.7.2. Draft, 2026-12-07.
+Client version 12.8.6. Draft, 2026-12-08.
 
 <div style="page-break-after: always"></div>
 
@@ -1012,6 +1012,9 @@ Opens the FreeDV Reporter station list; press again to close it. Green while the
 **Sync counters** (the line under the status line)  
 How receive has gone since RADE was turned on: **Syncs** = how many times a signal came into sync for 1 second or more (shorter false locks are counted in brackets as "short"), **longest** = the longest unbroken sync, **now** = the current sync (only while in sync), **total** = all the time in sync. Click the line to set the counters back to 0.
 
+**MIC line and bar** (RADE, under the sync counters)  
+While you transmit: "MIC: peak -6 dB" and a bar showing how loud your voice goes into the RADE encoder. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is -6 dB, where your loudest words should reach. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting. Click the line to open the folder with a recording of each over (see Transmitting below).
+
 **Setup** with **SAVE**, **SAVE AS**, **DELETE**  
 A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it.
 
@@ -1025,7 +1028,7 @@ Silences the audio here without stopping it.
 Keeps the speaker at the radio's computer playing while you operate remotely. Off by default.
 
 **Playback EQ: Low, Mid, High** (±12 dB)  
-Tone control for the received audio (Phones). **Reset EQ** sets all three to 0.
+Tone control for the received audio, in Phones and in RADE (the decoded voice). RADE keeps its own EQ settings, so changing them does not change Phones. High lifts the treble from about 5 kHz. Not shown in plain Digital, so your digital program gets the audio unchanged. **Reset EQ** sets all three to 0.
 
 **MIC TX: Mic and Mic vol**  
 The microphone (or, in Digital, the cable output from your program) sent to the radio, and its level.
@@ -1056,6 +1059,14 @@ You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new
 
 **Transmitting.** **Mic vol** sets how loud your voice goes into the RADE encoder. The RADE signal itself always goes out at the same level, so the ALC meter stays at 0 and the SSB power slider sets the power out.
 
+![Remote Audio window while transmitting RADE V1](images/remote-audio-rade-tx.png)
+
+*Transmitting RADE V1: the MIC bar is green and reaches the grey -6 dB mark, a good level. Playback EQ is on for the decoded voice*
+
+**Setting your mic level.** Key up and talk in your normal voice, watching the MIC bar. Your loudest words should reach the grey mark near the right end. Green is good. Amber now and then is fine. If the bar turns red or the line says "Clipping", turn Mic vol down. If the bar never gets near the grey mark, turn Mic vol up. If Mic vol is already at 100, raise the microphone level in Windows Sound settings, under Recording. A level that is far too low makes RADE sound rough or raspy at the other end. So does background noise such as a fan or an air cleaner, because RADE sends it along with your voice.
+
+MSCC saves each over as a recording (what the RADE encoder heard) in the folder rade-tx under %LOCALAPPDATA%\MSCC-NET9, newest 10 kept. Click the MIC line to open it and listen to yourself.
+
 **End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. With the Pi servers the radio's PTT / foot switch does the same.
 
 **Callsign.** RADE sends your callsign as FreeDV does, so other stations see you in FreeDV Reporter's "heard" column. MSCC takes it from the **Callsign** box in the FreeDV Reporter window, so type it there once, even if you don't tick REPORT. In the same way MSCC decodes the other station's callsign: the status line shows "heard" and the call, and the log box and the main window's message line say so too. The two versions send it differently:
@@ -1081,7 +1092,7 @@ Ticked (the default): only stations on the band you are on; the list follows you
 Connected (reporting or viewing only), the band and how many stations are shown. It also says when REPORT is waiting for a callsign, a grid or RADE.
 
 **The list**  
-Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time) and the program they run. Sorted by frequency. **Stations transmitting right now are red.**
+Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time) and the program they run. Sorted by frequency; click a column heading to sort by it, again to reverse. MSCC remembers the sort the next time the window opens. **Stations transmitting right now are red.**
 
 **Double-click a station** to tune your radio to its frequency.
 

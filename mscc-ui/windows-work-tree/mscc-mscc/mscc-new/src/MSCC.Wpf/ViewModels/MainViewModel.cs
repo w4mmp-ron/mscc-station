@@ -1151,7 +1151,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RemoteAf.MicDeviceIndex = mic;
         if (RemoteRadePath)
         {
-            RemoteAf.ApplyEq(false, 0, 0, 0);
+            RemoteAf.ApplyEq(
+                SpectrumWaterfallSettings.RemoteRadeEqEnabled,
+                SpectrumWaterfallSettings.RemoteRadeEqLowDb,
+                SpectrumWaterfallSettings.RemoteRadeEqMidDb,
+                SpectrumWaterfallSettings.RemoteRadeEqHighDb);
             MonitorTextBoxText($" {RadeVersionName} play idx={play} mic idx={mic}");
         }
         else if (RemoteDigitalAudio)

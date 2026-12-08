@@ -103,6 +103,8 @@ public partial class RemoteAfWindow : Window
             ApplyEq();
             StatusText.Text = _vm.RemoteAf?.Status ?? "—";
             _radeTimer.Tick += (_, _) => UpdateRadeStatus();
+            _micBarTimer.Tick += (_, _) => UpdateMicBar();
+            _micBarTimer.Start();
             FreeDvReporterWindow.OpenChanged += UpdateReporterButton;
             UpdateReporterButton();
             _radeTimer.Start();
@@ -114,6 +116,52 @@ public partial class RemoteAfWindow : Window
         }
     }
 
+    // ---- MIC level bar (Ron 2026-12-08: bar on the MIC line, with some hysteresis) ----
+    private const double BarFloorDb = -40, BarDecayDbPerTick = 1.2, BarHoldDecayDbPerTick = 0.6;
+    private const double BarGreenDb = -6, BarAmberDb = -2;
+    private static readonly System.Windows.Media.Brush BarGreen = Frozen(0x2E, 0x9D, 0x3E);
+    private static readonly System.Windows.Media.Brush BarAmber = Frozen(0xE0, 0xA8, 0x20);
+    private static readonly System.Windows.Media.Brush BarRed = Frozen(0xE0, 0x30, 0x20);
+    private readonly System.Windows.Threading.DispatcherTimer _micBarTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private double _barDb = BarFloorDb, _holdDb = BarFloorDb;
+    private DateTime _holdUntil;
+    private DateTime _barRedUntil;
+
+    private static System.Windows.Media.Brush Frozen(byte r, byte g, byte b)
+    {
+        var br = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        br.Freeze();
+        return br;
+    }
+
+    private double BarX(double db) =>
+        Math.Clamp((db - BarFloorDb) / -BarFloorDb, 0, 1) * MicBarTrack.ActualWidth;
+
+    /// <summary>50 ms: fast attack, slow fall (~24 dB/s); peak marker held 1 s then falls; clip = red 1 s.</summary>
+    private void UpdateMicBar()
+    {
+        if (_vm?.RemoteAf == null || RadeMicRow.Visibility != Visibility.Visible) return;
+        int peak = _vm.RemoteAf.PollRadeBarPeak(out bool tx);
+        double db = peak > 0 ? 20 * Math.Log10(peak / 32768.0) : BarFloorDb;
+        if (!tx) db = BarFloorDb;
+        var now = DateTime.UtcNow;
+        if (peak >= 32700) _barRedUntil = now.AddSeconds(1);
+
+        _barDb = db >= _barDb ? db : Math.Max(db, _barDb - BarDecayDbPerTick);
+        if (db >= _holdDb) { _holdDb = db; _holdUntil = now.AddSeconds(1); }
+        else if (now > _holdUntil) _holdDb = Math.Max(_barDb, _holdDb - BarHoldDecayDbPerTick);
+
+        MicBarFill.Width = BarX(_barDb);
+        MicBarFill.Fill = now < _barRedUntil || _barDb > BarAmberDb ? BarRed : _barDb > BarGreenDb ? BarAmber : BarGreen;
+        MicBarTarget.Margin = new Thickness(BarX(BarGreenDb), 0, 0, 0);
+        bool showHold = _holdDb > BarFloorDb + 1;
+        MicBarHold.Visibility = showHold ? Visibility.Visible : Visibility.Collapsed;
+        if (showHold) MicBarHold.Margin = new Thickness(Math.Max(0, BarX(_holdDb) - 2), 0, 0, 0);
+    }
+
+    private string _micClipText = "";
+    private DateTime _micClipUntil = DateTime.MinValue;
+
     private void UpdateRadeStatus()
     {
         string s = _vm?.RemoteAf?.RadeStatus ?? "";
@@ -122,6 +170,29 @@ public partial class RemoteAfWindow : Window
         string sync = _vm?.RemoteAf?.RadeSyncLine ?? "";
         RadeSyncText.Text = sync;
         RadeSyncText.Visibility = sync.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        bool clipped = false;
+        string mic = _vm?.RemoteAf?.PollRadeMicLine(out clipped) ?? "";
+        // Hold a clip on screen for 1 s so a single loud word can be seen; drops at once on unkey.
+        if (clipped) { _micClipText = mic; _micClipUntil = DateTime.UtcNow.AddSeconds(1); }
+        else if (mic != "MIC: -" && mic.Length > 0 && DateTime.UtcNow < _micClipUntil) { mic = _micClipText; clipped = true; }
+        else _micClipUntil = DateTime.MinValue;
+        RadeMicText.Text = mic;
+        RadeMicRow.Visibility = mic.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (clipped)
+            RadeMicText.Foreground = System.Windows.Media.Brushes.OrangeRed;
+        else
+            RadeMicText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "UiAccentTextBrush");
+    }
+
+    private void RadeMic_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        try
+        {
+            string dir = MSCC.Wpf.RemoteAudio.RadeTxStream.RecordFolder;
+            System.IO.Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) { AppendLog("Can't open the RADE recordings folder: " + ex.Message); }
     }
 
     private void RadeSync_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -208,6 +279,7 @@ public partial class RemoteAfWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _radeTimer.Stop();
+        _micBarTimer.Stop();
         FreeDvReporterWindow.OpenChanged -= UpdateReporterButton;
         if (WindowState == WindowState.Normal)
         {
@@ -237,14 +309,15 @@ public partial class RemoteAfWindow : Window
         TitleBlock.Text = rade ? "REMOTE DIGITAL - " + rn : digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
         RxHeading.Text = rade ? rn + " RX (decoded speech)" : digi ? "DIGITAL RX" : "PHONES RX";
         MicHeading.Text = rade ? rn + " MIC TX" : digi ? "DIGITAL MIC TX" : "MIC TX";
+        // RADE how-to text removed (Ron 2026-12-08): the manual covers it.
         VacHint.Text = rade
-            ? rn + ": radio in USB, Play = your headset, Mic = your microphone, talk with PTT. Set Mic vol so ALC just moves. Tip: save this as a setup named RADE."
+            ? ""
             : digi
             ? "WSJT-X: TS-2000, CAT on the COM in Settings, PTT as on the CAT line below, audio CABLE Output / CABLE Input, Tx ~1500 Hz. Play=CABLE Input, Mic=CABLE Output."
             : "";
         RadeCheck.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         RadeVersionCombo.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
-        VacHint.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
+        VacHint.Visibility = digi && !rade ? Visibility.Visible : Visibility.Collapsed;
         string catPort = _vm.RemoteCat?.PortName ?? CommPortConfig.Load().PortName;
         bool catOpen = _vm.RemoteCat?.IsOpen == true;
         CatHint.Text = !digi
@@ -258,7 +331,8 @@ public partial class RemoteAfWindow : Window
                       _ => "PTT: CAT (PTT line off in Settings).",
                   })
                 : $"CAT: not open ({catPort}). Check Settings COM.";
-        EqPanel.Visibility = digi ? Visibility.Collapsed : Visibility.Visible;
+        // EQ: Phones and RADE (own set, Ron 2026-12-08); hidden and off for plain Digital.
+        EqPanel.Visibility = digi && !rade ? Visibility.Collapsed : Visibility.Visible;
         MuteCheck.Content = digi ? "Mute digital play" : "Mute phones";
         MicVolumeSlider.IsEnabled = true;
         int micPct = SpectrumWaterfallSettings.RemoteMicVolumePercent(digi, rade);
@@ -277,7 +351,22 @@ public partial class RemoteAfWindow : Window
         // Saved name for this path first (Phones and Digital each keep their own).
         SelectByTag(PlayDeviceCombo, _vm.ResolveRemotePlayDevice());
         SelectByTag(MicDeviceCombo, _vm.ResolveRemoteMicDevice());
+        if (rade)
+        {
+            EqEnableCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeEqEnabled;
+            EqLowSlider.Value = SpectrumWaterfallSettings.RemoteRadeEqLowDb;
+            EqMidSlider.Value = SpectrumWaterfallSettings.RemoteRadeEqMidDb;
+            EqHighSlider.Value = SpectrumWaterfallSettings.RemoteRadeEqHighDb;
+        }
+        else if (!digi)
+        {
+            EqEnableCheck.IsChecked = SpectrumWaterfallSettings.RemoteEqEnabled;
+            EqLowSlider.Value = SpectrumWaterfallSettings.RemoteEqLowDb;
+            EqMidSlider.Value = SpectrumWaterfallSettings.RemoteEqMidDb;
+            EqHighSlider.Value = SpectrumWaterfallSettings.RemoteEqHighDb;
+        }
         _ready = wasReady;
+        ApplyEq();
     }
 
     private static void SelectByTag(ComboBox box, int tag)
@@ -389,15 +478,32 @@ public partial class RemoteAfWindow : Window
     private void ApplyEq()
     {
         if (!_ready || _vm?.RemoteAf == null) return;
+        bool digi = _vm.RemoteDigitalAudio;
+        bool rade = digi && _vm.RemoteRadeAudio;
+        if (digi && !rade)
+        {
+            _vm.RemoteAf.ApplyEq(false, 0, 0, 0);   /* plain Digital (WSJT-X): never EQ'd */
+            return;
+        }
         bool on = EqEnableCheck.IsChecked == true;
         float lo = (float)EqLowSlider.Value;
         float mid = (float)EqMidSlider.Value;
         float hi = (float)EqHighSlider.Value;
         _vm.RemoteAf.ApplyEq(on, lo, mid, hi);
-        SpectrumWaterfallSettings.RemoteEqEnabled = on;
-        SpectrumWaterfallSettings.RemoteEqLowDb = lo;
-        SpectrumWaterfallSettings.RemoteEqMidDb = mid;
-        SpectrumWaterfallSettings.RemoteEqHighDb = hi;
+        if (rade)
+        {
+            SpectrumWaterfallSettings.RemoteRadeEqEnabled = on;
+            SpectrumWaterfallSettings.RemoteRadeEqLowDb = lo;
+            SpectrumWaterfallSettings.RemoteRadeEqMidDb = mid;
+            SpectrumWaterfallSettings.RemoteRadeEqHighDb = hi;
+        }
+        else
+        {
+            SpectrumWaterfallSettings.RemoteEqEnabled = on;
+            SpectrumWaterfallSettings.RemoteEqLowDb = lo;
+            SpectrumWaterfallSettings.RemoteEqMidDb = mid;
+            SpectrumWaterfallSettings.RemoteEqHighDb = hi;
+        }
         SaveSettings();
     }
 
@@ -493,7 +599,7 @@ public partial class RemoteAfWindow : Window
         PlayVolumeSlider.Value = s.PlayVolume;
         MicVolumeSlider.Value = s.MicVolume;
         MuteCheck.IsChecked = s.Mute;
-        if (!s.Digital)
+        if (!s.Digital || s.Rade)
         {
             EqEnableCheck.IsChecked = s.EqOn;
             EqLowSlider.Value = s.EqLow;
@@ -528,6 +634,7 @@ public partial class RemoteAfWindow : Window
     private RemoteAudio.RemoteAudioSetup CurrentAsSetup(string name)
     {
         bool digi = _vm?.RemoteDigitalAudio == true;
+        bool noEq = digi && _vm?.RemoteRadeAudio != true;   /* plain Digital keeps no EQ */
         return new RemoteAudio.RemoteAudioSetup
         {
             Name = name,
@@ -539,10 +646,10 @@ public partial class RemoteAfWindow : Window
             PlayVolume = (int)PlayVolumeSlider.Value,
             MicVolume = (int)MicVolumeSlider.Value,
             Mute = MuteCheck.IsChecked == true,
-            EqOn = !digi && EqEnableCheck.IsChecked == true,
-            EqLow = digi ? 0 : (float)EqLowSlider.Value,
-            EqMid = digi ? 0 : (float)EqMidSlider.Value,
-            EqHigh = digi ? 0 : (float)EqHighSlider.Value,
+            EqOn = noEq ? false : EqEnableCheck.IsChecked == true,
+            EqLow = noEq ? 0 : (float)EqLowSlider.Value,
+            EqMid = noEq ? 0 : (float)EqMidSlider.Value,
+            EqHigh = noEq ? 0 : (float)EqHighSlider.Value,
         };
     }
 
