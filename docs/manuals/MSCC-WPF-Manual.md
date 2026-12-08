@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.8.6. Draft, 2026-12-08.
+Client version 12.8.0. Draft, 2026-12-08.
 
 <div style="page-break-after: always"></div>
 

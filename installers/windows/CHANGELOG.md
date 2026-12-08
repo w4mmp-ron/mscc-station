@@ -2,6 +2,20 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-08-0 — 2026-12-08  (WPF 12.8.0; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
+
+### Added
+- **MIC line and level bar** in the Remote window while transmitting RADE: the live peak of your voice going into the RADE encoder ("MIC: peak -6 dB"), or "MIC: Clipping" and how many samples were cut, in red. The bar runs from -40 to 0 dB with a grey mark at -6 dB (where your loudest words should reach); green / amber / red, quick to rise and slow to fall, peak marker held 1 s. "MIC: -" when not transmitting.
+- **Recording of each RADE over** (what the encoder heard), in `%LOCALAPPDATA%\MSCC-NET9\rade-tx`, newest 10 kept. Click the MIC line to open the folder.
+- **Playback EQ in RADE**, for the decoded voice, with its own settings (Phones keeps its own). Plain Digital stays without EQ.
+- **FreeDV Reporter sort is remembered:** click a column heading to sort, again to reverse; the window opens sorted the same way.
+
+### Changed
+- RADE status lines in the Remote window are larger. The RADE how-to text in the window is gone (it is in the WPF manual).
+
+### Tested
+- On the air in V1: a "raspy" report was traced to a Windows microphone level of 0 and an air cleaner; with the MIC bar the level was set so peaks reach about -6 dB. Clipping shows when driven hard. EQ, sort and bar checked by Ron.
+
 ## R12-07-2 — 2026-12-07  (WPF 12.7.2; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
 
 ### Added
