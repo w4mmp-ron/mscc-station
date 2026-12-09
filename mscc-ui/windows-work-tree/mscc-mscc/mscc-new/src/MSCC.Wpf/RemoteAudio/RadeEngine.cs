@@ -399,6 +399,7 @@ public sealed class RadeRxStream
     private readonly SampleFifo _out = new(48000);
     private readonly float[] _upScratch = new float[3];
     private bool _playing;
+    private readonly SpeechLeveler _level = new(16000);   // Ron 2026-12-09: RADE receive too quiet at volume 100
 
     // Sync statistics (Ron 2026-12-07), counted in 8 kHz modem samples on the playback thread.
     private const int ModemRate = 8000;
@@ -467,7 +468,7 @@ public sealed class RadeRxStream
                 _nin = 0;
                 for (int i = 0; i < n; i++)
                 {
-                    _up.Push(_speech[i] / 32768f, _upScratch);
+                    _up.Push(_level.Process(_speech[i] / 32768f), _upScratch);
                     for (int k = 0; k < 3; k++)
                         _out.Write(ToShort(_upScratch[k]));
                 }
@@ -490,6 +491,52 @@ public sealed class RadeRxStream
     {
         int v = (int)MathF.Round(x * 32768f);
         return (short)Math.Clamp(v, short.MinValue, short.MaxValue);
+    }
+}
+
+/// <summary>
+/// Automatic level for decoded RADE speech (Ron 2026-12-09: volume 100 still quieter than other apps).
+/// The decoder gives the other station's mic level (often about -25 dBFS RMS); this brings speech
+/// to about -18 dBFS RMS, between 0.5x and 10x (-6..+20 dB). The gain rises slowly (6 dB/s) and
+/// falls quickly (30 dB/s); in pauses (level under -45 dBFS) it holds, so silence is not pumped up.
+/// A soft limiter above 0.7 keeps peaks under full scale. One instance per stream, one thread.
+/// </summary>
+internal sealed class SpeechLeveler
+{
+    private const float TargetRms = 0.126f;      // -18 dBFS
+    private const float GateRms = 0.0056f;       // -45 dBFS: below this, hold the gain
+    private const float MinGain = 0.5f, MaxGain = 10f;
+    private const float Knee = 0.7f;
+    private readonly float _msAlpha, _up, _down;
+    private float _ms, _gain = 2f;
+
+    public SpeechLeveler(int rate)
+    {
+        _msAlpha = 1f - MathF.Exp(-1f / (0.3f * rate));    // 300 ms power average
+        _up = MathF.Pow(10f, 6f / 20f / rate);              // +6 dB per second
+        _down = MathF.Pow(10f, -30f / 20f / rate);          // -30 dB per second
+    }
+
+    public float Gain => _gain;
+
+    public float Process(float x)
+    {
+        _ms += _msAlpha * (x * x - _ms);
+        float rms = MathF.Sqrt(_ms);
+        if (rms > GateRms)
+        {
+            float want = Math.Clamp(TargetRms / rms, MinGain, MaxGain);
+            if (want > _gain) _gain = MathF.Min(_gain * _up, want);
+            else if (want < _gain) _gain = MathF.Max(_gain * _down, want);
+        }
+        float y = x * _gain;
+        float a = MathF.Abs(y);
+        if (a > Knee)
+        {
+            float room = 0.99f - Knee;
+            y = MathF.CopySign(Knee + room * MathF.Tanh((a - Knee) / room), y);
+        }
+        return y;
     }
 }
 
