@@ -400,7 +400,8 @@ public partial class RemoteAfWindow : Window
         bool digi = PathDigital.IsChecked == true;
         if (_vm.RemoteDigitalAudio == digi) return;
         // Phones / Digital click: back to the last setup used on that path (Ron 2026-12-06).
-        if (TryApplyLastSetup(digi))
+        // Back to Digital keeps RADE as it was (Ron 2026-12-09: the plain Digital setup unticked it).
+        if (TryApplyLastSetup(digi, rade: digi && _vm.RemoteRadeAudio))
             return;
         _vm.RemoteDigitalAudio = digi;
     }
@@ -505,6 +506,22 @@ public partial class RemoteAfWindow : Window
             SpectrumWaterfallSettings.RemoteEqHighDb = hi;
         }
         SaveSettings();
+        KeepEqInCurrentSetup(rade, on, lo, mid, hi);
+    }
+
+    /// <summary>Ron 2026-12-09: EQ was not sticky — the setup in use still held its old EQ and
+    /// put it back on every switch. The setup in use (same path) now follows the EQ controls.</summary>
+    private void KeepEqInCurrentSetup(bool rade, bool on, float lo, float mid, float hi)
+    {
+        if (_applyingSetup || string.IsNullOrWhiteSpace(_lastSetup)) return;
+        var s = _setups.Find(x => string.Equals(x.Name, _lastSetup, StringComparison.OrdinalIgnoreCase));
+        if (s == null || s.Digital != rade || (rade && !s.Rade)) return;   /* other path: leave it */
+        if (s.EqOn == on && s.EqLow == lo && s.EqMid == mid && s.EqHigh == hi) return;
+        s.EqOn = on;
+        s.EqLow = lo;
+        s.EqMid = mid;
+        s.EqHigh = hi;
+        PersistSetups();
     }
 
     // ---- Named setups (Ron's 2026-12-02 plan, built 2026-12-04) ----
@@ -553,6 +570,15 @@ public partial class RemoteAfWindow : Window
     private void ApplySetup(RemoteAudio.RemoteAudioSetup s)
     {
         if (_vm == null) return;
+        _applyingSetup = true;
+        try { ApplySetupCore(s); }
+        finally { _applyingSetup = false; }
+    }
+
+    private bool _applyingSetup;
+
+    private void ApplySetupCore(RemoteAudio.RemoteAudioSetup s)
+    {
         // 1. The saved Remote settings for that path take the setup's values ...
         if (s.Digital && s.Rade)
         {
