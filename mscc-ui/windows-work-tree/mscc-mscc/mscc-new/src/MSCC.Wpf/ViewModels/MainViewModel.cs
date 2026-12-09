@@ -8065,7 +8065,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         svc.AgcFastReleaseReported += ms =>
         {
-            AgcFastRelease = ms;
+            AgcFastRelease = Math.Max(50, ms);   /* 0 ms distorted (recv divide by zero, 2026-12-09); 50 is saved back */
             MonitorTextBoxText($" AgcFastRelease reported: {ms}");
         };
 

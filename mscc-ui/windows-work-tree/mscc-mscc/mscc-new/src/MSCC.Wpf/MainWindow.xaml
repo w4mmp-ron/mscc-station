@@ -2477,7 +2477,7 @@
                            ToolTip="AGC fast release time (ms)"/>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,1" VerticalAlignment="Center"
                             ToolTip="AGC fast release time (ms)">
-                    <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="0" Maximum="2000" SmallChange="10"
+                    <Slider Style="{StaticResource MsccPhysicalSlider}" Width="108" Minimum="50" Maximum="2000" SmallChange="10"
                             Value="{Binding AgcFastRelease, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
                             VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="3,0,0,0" Padding="2,1" MinWidth="48">
