@@ -2,6 +2,16 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-09-0 — 2026-12-09  (WPF 12.9.0; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
+
+### Fixed
+- **Remote Playback EQ is remembered:** the setup in use now keeps the EQ you set, so going between Phones and RADE (or restarting) brings your last EQ back. Before, an older setup put its own EQ back on every switch.
+- **RADE stays ticked** when you go Digital → Phones → Digital: the last RADE setup comes back instead of the plain Digital one.
+- **AGC FAST RELEASE starts at 50 ms** (was 0). With the Pi receive server 3.161, a release of 0 ms no longer distorts strong signals; a saved 0 is raised to 50.
+
+### Tested
+- By Ron on the Pi servers (zero2): EQ and RADE choice stick; AGC FAST clean on strong signals in Remote Phones.
+
 ## R12-08-0 — 2026-12-08  (WPF 12.8.0; Windows servers unchanged: ms-sdr 3.220, recv 3.158, trans 3.162)
 
 ### Added

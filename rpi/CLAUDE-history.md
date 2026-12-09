@@ -2422,3 +2422,9 @@ Reading / investigating is fine.
   delay (20-40 ms) already shows each element's length ahead, so the ramp could be chosen per
   element (longer normally, shorter only for very short elements/spaces), any key, no speed
   needed. Details + pill TX underrun while keyed (fix only if one shows up): `CLAUDE-history.md` (2026-11-15, part 3).
+
+## R12-09-0 (2026-12-09)
+
+- Pi recv 3.161: AGC release never below 50 ms. zero2 had AGC FAST with fast level 0 (user_controls.ini ALC_VALUE=0 = the AGC fast level); initAGC then made the release ramp 1/0, the gain rode each wave and strong signals distorted in Remote Phones. Tested on zero2 (Ron: FAST clean).
+- mscc 1.0.118 arm64 (sdrcore-recv = the tested zero2 build) + armhf (recv only, built on mscc-zero2), Zero 1.0.118+zero1 both; each differs from 1.0.117 only in control + sdrcore-recv. ms-sdr 3.232 / trans 3.169 unchanged.
+- Windows installer R12-09-0: WPF 12.9.0 (Remote EQ sticks, RADE stays ticked Phones -> Digital, AGC FAST RELEASE slider 50-2000 ms). Stew's Windows servers and PSoC firmware unchanged (his newest still R12-03-0). The Windows recv has no 50 ms floor.

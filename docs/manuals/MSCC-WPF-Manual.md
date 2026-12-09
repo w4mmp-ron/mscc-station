@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.8.0. Draft, 2026-12-08.
+Client version 12.9.0. Draft, 2026-12-09.
 
 <div style="page-break-after: always"></div>
 
@@ -291,8 +291,8 @@ Drive power for what you're doing. The label follows the mode: TUNE POWER, CW PO
 **COMPRESSION** (0-24 dB)  
 How much the compressor works. Phones path only; grayed on Digital.
 
-**AGC FAST RELEASE** (0-2000 ms)  
-How quickly the AGC recovers after a strong signal.
+**AGC FAST RELEASE** (50-2000 ms)  
+How quickly the AGC recovers after a strong signal, when AGC is FAST.
 
 ### MODE
 

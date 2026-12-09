@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-08-0** · 2026-12-08
+**Release R12-09-0** · 2026-12-09
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,10 +11,10 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-08-0-install.exe` → `C:\mscc-net9` |
-| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.117_arm64.deb` |
-| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.117+zero1_arm64.deb` instead of `mscc_1.0.117_arm64.deb` |
-| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.117_armhf.deb` (Zero 2 W: `mscc_1.0.117+zero1_armhf.deb`) |
+| Windows | `mscc-net9-R12-09-0-install.exe` → `C:\mscc-net9` |
+| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.118_arm64.deb` |
+| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.118+zero1_arm64.deb` instead of `mscc_1.0.118_arm64.deb` |
+| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.118_armhf.deb` (Zero 2 W: `mscc_1.0.118+zero1_armhf.deb`) |
 
 Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
@@ -22,14 +22,14 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.8.0 | — | — |
+| MSCC client | WPF 12.9.0 | — | — |
 | ms-sdr (server) | 3.220 | 3.232 | 3.215 |
-| recv (receive server) | 3.158 | 3.160 | 3.157 |
+| recv (receive server) | 3.158 | 3.161 | 3.157 |
 | trans (transmit server) | 3.162 | 3.169 | 3.163 |
 
-WPF 12.8.0: RADE voice V1 and V2 in Remote Digital, with callsigns ("heard"), sync counters, FreeDV Reporter, a MIC level bar and its own playback EQ (12.6.0 to 12.8.0). Windows servers (Stew's builds) ms-sdr 3.220 / recv 3.158 / trans 3.162: not yet the Pi ms-sdr 3.228 to 3.232 changes. Details: Windows change log.
+WPF 12.9.0: RADE voice V1 and V2 in Remote Digital, with callsigns ("heard"), sync counters, FreeDV Reporter, a MIC level bar and its own playback EQ (12.6.0 to 12.8.0); 12.9.0: Remote EQ and RADE choice stick, AGC FAST RELEASE from 50 ms. Windows servers (Stew's builds) ms-sdr 3.220 / recv 3.158 / trans 3.162: not yet the Pi ms-sdr 3.228 to 3.232 changes. Details: Windows change log.
 
-Pi ms-sdr 3.232: with RADE on, releasing the radio's PTT / foot switch holds transmit 0.6 s for the end of over. 3.230 / 3.231: stored CW carrier per radio. trans 3.169: ALC meter reads 0 at power 0. 3.229: power settings to the client at connect. 3.228 / trans 3.168: FM deviation 2.5 kHz below 29.0 MHz. 32-bit packages: same servers, for 32-bit Trixie.
+Pi recv 3.161: AGC FAST with a 0 ms release no longer distorts strong signals (50 ms minimum). ms-sdr 3.232: with RADE on, releasing the radio's PTT / foot switch holds transmit 0.6 s for the end of over. 3.230 / 3.231: stored CW carrier per radio. trans 3.169: ALC meter reads 0 at power 0. 32-bit packages: same servers, for 32-bit Trixie.
 
 Windows and Pi server numbers differ because each build counts up on its own.
 
