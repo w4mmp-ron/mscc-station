@@ -29,6 +29,17 @@ public partial class FreeDvStation : ObservableObject
     [ObservableProperty] private string _heardSnr = "";
     [ObservableProperty] private string _lastUpdate = "";
 
+    /// <summary>Our own callsign (upper case, from the Callsign box): our row is highlighted (2026-12-10).</summary>
+    public static string MyCall { get; set; } = "";
+
+    /// <summary>This row is our own station (same callsign as the Callsign box).</summary>
+    [ObservableProperty] private bool _isMine;
+
+    partial void OnCallsignChanged(string value) => IsMine = IsMyCall(value);
+
+    internal static bool IsMyCall(string? call) =>
+        MyCall.Length > 0 && string.Equals((call ?? "").Trim(), MyCall, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Dial frequency in MHz, "14.2360".</summary>
     public string FrequencyText => FreqHz > 0 ? (FreqHz / 1e6).ToString("0.0000", CultureInfo.InvariantCulture) : "";
 }
@@ -89,6 +100,12 @@ public sealed class FreeDvReporterClient : IDisposable
     {
         callsign = callsign.Trim().ToUpperInvariant();
         grid = grid.Trim();
+        if (callsign != FreeDvStation.MyCall)
+        {
+            // Our row highlight follows the Callsign box (UI thread: called from the UI timer).
+            FreeDvStation.MyCall = callsign;
+            foreach (var s in Stations) s.IsMine = FreeDvStation.IsMyCall(s.Callsign);
+        }
         if (report && (callsign.Length == 0 || grid.Length == 0)) report = false;
 
         bool authChanged = report != _report || callsign != _callsign || grid != _grid;

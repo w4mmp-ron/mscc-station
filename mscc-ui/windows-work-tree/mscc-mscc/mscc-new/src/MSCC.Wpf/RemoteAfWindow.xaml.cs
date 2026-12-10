@@ -44,8 +44,7 @@ public partial class RemoteAfWindow : Window
             Top = top;
             if (s_width is double w && w >= MinWidth)
                 Width = w;
-            if (s_height is double h && h >= MinHeight)
-                Height = h;
+            // Height follows the content (SizeToContent) since the log box went (2026-12-10).
         }
         CopyChromeFromOwner();
     }
@@ -77,7 +76,7 @@ public partial class RemoteAfWindow : Window
             _vm = DataContext as MainViewModel;
             if (_vm == null)
             {
-                LogBox.Text = "No ViewModel — popup still opened.";
+                MSCC.Core.Logging.DebugMonitor.MonitorTextBoxText(" Remote AF window: no ViewModel");
                 return;
             }
 
@@ -96,7 +95,7 @@ public partial class RemoteAfWindow : Window
             EqMidSlider.Value = SpectrumWaterfallSettings.RemoteEqMidDb;
             EqHighSlider.Value = SpectrumWaterfallSettings.RemoteEqHighDb;
 
-            _vm.RemoteAfLog += AppendLog;
+            _vm.RemoteAfLog += OnEngineLog;
             RefreshPath();
             LoadSetups();
             _ready = true;
@@ -112,7 +111,7 @@ public partial class RemoteAfWindow : Window
         catch (Exception ex)
         {
             _ready = true;
-            LogBox.Text = "Popup load error: " + ex.Message;
+            MSCC.Core.Logging.DebugMonitor.MonitorTextBoxText(" Remote AF window load error: " + ex.Message);
         }
     }
 
@@ -301,7 +300,7 @@ public partial class RemoteAfWindow : Window
             try { SpectrumWaterfallSettings.Save(); } catch { /* ignore */ }
         }
         if (_vm != null)
-            _vm.RemoteAfLog -= AppendLog;
+            _vm.RemoteAfLog -= OnEngineLog;
         _vm = null;
     }
 
@@ -390,12 +389,15 @@ public partial class RemoteAfWindow : Window
             box.SelectedIndex = 0;
     }
 
-    private void AppendLog(string line)
+    /// <summary>Window messages go to the main LOG (the window's own log box was removed 2026-12-10).</summary>
+    private void AppendLog(string line) =>
+        MSCC.Core.Logging.DebugMonitor.MonitorTextBoxText(" Remote AF: " + line);
+
+    /// <summary>Remote audio engine said something (already in the main LOG): refresh the status line.</summary>
+    private void OnEngineLog(string line)
     {
         Dispatcher.BeginInvoke(() =>
         {
-            LogBox.AppendText(line + Environment.NewLine);
-            LogBox.ScrollToEnd();
             if (_vm?.RemoteAf != null)
                 StatusText.Text = _vm.RemoteAf.Status;
         });

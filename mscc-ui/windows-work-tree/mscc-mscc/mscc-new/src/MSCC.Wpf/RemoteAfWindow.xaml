@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wpf="clr-namespace:MSCC.Wpf"
         Title="Remote Audio"
-        Height="560" Width="480"
-        MinHeight="360" MinWidth="360"
+        Height="560" Width="480" SizeToContent="Height"
+        MinHeight="200" MinWidth="360"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource UiWindowBackgroundBrush}"
         Foreground="{DynamicResource UiPrimaryTextBrush}">
@@ -36,7 +36,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="8"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -220,9 +220,7 @@
             </StackPanel>
         </Border>
 
-        <TextBox x:Name="LogBox" Grid.Row="3" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
-                 Background="#111" Foreground="{DynamicResource UiWellMutedTextBrush}" BorderBrush="#444"
-                 VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <!-- Log box removed 2026-12-10 (Ron): everything is in the main LOG. Row 3 kept as spacer. -->
 
         <DockPanel Grid.Row="4">
             <Button wpf:LightBar.NoBar="True" Content="Reset EQ" Style="{StaticResource MsccGoldButtonStyle}"

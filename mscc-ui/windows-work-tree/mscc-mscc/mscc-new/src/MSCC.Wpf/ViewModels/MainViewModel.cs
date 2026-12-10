@@ -1052,6 +1052,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             MonitorTextBoxText($" Remote AF start failed: {ex.Message}");
+            MonitorTextBoxText(" Remote AF: Mic NOT started, transmit has no audio: " + ex.Message);
             RemoteAfLog?.Invoke("Mic NOT started, transmit has no audio: " + ex.Message);
         }
         if (RemoteDigitalAudio)
@@ -1330,6 +1331,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             MonitorTextBoxText($" Mic restart: {ex.Message}");
+            MonitorTextBoxText(" Remote AF: Mic NOT started, transmit has no audio: " + ex.Message);
             RemoteAfLog?.Invoke("Mic NOT started, transmit has no audio: " + ex.Message);
         }
     }

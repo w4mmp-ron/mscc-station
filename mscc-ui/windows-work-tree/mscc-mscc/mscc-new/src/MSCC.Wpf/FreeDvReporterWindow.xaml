@@ -71,6 +71,12 @@
                         <Trigger Property="AlternationIndex" Value="1">
                             <Setter Property="Background" Value="#FF202020"/>
                         </Trigger>
+                        <!-- Our own station (Callsign box): dark gold, bold white (Ron 2026-12-10). -->
+                        <DataTrigger Binding="{Binding IsMine}" Value="True">
+                            <Setter Property="Background" Value="#FF6B5410"/>
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding Transmitting}" Value="True">
                             <Setter Property="Background" Value="#FF8B1A1A"/>
                         </DataTrigger>
@@ -95,6 +101,22 @@
                             <Setter Property="Background" Value="#FF3A4A5A"/>
                             <Setter Property="Foreground" Value="White"/>
                         </Trigger>
+                        <!-- Selected row (e.g. double-clicked to tune) keeps our gold and the transmit red
+                             (Ron 2026-12-10: W4GOK selected never showed red). Later trigger wins. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                <Condition Binding="{Binding IsMine}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="#FF6B5410"/>
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                <Condition Binding="{Binding Transmitting}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="#FF8B1A1A"/>
+                        </MultiDataTrigger>
                     </Style.Triggers>
                 </Style>
             </DataGrid.CellStyle>

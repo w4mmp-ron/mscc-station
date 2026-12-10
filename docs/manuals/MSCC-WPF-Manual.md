@@ -1069,7 +1069,7 @@ MSCC saves each over as a recording (what the RADE encoder heard) in the folder 
 
 **End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. With the Pi servers the radio's PTT / foot switch does the same.
 
-**Callsign.** RADE sends your callsign as FreeDV does, so other stations see you in FreeDV Reporter's "heard" column. MSCC takes it from the **Callsign** box in the FreeDV Reporter window, so type it there once, even if you don't tick REPORT. In the same way MSCC decodes the other station's callsign: the Last heard line shows the call, and the log box and the main window's message line say so too. The two versions send it differently:
+**Callsign.** RADE sends your callsign as FreeDV does, so other stations see you in FreeDV Reporter's "heard" column. MSCC takes it from the **Callsign** box in the FreeDV Reporter window, so type it there once, even if you don't tick REPORT. In the same way MSCC decodes the other station's callsign: the Last heard line shows the call, and the Debug Log (LOG) and the main window's message line say so too. The two versions send it differently:
 
 - **V1** sends it in the end-of-over burst (up to 8 letters and numbers), so it arrives once, when the other station unkeys, even after a short over. A burst hit by fading is lost for that over.
 - **V2** sends it all through the over, about 4.5 seconds for a call of up to 8 characters (up to 32, with /, for example VE3/W4MMP/M; longer calls take longer). The other station needs about 5 seconds of steady reception to decode it, so an over shorter than that carries no callsign. Because the call repeats, it decodes on weak signals too.
@@ -1092,7 +1092,7 @@ Ticked (the default): only stations on the band you are on; the list follows you
 Connected (reporting or viewing only), the band and how many stations are shown. It also says when REPORT is waiting for a callsign, a grid or RADE.
 
 **The list**  
-Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time) and the program they run. Sorted by frequency; click a column heading to sort by it, again to reverse. MSCC remembers the sort the next time the window opens. **Stations transmitting right now are red.**
+Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time) and the program they run. Sorted by frequency; click a column heading to sort by it, again to reverse. MSCC remembers the sort the next time the window opens. **Stations transmitting right now are red.** Your own station (the call in the Callsign box) is dark gold with bold white text.
 
 **Double-click a station** to tune your radio to its frequency.
 
