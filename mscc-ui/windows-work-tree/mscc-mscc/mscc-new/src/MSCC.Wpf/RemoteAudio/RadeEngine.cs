@@ -82,11 +82,7 @@ public sealed class RadeSession : IDisposable
         return null;
     }
 
-    private static string s_heardCall = "";
-    private static DateTime s_heardAtUtc;
     private static int s_heardCount;
-    /// <summary>How long "heard CALL" stays on the status line.</summary>
-    private static readonly TimeSpan HeardShown = TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// Our callsign, freedv-gui format (A-Z 0-9 /). "" = none. Kept by the DLL across open / close.
@@ -116,8 +112,6 @@ public sealed class RadeSession : IDisposable
             int n = Array.IndexOf(buf, (byte)0);
             string call = System.Text.Encoding.ASCII.GetString(buf, 0, n < 0 ? buf.Length : n).Trim();
             if (call.Length == 0) return null;
-            s_heardCall = call;
-            s_heardAtUtc = DateTime.UtcNow;
             return call;
         }
         catch
@@ -125,9 +119,6 @@ public sealed class RadeSession : IDisposable
             return null;
         }
     }
-
-    private static string HeardSuffix() =>
-        s_heardCall.Length > 0 && DateTime.UtcNow - s_heardAtUtc < HeardShown ? "  ·  heard " + s_heardCall : "";
 
     /// <summary>Receive sync + SNR for FreeDV Reporter. False if the DLL can't answer.</summary>
     public static bool TryGetRx(out bool sync, out float snrDb)
@@ -153,13 +144,13 @@ public sealed class RadeSession : IDisposable
             RadeNative.mrade_status(out int sync, out float snr, out float foff, out int mistune, out _);
             string name = s_name;
             if (sync != 0)
-                return $"{name}: SYNC  SNR {snr:0} dB  {foff:+0;-0;0} Hz{HeardSuffix()}";
+                return $"{name}: SYNC  SNR {snr:0} dB  {foff:+0;-0;0} Hz";
             // Mistune = signal seen but more than 31 Hz off (receiver only pulls +-31 Hz).
             // In USB, audio too high means the dial is too low.
             // V1 has no mistune indicator (always 0).
             return mistune > 0 ? $"{name}: no sync - signal too high, move the dial UP"
                  : mistune < 0 ? $"{name}: no sync - signal too low, move the dial DOWN"
-                 : $"{name}: no sync{HeardSuffix()}";
+                 : $"{name}: no sync";
         }
         catch
         {

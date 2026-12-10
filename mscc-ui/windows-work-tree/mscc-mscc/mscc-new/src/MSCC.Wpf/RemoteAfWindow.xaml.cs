@@ -170,6 +170,13 @@ public partial class RemoteAfWindow : Window
         string sync = _vm?.RemoteAf?.RadeSyncLine ?? "";
         RadeSyncText.Text = sync;
         RadeSyncText.Visibility = sync.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (sync.Length > 0)
+        {
+            string last = SpectrumWaterfallSettings.RemoteRadeLastHeard ?? "";
+            RadeLastHeardText.Text = "Last heard: " + (last.Length > 0 ? last : "-");
+            RadeLastHeardText.Visibility = Visibility.Visible;
+        }
+        else RadeLastHeardText.Visibility = Visibility.Collapsed;
         bool clipped = false;
         string mic = _vm?.RemoteAf?.PollRadeMicLine(out clipped) ?? "";
         // Hold a clip on screen for 1 s so a single loud word can be seen; drops at once on unkey.

@@ -1299,6 +1299,8 @@ public partial class MainWindow : Window
         if (_exiting)
             return;
         _exiting = true;
+        // Before anything closes the reporter: keep its open state for the next start (2026-12-10).
+        FreeDvReporterWindow.AppClosing = true;
         try
         {
             MSCC.Core.Logging.DebugMonitor.MonitorTextBoxText(" === MainWindow_Closing (X button / Alt+F4 / system close) ===");

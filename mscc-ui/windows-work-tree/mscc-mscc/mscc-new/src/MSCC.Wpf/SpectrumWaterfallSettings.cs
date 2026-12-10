@@ -147,6 +147,9 @@ public static class SpectrumWaterfallSettings
     public static bool RemoteRade { get; set; }
     /// <summary>RADE version (2026-12-07): true = RADE V1 (freedv-gui 2.x), false = RADE V2 (REMOTE_RADE_V1).</summary>
     public static bool RemoteRadeV1 { get; set; }
+    /// <summary>RADE "Last heard" line (2026-12-10): "CALL HH:MM SNR n dB" of the last decoded callsign,
+    /// kept across RADE off/on, V1/V2 and starts (REMOTE_RADE_LAST_HEARD). "" = none yet.</summary>
+    public static string RemoteRadeLastHeard { get; set; } = "";
     /// <summary>FreeDV Reporter (qso.freedv.org, 2026-12-07): report our station while RADE V2 is on,
     /// with this callsign + grid (FDVR_*); window position FDVR_LEFT/TOP/WIDTH/HEIGHT (NaN = default).</summary>
     public static bool FdvrReport { get; set; }
@@ -158,6 +161,9 @@ public static class SpectrumWaterfallSettings
     public static double FdvrTop { get; set; } = double.NaN;
     public static double FdvrWidth { get; set; } = double.NaN;
     public static double FdvrHeight { get; set; } = double.NaN;
+    /// <summary>REPORTER button sticky (2026-12-10): true = the reporter window was left open by the user,
+    /// reopen it with the Remote window, also after a restart (FDVR_OPEN).</summary>
+    public static bool FdvrOpen { get; set; }
     /// <summary>Station list sort, sticky: "Member,A" or "Member,D" (FDVR_SORT, default FreqHz ascending).</summary>
     public static string FdvrSort { get; set; } = "FreqHz,A";
     /// <summary>RADE V2 keeps its own play / mic device and drive (REMOTE_RADE_*), apart from Digital (VB cable).</summary>
@@ -1034,6 +1040,8 @@ public static class SpectrumWaterfallSettings
                         RemoteRade = ParseIniBool(line, RemoteRade);
                     if (LineMatchesKey(line, "REMOTE_RADE_V1"))
                         RemoteRadeV1 = ParseIniBool(line, RemoteRadeV1);
+                    if (LineMatchesKey(line, "REMOTE_RADE_LAST_HEARD"))
+                        RemoteRadeLastHeard = ParseIniString(line, "");
                     if (LineMatchesKey(line, "FDVR_REPORT")) FdvrReport = ParseIniBool(line, FdvrReport);
                     if (LineMatchesKey(line, "FDVR_BAND_ONLY")) FdvrBandOnly = ParseIniBool(line, FdvrBandOnly);
                     if (LineMatchesKey(line, "FDVR_CALLSIGN")) FdvrCallsign = ParseIniString(line, "");
@@ -1042,6 +1050,7 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "FDVR_TOP")) FdvrTop = ParseIniDouble(line, FdvrTop);
                     if (LineMatchesKey(line, "FDVR_WIDTH")) FdvrWidth = ParseIniDouble(line, FdvrWidth);
                     if (LineMatchesKey(line, "FDVR_HEIGHT")) FdvrHeight = ParseIniDouble(line, FdvrHeight);
+                    if (LineMatchesKey(line, "FDVR_OPEN")) FdvrOpen = ParseIniBool(line, FdvrOpen);
                     if (LineMatchesKey(line, "FDVR_SORT")) FdvrSort = ParseIniString(line, "FreqHz,A");
                     if (LineMatchesKey(line, "REMOTE_RADE_PLAY_NAME"))
                         RemoteRadePlayDeviceName = ParseIniString(line, "");
@@ -1392,6 +1401,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "REMOTE_DIGITAL", RemoteDigital ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_RADE", RemoteRade ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_RADE_V1", RemoteRadeV1 ? "1" : "0");
+        UpdateOrAdd(lines, "REMOTE_RADE_LAST_HEARD", (RemoteRadeLastHeard ?? "").Replace(";", "").Trim());
         UpdateOrAdd(lines, "FDVR_REPORT", FdvrReport ? "1" : "0");
         UpdateOrAdd(lines, "FDVR_BAND_ONLY", FdvrBandOnly ? "1" : "0");
         UpdateOrAdd(lines, "FDVR_CALLSIGN", (FdvrCallsign ?? "").Replace(";", "").Trim());
@@ -1402,6 +1412,7 @@ public static class SpectrumWaterfallSettings
         if (!double.IsNaN(FdvrTop)) UpdateOrAdd(lines, "FDVR_TOP", FdvrTop.ToString(inv));
         if (!double.IsNaN(FdvrWidth)) UpdateOrAdd(lines, "FDVR_WIDTH", FdvrWidth.ToString(inv));
         if (!double.IsNaN(FdvrHeight)) UpdateOrAdd(lines, "FDVR_HEIGHT", FdvrHeight.ToString(inv));
+        UpdateOrAdd(lines, "FDVR_OPEN", FdvrOpen ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_RADE_PLAY_NAME", RemoteRadePlayDeviceName ?? "");
         UpdateOrAdd(lines, "REMOTE_RADE_MIC_NAME", RemoteRadeMicDeviceName ?? "");
         UpdateOrAdd(lines, "REMOTE_RADE_MIC_VOL", Math.Clamp(RemoteRadeMicVolume, 0, 100).ToString());

@@ -73,8 +73,12 @@ public partial class MainViewModel
         string? heard = RadeSession.PollHeard();
         if (heard == null) return;
         int snr = (int)Math.Round(_fdvrLastSnr);
+        // "Last heard" line in the Remote window (2026-12-10): screen updated on every decode;
+        // the ini is written once per over / new call only (V2 repeats the call every ~4.5 s).
+        SpectrumWaterfallSettings.RemoteRadeLastHeard = $"{heard} {DateTime.Now:HH:mm} SNR {snr} dB";
         if (heard != _radeLastLogged || _radeSyncLostSinceLog)
         {
+            try { SpectrumWaterfallSettings.Save(); } catch { /* ini busy: shown anyway */ }
             _radeLastLogged = heard;
             _radeSyncLostSinceLog = false;
             RemoteAfLog?.Invoke($"{RemoteAf.RadeName}: heard {heard} (SNR {snr} dB)");
@@ -84,9 +88,35 @@ public partial class MainViewModel
             FreeDvReporter.SendReceive(heard, FdvrMode, snr);
     }
 
+    private bool _fdvrRestoreDone;
+
+    /// <summary>
+    /// REPORTER sticky (Ron 2026-12-10): if the reporter was running when MSCC was last closed
+    /// (FDVR_OPEN), start it again once per run, as soon as RADE is running and the main window
+    /// is up. Not in RADE = it does not start. Closed by the user = FDVR_OPEN 0, stays closed.
+    /// </summary>
+    private void RestoreReporterIfSticky()
+    {
+        if (_fdvrRestoreDone || RemoteAf?.RadeOn != true) return;
+        var owner = System.Windows.Application.Current?.MainWindow;
+        if (owner == null || !owner.IsLoaded || !owner.IsVisible) return;
+        _fdvrRestoreDone = true;
+        if (!SpectrumWaterfallSettings.FdvrOpen || FreeDvReporterWindow.IsOpen) return;
+        try
+        {
+            FreeDvReporterWindow.RestoreIfSticky(owner, this);
+            MonitorTextBoxText(" FreeDV Reporter window reopened (it was open when MSCC closed)");
+        }
+        catch (Exception ex)
+        {
+            MonitorTextBoxText($" FreeDV Reporter window reopen FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     private void FreeDvReporterTick()
     {
         if (_vmDisposing) return;
+        RestoreReporterIfSticky();
         bool report = SpectrumWaterfallSettings.FdvrReport && FreeDvRadeActive;
         bool connect = report || FreeDvReporterWindow.IsOpen;
         FreeDvReporter.Configure(connect, report,

@@ -75,6 +75,9 @@
                        Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text="" Cursor="Hand"
                        MouseLeftButtonUp="RadeSync_Click"
                        ToolTip="RADE receive since RADE was turned on: syncs of 1 s or more (short false locks in brackets),&#x0a;the longest unbroken sync, the current one, and all time in sync. Click to reset."/>
+            <TextBlock x:Name="RadeLastHeardText" Margin="0,3,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""
+                       ToolTip="The last callsign RADE decoded from another station, the local time and the SNR.&#x0a;Kept until a new call is heard, also after RADE off/on, V1/V2 and a restart."/>
             <!-- MIC line + level bar on one line (Ron 2026-12-08). Bar: -40..0 dB, fast up, slow down,
                  peak marker held 1 s. Green to -6 dB, amber to -2 dB, red above / clipping. -->
             <Grid x:Name="RadeMicRow" Margin="0,3,0,0" Visibility="Collapsed" Cursor="Hand"

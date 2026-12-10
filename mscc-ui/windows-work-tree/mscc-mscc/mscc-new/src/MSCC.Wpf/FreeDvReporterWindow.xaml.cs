@@ -27,11 +27,22 @@ public partial class FreeDvReporterWindow : Window
     public static event Action? OpenChanged;
 
     /// <summary>REPORTER button: opens the window, or closes it when it is already open.</summary>
+    /// The open / closed state is remembered (FDVR_OPEN) and restored with the Remote window.
     public static void Toggle(Window owner, MainViewModel vm)
     {
-        if (_open != null) { _open.Close(); return; }
+        if (_open != null) { _open.Close(); return; }   // Closed handler clears FDVR_OPEN
         ShowFor(owner, vm);
     }
+
+    /// <summary>RADE started: bring the reporter back if it was running when MSCC was last closed (2026-12-10).</summary>
+    public static void RestoreIfSticky(Window owner, MainViewModel vm)
+    {
+        if (SpectrumWaterfallSettings.FdvrOpen && _open == null) ShowFor(owner, vm);
+    }
+
+    /// <summary>Set first thing in MainWindow_Closing: MSCC is shutting down, so the reporter
+    /// closing with it must not clear the sticky open state (FDVR_OPEN).</summary>
+    public static bool AppClosing { get; set; }
 
     private readonly MainViewModel _vm;
     private readonly ListCollectionView _view;
@@ -50,6 +61,11 @@ public partial class FreeDvReporterWindow : Window
         }
         _open = new FreeDvReporterWindow(vm) { Owner = owner };
         _open.Show();
+        if (!SpectrumWaterfallSettings.FdvrOpen)
+        {
+            SpectrumWaterfallSettings.FdvrOpen = true;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        }
         OpenChanged?.Invoke();
     }
 
@@ -111,6 +127,9 @@ public partial class FreeDvReporterWindow : Window
             SpectrumWaterfallSettings.FdvrTop = Top;
             SpectrumWaterfallSettings.FdvrWidth = Width;
             SpectrumWaterfallSettings.FdvrHeight = Height;
+            // Closed by the user (REPORTER button or X): not sticky any more. Closed by MSCC
+            // shutting down: stays sticky, reopens next time.
+            if (!AppClosing) SpectrumWaterfallSettings.FdvrOpen = false;
             SpectrumWaterfallSettings.Save();
             _open = null;
             OpenChanged?.Invoke();

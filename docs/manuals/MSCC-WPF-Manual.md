@@ -1004,10 +1004,10 @@ Phones: your headphones and mic on this PC. Digital: WSJT-X, fldigi and so on, o
 FreeDV's RADE digital voice, done inside MSCC: no FreeDV program needed. Tick RADE voice to talk RADE with your headset; untick it to go back to plain Digital. The box beside it picks the RADE version, V1 or V2. See RADE voice below.
 
 **REPORTER**  
-Opens the FreeDV Reporter station list; press again to close it. Green while the list is open. See FreeDV Reporter below.
+Opens the FreeDV Reporter station list; press again to close it. Green while the list is open. MSCC remembers it: if the list is open when you close MSCC, it starts again by itself the next time RADE voice is running. If you closed it, it stays closed. See FreeDV Reporter below.
 
 **RADE status line** (under the heading, while RADE is on)  
-"RADE V1: SYNC SNR 14 dB +2 Hz" while a RADE signal is decoded. Without sync it says "no sync", or which way to move the dial when a signal is there but too far off. When the other station's callsign is decoded, "heard" and the callsign are added for 2 minutes.
+"RADE V1: SYNC SNR 14 dB +2 Hz" while a RADE signal is decoded. Without sync it says "no sync", or which way to move the dial when a signal is there but too far off. Under the sync line, **Last heard** shows the last callsign decoded from another station, the time and the SNR, for example "Last heard: W6GOK 17:28 SNR 13 dB". It stays until a new call is heard, also after RADE off/on, a V1/V2 change or a restart.
 
 **Sync counters** (the line under the status line)  
 How receive has gone since RADE was turned on: **Syncs** = how many times a signal came into sync for 1 second or more (shorter false locks are counted in brackets as "short"), **longest** = the longest unbroken sync, **now** = the current sync (only while in sync), **total** = all the time in sync. Click the line to set the counters back to 0.
@@ -1069,7 +1069,7 @@ MSCC saves each over as a recording (what the RADE encoder heard) in the folder 
 
 **End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. With the Pi servers the radio's PTT / foot switch does the same.
 
-**Callsign.** RADE sends your callsign as FreeDV does, so other stations see you in FreeDV Reporter's "heard" column. MSCC takes it from the **Callsign** box in the FreeDV Reporter window, so type it there once, even if you don't tick REPORT. In the same way MSCC decodes the other station's callsign: the status line shows "heard" and the call, and the log box and the main window's message line say so too. The two versions send it differently:
+**Callsign.** RADE sends your callsign as FreeDV does, so other stations see you in FreeDV Reporter's "heard" column. MSCC takes it from the **Callsign** box in the FreeDV Reporter window, so type it there once, even if you don't tick REPORT. In the same way MSCC decodes the other station's callsign: the Last heard line shows the call, and the log box and the main window's message line say so too. The two versions send it differently:
 
 - **V1** sends it in the end-of-over burst (up to 8 letters and numbers), so it arrives once, when the other station unkeys, even after a short over. A burst hit by fading is lost for that over.
 - **V2** sends it all through the over, about 4.5 seconds for a call of up to 8 characters (up to 32, with /, for example VE3/W4MMP/M; longer calls take longer). The other station needs about 5 seconds of steady reception to decode it, so an over shorter than that carries no callsign. Because the call repeats, it decodes on weak signals too.
