@@ -188,6 +188,18 @@ public sealed class RadeTxStream
 
     private readonly float _gain;
 
+    /// <summary>RADE power cut in dB, 0 to -10 (Ron 2026-12-10: at full SSB power RADE ran within 1 dB
+    /// of the PA ceiling and was reported as driven too hard). Measured on the meter at SSB 100: the Pi's ALC rides RADE peaks down to
+    /// a cut of about -5 dB, so 0 to -4 dB barely changes the power; from -6 dB on the ALC reads zero and the
+    /// cut sets the RF level directly (-6 dB: 68 W peak / 45 W average). Set from the RX/TX tab.</summary>
+    public static float CutDb
+    {
+        get => s_cutDb;
+        set { s_cutDb = Math.Clamp(value, -10f, 0f); s_cutLin = MathF.Pow(10f, s_cutDb / 20f); }
+    }
+    private static volatile float s_cutDb = -6f;
+    private static volatile float s_cutLin = MathF.Pow(10f, -6f / 20f);
+
     private readonly FirDecimator _down = new(3, 7200f / 48000f);
     private readonly FirInterpolator _up = new(6, 3600f / 48000f);
     private readonly short[] _speech;
@@ -252,7 +264,7 @@ public sealed class RadeTxStream
 
     /// <summary>
     /// Real-time mic line, polled by the Remote window (~every 0.5 s; each poll starts a new window).
-    /// Transmitting: "MIC: peak -6 dB", or "MIC: Clipping N" (samples cut in this window).
+    /// Transmitting: "MIC: peak 0.40 (-8 dB)" (FreeDV-style 0..1 and dB), or "MIC: Clipping N" (samples cut in this window).
     /// Not transmitting: "MIC: -".
     /// </summary>
     public string PollMicLine(out bool clipped)
@@ -262,7 +274,7 @@ public sealed class RadeTxStream
         clipped = false;
         if (!_inOver) return "MIC: -";
         if (clips > 0) { clipped = true; return $"MIC: Clipping {clips}"; }
-        return peak > 0 ? $"MIC: peak {20 * Math.Log10(peak / 32768.0):0} dB" : "MIC: silent";
+        return peak > 0 ? $"MIC: peak {peak / 32768.0:0.00} ({20 * Math.Log10(peak / 32768.0):0} dB)" : "MIC: silent";
     }
 
     private void StartOverCheck()
@@ -357,7 +369,7 @@ public sealed class RadeTxStream
     {
         for (int i = 0; i < n; i++)
         {
-            _up.Push(_modem[i] * (_gain / 32768f), _upScratch);
+            _up.Push(_modem[i] * (_gain * s_cutLin / 32768f), _upScratch);
             for (int k = 0; k < 6; k++)
                 _out.Write(ToShort(_upScratch[k]));
         }

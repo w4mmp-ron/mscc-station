@@ -717,6 +717,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>RADE runs only while Remote is on and the path is Digital.</summary>
     private void ApplyRemoteRade()
     {
+        ApplyRadeSsbPower();
         if (RemoteAf == null) return;
         bool want = RemoteAudio && RemoteDigitalAudio && RemoteRadeAudio;
         if (!RemoteAf.SetRade(want, RemoteRadeV1) && want)
@@ -1009,6 +1010,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             PushAudioToRadio("Remote OFF");
             StopRemoteAf(closeWindow: true);
         }
+        ApplyRadeSsbPower();
         UpdateRemoteDigitalTxGuard();
         NotifyMainOperatePower();
     }
@@ -3017,6 +3019,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RemoteDigitalAudio = SpectrumWaterfallSettings.RemoteDigital;
             RemoteRadeAudio = SpectrumWaterfallSettings.RemoteRade;
             RemoteRadeV1 = SpectrumWaterfallSettings.RemoteRadeV1;
+            RadePowerCutDb = SpectrumWaterfallSettings.RadePowerCutDb;
+            MSCC.Wpf.RemoteAudio.RadeTxStream.CutDb = RadePowerCutDb;
+            ApplyRadeSsbPower();   /* Remote starts off: gives back SSB power if MSCC closed in RADE */
             RemoteMonitorAtRadio = SpectrumWaterfallSettings.RemoteMonitorAtRadio;
         }
         finally
@@ -6598,7 +6603,52 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SpectrumWaterfallSettings.SsbPower = value;
         SpectrumWaterfallSettings.Save();
         MonitorTextBoxText($" SSB power % set: {value}");
+        if (!_ssbPolicySetting) _ssbPolicyValue = null;   /* the operator's own choice wins */
         NotifyMainOperatePower();
+    }
+
+    // ---- RADE SSB power (Ron 2026-12-10): RADE Cut is measured against SSB Power 100, so RADE mode
+    // (Remote on, Digital, RADE ticked) sets SSB power to 100 and keeps the old value in the ini;
+    // leaving RADE mode puts it back. The radio reports its own SSB power at connect, so the wanted
+    // value is held until that first report and sent again if the report differs.
+    private bool? _radeSsbMode;
+    private int? _ssbPolicyValue;
+    private bool _ssbPolicySetting;
+
+    private void ApplyRadeSsbPower()
+    {
+        bool rade = RemoteAudio && RemoteDigitalAudio && RemoteRadeAudio;
+        if (_radeSsbMode == rade) return;
+        _radeSsbMode = rade;
+        int saved = SpectrumWaterfallSettings.RadeSsbPowerSaved;
+        if (rade)
+        {
+            if (saved < 0)
+            {
+                SpectrumWaterfallSettings.RadeSsbPowerSaved = SsbPowerPercent;
+                try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+            }
+            SetSsbPowerByPolicy(100, $"RADE mode (was {SpectrumWaterfallSettings.RadeSsbPowerSaved})");
+        }
+        else if (saved >= 0)
+        {
+            SpectrumWaterfallSettings.RadeSsbPowerSaved = -1;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+            SetSsbPowerByPolicy(saved, "RADE mode off, restored");
+        }
+    }
+
+    private void SetSsbPowerByPolicy(int value, string why)
+    {
+        _ssbPolicyValue = value;
+        _ssbPolicySetting = true;
+        try
+        {
+            if (SsbPowerPercent != value) SsbPowerPercent = value;
+            else _ = _radioService.SetSsbPowerAsync(value);
+        }
+        finally { _ssbPolicySetting = false; }
+        MonitorTextBoxText($" SSB power {value}%: {why}");
     }
     partial void OnAmCarrierPercentChanged(int value)
     {
@@ -6608,6 +6658,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
         MonitorTextBoxText($" AM carrier % set: {value}");
         NotifyMainOperatePower();
     }
+    /// <summary>RADE power cut, dB below the SSB power (0..-10, default -6). RX/TX tab, 2026-12-10.</summary>
+    [ObservableProperty]
+    private int _radePowerCutDb = -6;
+
+    partial void OnRadePowerCutDbChanged(int value)
+    {
+        MSCC.Wpf.RemoteAudio.RadeTxStream.CutDb = value;
+        if (SpectrumWaterfallSettings.RadePowerCutDb == value) return;
+        SpectrumWaterfallSettings.RadePowerCutDb = value;
+        try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        MonitorTextBoxText($" RADE power cut set: {value} dB");
+    }
+
     partial void OnFmPowerPercentChanged(int value)
     {
         _ = _radioService.SetFmPowerAsync(value);
@@ -8025,7 +8088,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Bidirectional power reports for Rx/Tx sliders (from ms-sdr at startup)
         svc.TunePowerReported += v => { TunePowerPercent = v; MonitorTextBoxText($" Tune power % reported: {v}"); };
         svc.CwPowerReported += v => { CwPowerPercent = v; MonitorTextBoxText($" CW power % reported: {v}"); };
-        svc.SsbPowerReported += v => { SsbPowerPercent = v; MonitorTextBoxText($" SSB power % reported: {v}"); };
+        svc.SsbPowerReported += v =>
+        {
+            int? want = _ssbPolicyValue;
+            SsbPowerPercent = v;
+            MonitorTextBoxText($" SSB power % reported: {v}");
+            _ssbPolicyValue = null;
+            if (want is int w && w != v) SetSsbPowerByPolicy(w, $"server reported {v}");
+        };
         svc.AmCarrierReported += v => { AmCarrierPercent = v; MonitorTextBoxText($" AM carrier % reported: {v}"); };
         svc.FmPowerReported += v => { FmPowerPercent = v; MonitorTextBoxText($" FM power % reported: {v}"); };
 

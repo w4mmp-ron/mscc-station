@@ -489,6 +489,11 @@ Carrier level in AM.
 **FM Power**  
 Output in FM, set apart from the AM carrier.
 
+**RADE Cut**  
+How far RADE voice goes out below the SSB Power setting, 0 to -10 dB (default -6 dB). Between 0 and about -5 dB the ALC limits the RADE peaks: the power hardly changes, and the other station can hear the signal as overdriven. At -6 dB or lower the ALC meter stays at zero and each dB of cut is one dB less power (SSB Power 100, -6 dB: about 68 W peak, 45 W average). Keep the ALC meter at zero on RADE. It only changes RADE, not SSB.
+
+The cut is measured from SSB Power 100, so RADE mode (Remote on, Digital, RADE ticked) sets SSB Power to 100 and remembers the old value; leaving RADE mode (RADE unticked, Phones, or Remote off) puts it back. If MSCC is closed in RADE mode, the old value comes back at the next start. Set the RADE level with RADE Cut, not SSB Power.
+
 The right rail's power slider shows whichever one of these fits the mode you're in.
 
 ### DEFAULT FILTERS
@@ -1013,7 +1018,7 @@ Opens the FreeDV Reporter station list; press again to close it. Green while the
 How receive has gone since RADE was turned on: **Syncs** = how many times a signal came into sync for 1 second or more (shorter false locks are counted in brackets as "short"), **longest** = the longest unbroken sync, **now** = the current sync (only while in sync), **total** = all the time in sync. Click the line to set the counters back to 0.
 
 **MIC line and bar** (RADE, under the sync counters)  
-While you transmit: "MIC: peak -6 dB" and a bar showing how loud your voice goes into the RADE encoder. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is -6 dB, where your loudest words should reach. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting. Click the line to open the folder with a recording of each over (see Transmitting below).
+While you transmit: "MIC: peak 0.40 (-8 dB)" and a bar showing how loud your voice goes into the RADE encoder. The first number is on FreeDV's 0 to 1 scale, the second in dB. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is 0.4 (-8 dB), where your loudest words should reach, the level FreeDV recommends. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting. Click the line to open the folder with a recording of each over (see Transmitting below).
 
 **Setup** with **SAVE**, **SAVE AS**, **DELETE**  
 A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it.
@@ -1061,7 +1066,7 @@ You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new
 
 ![Remote Audio window while transmitting RADE V1](images/remote-audio-rade-tx.png)
 
-*Transmitting RADE V1: the MIC bar is green and reaches the grey -6 dB mark, a good level. Playback EQ is on for the decoded voice*
+*Transmitting RADE V1: the MIC bar is green and reaches the grey mark, a good level. Playback EQ is on for the decoded voice*
 
 **Setting your mic level.** Key up and talk in your normal voice, watching the MIC bar. Your loudest words should reach the grey mark near the right end. Green is good. Amber now and then is fine. If the bar turns red or the line says "Clipping", turn Mic vol down. If the bar never gets near the grey mark, turn Mic vol up. If Mic vol is already at 100, raise the microphone level in Windows Sound settings, under Recording. A level that is far too low makes RADE sound rough or raspy at the other end. So does background noise such as a fan or an air cleaner, because RADE sends it along with your voice.
 

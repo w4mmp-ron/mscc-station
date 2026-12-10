@@ -117,7 +117,8 @@ public partial class RemoteAfWindow : Window
 
     // ---- MIC level bar (Ron 2026-12-08: bar on the MIC line, with some hysteresis) ----
     private const double BarFloorDb = -40, BarDecayDbPerTick = 1.2, BarHoldDecayDbPerTick = 0.6;
-    private const double BarGreenDb = -6, BarAmberDb = -2;
+    // FreeDV convention (Ron 2026-12-10): mic peaks about 0.4 of full scale = -8 dB.
+    private const double BarGreenDb = -8, BarAmberDb = -3;
     private static readonly System.Windows.Media.Brush BarGreen = Frozen(0x2E, 0x9D, 0x3E);
     private static readonly System.Windows.Media.Brush BarAmber = Frozen(0xE0, 0xA8, 0x20);
     private static readonly System.Windows.Media.Brush BarRed = Frozen(0xE0, 0x30, 0x20);

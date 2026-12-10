@@ -170,6 +170,10 @@ public static class SpectrumWaterfallSettings
     public static string RemoteRadePlayDeviceName { get; set; } = "";
     public static string RemoteRadeMicDeviceName { get; set; } = "";
     public static int RemoteRadeMicVolume { get; set; } = 50;
+    /// <summary>RADE transmit power cut in dB below the SSB power, 0..-10, default -6 (RADE_POWER_CUT_DB, 2026-12-10).</summary>
+    public static int RadePowerCutDb { get; set; } = -6;
+    /// <summary>SSB power % from before RADE mode forced it to 100; -1 = none (RADE_SSB_POWER_SAVED, 2026-12-10).</summary>
+    public static int RadeSsbPowerSaved { get; set; } = -1;
     /// <summary>Last Digital (non-RADE) named setup used; unticking RADE goes back to it (REMOTE_LAST_DIGI_SETUP).</summary>
     public static string RemoteLastDigitalSetup { get; set; } = "";
     /// <summary>Last Phones named setup used; clicking Phones goes back to it (REMOTE_LAST_PHONES_SETUP).</summary>
@@ -1040,6 +1044,10 @@ public static class SpectrumWaterfallSettings
                         RemoteRade = ParseIniBool(line, RemoteRade);
                     if (LineMatchesKey(line, "REMOTE_RADE_V1"))
                         RemoteRadeV1 = ParseIniBool(line, RemoteRadeV1);
+                    if (LineMatchesKey(line, "RADE_POWER_CUT_DB"))
+                        RadePowerCutDb = Math.Clamp(ParseIniInt(line, RadePowerCutDb), -10, 0);
+                    if (LineMatchesKey(line, "RADE_SSB_POWER_SAVED"))
+                        RadeSsbPowerSaved = Math.Clamp(ParseIniInt(line, RadeSsbPowerSaved), -1, 100);
                     if (LineMatchesKey(line, "REMOTE_RADE_LAST_HEARD"))
                         RemoteRadeLastHeard = ParseIniString(line, "");
                     if (LineMatchesKey(line, "FDVR_REPORT")) FdvrReport = ParseIniBool(line, FdvrReport);
@@ -1401,6 +1409,8 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "REMOTE_DIGITAL", RemoteDigital ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_RADE", RemoteRade ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_RADE_V1", RemoteRadeV1 ? "1" : "0");
+        UpdateOrAdd(lines, "RADE_POWER_CUT_DB", RadePowerCutDb.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        UpdateOrAdd(lines, "RADE_SSB_POWER_SAVED", RadeSsbPowerSaved.ToString(System.Globalization.CultureInfo.InvariantCulture));
         UpdateOrAdd(lines, "REMOTE_RADE_LAST_HEARD", (RemoteRadeLastHeard ?? "").Replace(";", "").Trim());
         UpdateOrAdd(lines, "FDVR_REPORT", FdvrReport ? "1" : "0");
         UpdateOrAdd(lines, "FDVR_BAND_ONLY", FdvrBandOnly ? "1" : "0");

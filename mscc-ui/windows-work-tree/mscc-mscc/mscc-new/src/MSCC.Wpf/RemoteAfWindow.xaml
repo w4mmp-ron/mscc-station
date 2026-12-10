@@ -79,10 +79,10 @@
                        Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""
                        ToolTip="The last callsign RADE decoded from another station, the local time and the SNR.&#x0a;Kept until a new call is heard, also after RADE off/on, V1/V2 and a restart."/>
             <!-- MIC line + level bar on one line (Ron 2026-12-08). Bar: -40..0 dB, fast up, slow down,
-                 peak marker held 1 s. Green to -6 dB, amber to -2 dB, red above / clipping. -->
+                 peak marker held 1 s. Green to -8 dB (0.4, FreeDV), amber to -3 dB, red above / clipping (2026-12-10). -->
             <Grid x:Name="RadeMicRow" Margin="0,3,0,0" Visibility="Collapsed" Cursor="Hand"
                   Background="Transparent" MouseLeftButtonUp="RadeMic_Click"
-                  ToolTip="Your voice going into the RADE encoder while you transmit: live peak,&#x0a;or Clipping and how many samples were cut. Bar: -40 to 0 dB; aim for peaks near -6 dB (end of green).&#x0a;Clipping: turn Mic vol down. Each over is saved as a WAV. Click to open the folder.">
+                  ToolTip="Your voice going into the RADE encoder while you transmit: live peak,&#x0a;or Clipping and how many samples were cut. Bar: -40 to 0 dB; aim for peaks near 0.4 = -8 dB (end of green), as FreeDV.&#x0a;Clipping: turn Mic vol down. Each over is saved as a WAV. Click to open the folder.">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" MinWidth="170"/>
                     <ColumnDefinition Width="*"/>
@@ -93,7 +93,7 @@
                         Background="#FF151515" BorderBrush="#FF555555" BorderThickness="1" SnapsToDevicePixels="True">
                     <Grid x:Name="MicBarTrack" ClipToBounds="True">
                         <Rectangle x:Name="MicBarFill" HorizontalAlignment="Left" Width="0" Fill="#FF2E9D3E"/>
-                        <!-- -6 dB target tick -->
+                        <!-- -8 dB (0.4) target tick -->
                         <Rectangle x:Name="MicBarTarget" HorizontalAlignment="Left" Width="1" Fill="#FF888888"/>
                         <Rectangle x:Name="MicBarHold" HorizontalAlignment="Left" Width="2" Fill="White" Visibility="Collapsed"/>
                     </Grid>
