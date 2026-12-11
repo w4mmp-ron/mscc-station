@@ -443,7 +443,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
     return status;
 }
 
-/* Create %LocalAppData%\MSCC-Avalonia, then ...\server. Once per process. */
+/* Create %LocalAppData%\MSCC-Avalonia, then ...\server. Once per process. (Unused since 2026-12-11: the path ends in MSCC-NET9, so it returns at once.) */
 static void Ensure_config_dir(void) {
 
     static int done = 0;
@@ -485,7 +485,7 @@ char* My_getenv(char* myenv) {
     //fprintf("get_serial_number -> Get folder path \n");
     if (SUCCEEDED(hr)) {
         WideCharToMultiByte(CP_ACP, WC_COMPOSITECHECK, lpPath, -1, G_l_path, sizeof(G_l_path), NULL, NULL);
-        strcat(G_l_path, "/MSCC-Avalonia/server");
+        strcat(G_l_path, "/MSCC-NET9");   /* 2026-12-11 (Ron): back to MSCC-NET9, the folder the WPF installer seeds (MSCC-Avalonia/server since 11-29 was Stew's Avalonia layout) */
         //printf("getenv: %s\n", G_l_path);
     }
     //$HOME = G_l_path;
@@ -775,7 +775,7 @@ error:
         fprintf(G_fp_logfile, "[%d] sdrcore-trans terminating (audio init failed)\n", line_number++);
         fflush(G_fp_logfile);
     }
-    Core_Send_Message("AUDIO START FAILED, STOPPING\nSEE sdrcore-trans.log (MSCC-Avalonia server folder)", 1);
+    Core_Send_Message("AUDIO START FAILED, STOPPING\nSEE sdrcore-trans.log (MSCC-NET9 logs folder)", 1);
     MessageBoxA(NULL, "SDRcore-trans initialization FAILED.  Send logs to Multus SDR, LLC", "SDRcore-trans",
         MB_OK | MB_ICONEXCLAMATION);
     remote_mic_shutdown();

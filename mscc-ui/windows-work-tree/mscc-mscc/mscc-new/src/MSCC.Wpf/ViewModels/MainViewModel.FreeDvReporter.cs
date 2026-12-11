@@ -89,6 +89,7 @@ public partial class MainViewModel
     }
 
     private bool _fdvrRestoreDone;
+    private bool _fdvrRadeWasOn;
 
     /// <summary>
     /// REPORTER sticky (Ron 2026-12-10): if the reporter was running when MSCC was last closed
@@ -97,7 +98,22 @@ public partial class MainViewModel
     /// </summary>
     private void RestoreReporterIfSticky()
     {
-        if (_fdvrRestoreDone || RemoteAf?.RadeOn != true) return;
+        // 12.11.3 (Ron 2026-12-11): the reporter follows RADE. RADE off = window closed (still
+        // sticky); RADE on again = it comes back if it was open. REPORTER pressed outside RADE
+        // still opens it (only the on -> off change closes it).
+        bool radeOn = RemoteAf?.RadeOn == true;
+        if (radeOn != _fdvrRadeWasOn)
+        {
+            _fdvrRadeWasOn = radeOn;
+            if (!radeOn)
+            {
+                if (FreeDvReporterWindow.HideForRadeOff())
+                    MonitorTextBoxText(" FreeDV Reporter window closed: RADE off (reopens with RADE)");
+                return;
+            }
+            _fdvrRestoreDone = false;   // RADE on again: bring it back if sticky
+        }
+        if (_fdvrRestoreDone || !radeOn) return;
         var owner = System.Windows.Application.Current?.MainWindow;
         if (owner == null || !owner.IsLoaded || !owner.IsVisible) return;
         _fdvrRestoreDone = true;
@@ -105,7 +121,7 @@ public partial class MainViewModel
         try
         {
             FreeDvReporterWindow.RestoreIfSticky(owner, this);
-            MonitorTextBoxText(" FreeDV Reporter window reopened (it was open when MSCC closed)");
+            MonitorTextBoxText(" FreeDV Reporter window reopened (RADE on, it was open)");
         }
         catch (Exception ex)
         {

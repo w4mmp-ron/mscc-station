@@ -1301,6 +1301,8 @@ public partial class MainWindow : Window
         _exiting = true;
         // Before anything closes the reporter: keep its open state for the next start (2026-12-10).
         FreeDvReporterWindow.AppClosing = true;
+        // 12.11.5: remember RADE on this PC, before anything turns Remote off
+        try { ViewModel?.SaveRadeOnAtClose(); } catch { /* best-effort */ }
         try
         {
             MSCC.Core.Logging.DebugMonitor.MonitorTextBoxText(" === MainWindow_Closing (X button / Alt+F4 / system close) ===");

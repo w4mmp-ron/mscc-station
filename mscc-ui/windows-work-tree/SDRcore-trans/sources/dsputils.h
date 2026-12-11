@@ -24,6 +24,7 @@ void am_modulate(sp_cplx *samps);
 void fm_modulate(sp_cplx *samps);
 void fm_modulate_reset(void);
 double fm_ctcss_set(int code);   /* 3.167: 0x40 off, 0x41..0x72 tones */
+double fm_dev_set(int narrow);    /* 3.170 (Pi 3.168): 1 = 2.5 kHz (below 29.0 MHz), 0 = 5 kHz */
 void null_modulate(sp_cplx *samps);
 void rotateArray(sp_cplx a[], int n, int d);
 void rotateByOneRight(sp_cplx a[], int n);

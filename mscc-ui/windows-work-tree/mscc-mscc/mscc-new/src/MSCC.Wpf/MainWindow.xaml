@@ -425,11 +425,10 @@
             </Button.Style>
         </Button>
     </StackPanel>
-    <Button Content="Remote" Width="164" Height="24" FontSize="10" Margin="0,0,0,8"
+    <Button Content="{Binding RemoteButtonText}" Width="164" Height="24" FontSize="10" Margin="0,0,0,8"
             HorizontalAlignment="Left"
             Command="{Binding ToggleRemoteAudioCommand}"
-            IsEnabled="{Binding IsRemoteAudioAllowed}"
-            ToolTip="This PC is the operator. Opens the Remote audio window; press again to bring the window up.&#x0a;Leave Remote with Phones, Digital or the window's X. Disabled if Launch Servers or Server is 127.0.0.1.">
+            ToolTip="Remote (servers on another PC): this PC is the operator; opens the Remote audio window.&#x0a;RADE (servers on this PC): opens the RADE window (FreeDV RADE voice).&#x0a;Press again to bring the window up. Leave with Phones, Digital or the window's X.">
         <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
                 <Style.Triggers>

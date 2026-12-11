@@ -387,6 +387,8 @@ extern int G_High_Power_Count;
 extern uint8_t G_Tune;
 extern uint8_t G_PTT;
 extern uint8_t G_PTT_Switch_Allow;
+extern volatile uint8_t G_rade_mode;   /* 3.233 (Pi 3.232): client in RADE voice (client 0xBC 1/0) */
+extern void Send_power_levels_to_gui(void);   /* 3.233 (Pi 3.229) */
 extern byte G_Split;
 extern int32_t G_Split_RX_FREQ;
 extern int32_t G_Split_TX_FREQ;
@@ -400,6 +402,9 @@ extern int G_firmware_version_packed;
 /* Radio firmware type from the version MINOR (Ron, Pi 68ac537): the STM32 Black Pill
  * uses 1-199, the PSoC 200 and up (3.240). Set in main() after srGetVersion. */
 #define FIRMWARE_PSOC_MINOR_MIN 200
+/* 3.233 (Pi 3.231): Geminus is always PSoC but its minors are below 200: its majors decide. */
+#define FIRMWARE_MAJOR_GEMINUS_MKII   2
+#define FIRMWARE_MAJOR_GEMINUS_LEGACY 5
 #define FIRMWARE_TYPE_UNKNOWN 0
 #define FIRMWARE_TYPE_PSOC    1
 #define FIRMWARE_TYPE_STM32   2

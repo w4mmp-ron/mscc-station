@@ -157,6 +157,9 @@ static void* srOpenWinUsb(int vid, int pid, const TCHAR* pManufacturer, const TC
     for (nth = 0; nth < 8; nth++) {   /* bounded: a libusb init failure must not loop */
         r = wusb_open(vid, pid, nth);
         if (r == -5 /* LIBUSB_ERROR_NOT_FOUND: no more radios */) {
+            print_time(0);
+            fprintf(G_fp_logfile, "[%d] srOpen . WinUSB: no radio %d (VID %04X PID %04X)\n",
+                    line_number++, nth, vid, pid);
             return NULL;
         }
         if (r != 0) {
@@ -189,6 +192,13 @@ static void* srOpenWinUsb(int vid, int pid, const TCHAR* pManufacturer, const TC
                         line_number++, G_Usb_serial_number, *status);
                 return srUsbHandle;
             }
+            print_time(0);
+            fprintf(G_fp_logfile, "[%d] srOpen . WinUSB: radio %d serial number read failed (%d)\n",
+                    line_number++, nth, *status);
+        } else {
+            print_time(0);
+            fprintf(G_fp_logfile, "[%d] srOpen . WinUSB: radio %d strings did not match (address %d)\n",
+                    line_number++, nth, address);
         }
         srClose();
     }
@@ -717,15 +727,22 @@ void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct
             *status = 0;
             return NULL;
         }
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] srOpen . not on the Zadig driver, trying WinUSB\n", line_number++);
     } else {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] srOpen . no libusb0.dll (Zadig never run): WinUSB only\n", line_number++);
     }
 
-    srClose();
-    h = srOpenWinUsb(vid, pid, pManufacturer, pProduct, pSerialNumber, iDevNum, status);
-    if (h != NULL) {
-        return h;
+    for (int attempt = 1; attempt <= 5; attempt++) {   /* 3.235 (2026-12-11): retry, a busy radio can fail once */
+        srClose();
+        h = srOpenWinUsb(vid, pid, pManufacturer, pProduct, pSerialNumber, iDevNum, status);
+        if (h != NULL) {
+            return h;
+        }
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] srOpen . WinUSB attempt %d failed\n", line_number++, attempt);
+        Sleep(1000);
     }
     print_time(0);
     fprintf(G_fp_logfile, "[%d] srOpen . radio not found on Zadig or WinUSB\n", line_number++);

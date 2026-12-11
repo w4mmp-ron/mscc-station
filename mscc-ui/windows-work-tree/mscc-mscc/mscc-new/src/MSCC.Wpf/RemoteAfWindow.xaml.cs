@@ -312,8 +312,9 @@ public partial class RemoteAfWindow : Window
         bool digi = _vm.RemoteDigitalAudio;
         bool rade = digi && _vm.RemoteRadeAudio;
         string rn = _vm.RadeVersionName;
-        Title = rade ? "Remote Digital - " + rn : digi ? "Remote Digital" : "Remote Phones";
-        TitleBlock.Text = rade ? "REMOTE DIGITAL - " + rn : digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
+        bool local = _vm.LocalRadeOnly;   // 12.11.0: servers on this PC = RADE only
+        Title = local ? rn : rade ? "Remote Digital - " + rn : digi ? "Remote Digital" : "Remote Phones";
+        TitleBlock.Text = local ? rn.ToUpperInvariant() : rade ? "REMOTE DIGITAL - " + rn : digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
         RxHeading.Text = rade ? rn + " RX (decoded speech)" : digi ? "DIGITAL RX" : "PHONES RX";
         MicHeading.Text = rade ? rn + " MIC TX" : digi ? "DIGITAL MIC TX" : "MIC TX";
         // RADE how-to text removed (Ron 2026-12-08): the manual covers it.
@@ -322,12 +323,17 @@ public partial class RemoteAfWindow : Window
             : digi
             ? "WSJT-X: TS-2000, CAT on the COM in Settings, PTT as on the CAT line below, audio CABLE Output / CABLE Input, Tx ~1500 Hz. Play=CABLE Input, Mic=CABLE Output."
             : "";
-        RadeCheck.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
+        RadeCheck.Visibility = digi && !local ? Visibility.Visible : Visibility.Collapsed;
+        PathPhones.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
+        PathDigital.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
+        MonitorCheck.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
         RadeVersionCombo.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         VacHint.Visibility = digi && !rade ? Visibility.Visible : Visibility.Collapsed;
         string catPort = _vm.RemoteCat?.PortName ?? CommPortConfig.Load().PortName;
         bool catOpen = _vm.RemoteCat?.IsOpen == true;
-        CatHint.Text = !digi
+        CatHint.Text = local
+            ? "Servers on this PC: CAT stays on the servers' COM port. Tune and PTT in MSCC."
+            : !digi
             ? "CAT idle — tune and PTT in MSCC."
             : catOpen
                 ? $"CAT: TS-2000 on {catPort} (WSJT-X serial). Freq/mode/PTT → radio via 8888. " +

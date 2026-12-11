@@ -25,6 +25,8 @@ uint8_t AGC_Initializing = 0;
 
 sp_float adelay(sp_float samp, long amount);
 
+#define AGC_MIN_RELEASE_MS 50.0f
+
 void initAGC(sp_float releaseOverride)
 {
         int j;
@@ -33,6 +35,8 @@ void initAGC(sp_float releaseOverride)
         //agcstate.attackms = 1.0f;
         agcstate.releasems = 1000.0f;
         agcstate.releasems = releaseOverride;
+        /* 3.161: FAST at 0 ms gave posramp = 1/0 (gain jumped to max between waves = distortion). */
+        if (!(agcstate.releasems >= AGC_MIN_RELEASE_MS)) agcstate.releasems = AGC_MIN_RELEASE_MS;
         agcstate.envattackms = 250.0f;
 
         // gain negative ramp

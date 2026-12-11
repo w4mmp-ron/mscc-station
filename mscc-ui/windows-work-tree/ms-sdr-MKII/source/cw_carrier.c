@@ -24,6 +24,23 @@
 #define CWC_PIECES        6
 #define CWC_CHECK_SECONDS 5
 
+/* 3.233 (Pi 3.230 / 3.231): PSoC firmware with the stored carrier (pcm3060.c): MKII PTT
+ * (major 3, Ultimus 8) from 247, MKII ATU (major 4, Ultimus 7) from 248, Legacy (major 1,
+ * Ultimus 6) from 238, Geminus MKII (major 2) from 157, Geminus Legacy (major 5) from 155. */
+static int psoc_has_carrier(void) {
+    if (G_firmware_type != FIRMWARE_TYPE_PSOC) {
+        return FALSE;
+    }
+    switch (G_major_version) {
+    case 3: case 8: return G_minor_version >= 247;
+    case 4: case 7: return G_minor_version >= 248;
+    case 1: case 6: return G_minor_version >= 238;
+    case 2:         return G_minor_version >= 157;   /* Geminus MKII */
+    case 5:         return G_minor_version >= 155;   /* Geminus Legacy */
+    default:        return FALSE;
+    }
+}
+
 uint8_t G_cw_carrier_ini = FALSE;   /* mscc.ini CW_CARRIER= */
 uint8_t G_cw_carrier_ok = FALSE;    /* option on and the radio has the feature */
 
@@ -39,9 +56,9 @@ void Cw_carrier_startup(void) {
     if (!G_cw_carrier_ini) {
         return;
     }
-    if (G_firmware_type != FIRMWARE_TYPE_STM32) {
+    if (G_firmware_type != FIRMWARE_TYPE_STM32 && !psoc_has_carrier()) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER=1 but the radio is not a Black Pill: off\n",
+        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER=1 but the radio firmware has no stored carrier: off\n",
                 line_number++);
         return;
     }

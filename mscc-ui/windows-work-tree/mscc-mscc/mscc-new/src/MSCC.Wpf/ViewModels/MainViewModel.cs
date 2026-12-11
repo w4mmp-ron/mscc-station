@@ -168,6 +168,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRemoteAudioAllowed))]
+    [NotifyPropertyChangedFor(nameof(RemoteButtonText))]
     [NotifyPropertyChangedFor(nameof(LaunchServersOptionEnabled))]
     private string _backendIp = "127.0.0.1";
 
@@ -201,6 +202,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopToolTip))]
     [NotifyPropertyChangedFor(nameof(IsRemoteAudioAllowed))]
+    [NotifyPropertyChangedFor(nameof(RemoteButtonText))]
     private bool _launchServersOnStart = true;
 
     // Favorites tab (client-side only — never sent to ms-sdr).
@@ -816,8 +818,45 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// 12.11.0 (Ron 2026-12-11): servers on this PC (Launch Servers or a local Host). The same
+    /// window then runs RADE only, over loopback: no Phones / Digital choice (local Phones and
+    /// Digital already do those), no Remote CAT port (the local servers keep CAT), labels "RADE".
+    /// </summary>
+    public bool LocalRadeOnly => !IsRemoteAudioAllowed;
+
+    /// <summary>Main window button: "Remote" to another host, "RADE" with local servers.</summary>
+    public string RemoteButtonText => LocalRadeOnly ? "RADE" : "Remote";
+
+    /// <summary>True while the window runs as local RADE; the Remote path choice is kept aside.</summary>
+    private bool _localRade;
+    private bool _savedRemoteDigital, _savedRemoteRade;
+
+    /// <summary>Local RADE: force the RADE path without saving it over the Remote choice.</summary>
+    private void EnterLocalRadeFlags()
+    {
+        _savedRemoteDigital = RemoteDigitalAudio;
+        _savedRemoteRade = RemoteRadeAudio;
+        _localRade = true;
+        bool was = _suppressAudioDeviceSend;
+        _suppressAudioDeviceSend = true;
+        try { RemoteDigitalAudio = true; RemoteRadeAudio = true; }
+        finally { _suppressAudioDeviceSend = was; }
+        MonitorTextBoxText(" RADE on this PC: servers are local, RADE runs over loopback (local CAT unchanged)");
+    }
+
+    private void LeaveLocalRadeFlags()
+    {
+        if (!_localRade) return;
+        _localRade = false;
+        bool was = _suppressAudioDeviceSend;
+        _suppressAudioDeviceSend = true;
+        try { RemoteDigitalAudio = _savedRemoteDigital; RemoteRadeAudio = _savedRemoteRade; }
+        finally { _suppressAudioDeviceSend = was; }
+    }
+
     public string AudioDeviceButtonText => RemoteAudio
-        ? (RemoteDigitalAudio ? "R-Digital" : "R-Phones")
+        ? (_localRade ? "RADE" : RemoteDigitalAudio ? "R-Digital" : "R-Phones")
         : (IsDigitalAudio ? "Digital" : "Phones");
 
     /// <summary>Keep shack speaker while remote RX is on (0x28 monitor bit). Default off.</summary>
@@ -841,11 +880,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private byte LocalAudioOpcode() =>
         IsDigitalAudio ? Opcodes.DIGITAL_SOUND_DEVICE : Opcodes.PHONES_SOUND_DEVICE;
 
+    /// <summary>12.11.5 (Ron 2026-12-11): called first thing in MainWindow_Closing.</summary>
+    public void SaveRadeOnAtClose()
+    {
+        SpectrumWaterfallSettings.RadeOnAtClose = RemoteAudio && _localRade;
+        try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        MonitorTextBoxText($" RADE on at close: {(SpectrumWaterfallSettings.RadeOnAtClose ? "yes (turns on at next Start)" : "no")}");
+    }
+
+    private bool _radeResumeDone;
+
+    /// <summary>12.11.5: RADE on this PC was on when MSCC closed: turn it on again once the
+    /// session is up (once per run). Only with local servers; plain Remote still starts off.</summary>
+    private void ResumeRadeIfOnAtClose()
+    {
+        if (_radeResumeDone) return;
+        _radeResumeDone = true;
+        if (!SpectrumWaterfallSettings.RadeOnAtClose || !LocalRadeOnly || RemoteAudio) return;
+        MonitorTextBoxText(" RADE was on when MSCC closed: turning it on again");
+        RemoteAudio = true;
+    }
+
     private void PersistLocalAndRemote()
     {
         SpectrumWaterfallSettings.AudioDeviceMode = IsDigitalAudio ? 0 : 1;
         SpectrumWaterfallSettings.RemoteAudio = RemoteAudio;
-        SpectrumWaterfallSettings.RemoteDigital = RemoteDigitalAudio;
+        SpectrumWaterfallSettings.RemoteDigital = _localRade ? _savedRemoteDigital : RemoteDigitalAudio;
         SpectrumWaterfallSettings.RemoteMonitorAtRadio = RemoteMonitorAtRadio;
         try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
     }
@@ -988,16 +1048,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     partial void OnRemoteAudioChanged(bool value)
     {
         if (_suppressAudioDeviceSend) return;
-        if (value && !IsRemoteAudioAllowed)
-        {
-            _suppressAudioDeviceSend = true;
-            try { RemoteAudio = false; }
-            finally { _suppressAudioDeviceSend = false; }
-            MonitorTextBoxText(" Remote Audio blocked: Launch Servers / local 127.0.0.1 owns CAT. Connect-only to a remote host to use Remote.");
-            PersistLocalAndRemote();
-            UpdateRemoteDigitalTxGuard();
-            return;
-        }
+        if (value && LocalRadeOnly)
+            EnterLocalRadeFlags();
         ReapplyCmpForPath();
         PersistLocalAndRemote();
         if (value)
@@ -1009,6 +1061,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             PushAudioToRadio("Remote OFF");
             StopRemoteAf(closeWindow: true);
+            LeaveLocalRadeFlags();
+            ReapplyCmpForPath();
         }
         ApplyRadeSsbPower();
         UpdateRemoteDigitalTxGuard();
@@ -1026,11 +1080,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void StartRemoteAf(string reason)
     {
-        if (!IsRemoteAudioAllowed)
-        {
-            MonitorTextBoxText($" Remote AF not started ({reason}): local Launch Servers / loopback");
-            return;
-        }
         try { RemotePhonesLauncher.StopAll(); } catch { /* in-UI AF replaces exe */ }
         RemoteAf ??= new RemoteAfEngine();
         RemoteAf.Log -= OnRemoteAfEngineLog;
@@ -1082,6 +1131,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!RemoteDigitalAudio)
             return;
+        if (_localRade)
+        {
+            MonitorTextBoxText(" CAT: local servers keep the COM port (no Remote CAT for RADE on this PC)");
+            return;
+        }
         try
         {
             RemoteCat?.Stop();
@@ -5270,8 +5324,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ShowRemoteAfWindow();
             return;
         }
-        if (!IsRemoteAudioAllowed)
-            return;
         RemoteAudio = true;
     }
 
@@ -6599,6 +6651,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
     partial void OnSsbPowerPercentChanged(int value)
     {
+        // 12.11.2 (Ron 2026-12-11): in RADE mode the radio stays at SSB 100 (RADE Cut sets the level).
+        // The operator moving the SSB slider then sets the power for AFTER RADE: kept in
+        // RADE_SSB_POWER_SAVED, not sent, and the slider goes back to 100 when the drag stops.
+        if (_radeSsbMode == true && !_ssbPolicySetting && !_ssbReporting && value != 100)
+        {
+            SpectrumWaterfallSettings.RadeSsbPowerSaved = value;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+            MonitorTextBoxText($" SSB after RADE: {value}% (RADE stays at 100)");
+            _radeSsbSnapTimer ??= CreateRadeSsbSnapTimer();
+            _radeSsbSnapTimer.Stop();
+            _radeSsbSnapTimer.Start();
+            return;
+        }
         _ = _radioService.SetSsbPowerAsync(value);
         SpectrumWaterfallSettings.SsbPower = value;
         SpectrumWaterfallSettings.Save();
@@ -6612,6 +6677,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // leaving RADE mode puts it back. The radio reports its own SSB power at connect, so the wanted
     // value is held until that first report and sent again if the report differs.
     private bool? _radeSsbMode;
+    private bool _ssbReporting;            // SsbPowerPercent set from the server's report, not the operator
+    private DispatcherTimer? _radeSsbSnapTimer;
+
+    private DispatcherTimer CreateRadeSsbSnapTimer()
+    {
+        var tm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+        tm.Tick += (_, _) =>
+        {
+            tm.Stop();
+            if (_radeSsbMode == true)
+                SetSsbPowerByPolicy(100, $"RADE mode (after RADE: {SpectrumWaterfallSettings.RadeSsbPowerSaved})");
+        };
+        return tm;
+    }
     private int? _ssbPolicyValue;
     private bool _ssbPolicySetting;
 
@@ -7427,7 +7506,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RememberRecentHost(value);
         ShowServerChangePopup();
         OnPropertyChanged(nameof(IsRemoteAudioAllowed));
-        if (RemoteAudio && !IsRemoteAudioAllowed)
+        OnPropertyChanged(nameof(RemoteButtonText));
+        if (RemoteAudio && _localRade != LocalRadeOnly)
             RemoteAudio = false;
         EnforceLaunchServersForHost("host changed");
     }
@@ -7468,12 +7548,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SpectrumWaterfallSettings.Save();
         MonitorTextBoxText(
             $" Launch servers on Start: {(value ? "ON (spawn backends)" : "OFF (connect only)")} (saved)");
-        if (value && RemoteAudio)
+        if (RemoteAudio && _localRade != LocalRadeOnly)
         {
-            MonitorTextBoxText(" Launch Servers ON — Remote Audio off (local CAT/COM)");
+            MonitorTextBoxText(" Launch Servers changed: Remote / RADE window closed");
             RemoteAudio = false;
         }
         OnPropertyChanged(nameof(IsRemoteAudioAllowed));
+        OnPropertyChanged(nameof(RemoteButtonText));
     }
 
     /// <summary>
@@ -7544,6 +7625,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 PushNbToRadio("start");
                 if (RemoteAudio)
                     StartRemoteAf("start");
+                else
+                    ResumeRadeIfOnAtClose();
                 ScheduleIdentityAskIfMissing();
             }
             RefreshSetupStatus();
@@ -8091,7 +8174,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         svc.SsbPowerReported += v =>
         {
             int? want = _ssbPolicyValue;
-            SsbPowerPercent = v;
+            _ssbReporting = true;
+            try { SsbPowerPercent = v; } finally { _ssbReporting = false; }
             MonitorTextBoxText($" SSB power % reported: {v}");
             _ssbPolicyValue = null;
             if (want is int w && w != v) SetSsbPowerByPolicy(w, $"server reported {v}");

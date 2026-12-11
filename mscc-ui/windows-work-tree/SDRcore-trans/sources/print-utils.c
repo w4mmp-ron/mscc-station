@@ -74,6 +74,7 @@ int Open_log_file() {
         G_fp_logfile = fopen(file_name, "w");
         if (G_fp_logfile == NULL) {
             printf("[%d] Open_log_file. File Open Failed: %s\n", line_number++, file_name);
+            G_fp_logfile = stderr;   /* 2026-12-11: no log file = console, never fprintf(NULL) (crashed in Stop_all) */
             return 0;
         }
         printf("[%d] Open_log_file. Finished\n", line_number++);

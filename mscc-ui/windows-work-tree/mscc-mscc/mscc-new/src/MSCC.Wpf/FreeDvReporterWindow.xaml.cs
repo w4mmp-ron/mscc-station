@@ -44,6 +44,18 @@ public partial class FreeDvReporterWindow : Window
     /// closing with it must not clear the sticky open state (FDVR_OPEN).</summary>
     public static bool AppClosing { get; set; }
 
+    private static bool _hidingForRadeOff;
+
+    /// <summary>RADE turned off (12.11.3, Ron 2026-12-11): close the window but keep it sticky
+    /// (FDVR_OPEN stays 1), so it comes back when RADE is turned on again.</summary>
+    public static bool HideForRadeOff()
+    {
+        if (_open == null) return false;
+        _hidingForRadeOff = true;
+        try { _open.Close(); } finally { _hidingForRadeOff = false; }
+        return true;
+    }
+
     private readonly MainViewModel _vm;
     private readonly ListCollectionView _view;
     private readonly DispatcherTimer _timer;
@@ -129,7 +141,7 @@ public partial class FreeDvReporterWindow : Window
             SpectrumWaterfallSettings.FdvrHeight = Height;
             // Closed by the user (REPORTER button or X): not sticky any more. Closed by MSCC
             // shutting down: stays sticky, reopens next time.
-            if (!AppClosing) SpectrumWaterfallSettings.FdvrOpen = false;
+            if (!AppClosing && !_hidingForRadeOff) SpectrumWaterfallSettings.FdvrOpen = false;
             SpectrumWaterfallSettings.Save();
             _open = null;
             OpenChanged?.Invoke();

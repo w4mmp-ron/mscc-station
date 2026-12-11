@@ -78,7 +78,7 @@ PaDeviceIndex G_Pulse_Output_Device = 0;
 
 char G_l_path[MAX_PATH] = { 0 };
 
-/* Create %LocalAppData%\MSCC-Avalonia, then ...\server. Once per process. */
+/* Create %LocalAppData%\MSCC-Avalonia, then ...\server. Once per process. (Unused since 2026-12-11: the path ends in MSCC-NET9, so it returns at once.) */
 static void Ensure_config_dir(void) {
 
     static int done = 0;
@@ -120,7 +120,7 @@ char* My_getenv(char* myenv) {
     //fprintf("get_serial_number -> Get folder path \n");
     if (SUCCEEDED(hr)) {
         WideCharToMultiByte(CP_ACP, WC_COMPOSITECHECK, lpPath, -1, G_l_path, sizeof(G_l_path), NULL, NULL);
-        strcat(G_l_path, "/MSCC-Avalonia/server");
+        strcat(G_l_path, "/MSCC-NET9");   /* 2026-12-11 (Ron): back to MSCC-NET9, the folder the WPF installer seeds (MSCC-Avalonia/server since 11-29 was Stew's Avalonia layout) */
         //printf("getenv: %s\n", G_l_path);
     }
     //$HOME = G_l_path;
@@ -308,7 +308,7 @@ void Audio_Device_Error(PaError err) {
         fflush(G_fp_logfile);
     }
     /* recv 3.153 (as Pi): tell the client too (pop-up via ms-sdr) */
-    Core_Send_Message("AUDIO START FAILED, STOPPING\nSEE sdrcore-recv.log (MSCC-Avalonia server folder)", 1);
+    Core_Send_Message("AUDIO START FAILED, STOPPING\nSEE sdrcore-recv.log (MSCC-NET9 logs folder)", 1);
     MessageBoxA(NULL, "SDRcore-recv initialization FAILED.  Send logs to Multus SDR, LLC", "SDRcore-recv",
             MB_OK | MB_ICONEXCLAMATION);
     Pa_Terminate();

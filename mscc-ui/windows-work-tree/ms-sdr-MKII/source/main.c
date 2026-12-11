@@ -108,6 +108,9 @@ uint8_t G_Tune = FALSE;
 uint8_t G_PTT = FALSE;
 uint8_t G_PTT_Switch_Allow = TRUE;
 uint8_t G_PTT_Switch_Active = 0;
+/* 3.233 (Pi 3.232): the client runs RADE voice (client sends 0xBC 1 / 0). Foot switch release
+ * then holds TX for RADE_EOO_HOLD_MS so the client's end-of-over frame goes out. */
+volatile uint8_t G_rade_mode = FALSE;
 uint8_t G_Allow_Log_Write = TRUE;
 uint8_t G_Threads_Started = FALSE;
 int G_major_version = 0;
@@ -201,7 +204,7 @@ void signal_callback_handler(int signum) {
     //exit(signum);
 }
 
-/* Create %LocalAppData%\MSCC-Avalonia, then ...\server. Once per process. */
+/* Create %LocalAppData%\MSCC-Avalonia, then ...\server. Once per process. (Unused since 2026-12-11: the path ends in MSCC-NET9, so it returns at once.) */
 static void Ensure_config_dir(void) {
 
     static int done = 0;
@@ -243,7 +246,7 @@ char* My_getenv(char* myenv) {
     //fprintf("get_serial_number -> Get folder path \n");
     if (SUCCEEDED(hr)) {
         WideCharToMultiByte(CP_ACP, WC_COMPOSITECHECK, lpPath, -1, G_l_path, sizeof(G_l_path), NULL, NULL);
-        strcat(G_l_path, "/MSCC-Avalonia/server");
+        strcat(G_l_path, "/MSCC-NET9");   /* 2026-12-11 (Ron): back to MSCC-NET9, the folder the WPF installer seeds (MSCC-Avalonia/server since 11-29 was Stew's Avalonia layout) */
         //printf("getenv: %s\n", G_l_path);
     }
     //$HOME = G_l_path;
@@ -380,6 +383,7 @@ int Open_log_file() {
         G_fp_logfile = fopen(G_log_file_name, "w");
         if (G_fp_logfile == NULL) {
             printf("[%d] Open_log_file. File Open Failed: %s\n", line_number++, G_log_file_name);
+            G_fp_logfile = stderr;   /* 2026-12-11: no log file = console, never fprintf(NULL) (crashed in Stop_all) */
             return 0;
         }
         printf("[%d] Open_log_file. Finished\n", line_number++);
@@ -753,8 +757,26 @@ int static TX_Hold_Timer(int period, int reset) {
     return status;
 }
 
+/* 3.233 (Pi 3.232): foot switch key / unkey as before (Set_PTT, cores, client 0xBC = G_PTT). */
+static void Ptt_switch_apply(int tx_mode) {
+    Set_PTT(tx_mode, TRUE);
+    /* 2026-11-19: real state, so a refused TX (SWR meter fault) keeps the cores in RX */
+    SDRcore_recv_send_param(CMD_SET_TX_ON, G_PTT);
+    SDRcore_trans_send_param(CMD_SET_TX_ON, G_PTT);
+    Gui_send_param(CMD_SET_TX_SET_BY_SERVER, G_PTT);
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. Set_PTT. tx_mode: %d\n",
+            line_number++, tx_mode);
+}
+
+/* 3.233 (Pi 3.232, Ron 2026-12-06): RADE end of over from the foot switch. The client's encoder
+ * needs ~120 ms for the end-of-over frame plus its queue and trans's buffer before RF stops. */
+#define RADE_EOO_HOLD_MS 600
+
 void *Manage_MKII_PTT_Switch(void *my_parm) {
     int r = 0;
+    int rade_hold = FALSE;              /* switch released, TX held for the RADE end of over */
+    ULONGLONG rade_hold_until = 0;
     int tx_mode = FALSE;
     static int previous_tx_mode = 0;
     uint8_t ptt = FALSE;   /* the radio answers 1 byte */
@@ -781,17 +803,40 @@ void *Manage_MKII_PTT_Switch(void *my_parm) {
                             line_number++);
                 }
                 tx_mode = ptt ? TRUE : FALSE;
-                if (previous_tx_mode != tx_mode) {
-                    Set_PTT(tx_mode, TRUE);
-                    /* 2026-11-19: real state, so a refused TX (SWR meter fault) keeps the cores in RX.
-                     * The USB read above stays the Windows 1-byte check (2026-10-24). */
-                    SDRcore_recv_send_param(CMD_SET_TX_ON, G_PTT);
-                    SDRcore_trans_send_param(CMD_SET_TX_ON, G_PTT);
-                    Gui_send_param(CMD_SET_TX_SET_BY_SERVER, G_PTT);
-                    previous_tx_mode = tx_mode;
-                    print_time(0);
-                    fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. Set_PTT. tx_mode: %d\n",
-                            line_number++, tx_mode);
+                if (rade_hold) {
+                    /* 3.233 (Pi 3.232): switch released in RADE; TX held, unkey when the time is up */
+                    if (!G_PTT) {
+                        rade_hold = FALSE;
+                        previous_tx_mode = FALSE;
+                        print_time(0);
+                        fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. RADE hold dropped: TX already off\n",
+                                line_number++);
+                    } else if (tx_mode) {
+                        rade_hold = FALSE;
+                        Gui_send_param(CMD_SET_TX_SET_BY_SERVER, 1);
+                        print_time(0);
+                        fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. RADE hold cancelled: switch pressed again\n",
+                                line_number++);
+                    } else if (GetTickCount64() >= rade_hold_until) {
+                        rade_hold = FALSE;
+                        Ptt_switch_apply(FALSE);
+                        previous_tx_mode = FALSE;
+                    }
+                } else if (previous_tx_mode != tx_mode) {
+                    if (!tx_mode && G_PTT && G_rade_mode) {
+                        /* RADE on: tell the client (0xBC 2 = ending; it sends the end-of-over
+                         * frame), unkey after RADE_EOO_HOLD_MS */
+                        rade_hold = TRUE;
+                        rade_hold_until = GetTickCount64() + RADE_EOO_HOLD_MS;
+                        Gui_send_param(CMD_SET_TX_SET_BY_SERVER, 2);
+                        print_time(0);
+                        fprintf(G_fp_logfile, "[%d] Manage_MKII_PTT_Switch. RADE end of over: unkey in %d ms\n",
+                                line_number++, RADE_EOO_HOLD_MS);
+                    } else {
+                        /* The USB read above stays the Windows 1-byte check (2026-10-24). */
+                        Ptt_switch_apply(tx_mode);
+                        previous_tx_mode = tx_mode;
+                    }
                 }
 
             }
@@ -858,6 +903,14 @@ int SetModeRxTx(int transmit, int tx_delay) {
                 freq_queue_add(G_tune_freq);
             } else {
                 freq_queue_add(G_Split_TX_FREQ);
+            }
+            {
+                /* 3.233 (Pi 3.228, Ron 2026-12-01): FCC 97.307(f)(1), FM index <= 1 below 29.0 MHz.
+                 * Tell trans the FM deviation before keying: 0x83 = 2.5 kHz below 29.0 MHz,
+                 * 0x82 = 5 kHz at 29.0 MHz and up (CMD_SET_TX_HICUT overload, trans 3.170).
+                 * Sent at every key-up, every mode (one packet); trans uses it only in FM. */
+                uint32_t tx_freq = (G_Split == FALSE) ? G_tune_freq : (uint32_t)G_Split_TX_FREQ;
+                SDRcore_trans_send_param(CMD_SET_TX_HICUT, (tx_freq < 29000000) ? 0x83 : 0x82);
             }
             ret = srSetPTTGetCWInp(transmit, &key);
         } else {
@@ -1262,7 +1315,9 @@ int main(int argc, char **argv) {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] main . srGetVersion returned Transceiver Firmware Version: %d.%d \n",
                     line_number++, G_major_version, G_minor_version);
-            G_firmware_type = (G_minor_version >= FIRMWARE_PSOC_MINOR_MIN) ? FIRMWARE_TYPE_PSOC
+            G_firmware_type = (G_minor_version >= FIRMWARE_PSOC_MINOR_MIN ||
+                                G_major_version == FIRMWARE_MAJOR_GEMINUS_MKII ||
+                                G_major_version == FIRMWARE_MAJOR_GEMINUS_LEGACY) ? FIRMWARE_TYPE_PSOC
                                                                           : FIRMWARE_TYPE_STM32;
             print_time(0);
             fprintf(G_fp_logfile, "[%d] main . Firmware type: %s (minor %d)\n", line_number++,
