@@ -39,7 +39,8 @@
 
 
 #define FIRMWARE_VERSION_MAJOR 5     // Geminus Legacy (Geminus MKII is 2)
-#define FIRMWARE_VERSION_MINOR 155   // 5.155 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
+#define FIRMWARE_VERSION_MINOR 156   // 5.156 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
+                                     // 5.155 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
                                      // 5.154 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
                                      // 5.153 (2026-11-02): Geminus MKII 2.153 code ported to Geminus Legacy (no onboard PIC keyer):
                                      //   DAC soft-mute ramps on TUN/PTT edges and CW elements, per-band calibration 0xC8,

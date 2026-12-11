@@ -48,6 +48,19 @@ Test: CW keying with `CW_CARRIER=1` (carrier on key-down, clean element edges, r
 then SSB / digital to check the normal transmit audio still plays. Once tested, move the files to
 `Release/`.
 
+**No Zadig (2026-12-11), on top of the carrier builds:** MKII PTT 3.248 / Ultimus 8.248, MKII ATU
+4.249 / Ultimus 7.249, Legacy 1.239 / Ultimus 6.239, Geminus MKII 2.158, Geminus Legacy 5.156.
+Windows 10 / 11 binds its own WinUSB driver to the radio's control interface (interface 0) on
+plug-in, as the Black Pill since 3.17: MS OS 1.0 descriptors (string 0xEE "MSFT100", vendor code
+0x01, compatible ID `WINUSB`, DeviceInterfaceGUIDs `{0392A87C-DD95-4332-B37A-76EE39A7182C}`) in
+`usbvend01.c`; TopDesign USBFS: "Include MS OS String Descriptor" ticked, Device Release (bcdDevice)
+3 -> 4 so Windows asks again. The audio interfaces keep the Windows audio driver. Firmware updates
+are unchanged: the LOADER is a HID device and never needed Zadig.
+Test on Windows (PC that never had Zadig for 16C0:05DC, or remove that driver first): update with
+the `.cyacd`, plug in, Device Manager shows the control interface under "Universal Serial Bus
+devices" with WinUSB, no Zadig; ms-sdr logs WinUSB and the radio works (receive, transmit, CW).
+A PC that already has the Zadig driver keeps it (a hand-picked driver wins); ms-sdr works with both.
+
 ## Ultimus builds (from the Proficio trees, 2026-10-31)
 
 Ultimus radios are hand-buildable (through-hole) Proficios: same firmware, different major

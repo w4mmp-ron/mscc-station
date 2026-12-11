@@ -43,7 +43,7 @@ const uint8 CYCODE USBFS_DEVICE0_DESCR[18u] = {
 /* bMaxPacketSize0                         */ 0x08u,
 /* idVendor                                */ 0xC0u, 0x16u,
 /* idProduct                               */ 0xDCu, 0x05u,
-/* bcdDevice                               */ 0x03u, 0x00u,
+/* bcdDevice                               */ 0x04u, 0x00u,
 /* iManufacturer                           */ 0x0Fu,
 /* iProduct                                */ 0x0Eu,
 /* iSerialNumber                           */ 0x80u,

@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 1   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE PCM3060
@@ -62,7 +62,7 @@ line level    source
   50          void DmaRxInit() {
   51   1          uint8 i;
   52   1          RxI2S_Stage_DmaInitialize(1, 1, HI16(CYDEV_PERIPH_BASE), HI16(CYDEV_SRAM_BASE));
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 2   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 2   
 
   53   1          RxI2S_Buff_DmaInitialize(1, 1, HI16(CYDEV_SRAM_BASE), HI16(CYDEV_SRAM_BASE));
   54   1          for (i=0; i < 3; i++) RxI2S_Stage_TD[i]=CyDmaTdAllocate();
@@ -126,7 +126,7 @@ line level    source
  108   3              }
  109   2          }
  110   1          CyDmaClearPendingDrq(TxI2S_Stage_DmaHandle);
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 3   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 3   
 
  111   1          CyDmaChSetInitialTd(TxI2S_Stage_DmaHandle, TxI2S_Stage_TD[0]);
  112   1          
@@ -190,7 +190,7 @@ line level    source
  169   1          car_got |= (uint8)(1u << n);
  170   1          if (n == CW_CARRIER_PIECES - 1 && car_got == (uint8)((1u << CW_CARRIER_PIECES) - 1u)) {
  171   2              car_pending = 1;
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 4   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 4   
 
  172   2          }
  173   1          return (uint8*)&CwCar[car_fill][(uint16)n * CW_CARRIER_PIECE];
@@ -254,7 +254,7 @@ line level    source
  231   3                  break;
  232   3              case 1:
  233   3                  i = I2C_DISPLAY_MasterStatus();
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 5   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 5   
 
  234   3                  if (i & I2C_DISPLAY_MSTAT_ERR_XFER) {
  235   4                      state--;
@@ -302,7 +302,7 @@ line level    source
  277   1          return ret;
  278   1      }
  279          
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 6   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 6   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -366,7 +366,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        CLR     C
                        SUBB    A,#03H
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 7   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 7   
 
                  R     xJGE    ?C0007
                  E     CALL    CyDmaTdAllocate
@@ -430,7 +430,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R6,A
                  R     ADD     A,#LOW RxI2S_Stage_TD
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 8   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 8   
 
                        MOV     DPL,A
                        CLR     A
@@ -494,7 +494,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R5,A
                  E     CALL    _CyDmaChSetInitialTd
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 9   
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 9   
 
                                            ; SOURCE LINE # 72
                        CLR     A
@@ -558,7 +558,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R1
                        ADD     A,DPH
                        MOV     DPH,A
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 10  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 10  
 
                        MOV     R6,A
                        MOV     A,DPL
@@ -622,7 +622,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 83
                        RET     
              ; FUNCTION DmaRxStart (END)
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 11  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 11  
 
 
              ; FUNCTION DmaTxInit (BEGIN)
@@ -686,7 +686,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                  R     xJMP    ?C0018
              ?C0019:
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 12  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 12  
 
                                            ; SOURCE LINE # 94
                        CLR     A
@@ -750,7 +750,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 13  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 13  
 
              ?C0028:
                  R     MOV     DPTR,#i
@@ -814,7 +814,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                  R     ADDC    A,#HIGH TxI2S_Stage_TD
                        MOV     DPH,A
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 14  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 14  
 
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -878,7 +878,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 113
                        CLR     A
                  R     MOV     DPTR,#i
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 15  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 15  
 
                        MOVX    @DPTR,A
              ?C0033:
@@ -942,7 +942,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Buff_TD
                        MOV     DPL,A
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 16  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 16  
 
                        CLR     A
                  R     ADDC    A,#HIGH TxI2S_Buff_TD
@@ -1006,7 +1006,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R7,A
                  R     MOV     DPTR,#n
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 17  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 17  
 
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW TxI2S_Zero_TD
@@ -1070,7 +1070,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                  R     xJMP    ?C0033
              ?C0034:
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 18  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 18  
 
                                            ; SOURCE LINE # 125
                  E     MOV     DPTR,#TxI2S_Buff_DmaHandle
@@ -1134,7 +1134,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R4,#01H
                        MOV     R5,#080H
                  E     CALL    ?C?IMUL
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 19  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 19  
 
                  R     MOV     A,#LOW TxI2S
                        ADD     A,R7
@@ -1198,7 +1198,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R1,AR7
                        MOV     R3,#01H
                  R     MOV     DPTR,#source
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 20  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 20  
 
                        MOVX    A,@DPTR
                        MOV     R4,A
@@ -1262,7 +1262,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION _PCM3060_CarPiece (BEGIN)
                                            ; SOURCE LINE # 162
                  R     MOV     DPTR,#n
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 21  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 21  
 
                        MOV     A,R7
                        MOVX    @DPTR,A
@@ -1326,7 +1326,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 171
                  R     MOV     DPTR,#car_pending
                        MOV     A,#01H
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 22  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 22  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 172
@@ -1390,7 +1390,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#car_got
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 191
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 23  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 23  
 
                  R     MOV     DPTR,#car_fill
                        MOVX    A,@DPTR
@@ -1454,7 +1454,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R1,A
                        MOV     A,R2
                        ADDC    A,R6
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 24  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 24  
 
                        MOV     R2,A
                  E     CALL    ?C?CLDPTR
@@ -1518,7 +1518,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R1,A
                        MOV     A,R5
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 25  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 25  
 
                        ADD     A,#01H
                        MOV     R5,A
@@ -1582,7 +1582,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R1,A
                        MOV     A,R2
                        ADDC    A,R4
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 26  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 26  
 
                        MOV     R2,A
                  E     CALL    ?C?CLDPTR
@@ -1646,7 +1646,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R6,A
                        INC     DPTR
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 27  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 27  
 
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -1710,7 +1710,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R2
                        ADDC    A,R4
                        MOV     R2,A
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 28  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 28  
 
                  E     CALL    ?C?CLDPTR
                        MOV     R5,A
@@ -1774,7 +1774,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ADD     A,R7
                        MOV     R1,A
                        MOV     A,R2
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 29  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 29  
 
                        ADDC    A,R6
                        MOV     R2,A
@@ -1838,7 +1838,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R7
                  E     CALL    ?C?CSTPTR
                                            ; SOURCE LINE # 200
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 30  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 30  
 
                                            ; SOURCE LINE # 201
              ?C0053:
@@ -1902,7 +1902,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        XRL     A,R7
                  R     xJZ     ?C0062
              ?C0061:
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 31  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 31  
 
                                            ; SOURCE LINE # 213
                        CLR     A
@@ -1966,7 +1966,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPL,A
                        MOV     A,B
                  R     ADDC    A,#HIGH CwCar
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 32  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 32  
 
                        MOV     DPH,A
                        MOV     A,R7
@@ -2030,7 +2030,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     A
                  R     xJNZ    ?C0068
                                            ; SOURCE LINE # 226
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 33  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 33  
 
              ?C0071:
                                            ; SOURCE LINE # 227
@@ -2094,7 +2094,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  E     CALL    ?C?IILDX
                        ORL     A,B
                  R     xJNZ    ?C0068
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 34  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 34  
 
                        MOV     R7,#01H
                        RET     
@@ -2158,7 +2158,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION PCM3060_Stop (BEGIN)
                                            ; SOURCE LINE # 265
                                            ; SOURCE LINE # 267
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 35  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 35  
 
                        MOV     R5,#0F0H
                        MOV     R7,#040H
@@ -2222,7 +2222,7 @@ MODULE INFORMATION:   STATIC OVERLAYABLE
    HDATA SIZE       =   ----    ----
    XDATA CONST SIZE =   ----    ----
    FAR CONST SIZE   =   ----    ----
-C51 COMPILER V9.51   PCM3060                                                               12/05/2026 12:11:04 PAGE 36  
+C51 COMPILER V9.51   PCM3060                                                               12/11/2026 12:28:52 PAGE 36  
 
 END OF MODULE INFORMATION.
 

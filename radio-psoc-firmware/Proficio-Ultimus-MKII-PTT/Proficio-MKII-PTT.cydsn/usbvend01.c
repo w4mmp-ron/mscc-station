@@ -25,6 +25,46 @@
 #include <usbvend.h>
 
 uint8 USBFS_InitNoDataControlTransfer(void);   // USBFS_pvt.h (3.247: 0x15 clear has no data)
+
+/* 3.248 no Zadig: MS OS 1.0 descriptors, so Windows binds its own WinUSB driver to interface 0
+ * (control) on plug-in. The audio interfaces (1-3) keep the Windows audio driver. Same interface
+ * GUID as the Black Pill (3.17+). Vendor code = USBFS_GET_EXTENDED_CONFIG_DESCRIPTOR (0x01, the
+ * generated "MSFT100" string); 0x01 is no radio command. */
+#define MSOS_VENDOR_CODE 0x01
+static const uint8 CYCODE msos_compat_id[40] = {
+    0x28, 0x00, 0x00, 0x00,                         /* dwLength 40 */
+    0x00, 0x01,                                     /* bcdVersion 1.00 */
+    0x04, 0x00,                                     /* wIndex 4 = extended compat ID */
+    0x01,                                           /* bCount: one function */
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,       /* reserved */
+    0x00,                                           /* bFirstInterfaceNumber 0 (control) */
+    0x01,                                           /* reserved, must be 1 */
+    'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00,       /* compatibleID */
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, /* subCompatibleID */
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00              /* reserved */
+};
+#define MSOS_U16(c) (c), 0x00
+static const uint8 CYCODE msos_properties[146] = {
+    0x92, 0x00, 0x00, 0x00,                         /* dwLength 146 */
+    0x00, 0x01,                                     /* bcdVersion 1.00 */
+    0x05, 0x00,                                     /* wIndex 5 = extended properties */
+    0x01, 0x00,                                     /* wCount: one property */
+    0x88, 0x00, 0x00, 0x00,                         /* dwSize 136 */
+    0x07, 0x00, 0x00, 0x00,                         /* dwPropertyDataType 7 = REG_MULTI_SZ */
+    0x2A, 0x00,                                     /* wPropertyNameLength 42 */
+    MSOS_U16('D'), MSOS_U16('e'), MSOS_U16('v'), MSOS_U16('i'), MSOS_U16('c'), MSOS_U16('e'),
+    MSOS_U16('I'), MSOS_U16('n'), MSOS_U16('t'), MSOS_U16('e'), MSOS_U16('r'), MSOS_U16('f'),
+    MSOS_U16('a'), MSOS_U16('c'), MSOS_U16('e'), MSOS_U16('G'), MSOS_U16('U'), MSOS_U16('I'),
+    MSOS_U16('D'), MSOS_U16('s'), MSOS_U16(0x00),
+    0x50, 0x00, 0x00, 0x00,                         /* dwPropertyDataLength 80 */
+    MSOS_U16('{'), MSOS_U16('0'), MSOS_U16('3'), MSOS_U16('9'), MSOS_U16('2'), MSOS_U16('A'),
+    MSOS_U16('8'), MSOS_U16('7'), MSOS_U16('C'), MSOS_U16('-'), MSOS_U16('D'), MSOS_U16('D'),
+    MSOS_U16('9'), MSOS_U16('5'), MSOS_U16('-'), MSOS_U16('4'), MSOS_U16('3'), MSOS_U16('3'),
+    MSOS_U16('2'), MSOS_U16('-'), MSOS_U16('B'), MSOS_U16('3'), MSOS_U16('7'), MSOS_U16('A'),
+    MSOS_U16('-'), MSOS_U16('7'), MSOS_U16('6'), MSOS_U16('E'), MSOS_U16('E'), MSOS_U16('3'),
+    MSOS_U16('9'), MSOS_U16('A'), MSOS_U16('7'), MSOS_U16('1'), MSOS_U16('8'), MSOS_U16('2'),
+    MSOS_U16('C'), MSOS_U16('}'), MSOS_U16(0x00), MSOS_U16(0x00)
+};
 #define PPM_INT 0
 #define PPM_DEC 1
 #define PPM_INT_RECEIVED 0x01
@@ -84,6 +124,23 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
     {
         switch (reqCmd)
         {
+            /* 3.248 no Zadig: Windows read string 0xEE ("MSFT100", vendor code 0x01, TopDesign
+             * USBFS "Microsoft OS String" ticked) and now asks for the MS OS 1.0 descriptors:
+             * wIndex 4 = compatible ID (interface 0 -> WINUSB), wIndex 5 = interface 0 properties
+             * (DeviceInterfaceGUIDs). Anything else is not handled (stall). */
+            case MSOS_VENDOR_CODE:
+                if (CY_GET_REG8(USBFS_wIndexHi) != 0u) break;
+                if (CY_GET_REG8(USBFS_wIndexLo) == 4u) {
+                    USBFS_currentTD.pData = (volatile uint8 *)&msos_compat_id[0];
+                    USBFS_currentTD.count = sizeof(msos_compat_id);
+                    requestHandled  = USBFS_InitControlRead();
+                } else if (CY_GET_REG8(USBFS_wIndexLo) == 5u && CY_GET_REG8(USBFS_wValueHi) == 0u) {
+                    USBFS_currentTD.pData = (volatile uint8 *)&msos_properties[0];
+                    USBFS_currentTD.count = sizeof(msos_properties);
+                    requestHandled  = USBFS_InitControlRead();
+                }
+                break;
+
             case 0x00: // CMD_GET_VERSION
                 *(uint16*)&result = FIRMWARE_VERSION;
                 USBFS_currentTD.pData = (void *)&result;

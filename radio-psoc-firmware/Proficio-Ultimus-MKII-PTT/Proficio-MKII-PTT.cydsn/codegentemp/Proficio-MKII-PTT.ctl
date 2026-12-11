@@ -1,6 +1,6 @@
 -- ======================================================================
 -- Proficio-MKII-PTT.ctl generated from Proficio-MKII-PTT
--- 12/05/2026 at 12:10
+-- 12/11/2026 at 12:28
 -- This file is auto generated. ANY EDITS YOU MAKE MAY BE LOST WHEN THIS FILE IS REGENERATED!!!
 -- ======================================================================
 

@@ -38,7 +38,8 @@
 
 
 #define FIRMWARE_VERSION_MAJOR 2
-#define FIRMWARE_VERSION_MINOR 157   // 2.157 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
+#define FIRMWARE_VERSION_MINOR 158   // 2.158 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
+                                     // 2.157 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
                                      // 2.156 (2026-11-15): pass 0x9D SET_PADDLE_FARNSWORTH to the keyer PIC like 0x76
                                      // 2.155 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
                                      // 2.154 (2026-11-12): keyer update over USB (CMD_KEYER_BOOT 0x9F I2C pass-through)

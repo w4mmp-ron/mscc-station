@@ -293,7 +293,7 @@
 <v>Geminus\Geminus\PSoC 3 Architecture TRM</v>
 <v>Geminus\Geminus\CY8C32 Family Datasheet</v>
 <v>Geminus\Geminus\System Reference Guides</v>
-<v>Geminus\Geminus\System Reference Guides\cy_boot_v5_82</v>
+<v>Geminus\Geminus\System Reference Guides\cy_boot_v6_10</v>
 <v>Geminus\Geminus\and_v1_0</v>
 <v>Geminus\Geminus\and_v1_0\and_v1_0.pdf</v>
 <v>Geminus\Geminus\Bootloadable_v1_60.pdf</v>
@@ -324,7 +324,7 @@
 <v>Geminus\Geminus\PSoC 3 Architecture TRM</v>
 <v>Geminus\Geminus\CY8C32 Family Datasheet</v>
 <v>Geminus\Geminus\System Reference Guides</v>
-<v>Geminus\Geminus\System Reference Guides\cy_boot_v5_82</v>
+<v>Geminus\Geminus\System Reference Guides\cy_boot_v6_10</v>
 <v>Geminus\Geminus\and_v1_0</v>
 <v>Geminus\Geminus\and_v1_0\and_v1_0.pdf</v>
 <v>Geminus\Geminus\Bootloadable_v1_60.pdf</v>
@@ -362,7 +362,6 @@
 </CyGuid_fdba8dfd-b15b-4469-9bbb-9e40c3e70997>
 <Unloaded />
 <OpenDocs>
-<name v=".\Geminus.cydsn\basic-plus.h" />
 <name v=".\Geminus.cydsn\TopDesign\TopDesign.cysch" />
 </OpenDocs>
 <OpenDocsLayout><![CDATA[<?xml version="1.0"?><!--
@@ -371,7 +370,7 @@
   Copyright (c) 2001-2016 Actipro Software LLC.  All rights reserved.
   http://www.actiprosoftware.com
 
---><DocumentLayout Version="1.0"><LayoutData><TabbedMdiRootContainer Orientation="Horizontal"><TabbedMdiContainer Size="1242, 650" SelectedTabbedMdiWindow="51ee67c2-1477-4564-a274-7b3522176c68"><ToolWindow Key="Start Page:bd4649ab-da6b-4d04-a663-c722b8bf99db:Start Page" Guid="770f7706-c4f0-4acf-af4e-90b76f37ce13" /><DocumentWindow Key="G:\Ham Radio\ominaSDR\Hardware\Proficio\firmware\Release-Geminus\Geminus.cydsn\basic-plus.h" Guid="6e810a41-8f8f-44a9-9868-33f31beda9e7" /><DocumentWindow Key="G:\Ham Radio\ominaSDR\Hardware\Proficio\firmware\Release-Geminus\Geminus.cydsn\TopDesign\TopDesign.cysch" Guid="51ee67c2-1477-4564-a274-7b3522176c68" /></TabbedMdiContainer></TabbedMdiRootContainer><FloatingContainers /></LayoutData></DocumentLayout>]]></OpenDocsLayout>
+--><DocumentLayout Version="1.0"><LayoutData><TabbedMdiRootContainer Orientation="Horizontal"><TabbedMdiContainer Size="1434, 607" SelectedTabbedMdiWindow="770f7706-c4f0-4acf-af4e-90b76f37ce13"><ToolWindow Key="Start Page:bd4649ab-da6b-4d04-a663-c722b8bf99db:Start Page" Guid="770f7706-c4f0-4acf-af4e-90b76f37ce13" /><DocumentWindow Key="C:\Users\Ron\.grok\worktrees\radio-psoc-firmware\Geminus-Legacy\Geminus.cydsn\TopDesign\TopDesign.cysch" Guid="35cfad91-794b-4332-b310-a176020bac78" /></TabbedMdiContainer></TabbedMdiRootContainer><FloatingContainers /></LayoutData></DocumentLayout>]]></OpenDocsLayout>
 <config v="" />
 <AutoUpdate v="true" />
 </CyGuid_843a90a4-0c4b-4e44-991d-05e7fb117a21>

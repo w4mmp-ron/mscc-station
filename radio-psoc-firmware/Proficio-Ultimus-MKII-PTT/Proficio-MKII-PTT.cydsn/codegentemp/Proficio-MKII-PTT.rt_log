@@ -16,7 +16,7 @@ I1209: Started routing
 I1223: Total Nets : 232 
 I1212: Iteration  1 :   134 unrouted : 1 seconds
 I1212: Iteration  2 :    37 unrouted : 0 seconds
-I1212: Iteration  3 :     7 unrouted : 1 seconds
+I1212: Iteration  3 :     7 unrouted : 0 seconds
 I1212: Iteration  4 :     0 unrouted : 0 seconds
 I1215: Routing is successful
 Warning-1366: Setup time violation found in a path from clock ( CyBUS_CLK ) to clock ( FRAC_CLK ).

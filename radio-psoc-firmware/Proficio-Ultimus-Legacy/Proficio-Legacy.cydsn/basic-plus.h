@@ -45,7 +45,8 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 1
 #endif
-#define FIRMWARE_VERSION_MINOR 238   // 1.238 / Ultimus 6.238 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
+#define FIRMWARE_VERSION_MINOR 239   // 1.239 / Ultimus 6.239 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
+                                     // 1.238 / Ultimus 6.238 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
                                      // 1.237 / Ultimus 6.237 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
                                      // 1.236 (2026-10-31): TUN/PTT DAC soft mute + mode-change drain (MKII PTT 3.241/3.242)
 #define FIRMWARE_VERSION ((((FIRMWARE_VERSION_MINOR) << 8) & 0xff00) | ((FIRMWARE_VERSION_MAJOR) & 0x00ff))

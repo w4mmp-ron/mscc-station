@@ -52,6 +52,7 @@
 #define USBFS_ENABLE_MSC_CLASS                 (0u)
 #define USBFS_BOS_ENABLE                       (0u)
 #define USBFS_ENABLE_DESCRIPTOR_STRINGS        
+#define USBFS_ENABLE_MSOS_STRING               
 #define USBFS_ENABLE_SN_STRING                 
 #define USBFS_ENABLE_IDSN_STRING               
 #define USBFS_ENABLE_STRINGS                   
