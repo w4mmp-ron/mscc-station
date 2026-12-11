@@ -9,15 +9,17 @@ The installer is **not in git**. Download it from the **Releases** page:
 releases stay there for roll-back).
 
 Run the newest **`mscc-net9-R*-install.exe`** (built with Actual Installer) — currently
-**`mscc-net9-R12-09-0-install.exe`** (title bar 12.9.0). Typical deploy folder: **`C:\mscc-net9`**.
+**`mscc-net9-R12-11-0-install.exe`** (title bar 12.11.0). Typical deploy folder: **`C:\mscc-net9`**.
 
 That installer is the **WPF** client plus the Windows servers (versions: see the Software
 Versions Addendum), the PSoC radio firmware, the Black Pill firmware + flash tools, and the keyer
 firmware + update tool.
 
 **USB driver:** a radio with Black Pill 3.17 or later needs no Zadig: Windows installs its own
-driver (WinUSB) when the radio is plugged in. PSoC radios and older Black Pill firmware still need
-the Zadig driver once per PC (Operator's Guide 2.4). A PC that already has it keeps working.
+driver (WinUSB) when the radio is plugged in. The PSoC firmware in R12-11-0 (for example 3.248)
+does the same, but it is not yet tested on a radio. Older PSoC firmware and older Black Pill
+firmware still need the Zadig driver once per PC (Operator's Guide 2.4). A PC that already has
+Zadig keeps working.
 
 Factory calibration tables are installed next to the servers (`C:\mscc-net9\factory\`). The
 radio keeps its own calibration (firmware with the calibration store); the client says at

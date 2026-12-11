@@ -62,7 +62,7 @@ The Pi and Windows servers do the same job and are kept functionally identical (
 releases and Stew's releases use the same routine (below) and carry everything current from
 both sides in the same release:
 - Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
-- Stew's: the Windows servers (inside the Windows installer).
+- The Windows servers and PSoC firmware are ours since R12-11-0 (Ron 2026-12-11).
 - **No Avalonia in a release (Ron 2026-11-30).** No Pi `mscc-avalonia` .deb, no Windows or Ubuntu
   Avalonia files, no Avalonia rows in the version table, Downloads lines or the Addendum installer
   list. Avalonia is not built or attached at "cut release".
@@ -70,19 +70,16 @@ both sides in the same release:
   same files, marked "unchanged" in the version table). Never a separate release for "my part".
 - **No Ubuntu in a release (Ron 2026-12-04):** the Ubuntu files were removed from this repo.
 
-0. **Stew's parts first (Ron 2026-12-04):** Stew works in his own repo,
-   https://github.com/N8VET/multus-mscc. From his newest release (`gh release list -R N8VET/multus-mscc`)
-   take his **Windows servers** and his **PSoC firmware** as he built them; never rebuild them here.
-   How-to: `rpi/CLAUDE.md` ("Windows servers and PSoC firmware = Stew's newest builds"). Never take
-   the original (stock) firmware from his repo. The release notes and the Addendum say which of his
-   parts changed or "unchanged".
-   **The PSoC firmware is always Stew's (Ron 2026-12-06).** Our stored CW carrier builds in
-   `<tree>/Test/` (PTT 3.247, ATU 4.248, Legacy 1.238, Geminus MKII 2.157, Geminus Legacy 5.155)
-   are only a reference for Stew, for when he decides to move forward; they are never shipped.
+0. **Windows servers and PSoC firmware are ours (Ron 2026-12-11, from R12-11-0):** the Windows
+   servers are built from `mscc-ui/windows-work-tree`, the PSoC firmware from `radio-psoc-firmware`
+   (newest build of each tree moved from `Test/` to `Release/` when it ships). Stew's builds in his
+   repo (https://github.com/N8VET/multus-mscc) are no longer taken. How-to: `rpi/CLAUDE.md`. Never
+   take the original (stock) firmware. The release notes and the Addendum say which parts changed
+   or "unchanged", and which firmware is not yet tested on a radio.
 1. **Pi ms-sdr version.h:** raised by hand in the repo once per change (a Pi build no longer
    changes it); check that the built ms-sdr reports the same number.
 2. **Installers** for whatever changed (an unchanged one is reused and marked "unchanged"):
-   - Windows: Stew's servers and PSoC firmware in place (step 0), build the client, run
+   - Windows: servers and PSoC firmware in place (step 0), build the client, run
      `pwsh mscc-ui/installer/windows/stage.ps1`,
      set `AppVersion` and `SetupFileName` in `MSCC.aip`, run
      `"C:\Program Files (x86)\Actual Installer\actinst.exe" /S MSCC.aip` -> `installers/windows/`.

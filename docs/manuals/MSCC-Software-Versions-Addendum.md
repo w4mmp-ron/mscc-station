@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-09-0** · 2026-12-09
+**Release R12-11-0** · 2026-12-11
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,10 +11,10 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-09-0-install.exe` → `C:\mscc-net9` |
-| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.118_arm64.deb` |
-| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.118+zero1_arm64.deb` instead of `mscc_1.0.118_arm64.deb` |
-| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.118_armhf.deb` (Zero 2 W: `mscc_1.0.118+zero1_armhf.deb`) |
+| Windows | `mscc-net9-R12-11-0-install.exe` → `C:\mscc-net9` |
+| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.119_arm64.deb` |
+| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.119+zero1_arm64.deb` instead of `mscc_1.0.119_arm64.deb` |
+| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.119_armhf.deb` (Zero 2 W: `mscc_1.0.119+zero1_armhf.deb`) |
 
 Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
@@ -22,38 +22,39 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.9.0 | — | — |
-| ms-sdr (server) | 3.220 | 3.232 | 3.215 |
-| recv (receive server) | 3.158 | 3.161 | 3.157 |
-| trans (transmit server) | 3.162 | 3.169 | 3.163 |
+| MSCC client | WPF 12.11.0 | — | — |
+| ms-sdr (server) | 3.235 | 3.232 | 3.215 |
+| recv (receive server) | 3.163 | 3.161 | 3.157 |
+| trans (transmit server) | 3.171 | 3.169 | 3.163 |
 
-WPF 12.9.0: RADE voice V1 and V2 in Remote Digital, with callsigns ("heard"), sync counters, FreeDV Reporter, a MIC level bar and its own playback EQ (12.6.0 to 12.8.0); 12.9.0: Remote EQ and RADE choice stick, AGC FAST RELEASE from 50 ms. Windows servers (Stew's builds) ms-sdr 3.220 / recv 3.158 / trans 3.162: not yet the Pi ms-sdr 3.228 to 3.232 changes. Details: Windows change log.
+WPF 12.11.0: RADE voice V1 and V2 with FreeDV Reporter; new: RADE on this PC when the servers run here (the Remote button becomes RADE).
 
-Pi recv 3.161: AGC FAST with a 0 ms release no longer distorts strong signals (50 ms minimum). ms-sdr 3.232: with RADE on, releasing the radio's PTT / foot switch holds transmit 0.6 s for the end of over. 3.230 / 3.231: stored CW carrier per radio. trans 3.169: ALC meter reads 0 at power 0. 32-bit packages: same servers, for 32-bit Trixie.
+Windows servers (now built by us) have the Pi changes: RADE end of over on the foot switch, power at connect, FM deviation, two SWR meters, stored CW carrier.
 
-Windows and Pi server numbers differ because each build counts up on its own.
+Pi servers unchanged; 1.0.119 only carries the new PSoC firmware. Windows and Pi server numbers differ because each build counts up on its own.
+
 
 ## Radio firmware
 
-The radio's firmware must be at least the version below for this release (the calibration is
-stored in the radio). After you connect, the client's title bar shows the radio's firmware as
+The radio firmware in this release is below (the calibration is stored in the radio). The PSoC
+images are new and not yet tested on a radio: the older ones (for example 3.246) still work. After you connect, the client's title bar shows the radio's firmware as
 **FW: major.minor**; the major number tells which radio it is. If yours is lower, update it
 (Operator's Guide, Chapter 3).
 
 | Radio | Firmware | Status |
 |---|---|---|
-| Proficio Legacy | 1.237 | tested |
-| Geminus MKII | 2.156 | tested |
-| Proficio MKII PTT | 3.246 | tested |
-| Proficio MKII ATU | 4.247 | tested |
-| Geminus Legacy | 5.154 | **built, not hardware-tested** |
-| Ultimus Legacy | 6.237 | tested |
-| Ultimus MKII ATU | 7.247 | tested |
-| Ultimus MKII PTT | 8.246 | tested |
-| Black Pill board (any radio) | 3.29 (no Zadig; fixes its receive; keeps QRO cal; HDSDR / Quisk; Line devices; soft clocks; TX stats apart) | tested (Proficio MKII), Pi + Windows |
+| Proficio Legacy | 1.239 | **untested** |
+| Geminus MKII | 2.158 | **untested** |
+| Proficio MKII PTT | 3.248 | **untested** |
+| Proficio MKII ATU | 4.249 | **untested** |
+| Geminus Legacy | 5.156 | **untested** |
+| Ultimus Legacy | 6.239 | **untested** |
+| Ultimus MKII ATU | 7.249 | **untested** |
+| Ultimus MKII PTT | 8.248 | **untested** |
+| Black Pill board (any radio) | 3.29 (no Zadig) | tested (Proficio MKII), Pi + Windows |
 | Black Pill bootloader | 2026-11-16 (WinUSB in flash mode) | tested on the Pi |
 
-All eight PSoC images and the Black Pill use the USB name Multus IQ; the MKII ones pass 0x9D (paddle Farnsworth) to the keyer (tested on all MKII radios).
+New in the PSoC images: no Zadig on Windows (WinUSB, as the Black Pill) and the stored CW carrier. All eight PSoC images and the Black Pill use the USB name Multus IQ; the MKII ones pass 0x9D (paddle Farnsworth) to the keyer (tested on all MKII radios).
 
 Files: Windows `C:\mscc-net9\PSoC Firmware\` and `Black Pill Firmware\`; Pi `/usr/share/mscc/firmware/`.
 

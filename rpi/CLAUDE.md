@@ -20,29 +20,18 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
 
 - Step 1: since 2026-12-01 the Pi build does not bump ms-sdr; the repo `version.h` is the master,
   raised by hand once per change (`make bump-version`) and copied to V: like any other file.
-- **Windows servers = Stew's newest builds, every release (Ron 2026-12-04):** Stew works in his own
-  repo (https://github.com/N8VET/multus-mscc, source only). `gh release list -R N8VET/multus-mscc`,
-  download his newest `mscc-avalonia-R*-install.exe` to a scratch folder and `7z x` it (never run it;
-  the files inside are numbered): ms-sdr, recv and trans are the files with the tags
-  `MSCC-VERSION ms-sdr` / `sdrcore-recv` / `sdrcore-trans`. Check his libusb-1.0, pthreadVC2 and
-  portaudio_x86 DLLs match ours, copy the three into `mscc-ui/Release/windows-wpf` as
-  `ms-sdr-MKII.exe`, `mscc-recv.exe`, `Mscc-trans.exe`, then stage.ps1. Never rebuild them here.
-  Commit them in `mscc-ui/Release/windows-wpf` and the payload.
-- **PSoC firmware = Stew's newest builds too, every release (Ron 2026-12-04):** from the same release
-  of his. The named files are in his repo at the release tag:
-  `source/firmware/radio-psoc/<tree>/[Rr]elease/<Radio>-<major>.<minor>.hex` / `.cyacd`
-  (`gh api "repos/N8VET/multus-mscc/git/trees/<tag>?recursive=1"`, then download those). Check each one
-  is byte-identical to a file in his unpacked installer (= what he shipped); if not, stop and tell Ron.
-  For each of the 8 radios (Proficio / Ultimus / Geminus: Legacy, MKII-ATU, MKII-PTT; Geminus has no
-  ATU/PTT split) compare version and md5 with our `radio-psoc-firmware/<tree>/Release/`. Newer -> copy
-  his .hex + .cyacd there (stage.ps1 takes the newest per radio into the payload; the Pi .deb takes
-  them from the payload). Same -> "unchanged". Never take `original/` (stock firmware). Never rebuild.
-  R12-04-1 and R12-06-0: all 8 identical to his R12-03-0.
-  **The PSoC firmware is always Stew's (Ron 2026-12-06: "The PSoC firmware never becomes ours").**
-  Our stored CW carrier builds (0x15, pcm3060.c; PTT 3.247 / Ultimus 8.247, ATU 4.248 / Ultimus 7.248,
-  Legacy 1.238 / Ultimus 6.238, Geminus-MKII 2.157, Geminus-Legacy 5.155; built 2026-12-05, not
-  tested) stay in `<tree>/Test/` as a reference for Stew's Grok, for when he decides to move forward.
-  They are never moved to `Release/` or shipped; every release takes all PSoC firmware from his.
+- **Windows servers = ours since R12-11-0 (Ron 2026-12-11):** built from `mscc-ui/windows-work-tree`
+  (VS 2022 MSBuild, MFC; ms-sdr Win32, recv / trans x86) into `mscc-ui/Release/windows-wpf`, then
+  stage.ps1. Pi server changes go into these trees in the same step (repo CLAUDE.md "Keep the trees
+  in step"). ms-sdr bumps its own VERSION_MINOR at every build: set it one below the wanted number
+  first. Stew's Windows servers (his N8VET/multus-mscc releases) are no longer taken. Before
+  R12-11-0 they were (rules of 2026-12-04, see git history).
+- **PSoC firmware = ours since R12-11-0 (Ron 2026-12-11, "using our servers and firmware"):** the
+  newest build of each tree goes from `<tree>/Test/` to `<tree>/Release/` when a release ships it;
+  stage.ps1 takes the newest per radio into the payload and the Pi .deb takes it from there.
+  R12-11-0 shipped the no-Zadig builds (PTT 3.248 / Ultimus 8.248, ATU 4.249 / 7.249, Legacy
+  1.239 / 6.239, Geminus MKII 2.158, Geminus Legacy 5.156), not yet tested on a radio. Never take
+  `original/` (stock firmware). Before R12-11-0 the PSoC firmware was always Stew's.
 - Pi .deb: from the Pi build's binaries; the new .deb goes to `installers/rpi/` and V:\.
 - **Pi Zero 2 W .deb (Ron 2026-11-26), every release:** after the normal mscc .deb, run
   `rpi/mscc-zero/make-zero-deb.sh <mscc_VER_arm64.deb> 1` (WSL; N = 1 for a new mscc version,

@@ -14,10 +14,10 @@ releases stay there for roll-back). Put the `.deb` file in a folder on the Pi an
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.118 | required: servers (ms-sdr 3.232, recv 3.161, trans 3.169), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
-| `mscc` (Zero) | 1.0.118+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
-| `mscc` (32-bit) | 1.0.118 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.118_armhf.deb` instead of the `arm64` one |
-| `mscc` (32-bit Zero) | 1.0.118+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.118+zero1_armhf.deb` |
+| `mscc` | 1.0.119 | required: servers (ms-sdr 3.232, recv 3.161, trans 3.169), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` (Zero) | 1.0.119+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` (32-bit) | 1.0.119 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.119_armhf.deb` instead of the `arm64` one |
+| `mscc` (32-bit Zero) | 1.0.119+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.119+zero1_armhf.deb` |
 
 ```bash
 cd /path/to/the/downloaded/debs
@@ -91,9 +91,10 @@ With `CW_CARRIER=1;` the radio makes the CW carrier itself from a 1 ms block the
 into it, and the servers stop the I/Q audio streams while they are not needed (receive pauses
 during voice, digital and TUNE transmit when Monitor is off). Off by default: without the line, or
 with `CW_CARRIER=0;`, the servers work as before. The servers read it only at start, so restart
-them after a change. A PSoC radio, or a Black Pill older than 3.25, ignores it (ms-sdr logs "off").
-MSCC Init keeps the line when it rewrites `mscc.ini`. Pi servers only (not the Windows or Ubuntu
-servers).
+them after a change. A Black Pill older than 3.25, or PSoC firmware without the stored carrier
+(older than 3.247 on a Proficio MKII PTT, for example), ignores it (ms-sdr logs "off").
+MSCC Init keeps the line when it rewrites `mscc.ini`. Pi servers and the Windows servers in R12-11-0
+(not the Ubuntu servers).
 
 ## FM squelch (on by default)
 

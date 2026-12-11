@@ -38,15 +38,14 @@ disagree on these points, `CLAUDE.md` wins.
 - **Server trees in step:** a server change goes into every server tree. On a non-Pi host the Pi
   part is a note for Ron, not an edit (see Hard don'ts).
 - **Who owns what (2026-11-28):** the WPF client (`mscc-ui/windows-work-tree/mscc-mscc/mscc-new`)
-  is Ron's; Avalonia and the Windows servers are Stew's. Ron's releases put
-  Stew's pushed Windows server builds in as they are (never rebuilt); Stew's releases put Ron's
-  pushed WPF and Pi builds in as they are.
+  is Ron's; Avalonia is Stew's. Since R12-11-0 (Ron 2026-12-11) the Windows servers and the PSoC
+  firmware in a release are ours too, built from this repo (no longer taken from Stew's releases).
 
 **ONE release, whoever cuts it (Ron 2026-11-30).** There is only ever one release package. Ron's
 releases and Stew's releases use the same routine (below) and carry everything current from
 both sides in the same release:
 - Ron's: the Windows installer with the WPF client, the Pi `mscc` .deb and the Pi Zero .deb.
-- Stew's: the Windows servers (inside the Windows installer).
+- The Windows servers (inside the Windows installer) and the PSoC firmware are ours since R12-11-0.
 - **No Avalonia in a release (Ron 2026-11-30).** No Pi `mscc-avalonia` .deb, no Windows or Ubuntu
   Avalonia files, no Avalonia rows in the version table, Downloads lines or the Addendum installer
   list. Avalonia is not built or attached at "cut release".
@@ -109,13 +108,10 @@ Command: `gh release create R.. -R w4mmp-ron/mscc-station --title R.. --target m
 - Stew works in his own GitHub repo now. No notes, coord commands or "With Stew" lists
   for Stew in this repo. Do not write `.mscc-coord/NOTE-FOR-STEW-*` files.
 - WPF client is Ron's. Released in R12-04-1 as 12.4.1 (`ClientVersion.txt`; same code as 12.4.0).
-- Windows servers in our installer: Stew's newest built ones, taken from his release installer
-  in https://github.com/N8VET/multus-mscc (never rebuilt here). R12-04-1: ms-sdr 3.220,
-  recv 3.158, trans 3.162.
-- PSoC firmware in our installer and Pi .deb: Stew's newest built files from his newest
-  release (Ron 2026-12-04; never rebuilt here, never the original stock firmware).
-  R12-04-1 = his R12-03-0, all 8 radios identical. Checked at every cut release;
-  how-to in rpi/CLAUDE.md.
+- Windows servers in our installer: ours since R12-11-0 (ms-sdr 3.235, recv 3.163, trans 3.171),
+  built from mscc-ui/windows-work-tree with the Pi server changes. Before: Stew's builds.
+- PSoC firmware in our installer and Pi .deb: ours since R12-11-0 (no-Zadig builds, not yet tested
+  on a radio; never the original stock firmware). How-to in rpi/CLAUDE.md.
 - Pi `ms-sdr` server: 3.229, released in R12-04-0 (mscc 1.0.116). At client connect it sends
   the power.ini levels (USB, CW, TUNE, AM, FM).
 - 32-bit Pi servers are built on mscc-zero2 (32-bit Trixie); squireoaks is no longer used.
