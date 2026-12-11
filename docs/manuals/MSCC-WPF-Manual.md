@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.9.0. Draft, 2026-12-09.
+Client version 12.11.6. Draft, 2026-12-11.
 
 <div style="page-break-after: always"></div>
 
@@ -87,8 +87,12 @@ Use your speaker or headphones and microphone.
 **Digital**  
 Use the virtual audio cable for a digital program. Selecting DIG-U mode switches here by itself. While Remote is on, Digital closes Remote and takes local Digital.
 
-**Remote**  
-Makes this PC the operator position for a radio on another computer, and opens the Remote Audio window. Click it again to bring that window to the front. To leave Remote, click Phones or Digital, or close the window. Grayed if Launch Servers is checked or Host is 127.0.0.1. See the Remote Operation guide.
+**Remote** / **RADE**  
+With the servers on another computer, this button says **Remote**: it makes this PC the operator position for that radio and opens the Remote Audio window. See the Remote Operation guide.
+
+With the servers on this PC (Launch Servers checked, or Host 127.0.0.1), the same button says **RADE**: it turns on RADE voice and opens the RADE window. See RADE on this PC in Part 7.
+
+Click the button again to bring its window to the front. To leave, click Phones or Digital, or close the window.
 
 ### FILTERS
 
@@ -492,7 +496,9 @@ Output in FM, set apart from the AM carrier.
 **RADE Cut**  
 How far RADE voice goes out below the SSB Power setting, 0 to -10 dB (default -6 dB). Between 0 and about -5 dB the ALC limits the RADE peaks: the power hardly changes, and the other station can hear the signal as overdriven. At -6 dB or lower the ALC meter stays at zero and each dB of cut is one dB less power (SSB Power 100, -6 dB: about 68 W peak, 45 W average). Keep the ALC meter at zero on RADE. It only changes RADE, not SSB.
 
-The cut is measured from SSB Power 100, so RADE mode (Remote on, Digital, RADE ticked) sets SSB Power to 100 and remembers the old value; leaving RADE mode (RADE unticked, Phones, or Remote off) puts it back. If MSCC is closed in RADE mode, the old value comes back at the next start. Set the RADE level with RADE Cut, not SSB Power.
+The cut is measured from SSB Power 100, so RADE mode (Remote on, Digital, RADE ticked, or RADE on this PC) sets SSB Power to 100 and remembers the old value; leaving RADE mode (RADE unticked, Phones, Digital, or Remote off) puts it back. Set the RADE level with RADE Cut, not SSB Power.
+
+Moving the SSB Power slider while RADE mode is on does not change the RADE power. It sets the SSB power to use after RADE: the Debug Log says, for example, "SSB after RADE: 52% (RADE stays at 100)", and the slider goes back to 100 when you let go. When you leave RADE mode, SSB Power is set to that value.
 
 The right rail's power slider shows whichever one of these fits the mode you're in.
 
@@ -1072,7 +1078,28 @@ You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new
 
 MSCC saves each over as a recording (what the RADE encoder heard) in the folder rade-tx under %LOCALAPPDATA%\MSCC-NET9, newest 10 kept. Click the MIC line to open it and listen to yourself.
 
-**End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. With the Pi servers the radio's PTT / foot switch does the same.
+**End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. The radio's foot switch does the same, with the Pi servers and with the Windows servers (ms-sdr 3.233 or later): press it again in that half second to stay on the air.
+
+### RADE on this PC (servers local)
+
+![The RADE window with the servers on this PC](images/rade-local-window.png)
+
+*The RADE window with the servers on this PC (title "RADE V1"): no Phones / Digital choice, no RADE voice tick box and no Monitor at radio. The line under RX says CAT stays on the servers' COM port*
+
+When the radio is connected to this PC and MSCC starts the servers (Launch Servers checked, or Host 127.0.0.1), RADE runs on this PC too: no second computer is needed. The left rail's Remote button then says **RADE**.
+
+1. Press **Connect**.
+2. Press **RADE** on the left rail. RADE voice turns on and the RADE window opens. Its title is "RADE V1" or "RADE V2".
+3. The first time, choose your headset in the RX **Device** and your mic in **Mic**, and pick **V1** or **V2**.
+4. Put the radio in **USB** on a FreeDV frequency and talk with PTT or the foot switch.
+
+The RADE window is the Remote Audio window with only what RADE needs. Phones / Digital, the RADE voice tick box and Monitor at radio are hidden. Everything in RADE voice above works the same: receiving, the MIC bar, RADE Cut, end of over, callsign, REPORTER and the recordings.
+
+**CAT.** The CAT COM port stays with the servers, as without RADE. Tune and key in MSCC, or with a program on the servers' COM port.
+
+**Leaving RADE.** Click Phones or Digital, or close the RADE window with its X. SSB Power goes back to your value.
+
+**Starting MSCC in RADE.** If RADE was on when you closed MSCC, it turns on again by itself after Connect. To start without RADE next time, leave RADE before you close MSCC.
 
 **Callsign.** RADE sends your callsign as FreeDV does, so other stations see you in FreeDV Reporter's "heard" column. MSCC takes it from the **Callsign** box in the FreeDV Reporter window, so type it there once, even if you don't tick REPORT. In the same way MSCC decodes the other station's callsign: the Last heard line shows the call, and the Debug Log (LOG) and the main window's message line say so too. The two versions send it differently:
 
@@ -1100,6 +1127,8 @@ Connected (reporting or viewing only), the band and how many stations are shown.
 Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time) and the program they run. Sorted by frequency; click a column heading to sort by it, again to reverse. MSCC remembers the sort the next time the window opens. **Stations transmitting right now are red.** Your own station (the call in the Callsign box) is dark gold with bold white text.
 
 **Double-click a station** to tune your radio to its frequency.
+
+The window follows RADE. When RADE voice turns off, the window closes; when RADE turns on again, it comes back. If you close it yourself (REPORTER or its X), it stays closed until you press REPORTER again.
 
 The list needs the internet; the window keeps a connection to qso.freedv.org only while it is open or while you report.
 

@@ -346,7 +346,7 @@ public partial class RemoteAfWindow : Window
                 : $"CAT: not open ({catPort}). Check Settings COM.";
         // EQ: Phones and RADE (own set, Ron 2026-12-08); hidden and off for plain Digital.
         EqPanel.Visibility = digi && !rade ? Visibility.Collapsed : Visibility.Visible;
-        MuteCheck.Content = digi ? "Mute digital play" : "Mute phones";
+        MuteCheck.Content = digi && !rade && !local ? "Mute digital play" : "Mute phones";   // RADE = your headset (12.11.6)
         MicVolumeSlider.IsEnabled = true;
         int micPct = SpectrumWaterfallSettings.RemoteMicVolumePercent(digi, rade);
         MicVolumeSlider.Value = micPct;
