@@ -2,7 +2,7 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## R12-11-0 — 2026-12-11  (WPF 12.11.0; Windows servers built by us: ms-sdr 3.235, recv 3.163, trans 3.171; new PSoC firmware)
+## R12-11-0 — 2026-12-11  (WPF 12.11.0; Windows servers ms-sdr 3.235, recv 3.163, trans 3.171; new PSoC firmware)
 
 ### Added
 - **RADE on this PC:** with the servers on this PC (Launch Servers, or Host 127.0.0.1) the Remote button says **RADE** and opens a RADE-only window (no Phones / Digital choice, CAT stays on the servers' COM port). Before, Remote was greyed out with local servers, so there was no RADE.
@@ -11,8 +11,8 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 - **RADE Cut** (RX/TX tab, 0 to -10 dB, default -6): sets the RADE level below SSB Power 100, which RADE mode sets by itself and puts back afterwards. Moving the SSB slider while in RADE sets the power for after RADE.
 - RADE "Last heard" line, MIC bar mark at 0.4, own station gold in the reporter, Remote window without the log box (12.9.3 to 12.10.12).
 
-### Windows servers (ours from now on)
-- Built from our tree with the Pi server changes: foot switch RADE end of over (0.6 s hold), power settings sent to the client at connect, FM deviation 2.5 kHz below 29 MHz, two SWR meters (HF / LF) with readings to the client, stored CW carrier for PSoC firmware that has it, Geminus seen as PSoC, ALC 0 at power 0, AGC release from 50 ms.
+### Windows servers
+- The Pi server changes: foot switch RADE end of over (0.6 s hold), power settings sent to the client at connect, FM deviation 2.5 kHz below 29 MHz, two SWR meters (HF / LF) with readings to the client, stored CW carrier for PSoC firmware that has it, Geminus seen as PSoC, ALC 0 at power 0, AGC release from 50 ms.
 - Settings folder back to `%LOCALAPPDATA%\MSCC-NET9` (Stew's 3.220 used `MSCC-Avalonia\server`, so the WPF client's local servers found no settings and ms-sdr crashed).
 - ms-sdr logs every step of opening the radio over WinUSB and tries 5 times.
 

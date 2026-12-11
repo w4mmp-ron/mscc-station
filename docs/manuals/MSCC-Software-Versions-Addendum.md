@@ -29,7 +29,7 @@ Ubuntu packages: not in this release (R11-25-0 has 1.0.105 / 1.7.08 amd64).
 
 WPF 12.11.0: RADE voice V1 and V2 with FreeDV Reporter; new: RADE on this PC when the servers run here (the Remote button becomes RADE).
 
-Windows servers (now built by us) have the Pi changes: RADE end of over on the foot switch, power at connect, FM deviation, two SWR meters, stored CW carrier.
+The Windows servers have the Pi changes: RADE end of over on the foot switch, power at connect, FM deviation, two SWR meters, stored CW carrier.
 
 Pi servers unchanged; 1.0.119 only carries the new PSoC firmware. Windows and Pi server numbers differ because each build counts up on its own.
 
