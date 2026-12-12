@@ -54,6 +54,20 @@ No Zadig is needed: the updater uses a driver that comes with Windows. Don't run
 4. Click **Program**. The Status Log says **Bootload successful !!**.
 5. Power off, take the shunt off the boot pins, and power on.
 6. Start MSCC and connect. The title bar shows the new **FW** number.
+7. If this PC has the Zadig driver, remove it once (next section).
+
+### Remove the Zadig driver (once per PC)
+
+The PSoC firmware in this release needs no Zadig: Windows installs its own driver (WinUSB) when the radio is plugged in. If the Zadig driver is still on the PC, the radio stops answering in CW. Remove it after the update:
+
+1. Close MSCC.
+2. Open Device Manager (right-click the Start button, then **Device Manager**).
+3. Expand **libusb-win32 devices**. Right-click **Multus SDR Control (Interface 0)** and choose **Uninstall device**.
+4. Tick **Delete the driver software for this device** and click **Uninstall**.
+5. Unplug the radio's USB cable, wait 5 seconds and plug it back in.
+6. **Multus SDR Control** now shows under **Universal Serial Bus devices**. Start MSCC.
+
+No **libusb-win32 devices** entry means there is no Zadig driver: nothing to do.
 
 ### Virgin PSoC (MiniProg3)
 
@@ -114,6 +128,7 @@ Stop the servers first (`mscc stop`), then follow the **Raspberry Pi** steps abo
 | The LED doesn't blink LOADER | The shunt is on the wrong pins. Power off, move it, power on. |
 | The updater never shows **Connected** | Check the USB cable and the LOADER blink. On Windows, don't run Zadig while in LOADER. |
 | The radio doesn't work after the update | Check you used the folder for your exact radio, and update again with the right file. |
+| After the update the radio stops answering in CW (Windows) | Remove the Zadig driver (**Remove the Zadig driver** above). |
 | An update stopped part way | Run it again. An update never changes the LOADER, so the radio can always take a new one. |
 | No LOADER blink at all, even with the shunt right | The LOADER may be gone. The chip needs the virgin burn with a MiniProg3. |
 

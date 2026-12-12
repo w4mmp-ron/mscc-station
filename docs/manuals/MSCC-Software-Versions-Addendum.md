@@ -37,7 +37,7 @@ Pi servers unchanged; 1.0.119 only carries the new PSoC firmware. Windows and Pi
 ## Radio firmware
 
 The radio firmware in this release is below (the calibration is stored in the radio). The PSoC
-images are new and not yet tested on a radio: the older ones (for example 3.246) still work. After you connect, the client's title bar shows the radio's firmware as
+images are new; only Proficio MKII PTT 3.248 is tested on a radio so far: the older ones (for example 3.246) still work. After you connect, the client's title bar shows the radio's firmware as
 **FW: major.minor**; the major number tells which radio it is. If yours is lower, update it
 (Operator's Guide, Chapter 3).
 
@@ -45,7 +45,7 @@ images are new and not yet tested on a radio: the older ones (for example 3.246)
 |---|---|---|
 | Proficio Legacy | 1.239 | **untested** |
 | Geminus MKII | 2.158 | **untested** |
-| Proficio MKII PTT | 3.248 | **untested** |
+| Proficio MKII PTT | 3.248 | tested, Windows + Pi (receive, transmit, CW) |
 | Proficio MKII ATU | 4.249 | **untested** |
 | Geminus Legacy | 5.156 | **untested** |
 | Ultimus Legacy | 6.239 | **untested** |
@@ -57,6 +57,8 @@ images are new and not yet tested on a radio: the older ones (for example 3.246)
 New in the PSoC images: no Zadig on Windows (WinUSB, as the Black Pill) and the stored CW carrier. All eight PSoC images and the Black Pill use the USB name Multus IQ; the MKII ones pass 0x9D (paddle Farnsworth) to the keyer (tested on all MKII radios).
 
 Files: Windows `C:\mscc-net9\PSoC Firmware\` and `Black Pill Firmware\`; Pi `/usr/share/mscc/firmware/`.
+
+**Windows, PSoC radios:** after updating to this firmware, remove the Zadig driver once (Burning PSoC Firmware guide, "Remove the Zadig driver"; Windows Operator's Guide, Chapter 3, step 11). With the Zadig driver left on, the radio stops answering in CW. A PC that never had Zadig needs nothing.
 
 ## Keyer (MKII daughter board)
 
