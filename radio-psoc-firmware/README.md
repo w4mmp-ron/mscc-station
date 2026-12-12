@@ -59,7 +59,7 @@ are unchanged: the LOADER is a HID device and never needed Zadig.
 Test on Windows (PC that never had Zadig for 16C0:05DC, or remove that driver first): update with
 the `.cyacd`, plug in, Device Manager shows the control interface under "Universal Serial Bus
 devices" with WinUSB, no Zadig; ms-sdr logs WinUSB and the radio works (receive, transmit, CW).
-A PC that already has the Zadig driver keeps it (a hand-picked driver wins); ms-sdr works with both.
+WinUSB only: a PC with the Zadig driver must remove it first (Burning PSoC Firmware guide, "Remove the Zadig driver"), or the radio stops answering in CW.
 
 ## Ultimus builds (from the Proficio trees, 2026-10-31)
 
