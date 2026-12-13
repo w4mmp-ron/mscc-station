@@ -245,7 +245,7 @@ Details and pictures: `.mscc-coord/NOTE-FOR-RON-TX-EDGE-COMB-DAC-SOFT-MUTE-2026-
 - Pi ms-sdr 3.232 only: 0xBC from the client = RADE on / off; 0xBC 2 to the client = foot switch end
   of over (unkey in 600 ms). The Windows ms-sdr doesn't have it (foot switch: no end of over).
 
-## VOX, Phones audio, CW carrier per mode (2026-12-13, committed d144b551, manual 2fe1488b)
+## VOX, Phones audio, CW carrier per mode (2026-12-13, shipped in R12-13-0 as WPF 12.13.0)
 
 Installed in C:\mscc-net9 and tested good: ms-sdr 3.237, Mscc-trans 3.181, WPF 12.13.8 (12.13.7: client-side VOX
 in RADE, RadeVoxTick in MainViewModel.Vox.cs; 12.13.8: FreeDV Reporter and Tuning Knob ShowInTaskbar=True). Server VOX

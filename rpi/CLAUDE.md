@@ -95,9 +95,8 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
   on V: and installed on zero2 (built there, old in ~/mscc/bak-20261213), VOX + CW_CARRIER=2 tested good
   on zero2 (Remote Phones). proficio: built and installed 12-13 14:21 (old in ~/mscc/bak-20261213),
   CW_CARRIER=1 there = CW only now; not radio-tested yet (CW carrier in CW, receive kept during SSB
-  transmit). 32-bit built on mscc-zero2
-  (not yet in rpi/mscc-binaries-armhf, no .deb: cut release). Untested: PTT takeover during a VOX
-  transmit, VOX quiet in CW, CW_CARRIER=1 on the Pi 5. Manual updated; only a new Settings -> Audio
+  transmit). **Shipped in R12-13-0** (mscc 1.0.120, WPF 12.13.0). Untested: VOX quiet in CW,
+  CW_CARRIER=1 on the Pi 5 (PTT takeover during VOX tested good). Manual updated; only a new Settings -> Audio
   screenshot (VOX controls) is owed, when Ron takes one. TXDIAG log line (trans) can go later.
 - **Next:** a Pi / Linux remote guide, when Ron says.
 - **Stand-alone keyer (Ron 2026-11-05, started; `worktrees/keyer-standalone`, pushed c46d5f2).**

@@ -2,6 +2,23 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-13-0 — 2026-12-13  (WPF 12.13.0; Windows servers ms-sdr 3.237, trans 3.181, recv 3.163 unchanged; PSoC firmware unchanged)
+
+### Added
+- **VOX:** talk to transmit. The servers listen to your mic in Phones and Remote Phones (USB, LSB, AM, FM); in RADE the client listens and ends the over with the RADE end of over. VOX button, threshold, hang time and a mic level bar at the bottom of SETTINGS → Audio. Pressing PTT during a VOX transmit makes it hand-keyed.
+- **Phones auto level** (as RADE's): your voice is levelled while you transmit, so the Windows mic can stay at 100. Mic Gain sets the drive; the ALC starts at about Mic Gain 75.
+
+### Changed
+- **ALC meter is a peak meter:** 100 means your voice peaks reach the ALC point. Phones: green to 95, red above. Digital keeps its green / yellow / red.
+- **Stored CW carrier in CW only:** `CW_CARRIER=1` now loads the carrier only in CW; `CW_CARRIER=2` keeps it in all modes (Pi Zero 2 W).
+- FreeDV Reporter and the Tuning Knob minimize to the taskbar.
+
+### Fixed
+- **USB mic stuck at full scale** (cleared only by a replug): fewer stream restarts at start and a clean stream close at exit. A transmit with the mic is never cut by the stored CW carrier. Windows picks the right mic when two device names start alike.
+
+### Tested
+- By Ron on Windows (Proficio MKII PTT) and the Pi Zero 2 W (Remote Phones): VOX, PTT take-over, Phones auto level and ALC meter, CW carrier per mode, clean shutdown; RADE VOX on V1. Not yet tested on the Pi 5.
+
 ## R12-12-0 — 2026-12-12  (WPF 12.12.0; Windows servers and PSoC firmware unchanged)
 
 ### Added

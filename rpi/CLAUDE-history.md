@@ -2485,3 +2485,15 @@ Reading / investigating is fine.
   the screen (owned windows with ShowInTaskbar=False have no taskbar button). Now ShowInTaskbar=True
   (Owner kept: above the main window, close with it). Colour picker has no minimize, left as is.
   Ron: both go to the taskbar now. Manual cover 12.13.8, PDF rebuilt.
+
+## Release R12-13-0 (2026-12-13, Ron "cut release")
+
+- Windows installer `mscc-net9-R12-13-0-install.exe` 103684202 bytes: WPF 12.13.0 (ClientVersion
+  preset 12.12.99, nocopy build; C:\mscc-net9 keeps 12.13.8, same code), ms-sdr 3.237 + trans 3.181
+  (= the tested exes in C:\mscc-net9), recv 3.163 and PSoC firmware unchanged. Payload deps.json named
+  12.13.1 (stale incremental file): set to 12.13.0 by hand. Defender clean (defs 12-12).
+- Pi mscc 1.0.120 arm64 (ms-sdr 3.233 + trans 3.170 = the tested zero2 binaries) and armhf (built on
+  mscc-zero2; recv armhf kept from 1.0.119), Zero 1.0.120+zero1 both. File by file: only control,
+  ms-sdr, sdrcore-trans differ. ClamAV 28210 clean.
+- Docs: Addendum (2 pages), CHANGELOG, both INSTALL.md, WPF manual cover 12.13.0 (VOX in RADE "release
+  R12-13-0 or newer").
