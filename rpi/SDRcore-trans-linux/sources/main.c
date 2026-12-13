@@ -12,6 +12,7 @@
 #include "commands.h"
 #include "remote_mic.h"
 #include "cw_carrier.h"
+#include "vox.h"
 //#include "sdrcoretx.h"
 //#include "dsputils.h"
 
@@ -60,6 +61,7 @@ int ALC_Meter_thread_rc;
 
 pthread_t p_Drive_thread;
 pthread_t p_CW_Carrier_thread;   /* cw-carrier 3.190 */
+pthread_t p_VOX_thread;          /* VOX (3.170) */
 int Drive_thread_rc;
 
 FILE *G_fp_logfile;
@@ -352,7 +354,8 @@ static void process_mic_to_iq(const SAMPLE *in, SAMPLE *out, unsigned long frame
             outcplx[i].imag = 0.0f;
         }
     } else {
-        inbuffer = (sp_float *)in;
+        /* VOX (3.170): raw mic peak + 50 ms delay in voice modes (vox.c) */
+        inbuffer = (sp_float *)vox_process((const float *)in, framesPerBuffer, in_ch);
         framesToComplex(inbuffer, incplx, outcplx, framesPerBuffer, in_ch);
         /*
          * trans 3.158 (as Windows trans 3.153): local key-up gate. Unmute is immediate, but the
@@ -852,6 +855,27 @@ dual_open:
 
 static int manage_stream_locked(int start_stop, int device, int channels);
 
+/* 3.170 (as Windows 3.174 / 3.177, Ron 2026-12-13): the mic now open, -1 = none. */
+static int g_open_dev = -1, g_open_ch = 0;
+
+/* 1 when the I/Q stream also carries the mic (full duplex). The CW carrier thread never
+ * stops such a stream: on Windows, stopping and starting it jammed a USB mic at full scale. */
+int trans_stream_has_mic(void) {
+    return stream != NULL && !g_split_streams && inputchannels > 0;
+}
+
+/* 1 when a stream with this mic is already running. The client sends "audio device" 3 times
+ * at connect; each one stopped and restarted the streams (a burst that jammed Ron's USB mic
+ * on Windows). Same mode + same mic = leave the streams alone. */
+int manage_stream_same_mic(int device, int channels) {
+    int same;
+    if (channels > 2) channels = 2;
+    pthread_mutex_lock(&g_stream_lock);
+    same = (device >= 0 && channels > 0 && g_open_dev == device && g_open_ch == channels);
+    pthread_mutex_unlock(&g_stream_lock);
+    return same;
+}
+
 /* cw-carrier 3.190: the null-modulated flush after transmit (MAX_NULL callbacks) is done.
  * The stream runs until then, so the flush stays after transmit and the next transmit
  * doesn't start with it. */
@@ -911,6 +935,8 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
 
             if (err == paNoError) {
                 stream_running = TRUE;
+                g_open_dev = (device < 0) ? -1 : device;   /* 3.170 */
+                g_open_ch = (device < 0) ? 0 : channels;
                 if (stream != NULL && !Pa_IsStreamActive(stream)) {
                     print_time();
                     if (G_fp_logfile)
@@ -930,6 +956,8 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                     line_number++, device, channels, g_split_streams);
             manage_stream_close_all();
             stream_running = FALSE;
+            g_open_dev = -1;   /* 3.170 */
+            g_open_ch = 0;
             Sleep(80);
         }
         else {
@@ -1086,6 +1114,11 @@ int main(int argc, char **argv) {
     if (pthread_create(&p_CW_Carrier_thread, NULL, CW_Carrier_thread, NULL) != 0) {
         print_time();
         fprintf(G_fp_logfile, "[%d] Main Thread. Start up of CW_Carrier thread failed\n", line_number++);
+    }
+    /* VOX (3.170): idle until ms-sdr sends CMD_VOX on */
+    if (pthread_create(&p_VOX_thread, NULL, VOX_thread, NULL) != 0) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] Main Thread. Start up of VOX thread failed\n", line_number++);
     }
     Drive_thread_rc = pthread_create(&p_Drive_thread, NULL, Drive_Manager, (void *) t);
     if (Drive_thread_rc) {
@@ -1350,17 +1383,19 @@ int main(int argc, char **argv) {
     }
     remote_mic_shutdown();
     /* trans 3.158 (Ron 2026-11-10, same on Windows): a normal stop just closes the stream and
-     * exits 0. A close error is logged only; the "AUDIO START FAILED" error path is for
-     * start-up failures. */
-    if (stream != NULL) {
-        err = Pa_CloseStream(stream);
-        if (err != paNoError) {
-            print_time();
-            fprintf(G_fp_logfile, "[%d] main. stop: Pa_CloseStream error %d (%s), exiting anyway\n",
-                line_number++, err, Pa_GetErrorText(err));
-            fflush(G_fp_logfile);
-        }
-    }
+     * exits 0. 3.170 (as Windows 3.178, Ron 2026-12-13): the stream was closed while running,
+     * without the stream lock, while the CW carrier thread could still check / start it (on
+     * Windows that jammed Ron's USB mic at full scale). Now: wait for the CW carrier and VOX
+     * threads, then stop and close both streams under the lock. */
+    pthread_join(p_CW_Carrier_thread, NULL);
+    pthread_join(p_VOX_thread, NULL);
+    pthread_mutex_lock(&g_stream_lock);
+    manage_stream_close_all();
+    pthread_mutex_unlock(&g_stream_lock);
+    print_time();
+    fprintf(G_fp_logfile, "[%d] main. stop: CW carrier and VOX threads done, streams stopped and closed\n",
+        line_number++);
+    fflush(G_fp_logfile);
     Sleep(100);
     Pa_Terminate();
     exit(0);

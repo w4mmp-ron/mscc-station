@@ -473,6 +473,7 @@
 #define CMD_CHECK_GUI_STATUS 0xFE
 #define CMD_SET_STOP 0xFF
 #define CMD_SET_CW_CARRIER 0x15   /* stored CW carrier, radio + trans + recv (cw_carrier.c; Pi 0991a328) */
+#define CMD_VOX 0xD6              /* VOX, client + trans (vox.c, 2026-12-13): (sub << 8) | value */
 
 //START EXTENDED COMMANDS
 #define CMD_SET_EXTENDED_COMMAND 0x0B

@@ -88,11 +88,14 @@ mscc start
 ```
 
 With `CW_CARRIER=1;` the radio makes the CW carrier itself from a 1 ms block the servers load
-into it, and the servers stop the I/Q audio streams while they are not needed (receive pauses
-during voice, digital and TUNE transmit when Monitor is off). Off by default: without the line, or
-with `CW_CARRIER=0;`, the servers work as before. The servers read it only at start, so restart
-them after a change. A Black Pill older than 3.25, or PSoC firmware without the stored carrier
-(older than 3.247 on a Proficio MKII PTT, for example), ignores it (ms-sdr logs "off").
+into it, and in CW the transmit server stops its I/Q stream while it is not needed. This happens
+in CW only (ms-sdr 3.233 / Windows 3.237): in voice, digital and TUNE the servers work as before.
+**Pi Zero 2 W: use `CW_CARRIER=2;`** (all modes, as before ms-sdr 3.233): its USB can't carry the
+receive and transmit streams at once, so receive also pauses during voice, digital and TUNE
+transmit when Monitor is off. Off by default: without the line, or with `CW_CARRIER=0;`, the
+servers work as before. The servers read it only at start, so restart them after a change. A
+Black Pill older than 3.25, or PSoC firmware without the stored carrier (older than 3.247 on a
+Proficio MKII PTT, for example), ignores it (ms-sdr logs "off").
 MSCC Init keeps the line when it rewrites `mscc.ini`. Pi servers and the Windows servers in R12-11-0
 (not the Ubuntu servers).
 

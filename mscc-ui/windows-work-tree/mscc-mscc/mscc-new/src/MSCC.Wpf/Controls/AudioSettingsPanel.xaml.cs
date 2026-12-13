@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace MSCC.Wpf.Controls;
 
@@ -23,6 +24,18 @@ public partial class AudioSettingsPanel : UserControl
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ReloadAll();
+    }
+
+    /// <summary>VOX sliders take the mouse wheel (moved here from MainWindow, 12.13.6).</summary>
+    private void Slider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is Slider slider)
+        {
+            double step = slider.SmallChange > 0 ? slider.SmallChange : 1.0;
+            double delta = (e.Delta > 0) ? step : -step;
+            slider.Value = Math.Max(slider.Minimum, Math.Min(slider.Maximum, slider.Value + delta));
+            e.Handled = true;
+        }
     }
 
     private void OnRefreshClick(object sender, RoutedEventArgs e)

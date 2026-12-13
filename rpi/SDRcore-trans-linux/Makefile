@@ -77,6 +77,7 @@ SRCS = \
 	sources/remote_mic.c \
 	sources/alc.c \
 	sources/cw_carrier.c \
+	sources/vox.c \
 	sources/wsfirgen.c
 
 CXX_SRCS = \

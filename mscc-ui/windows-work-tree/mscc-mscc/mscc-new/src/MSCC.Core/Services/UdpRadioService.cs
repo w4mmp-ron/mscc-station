@@ -173,6 +173,8 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<int>? CalDeltaReported;
 
     public event Action<bool>? TxSetByServerReported;
+    public event Action<int>? VoxLevelReported;
+    public event Action<bool>? VoxTransmitReported;
     public event Action? RadeEndOfOverByServer;
     public event Action<bool>? PaBypassReported;
     public event Action<int>? BandPowerReported;
@@ -1221,6 +1223,14 @@ public class UdpRadioService : IRadioService, IDisposable
         await _transport.SendAsync(Opcodes.CMD_SET_TX_SET_BY_SERVER, (short)(on ? 1 : 0), cancellationToken);
     }
 
+    public async Task SendVoxAsync(byte sub, byte value, CancellationToken cancellationToken = default)
+    {
+        if (!_started) return;
+        short v = (short)((sub << 8) | value);
+        DebugMonitor.MonitorTextBoxText($" Send CMD_VOX (0xD6) sub 0x{sub:X2} value {value}");
+        await _transport.SendAsync(Opcodes.CMD_VOX, v, cancellationToken);
+    }
+
     public async Task SetTransmitAsync(bool on, CancellationToken cancellationToken = default)
     {
         if (!_started) return;
@@ -1759,6 +1769,7 @@ public class UdpRadioService : IRadioService, IDisposable
              e.Opcode != Opcodes.CMD_GET_TRANSCEIVER_TEMP &&
              e.Opcode != Opcodes.CMD_GET_POTENTIA_TEMPERATURE &&
              e.Opcode != Opcodes.CMD_SET_ALC &&
+             !(e.Opcode == Opcodes.CMD_VOX && e.Payload.Length >= 2 && e.Payload[1] == Opcodes.VOX_SUB_LEVEL) &&   // VOX level, 10/s
              !quietExtendedSwr))
         {
             string payloadHex = e.Payload.Length > 0 ? BitConverter.ToString(e.Payload, 0, Math.Min(16, e.Payload.Length)) + (e.Payload.Length > 16 ? "..." : "") : "";
@@ -1940,6 +1951,22 @@ public class UdpRadioService : IRadioService, IDisposable
                 if (e.Payload.Length >= 1)
                 {
                     DefaultTxIndexReported?.Invoke(e.Payload[0]);
+                }
+                break;
+
+            case Opcodes.CMD_VOX:
+                // ms-sdr: short LE, high byte = sub, low byte = value
+                if (e.Payload.Length >= 2)
+                {
+                    byte vval = e.Payload[0];
+                    byte vsub = e.Payload[1];
+                    if (vsub == Opcodes.VOX_SUB_LEVEL)
+                        VoxLevelReported?.Invoke(vval);
+                    else if (vsub == Opcodes.VOX_SUB_TX)
+                    {
+                        VoxTransmitReported?.Invoke(vval != 0);
+                        DebugMonitor.MonitorTextBoxText($" Processed VOX transmit (0xD6): {vval}");
+                    }
                 }
                 break;
 

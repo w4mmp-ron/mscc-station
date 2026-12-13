@@ -872,6 +872,7 @@
                 <!-- Analog ALC meter (legend in the face) -->
                 <controls:AnalogAlcMeterControl Grid.Column="7" VerticalAlignment="Center" HorizontalAlignment="Center"
                                                 Value="{Binding AlcValue}"
+                                                DigitalZones="{Binding ActivePathDigital}"
                                                 HoldEnabled="{Binding AlcHold, Mode=TwoWay}"
                                                 PeakEnabled="{Binding AlcPeakNeedleOn, Mode=TwoWay}"
                                                 PeakHoldSeconds="2"/>
@@ -2315,7 +2316,7 @@
                 </Border>
             </TabItem>
             <!-- SETTINGS: UI appearance + future Audio/COM/SWR/keyer + config reset -->
-            <TabItem Header="SETTINGS" ToolTip="UI APPEARANCE, COM PORT, AUDIO DEVICES, SWR METER, CONFIGURATION RESET">
+            <TabItem Header="SETTINGS" ToolTip="UI APPEARANCE, AUDIO DEVICES AND VOX, COM PORT, CONFIGURATION RESET">
                 <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>

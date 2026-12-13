@@ -31,6 +31,9 @@
 #include "commands.h"
 #include "cw_carrier.h"
 #include "remote_mic.h"
+#include "vox.h"
+
+int trans_stream_has_mic(void);   /* main.c, 3.170 */
 
 extern PaStream *stream;
 extern int ms_sdr_s;
@@ -103,7 +106,7 @@ void cw_carrier_command_seen(uint8_t opcode) {
     if (!g_cwc_enabled)
         return;
     if (opcode == CMD_SET_KEEP_ALIVE || opcode == CMD_SET_TX_ON || opcode == CMD_SET_CW_CARRIER ||
-        opcode == CMD_SET_FOWARD_POWER_VALUE)
+        opcode == CMD_SET_FOWARD_POWER_VALUE || opcode == CMD_VOX)
         return;
     g_cwc_frames_at_stale = g_cwc_frames;
     g_cwc_stale = 1;
@@ -157,6 +160,12 @@ static void send_block(void) {
 }
 
 static int want_stream(uint32_t now) {
+    /* 3.170 (as Windows 3.174): never stop a stream that also carries the mic (full duplex) */
+    if (trans_stream_has_mic())
+        return 1;
+    /* VOX (3.170): keep the stream (and the mic) running in voice modes while VOX is on */
+    if (vox_wants_stream())
+        return 1;
     if (mystate.opmode == MODE_CW)
         return !g_cwc_confirmed;
     if (mystate.opmode == MODE_TUNE)

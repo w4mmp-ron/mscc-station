@@ -285,6 +285,15 @@ public interface IRadioService : IDisposable
     /// </summary>
     event Action RadeEndOfOverByServer;
 
+    /// <summary>VOX (CMD_VOX 0xD6): server mic level, -dBFS 0..60 (60 = floor), about 10 a second while VOX is on.</summary>
+    event Action<int> VoxLevelReported;
+
+    /// <summary>VOX (CMD_VOX 0xD6): true = the server's VOX keyed the transmitter, false = it let go.</summary>
+    event Action<bool> VoxTransmitReported;
+
+    /// <summary>VOX setting to ms-sdr (CMD_VOX 0xD6 sub 0x01 / 0x02 / 0x03), passed on to sdrcore-trans.</summary>
+    Task SendVoxAsync(byte sub, byte value, CancellationToken cancellationToken = default);
+
     /// <summary>Tell ms-sdr (3.232+) RADE V2 voice is on / off (0xBC 1 / 0 from the client).</summary>
     Task SetRadeModeAsync(bool on, CancellationToken cancellationToken = default);
     Task SetTxBandwidthAsync(int index, CancellationToken cancellationToken = default);

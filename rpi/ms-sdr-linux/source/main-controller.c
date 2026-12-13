@@ -202,6 +202,7 @@ void Session_Release(void) {
     G_MSCC_Initialized = FALSE;
     G_gui_running = 0;
     G_rade_mode = FALSE;   /* 3.232: the next client says again */
+    Vox_session_release(); /* VOX (3.233): no VOX with no client */
     /*
      * 3.219 (Stew's NOTE-FOR-RON-server-session-release, 2026-11-28): a released server must stop
      * talking to the last client. Before, si_gui kept the last peer and G_Remote_GUI_Attached stayed
@@ -1813,6 +1814,10 @@ void * Command_Processor(void *my_param) {
             Cw_carrier_block(G_receive_buf, recv_len);
             break;
 
+        case CMD_VOX:   /* VOX (3.233): from the client (settings) or trans (key / unkey / level) */
+            Vox_command((uint16_t) s_opcode_data);
+            break;
+
         case CMD_SET_KEEP_ALIVE:
             /*
              * Unified keep-alive opcode 0xF4. Payload selects source:
@@ -2920,7 +2925,8 @@ void Parse_mscc_record(char *record) {
     parameter = strstr(record, "CW_CARRIER=");
     if (parameter != NULL) {
         cmd_value = atoi(&parameter[strlen("CW_CARRIER=")]);
-        G_cw_carrier_ini = (cmd_value != 0) ? TRUE : FALSE;
+        /* 3.233: 1 = CW mode only, 2 = all modes (Pi Zero 2 W) */
+        G_cw_carrier_ini = (cmd_value >= 2) ? 2 : ((cmd_value != 0) ? 1 : 0);
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. CW_CARRIER: %d\n", line_number++, (int) G_cw_carrier_ini);
     }

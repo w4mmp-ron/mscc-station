@@ -2428,3 +2428,45 @@ Reading / investigating is fine.
 - Pi recv 3.161: AGC release never below 50 ms. zero2 had AGC FAST with fast level 0 (user_controls.ini ALC_VALUE=0 = the AGC fast level); initAGC then made the release ramp 1/0, the gain rode each wave and strong signals distorted in Remote Phones. Tested on zero2 (Ron: FAST clean).
 - mscc 1.0.118 arm64 (sdrcore-recv = the tested zero2 build) + armhf (recv only, built on mscc-zero2), Zero 1.0.118+zero1 both; each differs from 1.0.117 only in control + sdrcore-recv. ms-sdr 3.232 / trans 3.169 unchanged.
 - Windows installer R12-09-0: WPF 12.9.0 (Remote EQ sticks, RADE stays ticked Phones -> Digital, AGC FAST RELEASE slider 50-2000 ms). Stew's Windows servers and PSoC firmware unchanged (his newest still R12-03-0). The Windows recv has no 50 ms floor.
+
+## License reply (2026-12-13)
+
+- Stew's NOTE-FOR-RON-LICENSE-APACHE-2.0-2026-12-13: Apache 2.0 `LICENSE` at the root of N8VET/multus-mscc, Multus SDR, LLC as copyright owner; asked for Ron's OK.
+- Ron's reply (pushed 46f74b03, `.mscc-coord/REPLY-FROM-RON-LICENSE-APACHE-2.0-2026-12-13.md`): yes to Apache 2.0 for his contributions, but Ron KEEPS the copyright in his own code; notice "Copyright Multus SDR, LLC and Ron Patton (W4MMP)" (or "... and contributors"), git history = record of who wrote what. Waiting for Stew's answer.
+
+## VOX, Phones audio, CW carrier per mode (2026-12-13)
+
+- **Server VOX (CMD_VOX 0xD6, (sub<<8)|value):** client sends on/off, threshold (-dBFS), hang; trans
+  (vox.c) measures the raw mic peak (local Phones or Remote Phones), delays the mic 50 ms in voice
+  modes, asks ms-sdr to key / unkey; ms-sdr (vox.c) keys with the normal Set_PTT, any other Set_PTT
+  takes over, Session_Release turns VOX off; level to the client every 100 ms. Not in Digital,
+  RADE, CW, TUNE, 2 TONE. WPF: VOX button, level bar, threshold / hang sliders, now in Settings -> Audio.
+- **Windows trans mic-name bug (3.173):** the saved name "Microphone " matched by strstr also
+  "Digital - Microphone (USB Audio Device)"; last match won -> silent mic, no RF. Now a start-of-name
+  match. The Pi scores names and never had it.
+- **USB mic jammed at full scale (Windows, Ron's mic at Windows level 100 + 10 dB boost):** only a
+  replug clears it; then ~32k samples/s instead of 48k. Triggers found: CW carrier stopping the
+  full-duplex stream (3.174: never stop a stream that carries the mic), the 3x "audio device" burst
+  at connect (3.177: same mode + same mic = no restart), exit closing a running stream without the
+  lock while the CW carrier thread touched it (3.178: join CW carrier + VOX threads, stop then close
+  under g_stream_lock). One more jam at 13:07 is unexplained (my own mic-watch script was cycling
+  the mic then).
+- **Phones auto level (trans 3.175-3.181):** as RADE's SpeechLeveler: -18 dBFS RMS target, gate
+  -38 dBFS, adjusts only in transmit, gain 0.1..4 (+12 dB), soft limiter at 0.7, then drive 1.0 x
+  Mic Gain (old fixed x3.16 / x6.32 analog boost gone; Remote Phones leveled too, Digital keeps x2.5).
+  Result: ALC meter reaches 100 at Mic Gain ~75 (TXDIAG: peaks 72 % of the ALC point at 50, 150 %
+  at 100). TXDIAG line at each key-up in sdrcore-trans.log (audio peak, envelope vs ALC point).
+- **ALC meter (WPF 12.13.5-12.13.6):** was the mean of the last 20 reports, so voice never showed
+  100 even with peaks 2x over (it misled the drive tuning once: x3 was too hot). Now a peak meter
+  (instant rise, falls 50 per s). Colours by mode: Phones green 0-95, red 95-100 (100 = ALC acts);
+  Digital unchanged (gain reduction). CMP on holds peaks at 0.9 = about the ALC point, so the meter
+  sits near 100; lowering the CMP ceiling to 0.75 was offered, Ron: leave it for now.
+- **CW carrier per mode (ms-sdr 3.237 Windows / 3.233 Pi):** CW_CARRIER=1 = CW mode only (ms-sdr
+  sends trans 0x15 1 on entering CW, 0 on leaving; recv stays off); =2 = all modes as before (Zero
+  2 W: receive paused during voice / digital / TUNE transmit). zero2 mscc.ini set to 2 (backup
+  mscc.ini.bak-20261213). INSTALL.md updated.
+- **Pi port:** trans 3.170 + ms-sdr 3.233 (everything above except the mic-name fix). Built and
+  installed on zero2; tested there on Remote Phones: VOX keys / unkeys cleanly, CW block loaded,
+  receive pauses during transmit. Network mic quiet: auto level at its +12 dB limit, peaks still
+  reached the ALC point (offer to raise the limit to +18 dB declined for now). 32-bit build on
+  mscc-zero2: ms-sdr 3.233, recv 3.161, trans 3.170, 0 warnings (old in ~/mscc-32b/old-20261213).

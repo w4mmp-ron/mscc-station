@@ -41,7 +41,35 @@ static int psoc_has_carrier(void) {
     }
 }
 
-uint8_t G_cw_carrier_ini = FALSE;   /* mscc.ini CW_CARRIER= */
+uint8_t G_cw_carrier_ini = FALSE;   /* mscc.ini CW_CARRIER= : 0 off, 1 CW mode only, 2 all modes */
+
+/* 3.237 (Ron 2026-12-13): CW_CARRIER=1 = the feature runs in CW only. ms-sdr turns trans on
+ * when the mode becomes CW and off when it leaves CW; recv (which only stops receive during
+ * voice / digital transmit) is left off. Outside CW everything is as with CW_CARRIER=0 (on
+ * Windows, stopping the full-duplex stream had jammed Ron's USB mic at full scale).
+ * CW_CARRIER=2 = the old all-modes behaviour, for the Pi Zero 2 W (USB can't run both streams). */
+static int g_trans_on = -1, g_recv_on = -1;
+
+void Cw_carrier_mode(char mode) {
+    int trans_on, recv_on;
+
+    if (!G_cw_carrier_ok) {
+        return;
+    }
+    trans_on = (G_cw_carrier_ini == 2 || mode == 'C') ? 1 : 0;
+    recv_on = (G_cw_carrier_ini == 2) ? 1 : 0;
+    if (trans_on != g_trans_on) {
+        SDRcore_trans_send_param(CMD_SET_CW_CARRIER, (uint8_t) trans_on);
+        g_trans_on = trans_on;
+    }
+    if (recv_on != g_recv_on) {
+        SDRcore_recv_send_param(CMD_SET_CW_CARRIER, (uint8_t) recv_on);
+        g_recv_on = recv_on;
+    }
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Cw_carrier_mode. mode %c: trans %s, recv %s (CW_CARRIER=%d)\n",
+            line_number++, mode, trans_on ? "on" : "off", recv_on ? "on" : "off", (int) G_cw_carrier_ini);
+}
 uint8_t G_cw_carrier_ok = FALSE;    /* option on and the radio has the feature */
 
 static int radio_status(void) {
@@ -70,11 +98,12 @@ void Cw_carrier_startup(void) {
         return;
     }
     G_cw_carrier_ok = TRUE;
-    SDRcore_trans_send_param(CMD_SET_CW_CARRIER, 1);
-    SDRcore_recv_send_param(CMD_SET_CW_CARRIER, 1);
     print_time(0);
-    fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. ON (radio status %d): trans + recv told\n",
-            line_number++, st);
+    fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. ON (radio status %d, CW_CARRIER=%d)\n",
+            line_number++, st, (int) G_cw_carrier_ini);
+    g_trans_on = -1;   /* 3.237: tell both servers the state for the current mode */
+    g_recv_on = -1;
+    Cw_carrier_mode(G_mode);
 }
 
 /* Command_Interface: [0x15][384 bytes] from trans. */
@@ -145,6 +174,8 @@ void Cw_carrier_stop(void) {
     }
     (void)usbControlMsgOUT(CMD_SET_CW_CARRIER, 0xFF, 0, NULL, 0);
     G_cw_carrier_ok = FALSE;
+    g_trans_on = -1;
+    g_recv_on = -1;
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Cw_carrier_stop. radio's stored carrier cleared\n", line_number++);
 }

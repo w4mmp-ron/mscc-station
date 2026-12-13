@@ -62,6 +62,21 @@ public partial class AnalogAlcMeterControl : UserControl
             typeof(AnalogAlcMeterControl),
             new PropertyMetadata(false, OnHoldPeakChanged));
 
+    /// <summary>Ron 2026-12-13: Digital = green 0-20, yellow 20-50, red 50-100 (gain reduction).
+    /// Phones = green 0-95, red 95-100 (100 = voice peaks at the ALC point; 70-100 is normal).</summary>
+    public static readonly DependencyProperty DigitalZonesProperty =
+        DependencyProperty.Register(
+            nameof(DigitalZones),
+            typeof(bool),
+            typeof(AnalogAlcMeterControl),
+            new PropertyMetadata(false, (d, _) => ((AnalogAlcMeterControl)d).BuildFace()));
+
+    public bool DigitalZones
+    {
+        get => (bool)GetValue(DigitalZonesProperty);
+        set => SetValue(DigitalZonesProperty, value);
+    }
+
     public static readonly DependencyProperty PeakHoldSecondsProperty =
         DependencyProperty.Register(
             nameof(PeakHoldSeconds),
@@ -311,9 +326,17 @@ public partial class AnalogAlcMeterControl : UserControl
         // Backlit face: the cream LCD is the canvas background; dim overlay + top shade first, then ink.
         AddBacklight(w, h);
 
-        DrawArcZone(0, 20, Color.FromRgb(0, 150, 85), 4.0);
-        DrawArcZone(20, 50, Color.FromRgb(190, 150, 20), 4.0);
-        DrawArcZone(50, 100, Color.FromRgb(190, 65, 48), 4.0);
+        if (DigitalZones)
+        {
+            DrawArcZone(0, 20, Color.FromRgb(0, 150, 85), 4.0);
+            DrawArcZone(20, 50, Color.FromRgb(190, 150, 20), 4.0);
+            DrawArcZone(50, 100, Color.FromRgb(190, 65, 48), 4.0);
+        }
+        else
+        {
+            DrawArcZone(0, 95, Color.FromRgb(0, 150, 85), 4.0);
+            DrawArcZone(95, 100, Color.FromRgb(190, 65, 48), 4.0);
+        }
         DrawArcPath(StartAngleDeg, EndAngleDeg, _radius - 1, InkArc, 0.85);
 
         var points = new (int unit, string label, bool major)[]

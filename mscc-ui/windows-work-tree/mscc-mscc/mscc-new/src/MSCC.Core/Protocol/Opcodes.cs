@@ -73,6 +73,15 @@ public static class Opcodes
     public const byte CMD_SET_TX_ON                = 0xBA;
     public const byte CMD_SET_RIG_TUNE             = 0xA6;
     public const byte CMD_SET_TX_SET_BY_SERVER     = 0xBC;
+    /// <summary>VOX (2026-12-13, Windows ms-sdr 3.236 / Pi 3.233): short = (sub &lt;&lt; 8) | value. Client sends
+    /// 0x01 on/off, 0x02 threshold (-dBFS 0..60), 0x03 hang (10 ms units); server sends 0x12 mic level
+    /// (-dBFS, 60 = floor) and 0x13 VOX transmit 1/0.</summary>
+    public const byte CMD_VOX                      = 0xD6;
+    public const byte VOX_SUB_ON                   = 0x01;
+    public const byte VOX_SUB_THRESHOLD            = 0x02;
+    public const byte VOX_SUB_HANG                 = 0x03;
+    public const byte VOX_SUB_LEVEL                = 0x12;
+    public const byte VOX_SUB_TX                   = 0x13;
     /// <summary>
     /// PA / QRP vs QRO (Full). Payload: QRP_MODE (0) or QRO_MODE (1). Not 0xF2 — that is CMD_SET_VFO only.
     /// </summary>

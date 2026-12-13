@@ -10,6 +10,7 @@
 #include "extern.h"
 #include "remote_mic.h"
 #include "cw_carrier.h"
+#include "vox.h"
 //#include "sdrcoretx.h"
 //#include "dsputils.h"
 //#include "commands.h"
@@ -60,6 +61,7 @@ int ALC_Meter_thread_rc;
 
 pthread_t p_Drive_thread;
 pthread_t p_CW_Carrier_thread;   /* cw-carrier (Pi 0991a328) */
+pthread_t p_VOX_thread;          /* VOX (3.172) */
 int Drive_thread_rc;
 
 FILE *G_fp_logfile;
@@ -180,6 +182,8 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         outbuffer = (sp_float*) outputBuffer;
         mic_channels = inputchannels;
     }
+    /* VOX (3.172): raw mic peak + 50 ms delay in voice modes, only while VOX is on */
+    inbuffer = (sp_float *) vox_process((const float *) inbuffer, framesPerBuffer, mic_channels);
     /*
             Mux samples into complex struct array. The "custom" typedef is to avoid consistency issues
             across compilers with COMPLEX.
@@ -299,6 +303,22 @@ int trans_null_flush_done(void) {
 
 static int manage_stream_locked(int start_stop, int device, int channels);
 
+/* 3.177 (Ron 2026-12-13): the mic stream now open (device, channels), -1 = none. */
+static int g_open_dev = -1, g_open_ch = 0;
+
+/* 3.177: 1 when a stream with this mic device and channel count is already running.
+ * The client sends "audio device" 3 times in 2 s at connect; each one stopped and restarted
+ * the full-duplex stream, and that burst sometimes jammed Ron's USB mic at full scale
+ * (only an unplug cleared it). Same mode + same mic = leave the stream alone. */
+int manage_stream_same_mic(int device, int channels) {
+    int same;
+    if (channels > 2) channels = 2;
+    pthread_mutex_lock(&g_stream_lock);
+    same = (device >= 0 && channels > 0 && g_open_dev == device && g_open_ch == channels);
+    pthread_mutex_unlock(&g_stream_lock);
+    return same;
+}
+
 /* cw-carrier (Pi 0991a328): every stream open / close holds g_stream_lock
  * (CW_Carrier_thread starts / stops the same stream). */
 int manage_stream(int start_stop, int device, int channels) {
@@ -415,6 +435,8 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
         }
         if (err == paNoError) {
             stream_running = TRUE;
+            g_open_dev = (device < 0 || channels < 1) ? -1 : device;   /* 3.177 */
+            g_open_ch = (device < 0 || channels < 1) ? 0 : channels;
         }
     }
     else {
@@ -428,6 +450,8 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
             Pa_StopStream(stream);
             Pa_CloseStream(stream);
             stream_running = FALSE;
+            g_open_dev = -1;   /* 3.177 */
+            g_open_ch = 0;
         }
         else {
             print_time();
@@ -596,6 +620,11 @@ int main(int argc, char **argv) {
         print_time();
         fprintf(G_fp_logfile, "[%d] Main Thread. Start up of CW_Carrier thread failed\n", line_number++);
     }
+    /* VOX (3.172): idle until ms-sdr sends CMD_VOX on */
+    if (pthread_create(&p_VOX_thread, NULL, VOX_thread, NULL) != 0) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] Main Thread. Start up of VOX thread failed\n", line_number++);
+    }
     Drive_thread_rc = pthread_create(&p_Drive_thread, NULL, Drive_Manager, (void *) t);
     if (Drive_thread_rc) {
         print_time();
@@ -746,16 +775,31 @@ int main(int argc, char **argv) {
     remote_mic_shutdown();
     /* trans 3.158 (Ron 2026-11-10, same on the Pi): a normal stop just closes the stream and
      * exits 0. A close error is logged only; the "AUDIO START FAILED" error path is for
-     * start-up failures. */
+     * start-up failures.
+     * 3.178 (Ron 2026-12-13): the stream was closed while running, without the stream lock, while
+     * the CW carrier thread could still check / start it. With CW_CARRIER=1 that sometimes left
+     * Ron's USB mic stuck at full scale after MSCC closed. Now: wait for the CW carrier and VOX
+     * threads, then stop the stream, then close it, under the lock, each step logged. */
+    pthread_join(p_CW_Carrier_thread, NULL);
+    pthread_join(p_VOX_thread, NULL);
+    print_time();
+    fprintf(G_fp_logfile, "[%d] main. stop: CW carrier and VOX threads done\n", line_number++);
+    pthread_mutex_lock(&g_stream_lock);
     if (stream != NULL) {
-        err = Pa_CloseStream(stream);
-        if (err != paNoError) {
+        if (Pa_IsStreamActive(stream) == 1) {
+            err = Pa_StopStream(stream);
             print_time();
-            fprintf(G_fp_logfile, "[%d] main. stop: Pa_CloseStream error %d (%s), exiting anyway\n",
-                line_number++, err, Pa_GetErrorText(err));
-            fflush(G_fp_logfile);
+            fprintf(G_fp_logfile, "[%d] main. stop: Pa_StopStream %s\n", line_number++,
+                err == paNoError ? "ok" : Pa_GetErrorText(err));
         }
+        err = Pa_CloseStream(stream);
+        print_time();
+        fprintf(G_fp_logfile, "[%d] main. stop: Pa_CloseStream %s\n", line_number++,
+            err == paNoError ? "ok" : Pa_GetErrorText(err));
+        stream = NULL;
+        fflush(G_fp_logfile);
     }
+    pthread_mutex_unlock(&g_stream_lock);
     Sleep(100);
     Pa_Terminate();
     exit(0);

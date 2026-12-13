@@ -304,6 +304,9 @@ extern int Gui_send_param_extended(uint8_t op_code, byte *op_data, int size);
 extern int Spectrum_Waterfall_send_param(uint8_t op_code, int op_data);
 extern int Radio_send_parameters(int command, int cmd_value, int print);
 extern void Set_PTT(int on_off,uint8_t allow_MKII_PTT);
+extern void Vox_command(uint16_t value);        /* vox.c (2026-12-13) */
+extern void Vox_ptt_seen(int on_off);
+extern void Vox_session_release(void);
 extern int message_queue_add(int command,char *message,int size);
 extern int message_queue_dequeue(char *buffer);
 extern void *Gui_send_message(void *t);
@@ -587,6 +590,7 @@ void Cw_carrier_startup(void);
 void Cw_carrier_block(const char *msg, int len);
 void Cw_carrier_tick(void);
 void Cw_carrier_stop(void);
+void Cw_carrier_mode(char mode);   /* 3.237 */
 extern void Factory_park_live_settings(void);
 extern const char *Factory_line_from_major(int major);
 extern INT8 G_int;

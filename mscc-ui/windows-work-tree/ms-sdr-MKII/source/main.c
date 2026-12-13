@@ -659,6 +659,8 @@ void Set_band_normal(uint32_t freq, uint8_t apply_offset) {
 void Set_PTT(int on_off, uint8_t allow_MKII_PTT_Switch) {
     static uint8_t ptt_switch_inhibited = FALSE;
 
+    Vox_ptt_seen(on_off);   /* VOX (2026-12-13): another source takes over a VOX transmit */
+
     if (on_off && G_swr_fault_tx_block) {   /* 2026-11-19: SWR meter fault (swr_wifi_meter.c) */
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Set_PTT . TX refused: SWR meter fault not reset\n", line_number++);
@@ -1062,6 +1064,7 @@ void ModeChanged(char mode) {
             /* Still remember requested mode for startup.ini (3.202, as Pi) */
             G_mode = mode;
         }
+        Cw_carrier_mode(G_mode);   /* 3.237: CW carrier on in CW only (CW_CARRIER=1) */
         /* Persist mode (and current freq) so the next start matches GUI / CAT mode (3.202, as Pi) */
         Update_Startup(G_tune_freq, G_mode);
         print_time(0);

@@ -245,6 +245,15 @@ Details and pictures: `.mscc-coord/NOTE-FOR-RON-TX-EDGE-COMB-DAC-SOFT-MUTE-2026-
 - Pi ms-sdr 3.232 only: 0xBC from the client = RADE on / off; 0xBC 2 to the client = foot switch end
   of over (unkey in 600 ms). The Windows ms-sdr doesn't have it (foot switch: no end of over).
 
+## VOX, Phones audio, CW carrier per mode (2026-12-13, uncommitted)
+
+Installed in C:\mscc-net9 and tested good: ms-sdr 3.237, Mscc-trans 3.181, WPF 12.13.6. Server VOX
+(0xD6, vox.c in ms-sdr + trans), mic-name start match (3.173), CW carrier never stops a stream with the
+mic (3.174), Phones auto level + drive 1.0 (3.175-3.181), no restart on a repeated same mic (3.177),
+clean exit (3.178), TXDIAG log line (3.180), CW_CARRIER=1 = CW only / =2 all modes (ms-sdr 3.237),
+peak ALC meter with Phones / Digital colours, VOX controls in Settings -> Audio. Full story:
+`rpi/CLAUDE-history.md` (2026-12-13). Windows mscc.ini has CW_CARRIER=1. Pi port: trans 3.170, ms-sdr 3.233.
+
 ## Open / next
 
 - **Round 1 done 11-01** (ms-sdr 3.189, trans 3.154, client 11.1.0; tested by Stew on several

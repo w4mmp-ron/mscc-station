@@ -337,6 +337,9 @@ extern int Radio_send_parameters(int command, int cmd_value, int print);
 /* Keyer CQ memory (0x9C): one USB OUT per param; paced in Radio_send_parameters */
 extern int Keyer_Memory_Param(int param);
 extern void Set_PTT(int on_off,uint8_t allow_MKII_PTT);
+extern void Vox_command(uint16_t value);        /* vox.c (2026-12-13) */
+extern void Vox_ptt_seen(int on_off);
+extern void Vox_session_release(void);
 extern int message_queue_add(int command,char *message,int size);
 extern int message_queue_dequeue(char *buffer);
 extern void *Gui_send_message(void *t);
@@ -598,6 +601,7 @@ void Cw_carrier_startup(void);
 void Cw_carrier_block(const char *msg, int len);
 void Cw_carrier_tick(void);
 void Cw_carrier_stop(void);
+void Cw_carrier_mode(char mode);   /* 3.233 */
 extern INT8 G_delta_drift_int;
 extern uint8_t G_Proficio_temperature;
 //extern int Start_Temp_Check();

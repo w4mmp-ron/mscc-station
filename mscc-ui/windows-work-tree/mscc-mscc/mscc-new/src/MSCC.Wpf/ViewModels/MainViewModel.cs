@@ -1624,7 +1624,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool _pttOn;
 
     /// <summary>PTT button red: host PTT, or WSJT-X / CAT keyed the radio through ms-sdr (0xBC). Port of Avalonia cmd-121.</summary>
-    public bool PttLit => PttOn || TxSetByServer;
+    public bool PttLit => PttOn || TxSetByServer || VoxTransmitting;   // VOX (12.13): server VOX transmit
 
     partial void OnPttOnChanging(bool value)
     {
@@ -1997,6 +1997,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly int[] _alcSampleRing = new int[20];
     private int _alcSampleCount;
     private int _alcSampleIndex;
+    private double _alcPeakHeld;   // Ron 2026-12-13: peak meter
+    private long _alcPeakMs;
 
     /// <summary>
     /// If no ALC samples arrive for this long, zero the meter (server may not send 0 on return to RX).
@@ -2585,7 +2587,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             DigitalMicMuted = false;
         }
         else
+        {
             _ = SendFmToneSquelchAsync("connect");   // servers start with tone off, squelch from their ini
+            SendVoxSettingsToServer();               // VOX (12.13): servers start with VOX off
+        }
         SendRadeModeToServer(force: true);           // ms-sdr 3.232: forgets RADE at session release
         RefreshVfoRow();
     }
@@ -3102,6 +3107,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         DisplayVersion = GetClientVersionString();
         MonitorTextBoxText($" MainViewModel initialized (backend: real UDP) client={DisplayVersion}");
         StartFreeDvReporter();
+        StartVox();
 
         ToggleVfoCommand = new RelayCommand(ToggleVfo);
         SelectVfoACommand = new RelayCommand(() => SelectVfo(useVfoB: false));
@@ -8699,11 +8705,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (_alcSampleCount < _alcSampleRing.Length)
             _alcSampleCount++;
 
-        long sum = 0;
-        for (int i = 0; i < _alcSampleCount; i++)
-            sum += _alcSampleRing[i];
-
-        AlcValue = (int)((sum + _alcSampleCount / 2) / _alcSampleCount); // rounded mean
+        // Ron 2026-12-13: peak meter, not the mean of 20. The server sends the peak of each window
+        // (100 = the ALC starts acting); the mean of voice with gaps never reached 100 even with
+        // every peak 2x over. Now: rise at once, fall 50 per second.
+        long nowMs = Environment.TickCount64;
+        double held = _alcPeakHeld - (nowMs - _alcPeakMs) * 0.05;
+        if (sample >= held) { held = sample; }
+        _alcPeakHeld = Math.Max(0, held);
+        _alcPeakMs = nowMs;
+        AlcValue = (int)Math.Round(_alcPeakHeld);
         KickAlcIdleTimer();
     }
 
@@ -8750,6 +8760,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Array.Clear(_alcSampleRing);
         _alcSampleCount = 0;
         _alcSampleIndex = 0;
+        _alcPeakHeld = 0;
         AlcValue = 0;
     }
 

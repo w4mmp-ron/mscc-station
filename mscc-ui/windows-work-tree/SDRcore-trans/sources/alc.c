@@ -157,6 +157,8 @@ void* ALC_Meter_thread(void* t) {
                 int m = 0;
                 G_ALC_peak_env = 0.0f;
                 if (target > 0.0f) m = (int) (pk / target * 100.0f + 0.5f);
+                {   extern volatile int G_dbg_meter_max;   /* 3.180 */
+                    if (m > G_dbg_meter_max) G_dbg_meter_max = m; }
                 if (m > 100) m = 100;
                 if (m < 0) m = 0;
                 result_average = (uint16_t) m;

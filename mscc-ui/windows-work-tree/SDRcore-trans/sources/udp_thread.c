@@ -2,6 +2,9 @@
 #include "iq.h"
 #include "remote_mic.h"
 #include "cw_carrier.h"
+#include "vox.h"
+float phones_level_gain_db(void);   /* dsputils.c, 3.175 */
+int manage_stream_same_mic(int device, int channels);   /* main.c, 3.177 */
 
 #define BUFLEN 512  //Max length of buffer
 
@@ -496,6 +499,10 @@ void *UDP_Thread(void *my_param) {
             cw_carrier_set(t_opcode_data);
             break;
 
+        case CMD_VOX:   /* VOX (3.172): settings / VOX transmit state from ms-sdr */
+            vox_set((uint16_t) s_opcode_data);
+            break;
+
         case CMD_SET_AUDIO_DEVICE:
             print_time();
             fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE. t_opcode_data: %d\n",
@@ -506,6 +513,12 @@ void *UDP_Thread(void *my_param) {
                 int dev = mic_dev(G_digital_input_devices, G_digital_input_device_index, &ch);
                 if (dev < 0)
                     dev = mic_dev(G_input_devices, G_input_device_index, &ch);
+                if (G_audio_mode == DIGITAL_AUDIO && manage_stream_same_mic(dev, ch)) {
+                    print_time();   /* 3.177: no restart */
+                    fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL: same device, stream left running\n",
+                        line_number++);
+                    break;
+                }
                 G_audio_mode = DIGITAL_AUDIO;
                 stream_status = manage_stream(0, dev, ch);
                 stream_status = manage_stream(1, dev, ch);
@@ -518,6 +531,12 @@ void *UDP_Thread(void *my_param) {
             case OPERATOR_AUDIO: {
                 int ch = 0;
                 int dev = mic_dev(G_input_devices, G_input_device_index, &ch);
+                if (G_audio_mode == OPERATOR_AUDIO && manage_stream_same_mic(dev, ch)) {
+                    print_time();   /* 3.177: no restart, see main.c manage_stream_same_mic */
+                    fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE OPERATOR: same mic, stream left running\n",
+                        line_number++);
+                    break;
+                }
                 G_audio_mode = OPERATOR_AUDIO;
                 stream_status = manage_stream(0, dev, ch);
                 stream_status = manage_stream(1, dev, ch);
@@ -1079,13 +1098,29 @@ void *UDP_Thread(void *my_param) {
                             G_tx_mic_gate_samples = 0;
                             G_tx_mic_fade_samples = 0;
                             Set_Mic_Mute(TRUE); //Turn off the microphone
+                            print_time();
+                            fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_TX_ON 0. Phones auto level gain %.1f dB\n",
+                                    line_number++, phones_level_gain_db());
+                            {   /* 3.180 diagnostics */
+                                extern volatile float G_dbg_audio_pk, G_dbg_env_pk;
+                                extern volatile int G_dbg_meter_max;
+                                float tgt = G_ALC_limit * G_ALC_multiplier;
+                                print_time();
+                                fprintf(G_fp_logfile, "[%d] TXDIAG mic_gain=%.3f audio_pk=%.3f env_pk=%.4f alc_point=%.4f env/point=%.0f%% meter_max=%d txPower=%.4f alc_gain=%.3f mode=%c\n",
+                                        line_number++, G_mic_volume, G_dbg_audio_pk, G_dbg_env_pk, tgt,
+                                        tgt > 0.0f ? G_dbg_env_pk / tgt * 100.0f : 0.0f, G_dbg_meter_max,
+                                        mystate.txPower, G_ALC_gain, G_mode);
+                                G_dbg_audio_pk = 0.0f; G_dbg_env_pk = 0.0f; G_dbg_meter_max = 0;
+                            }
                             G_null_count = 0;
                             break;
                         case 1:
                             //status = manage_stream(1, G_input_devices[G_input_device_index].device_index,
                             //        G_input_devices[G_input_device_index].num_channels);
                             //Pa_StartStream(stream);
-                            if (G_audio_mode == DIGITAL_AUDIO || G_audio_mode == OPERATOR_AUDIO) {
+                            /* VOX (3.172): no gate on the local mic while VOX is on; the 50 ms VOX delay carries
+                             * the word that keyed it, and the gate would cut it */
+                            if (G_audio_mode == DIGITAL_AUDIO || (G_audio_mode == OPERATOR_AUDIO && !vox_enabled())) {
                                 int gate_ms = (G_audio_mode == DIGITAL_AUDIO) ? TX_MIC_GATE_DIGITAL_MS : TX_MIC_GATE_MS;
                                 int gate = (int) ((gate_ms / 1000.0f) * mystate.samplerate);
                                 int fade = (int) ((TX_MIC_FADE_MS / 1000.0f) * mystate.samplerate);

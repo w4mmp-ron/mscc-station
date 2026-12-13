@@ -118,7 +118,8 @@ void build_digital_input_devices(int device_index) {
             lpInfo->maxInputChannels >= 1 &&
             strstr(lpInfo->name, "Multus") == NULL &&
             strstr(lpInfo->name, "Proficio") == NULL)
-            input_device = strstr(lpInfo->name, G_digital_audio_device);
+            /* 3.173: saved name must START the device name (was anywhere in it) */
+            input_device = (strncmp(lpInfo->name, G_digital_audio_device, strlen(G_digital_audio_device)) == 0) ? (char *) lpInfo->name : NULL;
         else
             input_device = NULL;
         if (input_device != NULL) {
@@ -153,7 +154,9 @@ void build_input_devices(int device_index) {
             lpInfo->maxInputChannels >= 1 &&
             strstr(lpInfo->name, "Multus") == NULL &&
             strstr(lpInfo->name, "Proficio") == NULL)
-            input_device = strstr(lpInfo->name, G_operator_audio_device);
+            /* 3.173: saved name must START the device name: "Microphone " also matched
+             * "Digital - Microphone (USB Audio Device)" and the last match won (silent mic, no RF) */
+            input_device = (strncmp(lpInfo->name, G_operator_audio_device, strlen(G_operator_audio_device)) == 0) ? (char *) lpInfo->name : NULL;
         else
             input_device = NULL;
         if (input_device != NULL) {

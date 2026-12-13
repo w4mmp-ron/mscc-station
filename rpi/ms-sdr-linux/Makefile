@@ -36,6 +36,7 @@ SRCS = \
 	source/proficio-temperature.c \
 	source/swr_wifi_meter.c \
 	source/cw_carrier.c \
+	source/vox.c \
 	source/usbcmd.c \
 	source/user_controls.c
 

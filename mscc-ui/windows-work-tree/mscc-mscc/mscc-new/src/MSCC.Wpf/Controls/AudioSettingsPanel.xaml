@@ -65,6 +65,62 @@
                         ToolTip="Save these audio choices"/>
             </StackPanel>
             <TextBlock x:Name="StatusText" Text="" FontSize="11" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+
+            <!-- VOX (Ron 2026-12-13, WPF 12.13; moved into Audio 12.13.6): server VOX (ms-sdr + sdrcore-trans, CMD_VOX 0xD6) -->
+            <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Text="VOX" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="13" Margin="0,0,0,4"/>
+                    <TextBlock Text="Your voice keys the transmitter. The servers listen to the mic they transmit from: the Phones mic, or this PC's mic in Remote Phones. USB, LSB, AM and FM only; not CW, Digital, RADE or TUNE. The mic level shows while VOX is on. Use headphones: received audio from a speaker can key it. PTT pressed while VOX transmits keeps transmit on until you press PTT again. Needs the servers of 2026-12-13 or newer."
+                               Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <Button Content="VOX" Width="60" Height="24" FontSize="11" FontWeight="Bold"
+                                Command="{Binding ToggleVoxCommand}"
+                                ToolTip="Lit: VOX on. Your voice keys the transmitter.">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding VoxOn}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource UiButtonSelectedBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource UiButtonSelectedBorderBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <TextBlock Text="{Binding VoxStatusText}" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Mic level" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12" VerticalAlignment="Center"/>
+                        <ProgressBar Grid.Row="0" Grid.Column="1" Height="8" Minimum="-60" Maximum="0" Margin="5,0"
+                                     Value="{Binding VoxLevelDb, Mode=OneWay}" Foreground="#FF2E9D3E" Background="#FF202020" BorderThickness="0"
+                                     ToolTip="Your mic level at the servers (before Mic Gain), while VOX is on. Set the threshold just under your speaking level."/>
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding VoxLevelDb, StringFormat={}{0:F0} dB}" Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Threshold" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                        <Slider Grid.Row="1" Grid.Column="1" Style="{StaticResource MsccPhysicalSlider}" Minimum="-60" Maximum="0" SmallChange="1" LargeChange="5"
+                                IsSnapToTickEnabled="True" TickFrequency="1" Margin="0,6,0,0"
+                                Value="{Binding VoxThresholdDb, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
+                                ToolTip="Mic level (dB) that keys the transmitter. Lower = more sensitive."/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding VoxThresholdDb, StringFormat={}{0} dB}" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="6,6,0,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Hang time" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,6,0,0"/>
+                        <Slider Grid.Row="2" Grid.Column="1" Style="{StaticResource MsccPhysicalSlider}" Minimum="200" Maximum="2000" SmallChange="50" LargeChange="100"
+                                IsSnapToTickEnabled="True" TickFrequency="50" Margin="0,6,0,0"
+                                Value="{Binding VoxHangMs, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel"
+                                ToolTip="How long you can pause before VOX goes back to receive."/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding VoxHangMs, StringFormat={}{0} ms}" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="6,6,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </Border>
 </UserControl>

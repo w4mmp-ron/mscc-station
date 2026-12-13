@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.11.6. Draft, 2026-12-11.
+Client version 12.13.4. Draft, 2026-12-13.
 
 <div style="page-break-after: always"></div>
 
@@ -884,6 +884,25 @@ Default 9600.
 
 **PTT via serial pin (PIN=1)**  
 Lets a program key the radio with the serial port's RTS line.
+
+### VOX
+
+VOX keys the transmitter when you talk and goes back to receive when you stop. The servers listen to the mic they transmit from: the Phones mic, or this PC's mic in Remote Phones. It works in USB, LSB, AM and FM. It does nothing in CW, Digital, RADE, TUNE or 2 TONE. Use headphones: received audio from a speaker can key it. Needs the servers of 2026-12-13 or newer (Windows ms-sdr 3.236 and trans 3.172).
+
+**VOX**  
+Lit = VOX on. The line next to it says what VOX is doing: ready, transmitting, or why it is idle. VOX is turned off at the servers when the client disconnects.
+
+**Mic level**  
+Your mic level at the servers, in dB, while VOX is on. Local Phones: before Mic Gain. Remote Phones: after the Remote window's mic level. Watch it while you talk to see where your voice sits.
+
+**Threshold**  
+The mic level that keys the transmitter, -60 to 0 dB (default -30). Set it a little under your speaking level and above the room noise. Lower = more sensitive.
+
+**Hang time**  
+How long you can pause before VOX goes back to receive, 200 to 2000 ms (default 500).
+
+**PTT and VOX**  
+While VOX transmits, the PTT button is lit. VOX only unkeys what it keyed: if you key with PTT, the foot switch or CAT, VOX never drops you. If you press PTT while VOX is transmitting, transmit stays on until you press PTT again. The servers delay the mic by 50 ms while VOX is on, so the first word is not cut.
 
 ### Radio temperatures
 
