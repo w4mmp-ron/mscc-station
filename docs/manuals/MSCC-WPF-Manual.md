@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.13.4. Draft, 2026-12-13.
+Client version 12.13.6. Draft, 2026-12-13.
 
 <div style="page-break-after: always"></div>
 
@@ -74,7 +74,7 @@ The servers' port, normally 8888. It can't be changed while connected.
 ### Audio levels
 
 **Phones: Volume and Mic Gain** (0-100)  
-Speaker or headphone volume, and microphone level, for the Phones audio path.
+Speaker or headphone volume, and microphone level, for the Phones audio path. The servers level your voice first (an automatic level, like RADE's), so the Windows mic level can stay at 100. Mic Gain then sets how hard your voice drives the transmitter: with the servers of 2026-12-13 or newer, the ALC meter reaches 100 at about 75. Remote Phones is levelled the same way.
 
 **Digital: Volume and Mic Gain** (0-100)  
 Receive level to your digital program (WSJT-X and so on), and transmit level from it. Grayed while Remote is on.
@@ -144,7 +144,11 @@ If the SWR goes above the meter's limit, the legend reads SWR FAULT, the reading
 
 ### ALC meter (right of VFO B)
 
-Shows the transmit ALC level. It rests at zero on receive. HOLD and Peak work as on the S-meter.
+Shows the transmit level against the ALC point. It rests at zero on receive. The needle follows the peaks: it jumps up at once and falls back slowly. HOLD and Peak work as on the S-meter.
+
+- **Phones (voice):** 100 means your voice peaks reach the ALC point, full power on the peaks. Below 100 the ALC does nothing and the audio is clean, only the power is lower. Set Mic Gain so the peaks just touch 100 on loud words (green to the red mark). Above 100 the ALC turns the gain down: a little is fine, a lot sounds squashed and lifts the background noise. The meter stops at 100, so it can't show how far over you are. Scale: green 0-95, red 95-100.
+- **Digital:** shows how much the ALC is cutting. Keep it low: green 0-20, yellow 20-50, red above 50.
+- **CMP on:** the compressor holds every word at about the ALC point, so the needle sits near 100. That is expected.
 
 ---
 
@@ -293,7 +297,7 @@ Opens the Spectrum / Waterfall Controls window. Click again to close it.
 Drive power for what you're doing. The label follows the mode: TUNE POWER, CW POWER, AM CARRIER, FM POWER, or SSB POWER (LSB, USB and DIG-U). With AMP off, 100% is your QRP CAL power (5 W); with AMP on, the AMP CAL table sets the drive. These are the same settings as on the RX/TX tab.
 
 **COMPRESSION** (0-24 dB)  
-How much the compressor works. Phones path only; grayed on Digital.
+How much the compressor works. Phones path only; grayed on Digital. With CMP on, the ALC meter sits near 100 (see ALC meter).
 
 **AGC FAST RELEASE** (50-2000 ms)  
 How quickly the AGC recovers after a strong signal, when AGC is FAST.
@@ -862,6 +866,25 @@ Saves your choices. Changing a list also saves.
 
 The radio's own USB sound device is not offered in these lists. It must never be used as a speaker or mic.
 
+**VOX** (bottom of the Audio section)
+
+VOX keys the transmitter when you talk and goes back to receive when you stop. The servers listen to the mic they transmit from: the Phones mic, or this PC's mic in Remote Phones. It works in USB, LSB, AM and FM. It does nothing in CW, Digital, RADE, TUNE or 2 TONE. Use headphones: received audio from a speaker can key it. VOX changes work at once, no Disconnect needed. Needs the servers of 2026-12-13 or newer (Windows ms-sdr 3.236 and trans 3.172; Pi ms-sdr 3.233 and trans 3.170).
+
+**VOX button**  
+Lit = VOX on. The line next to it says what VOX is doing: ready, transmitting, or why it is idle. VOX is turned off at the servers when the client disconnects.
+
+**Mic level**  
+Your mic level at the servers, in dB, while VOX is on. Local Phones: before Mic Gain. Remote Phones: after the Remote window's mic level. Watch it while you talk to see where your voice sits.
+
+**Threshold**  
+The mic level that keys the transmitter, -60 to 0 dB (default -30). Set it a little under your speaking level and above the room noise. Lower = more sensitive.
+
+**Hang time**  
+How long you can pause before VOX goes back to receive, 200 to 2000 ms (default 500).
+
+**PTT and VOX**  
+While VOX transmits, the PTT button is lit. VOX only unkeys what it keyed: if you key with PTT, the foot switch or CAT, VOX never drops you. If you press PTT while VOX is transmitting, transmit stays on until you press PTT again. The servers delay the mic by 50 ms while VOX is on, so the first word is not cut.
+
 ![SETTINGS: COM port, temperatures and reset](images/settings-3.png)
 
 *SETTINGS, bottom: COM Port, Radio temperatures and Configuration*
@@ -884,25 +907,6 @@ Default 9600.
 
 **PTT via serial pin (PIN=1)**  
 Lets a program key the radio with the serial port's RTS line.
-
-### VOX
-
-VOX keys the transmitter when you talk and goes back to receive when you stop. The servers listen to the mic they transmit from: the Phones mic, or this PC's mic in Remote Phones. It works in USB, LSB, AM and FM. It does nothing in CW, Digital, RADE, TUNE or 2 TONE. Use headphones: received audio from a speaker can key it. Needs the servers of 2026-12-13 or newer (Windows ms-sdr 3.236 and trans 3.172).
-
-**VOX**  
-Lit = VOX on. The line next to it says what VOX is doing: ready, transmitting, or why it is idle. VOX is turned off at the servers when the client disconnects.
-
-**Mic level**  
-Your mic level at the servers, in dB, while VOX is on. Local Phones: before Mic Gain. Remote Phones: after the Remote window's mic level. Watch it while you talk to see where your voice sits.
-
-**Threshold**  
-The mic level that keys the transmitter, -60 to 0 dB (default -30). Set it a little under your speaking level and above the room noise. Lower = more sensitive.
-
-**Hang time**  
-How long you can pause before VOX goes back to receive, 200 to 2000 ms (default 500).
-
-**PTT and VOX**  
-While VOX transmits, the PTT button is lit. VOX only unkeys what it keyed: if you key with PTT, the foot switch or CAT, VOX never drops you. If you press PTT while VOX is transmitting, transmit stays on until you press PTT again. The servers delay the mic by 50 ms while VOX is on, so the first word is not cut.
 
 ### Radio temperatures
 
