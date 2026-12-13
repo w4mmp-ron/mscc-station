@@ -350,16 +350,44 @@
     <TextBlock Text="Phones" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="12" Margin="0,0,0,2"/>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,3" VerticalAlignment="Center">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
+                PreviewMouseRightButtonUp="PhonesVolume_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
         <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
-            <TextBlock Text="{Binding RadioState.PVolume, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
+            <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="{Binding RadioState.PVolume, StringFormat={}{0}}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PhonesMuted}" Value="True">
+                                <Setter Property="Text" Value="MUTE"/>
+                                <Setter Property="Foreground" Value="{StaticResource UiButtonAlertBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </Border>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
+                PreviewMouseRightButtonUp="PhonesMic_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
         <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
-            <TextBlock Text="{Binding RadioState.PMicGain, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
+            <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="{Binding RadioState.PMicGain, StringFormat={}{0}}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PhonesMicMuted}" Value="True">
+                                <Setter Property="Text" Value="MUTE"/>
+                                <Setter Property="Foreground" Value="{StaticResource UiButtonAlertBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </Border>
     </StackPanel>
 
@@ -369,18 +397,46 @@
                 IsEnabled="{Binding DigitalControlsEnabled}"
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
+                PreviewMouseRightButtonUp="DigitalVolume_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
         <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
-            <TextBlock Text="{Binding RadioState.DVolume, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
+            <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="{Binding RadioState.DVolume, StringFormat={}{0}}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DigitalMuted}" Value="True">
+                                <Setter Property="Text" Value="MUTE"/>
+                                <Setter Property="Foreground" Value="{StaticResource UiButtonAlertBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </Border>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center"
                 IsEnabled="{Binding DigitalControlsEnabled}"
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
+                PreviewMouseRightButtonUp="DigitalMic_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
         <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
-            <TextBlock Text="{Binding RadioState.DMicGain, StringFormat={}{0}}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" HorizontalAlignment="Center"/>
+            <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="{Binding RadioState.DMicGain, StringFormat={}{0}}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DigitalMicMuted}" Value="True">
+                                <Setter Property="Text" Value="MUTE"/>
+                                <Setter Property="Foreground" Value="{StaticResource UiButtonAlertBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </Border>
     </StackPanel>
 

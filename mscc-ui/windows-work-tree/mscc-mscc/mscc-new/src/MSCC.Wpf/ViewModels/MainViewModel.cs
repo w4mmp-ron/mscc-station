@@ -2577,11 +2577,114 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _autoTuneConnectedAt = value ? DateTime.UtcNow : DateTime.MinValue;
         if (!value) EndAutoTune("disconnected");
         if (!value)
+        {
             SplitOn = false;   // lost link / stop: the flag never outlives the session
+            PhonesMuted = false;
+            DigitalMuted = false;
+            PhonesMicMuted = false;
+            DigitalMicMuted = false;
+        }
         else
             _ = SendFmToneSquelchAsync("connect");   // servers start with tone off, squelch from their ini
         SendRadeModeToServer(force: true);           // ms-sdr 3.232: forgets RADE at session release
         RefreshVfoRow();
+    }
+
+    // ---- Right-click mute on the Phones / Digital Volume sliders (Ron 2026-12-12) ----
+    // The slider keeps its level; the server gets 0 while muted. Never outlives the session:
+    // the level goes back to the server at Stop (the server saves its volume).
+
+    private bool _phonesMuted;
+    public bool PhonesMuted
+    {
+        get => _phonesMuted;
+        private set => SetProperty(ref _phonesMuted, value);
+    }
+
+    private bool _digitalMuted;
+    public bool DigitalMuted
+    {
+        get => _digitalMuted;
+        private set => SetProperty(ref _digitalMuted, value);
+    }
+
+    public void TogglePhonesMute()
+    {
+        if (!IsRadioRunning) return;
+        PhonesMuted = !PhonesMuted;
+        int level = PhonesMuted ? 0 : RadioState.PVolume;
+        _ = _radioService.SetPhonesVolumeLevelAsync(level);
+        MonitorTextBoxText($" Phones volume {(PhonesMuted ? "muted" : $"unmuted: {level}")}");
+    }
+
+    public void ToggleDigitalMute()
+    {
+        if (!IsRadioRunning || RemoteAudio) return;
+        DigitalMuted = !DigitalMuted;
+        int level = DigitalMuted ? 0 : RadioState.DVolume;
+        _ = _radioService.SetDigitalVolumeLevelAsync(level);
+        MonitorTextBoxText($" Digital volume {(DigitalMuted ? "muted" : $"unmuted: {level}")}");
+    }
+
+    private bool _phonesMicMuted;
+    public bool PhonesMicMuted
+    {
+        get => _phonesMicMuted;
+        private set => SetProperty(ref _phonesMicMuted, value);
+    }
+
+    private bool _digitalMicMuted;
+    public bool DigitalMicMuted
+    {
+        get => _digitalMicMuted;
+        private set => SetProperty(ref _digitalMicMuted, value);
+    }
+
+    public void TogglePhonesMicMute()
+    {
+        if (!IsRadioRunning) return;
+        PhonesMicMuted = !PhonesMicMuted;
+        int level = PhonesMicMuted ? 0 : RadioState.PMicGain;
+        _ = _radioService.SetPhonesMicGainLevelAsync(level);
+        MonitorTextBoxText($" Phones mic gain {(PhonesMicMuted ? "muted" : $"unmuted: {level}")}");
+    }
+
+    public void ToggleDigitalMicMute()
+    {
+        if (!IsRadioRunning || RemoteAudio) return;
+        DigitalMicMuted = !DigitalMicMuted;
+        int level = DigitalMicMuted ? 0 : RadioState.DMicGain;
+        _ = _radioService.SetDigitalMicGainLevelAsync(level);
+        MonitorTextBoxText($" Digital mic gain {(DigitalMicMuted ? "muted" : $"unmuted: {level}")}");
+    }
+
+    /// <summary>Put the real levels back on the server before the session ends (blocking, like the other Stop sends).</summary>
+    private void EndVolumeMutesNow(string why)
+    {
+        if (!PhonesMuted && !DigitalMuted && !PhonesMicMuted && !DigitalMicMuted) return;
+        try
+        {
+            if (_radioService.IsConnected)
+            {
+                if (PhonesMuted)
+                    Task.Run(() => _radioService.SetPhonesVolumeLevelAsync(RadioState.PVolume)).Wait(TimeSpan.FromMilliseconds(500));
+                if (DigitalMuted && !RemoteAudio)
+                    Task.Run(() => _radioService.SetDigitalVolumeLevelAsync(RadioState.DVolume)).Wait(TimeSpan.FromMilliseconds(500));
+                if (PhonesMicMuted)
+                    Task.Run(() => _radioService.SetPhonesMicGainLevelAsync(RadioState.PMicGain)).Wait(TimeSpan.FromMilliseconds(500));
+                if (DigitalMicMuted && !RemoteAudio)
+                    Task.Run(() => _radioService.SetDigitalMicGainLevelAsync(RadioState.DMicGain)).Wait(TimeSpan.FromMilliseconds(500));
+            }
+            MonitorTextBoxText($" Volume / mic unmuted ({why})");
+        }
+        catch (Exception ex)
+        {
+            MonitorTextBoxText($" Volume unmute ({why}) failed: {ex.Message}");
+        }
+        PhonesMuted = false;
+        DigitalMuted = false;
+        PhonesMicMuted = false;
+        DigitalMicMuted = false;
     }
 
     /// <summary>Send split off now (blocking, like the other Stop sends) and clear the flag.</summary>
@@ -3145,12 +3248,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             if (e.PropertyName == nameof(RadioState.PVolume))
             {
+                PhonesMuted = false;   // moving the slider ends the mute (12-12)
                 _ = _radioService.SetPhonesVolumeLevelAsync(RadioState.PVolume);
                 MonitorTextBoxText($" PhonesVolumeLevel set: {RadioState.PVolume}");
             }
 
             if (e.PropertyName == nameof(RadioState.DVolume))
             {
+                DigitalMuted = false;
                 if (RemoteAudio)
                     MonitorTextBoxText($" DigitalVolumeLevel {RadioState.DVolume} skipped (Remote)");
                 else
@@ -3162,12 +3267,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             if (e.PropertyName == nameof(RadioState.PMicGain))
             {
+                PhonesMicMuted = false;
                 _ = _radioService.SetPhonesMicGainLevelAsync(RadioState.PMicGain);
                 MonitorTextBoxText($" PhonesMicGainLevel set: {RadioState.PMicGain}");
             }
 
             if (e.PropertyName == nameof(RadioState.DMicGain))
             {
+                DigitalMicMuted = false;
                 if (RemoteAudio)
                 {
                     MonitorTextBoxText($" DigitalMicGainLevel {RadioState.DMicGain} skipped (Remote MSA1)");
@@ -7744,6 +7851,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 StopRemoteAf(closeWindow: true);
             }
             EndUserSplitNow("disconnect");   // server keeps G_Split across sessions
+            EndVolumeMutesNow("disconnect"); // server saves its volume
             _radioService.Stop();
         }
         catch (Exception ex)
