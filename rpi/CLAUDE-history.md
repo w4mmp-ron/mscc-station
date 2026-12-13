@@ -2470,3 +2470,6 @@ Reading / investigating is fine.
   receive pauses during transmit. Network mic quiet: auto level at its +12 dB limit, peaks still
   reached the ALC point (offer to raise the limit to +18 dB declined for now). 32-bit build on
   mscc-zero2: ms-sdr 3.233, recv 3.161, trans 3.170, 0 warnings (old in ~/mscc-32b/old-20261213).
+- **Committed and pushed:** d144b551 (servers Windows + Pi, WPF 12.13.6, notes, INSTALL.md; VS
+  bookkeeping files and the PSoC .cywrk.Ron left out) and 2fe1488b (manual: VOX under Settings ->
+  Audio, peak ALC meter with Phones / Digital readings, Phones auto level, CMP note; PDF 45 pages).

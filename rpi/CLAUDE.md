@@ -88,14 +88,14 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
 
 **Current list:**
 - **CTUN (plan only 2026-12-06, not started):** centre-locked tuning for WPF + Pi servers.
-- **2026-12-13 work, all UNCOMMITTED (details `CLAUDE-history.md` 2026-12-13):** server VOX, Phones auto
-  level, peak ALC meter, CW carrier per mode, mic-jam fixes. Windows: ms-sdr 3.237, trans 3.181, WPF 12.13.6
-  installed in C:\mscc-net9, tested good. Pi: trans 3.170 + ms-sdr 3.233 on V: and installed on zero2
-  (built there, old in ~/mscc/bak-20261213), VOX + CW_CARRIER=2 tested good on zero2 (Remote Phones).
-  proficio: NOT built / installed (Ron builds). 32-bit built on mscc-zero2 (not yet in
-  rpi/mscc-binaries-armhf, no .deb). Untested: PTT takeover during a VOX transmit, VOX quiet in CW,
-  CW_CARRIER=1 on the Pi 5. Manual: VOX section shows the old place (now Settings -> Audio) and the
-  new ALC meter colours / Phones auto level are not described yet. TXDIAG log line (trans) can go later.
+- **2026-12-13 work, committed d144b551 + manual 2fe1488b (details `CLAUDE-history.md` 2026-12-13):**
+  server VOX, Phones auto level, peak ALC meter, CW carrier per mode, mic-jam fixes. Windows: ms-sdr
+  3.237, trans 3.181, WPF 12.13.6 installed in C:\mscc-net9, tested good. Pi: trans 3.170 + ms-sdr 3.233
+  on V: and installed on zero2 (built there, old in ~/mscc/bak-20261213), VOX + CW_CARRIER=2 tested good
+  on zero2 (Remote Phones). proficio: NOT built / installed (Ron builds). 32-bit built on mscc-zero2
+  (not yet in rpi/mscc-binaries-armhf, no .deb: cut release). Untested: PTT takeover during a VOX
+  transmit, VOX quiet in CW, CW_CARRIER=1 on the Pi 5. Manual updated; only a new Settings -> Audio
+  screenshot (VOX controls) is owed, when Ron takes one. TXDIAG log line (trans) can go later.
 - **Next:** a Pi / Linux remote guide, when Ron says.
 - **Stand-alone keyer (Ron 2026-11-05, started; `worktrees/keyer-standalone`, pushed c46d5f2).**
   The PIC keyer as its own 9 V box (from Ron's Rev 2 schematic, N8VET): modern rigs only (VO1400
