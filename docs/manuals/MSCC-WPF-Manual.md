@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.13.6. Draft, 2026-12-13.
+Client version 12.13.8. Draft, 2026-12-13.
 
 <div style="page-break-after: always"></div>
 
@@ -868,7 +868,7 @@ The radio's own USB sound device is not offered in these lists. It must never be
 
 **VOX** (bottom of the Audio section)
 
-VOX keys the transmitter when you talk and goes back to receive when you stop. The servers listen to the mic they transmit from: the Phones mic, or this PC's mic in Remote Phones. It works in USB, LSB, AM and FM. It does nothing in CW, Digital, RADE, TUNE or 2 TONE. Use headphones: received audio from a speaker can key it. VOX changes work at once, no Disconnect needed. Needs the servers of 2026-12-13 or newer (Windows ms-sdr 3.236 and trans 3.172; Pi ms-sdr 3.233 and trans 3.170).
+VOX keys the transmitter when you talk and goes back to receive when you stop. The servers listen to the mic they transmit from: the Phones mic, or this PC's mic in Remote Phones. It works in USB, LSB, AM and FM, and in RADE (see VOX in RADE below). It does nothing in CW, plain Digital, TUNE or 2 TONE. Use headphones: received audio from a speaker can key it. VOX changes work at once, no Disconnect needed. Needs the servers of 2026-12-13 or newer (Windows ms-sdr 3.236 and trans 3.172; Pi ms-sdr 3.233 and trans 3.170).
 
 **VOX button**  
 Lit = VOX on. The line next to it says what VOX is doing: ready, transmitting, or why it is idle. VOX is turned off at the servers when the client disconnects.
@@ -884,6 +884,9 @@ How long you can pause before VOX goes back to receive, 200 to 2000 ms (default 
 
 **PTT and VOX**  
 While VOX transmits, the PTT button is lit. VOX only unkeys what it keyed: if you key with PTT, the foot switch or CAT, VOX never drops you. If you press PTT while VOX is transmitting, transmit stays on until you press PTT again. The servers delay the mic by 50 ms while VOX is on, so the first word is not cut.
+
+**VOX in RADE** (client 12.13.7 or newer)  
+In RADE the servers only see the RADE signal, so VOX runs in the client instead: it listens to your mic going into the RADE encoder (after Mic vol) and uses the same VOX button, threshold and hang time. The Mic level bar then shows the client's own mic. VOX keys PTT when you talk; after the hang time it sends the RADE end of over and unkeys, so the other station's decoder drops cleanly. Each VOX drop ends the over, so set the hang time to about 1 to 1.5 s to keep talking through short pauses. The other station's decoder needs a moment to sync at the start of each over, so the first syllable may be lost. PTT works as above: pressing it during a VOX over keeps you on the air until you press it again.
 
 ![SETTINGS: COM port, temperatures and reset](images/settings-3.png)
 
@@ -1091,7 +1094,7 @@ You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new
 
 **Receiving.** The phones stay quiet until a RADE signal is in sync. The status line shows SYNC, the SNR and the offset; the line under it counts the syncs (see Sync counters above). The receiver only pulls about ±30 Hz: if the status line says "move the dial UP" or "DOWN", tune a little that way. Below about 5 dB SNR, sync comes and goes and little speech gets through.
 
-**Transmitting.** **Mic vol** sets how loud your voice goes into the RADE encoder. The RADE signal itself always goes out at the same level, so the ALC meter stays at 0 and the SSB power slider sets the power out.
+**Transmitting.** **Mic vol** sets how loud your voice goes into the RADE encoder. The RADE signal itself always goes out at the same level, so the ALC meter stays at 0 and the SSB power slider sets the power out. VOX works in RADE too (Part 6, Audio, VOX in RADE).
 
 ![Remote Audio window while transmitting RADE V1](images/remote-audio-rade-tx.png)
 

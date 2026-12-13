@@ -2475,3 +2475,13 @@ Reading / investigating is fine.
   Audio, peak ALC meter with Phones / Digital readings, Phones auto level, CMP note; PDF 45 pages).
 - **proficio (14:21):** trans 3.170 + ms-sdr 3.233 built on proficio (/tmp/msbuild, source = repo)
   and installed in ~/mscc; old ones in ~/mscc/bak-20261213; not run. CW_CARRIER=1 kept (CW only now).
+- **VOX in RADE (WPF 12.13.7):** the servers only see the RADE modem signal (Remote Digital path,
+  ms-sdr also refuses VOX keys in RADE mode), so VOX runs in the client: RadeTxStream.PollVoxPeak
+  (mic into the encoder after Mic vol, also in receive) against the same threshold keys PttOn; quiet
+  for the hang time unkeys through TogglePtt = RADE end of over (600 ms hold); PTT during a VOX over =
+  hand-keyed. Installed and tested on V1 by Ron (6 overs clean, PTT take-over works). Manual: "VOX
+  in RADE" under Settings -> Audio, hang time 1-1.5 s advised (each drop ends the over); PDF 46 pages.
+- **WPF 12.13.8:** FreeDV Reporter and Tuning Knob minimized to a title-bar stub at the bottom left of
+  the screen (owned windows with ShowInTaskbar=False have no taskbar button). Now ShowInTaskbar=True
+  (Owner kept: above the main window, close with it). Colour picker has no minimize, left as is.
+  Ron: both go to the taskbar now. Manual cover 12.13.8, PDF rebuilt.

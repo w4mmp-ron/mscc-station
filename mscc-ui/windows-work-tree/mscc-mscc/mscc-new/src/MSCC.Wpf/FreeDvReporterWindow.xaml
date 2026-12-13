@@ -5,7 +5,7 @@
         Width="860" Height="420" MinWidth="520" MinHeight="240"
         WindowStartupLocation="Manual"
         Icon="mscc-icon-1.ico"
-        ShowInTaskbar="False"
+        ShowInTaskbar="True"
         Background="#FF1C1C1C" Foreground="{DynamicResource UiWellTextBrush}">
     <!-- FreeDV Reporter (Ron 2026-12-07): live list of FreeDV stations on the band the client is on
          (qso.freedv.org). Double-click a station to tune to it. REPORT sends our station while RADE (V1 or V2) is on. -->

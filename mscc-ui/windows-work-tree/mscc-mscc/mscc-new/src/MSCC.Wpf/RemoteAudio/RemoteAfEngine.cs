@@ -128,6 +128,9 @@ public sealed class RemoteAfEngine : IDisposable
         return _rade != null ? _rade.Tx.PollBarPeak() : 0;
     }
 
+    /// <summary>RADE VOX (12.13.7): peak mic sample into the encoder since the last call, 0 when RADE is off.</summary>
+    public int PollRadeVoxPeak() => _rade != null ? _rade.Tx.PollVoxPeak() : 0;
+
     public string PollRadeMicLine(out bool clipped)
     {
         clipped = false;

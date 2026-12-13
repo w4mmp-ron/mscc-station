@@ -90,7 +90,8 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
 - **CTUN (plan only 2026-12-06, not started):** centre-locked tuning for WPF + Pi servers.
 - **2026-12-13 work, committed d144b551 + manual 2fe1488b (details `CLAUDE-history.md` 2026-12-13):**
   server VOX, Phones auto level, peak ALC meter, CW carrier per mode, mic-jam fixes. Windows: ms-sdr
-  3.237, trans 3.181, WPF 12.13.6 installed in C:\mscc-net9, tested good. Pi: trans 3.170 + ms-sdr 3.233
+  3.237, trans 3.181, WPF 12.13.8 installed in C:\mscc-net9, tested good (12.13.7 = client VOX in RADE; 12.13.8 = FreeDV
+  Reporter and Tuning Knob minimize to the taskbar). Pi: trans 3.170 + ms-sdr 3.233
   on V: and installed on zero2 (built there, old in ~/mscc/bak-20261213), VOX + CW_CARRIER=2 tested good
   on zero2 (Remote Phones). proficio: built and installed 12-13 14:21 (old in ~/mscc/bak-20261213),
   CW_CARRIER=1 there = CW only now; not radio-tested yet (CW carrier in CW, receive kept during SSB

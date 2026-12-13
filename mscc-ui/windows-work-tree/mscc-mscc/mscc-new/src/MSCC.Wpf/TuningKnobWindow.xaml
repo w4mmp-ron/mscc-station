@@ -5,7 +5,7 @@
         Width="300" Height="370" MinWidth="220" MinHeight="290"
         WindowStartupLocation="Manual"
         Icon="mscc-icon-1.ico"
-        ShowInTaskbar="False"
+        ShowInTaskbar="True"
         Background="#FF1C1C1C" Foreground="{DynamicResource UiWellTextBrush}">
     <!-- Tuning knob (Ron 2026-11-28, "just for fun"): spin with the mouse or the wheel; each step
          tunes the active VFO by the client's STEP. About 100 steps per turn, faster spin = bigger steps. -->

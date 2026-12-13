@@ -262,6 +262,13 @@ public sealed class RadeTxStream
     /// <summary>Peak mic sample since the last call (the level bar polls every 50 ms).</summary>
     public int PollBarPeak() => Interlocked.Exchange(ref _barPeak, 0);
 
+    // RADE VOX (Ron 2026-12-13, WPF 12.13.7): the mic feeds the encoder in receive too, so VOX
+    // listens here (after Mic vol), in and out of an over.
+    private int _voxPeak;
+
+    /// <summary>Peak mic sample since the last call, always (client VOX for RADE polls every 50 ms).</summary>
+    public int PollVoxPeak() => Interlocked.Exchange(ref _voxPeak, 0);
+
     /// <summary>
     /// Real-time mic line, polled by the Remote window (~every 0.5 s; each poll starts a new window).
     /// Transmitting: "MIC: peak 0.40 (-8 dB)" (FreeDV-style 0..1 and dB), or "MIC: Clipping N" (samples cut in this window).
@@ -338,6 +345,11 @@ public sealed class RadeTxStream
             EndOverCheck();
             int n = RadeNative.mrade_tx_eoo(_modem, _modem.Length);  /* also drops the partial frame */
             AppendModem(n);
+        }
+
+        {
+            int v = micSample < 0 ? -micSample : micSample;
+            if (v > _voxPeak) Volatile.Write(ref _voxPeak, v);
         }
 
         if (_inOver)

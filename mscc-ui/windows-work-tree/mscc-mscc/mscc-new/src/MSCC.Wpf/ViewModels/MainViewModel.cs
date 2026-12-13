@@ -5567,6 +5567,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
         // RADE end of over (2026-12-06): clicked again during the hold = stay on the air, new over.
+        if (RadeVoxTakeOverByPtt()) return;   // RADE VOX (12.13.7): PTT during a VOX over = hand-keyed
         if (_radeEooCts != null && PttOn)
         {
             _radeEooCts.Cancel();

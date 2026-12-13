@@ -14,6 +14,10 @@ namespace MSCC.Wpf.ViewModels;
 /// ms-sdr reports VOX transmit (0xD6 0x13): the PTT button lights but stays usable; pressing it then
 /// makes it a hand-keyed transmit (ms-sdr lets VOX go), pressing it again unkeys.
 /// Voice modes only (USB / LSB / AM / FM), not CW, Digital, RADE, TUNE or 2 TONE: trans checks that.
+/// RADE (Ron 2026-12-13, WPF 12.13.7): the servers only see the modem signal, so VOX runs here: the
+/// mic peak into the RADE encoder (after Mic vol) against the same threshold keys PTT; quiet for the
+/// hang time unkeys through the normal RADE end of over. Pressing PTT during a VOX over makes it
+/// hand-keyed (as server VOX); any other unkey ends the VOX over.
 /// </summary>
 public partial class MainViewModel
 {
@@ -30,6 +34,8 @@ public partial class MainViewModel
     private double _voxLevelDb = VoxFloorDb;
     private string _voxStatusText = "";
     private bool _voxTransmitting;
+    private bool _radeVoxKeyed;          // RADE VOX keyed PTT (client side)
+    private DateTime _radeVoxVoiceAt;    // last mic peak at or over the threshold
 
     [RelayCommand]
     private void ToggleVox() => VoxOn = !VoxOn;
@@ -157,8 +163,76 @@ public partial class MainViewModel
         _voxTimer.Start();
     }
 
+    /// <summary>RADE on the Remote Digital path: VOX runs in the client.</summary>
+    private bool RadeVoxPath => IsConnected && RemoteAudio && RemoteRadePath && RemoteAf?.RadeOn == true;
+
+    /// <summary>TogglePtt: PTT pressed during a RADE VOX over = keep transmitting, now hand-keyed.</summary>
+    private bool RadeVoxTakeOverByPtt()
+    {
+        if (!_radeVoxKeyed || !PttOn) return false;
+        _radeVoxKeyed = false;
+        VoxTransmitting = false;
+        MonitorTextBoxText(" RADE VOX: PTT pressed, now hand-keyed (press PTT to end the over)");
+        return true;
+    }
+
+    /// <summary>RADE VOX, every 50 ms: returns true when it handled the tick (RADE path).</summary>
+    private bool RadeVoxTick()
+    {
+        if (!RadeVoxPath)
+        {
+            if (_radeVoxKeyed) { _radeVoxKeyed = false; VoxTransmitting = false; }
+            return false;
+        }
+        int peak = RemoteAf?.PollRadeVoxPeak() ?? 0;
+        double db = peak > 0 ? Math.Max(VoxFloorDb, 20 * Math.Log10(peak / 32768.0)) : VoxFloorDb;
+        VoxLevelDb = db >= _voxLevelDb ? db : Math.Max(db, _voxLevelDb - VoxBarDecayDbPerTick);
+
+        // VOX's over ended another way (SWR fault, CAT, disconnect, end of over done).
+        if (_radeVoxKeyed && !PttOn) { _radeVoxKeyed = false; VoxTransmitting = false; }
+
+        if (!VoxOn) { VoxStatusText = "VOX off."; return true; }
+        var now = DateTime.UtcNow;
+        bool loud = db >= VoxThresholdDb;
+        if (loud) _radeVoxVoiceAt = now;
+
+        if (_radeVoxKeyed)
+        {
+            if ((now - _radeVoxVoiceAt).TotalMilliseconds >= VoxHangMs)
+            {
+                MonitorTextBoxText($" RADE VOX: quiet {VoxHangMs} ms, end of over");
+                _radeVoxKeyed = false;   // first, or TogglePtt would read it as a PTT take-over
+                VoxTransmitting = false;
+                TogglePtt();             // PttOn + RADE: sends the end-of-over frame, then unkeys
+                VoxStatusText = "VOX (RADE): end of over.";
+                return true;
+            }
+            VoxStatusText = "VOX transmitting (RADE).";
+            return true;
+        }
+        if (RadeEndOfOverActive) { VoxStatusText = "VOX (RADE): end of over."; return true; }
+        if (PttOn || TuneMode || TxSetByServer)
+        {
+            VoxStatusText = "VOX on (RADE), transmit keyed another way.";
+            return true;
+        }
+        if (loud && !_swrTxInhibited)
+        {
+            _radeVoxKeyed = true;
+            VoxTransmitting = true;
+            MonitorTextBoxText($" RADE VOX: key (mic {db:0.0} dB)");
+            PttOn = true;
+            VoxStatusText = "VOX transmitting (RADE).";
+            return true;
+        }
+        VoxStatusText = "VOX ready (RADE).";
+        return true;
+    }
+
     private void VoxTick()
     {
+        if (RadeVoxTick()) return;
+
         // No level for 0.5 s (VOX off, CW, link down): the bar falls to the floor.
         double db = (DateTime.UtcNow - _voxLevelAt).TotalMilliseconds < 500 ? _voxReportedDb : VoxFloorDb;
         VoxLevelDb = db >= _voxLevelDb ? db : Math.Max(db, _voxLevelDb - VoxBarDecayDbPerTick);
