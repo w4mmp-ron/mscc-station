@@ -92,7 +92,9 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
   server VOX, Phones auto level, peak ALC meter, CW carrier per mode, mic-jam fixes. Windows: ms-sdr
   3.237, trans 3.181, WPF 12.13.6 installed in C:\mscc-net9, tested good. Pi: trans 3.170 + ms-sdr 3.233
   on V: and installed on zero2 (built there, old in ~/mscc/bak-20261213), VOX + CW_CARRIER=2 tested good
-  on zero2 (Remote Phones). proficio: NOT built / installed (Ron builds). 32-bit built on mscc-zero2
+  on zero2 (Remote Phones). proficio: built and installed 12-13 14:21 (old in ~/mscc/bak-20261213),
+  CW_CARRIER=1 there = CW only now; not radio-tested yet (CW carrier in CW, receive kept during SSB
+  transmit). 32-bit built on mscc-zero2
   (not yet in rpi/mscc-binaries-armhf, no .deb: cut release). Untested: PTT takeover during a VOX
   transmit, VOX quiet in CW, CW_CARRIER=1 on the Pi 5. Manual updated; only a new Settings -> Audio
   screenshot (VOX controls) is owed, when Ron takes one. TXDIAG log line (trans) can go later.

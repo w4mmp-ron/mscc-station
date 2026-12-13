@@ -2473,3 +2473,5 @@ Reading / investigating is fine.
 - **Committed and pushed:** d144b551 (servers Windows + Pi, WPF 12.13.6, notes, INSTALL.md; VS
   bookkeeping files and the PSoC .cywrk.Ron left out) and 2fe1488b (manual: VOX under Settings ->
   Audio, peak ALC meter with Phones / Digital readings, Phones auto level, CMP note; PDF 45 pages).
+- **proficio (14:21):** trans 3.170 + ms-sdr 3.233 built on proficio (/tmp/msbuild, source = repo)
+  and installed in ~/mscc; old ones in ~/mscc/bak-20261213; not run. CW_CARRIER=1 kept (CW only now).

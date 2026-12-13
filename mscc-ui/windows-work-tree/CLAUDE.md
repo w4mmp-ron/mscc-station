@@ -252,7 +252,7 @@ Installed in C:\mscc-net9 and tested good: ms-sdr 3.237, Mscc-trans 3.181, WPF 1
 mic (3.174), Phones auto level + drive 1.0 (3.175-3.181), no restart on a repeated same mic (3.177),
 clean exit (3.178), TXDIAG log line (3.180), CW_CARRIER=1 = CW only / =2 all modes (ms-sdr 3.237),
 peak ALC meter with Phones / Digital colours, VOX controls in Settings -> Audio. Full story:
-`rpi/CLAUDE-history.md` (2026-12-13). Windows mscc.ini has CW_CARRIER=1. Pi port: trans 3.170, ms-sdr 3.233.
+`rpi/CLAUDE-history.md` (2026-12-13). Windows mscc.ini has CW_CARRIER=1. Pi port: trans 3.170, ms-sdr 3.233 (installed on zero2 and proficio).
 
 ## Open / next
 
