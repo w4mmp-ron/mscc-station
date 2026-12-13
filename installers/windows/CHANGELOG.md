@@ -2,6 +2,14 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-12-0 — 2026-12-12  (WPF 12.12.0; Windows servers and PSoC firmware unchanged)
+
+### Added
+- **Right-click mute** on the Phones and Digital Volume and Mic Gain sliders: the value box shows a red MUTE and the server gets 0, the slider keeps its level. Right-click again, or move the slider, to unmute. Disconnect and X put the real level back first (the server saves it). Digital mute is off while Remote is ticked, as those sliders are.
+
+### Tested
+- By Ron on Windows with the Proficio MKII PTT (PSoC 3.248): Volume mute and Mic Gain mute.
+
 ## R12-11-0 — 2026-12-11  (WPF 12.11.0; Windows servers ms-sdr 3.235, recv 3.163, trans 3.171; new PSoC firmware)
 
 ### Added
