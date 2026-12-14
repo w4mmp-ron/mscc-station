@@ -2503,3 +2503,8 @@ Reading / investigating is fine.
   (what's new, Pi 5 untested / reports welcome, files, links). Ron posts it himself.
 - proficio: `apt-get install ./mscc_1.0.120_arm64.deb` (was 1.0.118); ms-sdr / recv / trans md5 = the
   release binaries; CW_CARRIER=1 kept; servers were not running and were not started. Radio test owed.
+- zero2: `mscc_1.0.120+zero1_arm64.deb` copied to ~ only (Ron: servers running, just copy); still
+  1.0.118+zero1 installed, servers there are already 3.233 / 3.170 (hand install 12-13). Old
+  1.0.118+zero1 .deb also in ~: install with the full file name.
+- mscc-zero2 (32-bit): `mscc_1.0.120+zero1_armhf.deb` installed (was 1.0.118+zero1); ms-sdr / recv /
+  trans md5 = release; servers were not running, not started.
