@@ -2497,3 +2497,7 @@ Reading / investigating is fine.
   ms-sdr, sdrcore-trans differ. ClamAV 28210 clean.
 - Docs: Addendum (2 pages), CHANGELOG, both INSTALL.md, WPF manual cover 12.13.0 (VOX in RADE "release
   R12-13-0 or newer").
+- Committed b41525d8, GitHub release R12-13-0 published (5 assets, sizes checked); R12-11-0 deleted
+  (keep-two, tag kept): releases R12-13-0 + R12-12-0. mscc_1.0.120_arm64.deb copied to V:.
+- groups.io announcement drafted (Ron asked): C:\Users\Ron\Desktop\HAM\mscc-R12-13-0-announcement.txt
+  (what's new, Pi 5 untested / reports welcome, files, links). Ron posts it himself.
