@@ -159,6 +159,14 @@ void* ALC_Meter_thread(void* t) {
                 if (target > 0.0f) m = (int) (pk / target * 100.0f + 0.5f);
                 {   extern volatile int G_dbg_meter_max;   /* 3.180 */
                     if (m > G_dbg_meter_max) G_dbg_meter_max = m; }
+                /* trans 3.182 (Ron 2026-12-13): Icom-style meter = ALC gain reduction on the
+                 * peaks, 0-12 dB -> 0-100 (0 until the peak reaches the ALC point; 6 dB = 50).
+                 * The client draws the ALC zone 0-6 dB green and 6-12 dB red. */
+                if (m <= 100) m = 0;
+                else {
+                    float red_db = 20.0f * log10f((float) m / 100.0f);
+                    m = (int) (red_db / 12.0f * 100.0f + 0.5f);
+                }
                 if (m > 100) m = 100;
                 if (m < 0) m = 0;
                 result_average = (uint16_t) m;

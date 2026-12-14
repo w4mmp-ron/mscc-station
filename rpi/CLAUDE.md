@@ -95,7 +95,17 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
   on V: and installed on zero2 (built there, old in ~/mscc/bak-20261213), VOX + CW_CARRIER=2 tested good
   on zero2 (Remote Phones). proficio: mscc 1.0.120 (release package) installed 12-13 (was 1.0.118;
   servers md5 = release), CW_CARRIER=1 there = CW only now; not radio-tested yet (CW carrier in CW, receive kept during SSB
-  transmit). **Shipped in R12-13-0** (mscc 1.0.120, WPF 12.13.0). Untested: VOX quiet in CW,
+  transmit). **Shipped in R12-13-0** (mscc 1.0.120, WPF 12.13.0).
+  **After R12-13-0 (12-13 evening, not committed):** Phones auto level REMOVED (Ron: RADE-style
+  processing not needed in Phones), Remote Phones gain x6.32 (was x2.5; a full-scale remote mic gave
+  only ~5 dB of ALC), Icom-style voice ALC meter (trans sends peak gain reduction 0-12 dB -> 0-100).
+  Pi trans 3.173 on zero2 only (3.171/3.172 in ~/mscc/bak-20261213); proficio + mscc-zero2 still
+  3.170. Windows trans 3.184, WPF 12.13.4 (0-6 dB face, needle fix, ALCDIAG log). zero2 test: ALC
+  hits hard (peaks 345 % / 222 % of the ALC point), needle pins. Manual updated (Phones Mic Gain,
+  ALC meter 0-6 dB, COMPRESSION, Remote Mic vol; cover 12.13.4). Remote audio: server Mic Gain stays 100, the client Mic vol sets
+  the level (MSCC_Client.ini REMOTE_MIC_VOL). WPF 12.13.5 (tested): in Remote the main Phones Volume and
+  Mic Gain are greyed (Volume live with the speaker kept at the radio), server Mic Gain held at 100,
+  local value kept in PHONES_MIC_LOCAL and put back at Remote off. Manual cover 12.13.5. Untested: VOX quiet in CW,
   CW_CARRIER=1 on the Pi 5 (PTT takeover during VOX tested good). Manual updated; only a new Settings -> Audio
   screenshot (VOX controls) is owed, when Ron takes one. TXDIAG log line (trans) can go later.
 - **Next:** a Pi / Linux remote guide, when Ron says.

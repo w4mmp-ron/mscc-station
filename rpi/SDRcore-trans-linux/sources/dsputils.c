@@ -186,78 +186,30 @@ void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh) {
     mystate.initDSPflag = TRUE;
 }
 
-/*
- * Pi 3.170 = Windows trans 3.175..3.181 (Ron 2026-12-13): Phones auto level, as RADE's speech leveler in the client. Local Phones
- * mic and Remote Phones mic: a slow speech AGC brings the voice to about -18 dBFS RMS whatever the
- * mic and the Windows level (Ron runs Windows at 100 + 10 dB boost), then Mic Gain x PHONES_DRIVE
- * sets how hard it goes into the ALC. Before: fixed x3.16 (mono) / x6.32 (stereo) analog boost,
- * x2.5 remote, so a hot mic reached the ALC at about 35-45 % Mic Gain.
- * Gain 0.1..10 (-20..+20 dB), +6 dB/s up, -30 dB/s down, held below -45 dBFS (pauses, room
- * noise), soft limiter above 0.7. 3.176: gate -38 dBFS and the gain moves only while transmitting
- * (in receive the room noise pushed it up to +10 dB). Digital / Remote Digital keep x2.5, CW / TUNE 0.
- */
-#define LVL_TARGET_RMS  0.126f     /* -18 dBFS */
-#define LVL_GATE_RMS    0.0126f    /* -38 dBFS (3.176: was -45, Ron's room noise with Windows 100 + boost is -46) */
-#define LVL_MIN_GAIN    0.1f
-#define LVL_MAX_GAIN    4.0f       /* +12 dB (3.178: was +20; pushed quiet speech into the limiter) */
-#define LVL_KNEE        0.7f
-#define PHONES_DRIVE    1.0f       /* after the leveler, x Mic Gain (max 1.3). 3.181: TXDIAG at 3.0 showed peaks 216 % of the ALC point at Mic Gain 50 (client meter was a mean); 1.0 = ALC starts near Mic Gain 75 */
-
-static float lvl_ms = 0.0f, lvl_gain = 2.0f;
-static float lvl_alpha = 0.0f, lvl_up = 1.0f, lvl_down = 1.0f, lvl_rate = 0.0f;
-
-static float phones_level(float x) {
-    float rms, y, a;
-    if (lvl_rate != mystate.samplerate) {
-        float fs = (mystate.samplerate > 1000.0f) ? mystate.samplerate : 96000.0f;
-        lvl_alpha = 1.0f - expf(-1.0f / (0.3f * fs));          /* 300 ms power average */
-        lvl_up = powf(10.0f, 6.0f / 20.0f / fs);                /* +6 dB per second */
-        lvl_down = powf(10.0f, -30.0f / 20.0f / fs);            /* -30 dB per second */
-        lvl_rate = mystate.samplerate;
-    }
-    lvl_ms += lvl_alpha * (x * x - lvl_ms);
-    rms = sqrtf(lvl_ms);
-    if (G_tx_mode && rms > LVL_GATE_RMS) {   /* 3.176: adjust only while transmitting */
-        float want = LVL_TARGET_RMS / rms;
-        if (want < LVL_MIN_GAIN) want = LVL_MIN_GAIN;
-        if (want > LVL_MAX_GAIN) want = LVL_MAX_GAIN;
-        if (want > lvl_gain) { lvl_gain *= lvl_up; if (lvl_gain > want) lvl_gain = want; }
-        else if (want < lvl_gain) { lvl_gain *= lvl_down; if (lvl_gain < want) lvl_gain = want; }
-    }
-    y = x * lvl_gain;
-    a = fabsf(y);
-    if (a > LVL_KNEE) {
-        float room = 0.99f - LVL_KNEE;
-        float v = LVL_KNEE + room * tanhf((a - LVL_KNEE) / room);
-        y = (y < 0.0f) ? -v : v;
-    }
-    return y;
-}
-
-/* Phones auto level gain in dB, for the log (ALC meter thread). */
-float phones_level_gain_db(void) {
-    return 20.0f * log10f(lvl_gain);
-}
+/* 3.172 (Ron 2026-12-13): the Phones auto level (3.175-3.181 Windows / Pi 3.170, RADE-style leveller +
+ * soft limiter) is removed: it capped the drive, so a loud voice could not push the ALC. Phones is
+ * back to plain Mic Gain: Remote Phones x2.5 (line level), local mic x3.16 mono / x6.32 stereo. */
 
 void framesToComplex(sp_float *inframes, sp_cplx *incomplex, sp_cplx *outcomplex, int nframes, int inputchannels) {
     int i;
-    int phones = 0;
 
     if ((mystate.opmode == MODE_CW) || (mystate.opmode == MODE_TUNE)) gain = 0.0f;
     else if (G_audio_mode == DIGITAL_AUDIO || G_audio_mode == REMOTE_DIGITAL_AUDIO)
         /* VAC/WSJT line-level. Analog 16 dB flattened the PWR slider.
          * 2.5x plus digital mic 1.3 at 100 lets WSJT 0 dB go a bit past
-         * QRP CAL so you can ride ALC then back off. TUN unchanged. */
+         * QRP CAL so you can ride ALC then back off. TUN unchanged.
+         * (trans 3.158 put Remote Phones here at x2.5; 3.173: Ron 2026-12-13, a full-scale
+         * remote mic then reached only ~5 dB of ALC, so Remote Phones takes x6.32 again.) */
         gain = 2.5f;
+    else if (G_audio_mode == REMOTE_AUDIO)
+        gain = 6.324f;   /* 3.173: Remote Phones = local stereo mic boost */
     else {
-        gain = PHONES_DRIVE;   /* 3.175: Phones (local or remote) after the auto level */
-        phones = 1;
+        if (inputchannels == 1) gain = 3.16228f;
+        else gain = 6.324f; // analog phones mic boost
     }
 
     for (i = 0; i < nframes; i++) {
         float x = *inframes;
-        if (phones)
-            x = phones_level(x);
         incomplex[i].real = (x * gain) * G_mic_volume;
         if (G_tx_mode && fabsf(incomplex[i].real) > G_dbg_audio_pk) G_dbg_audio_pk = fabsf(incomplex[i].real);   /* 3.180 */
         incomplex[i].imag = incomplex[i].real; // copy left mic channel to right - force mono, since the stereo stream is used for I/Q

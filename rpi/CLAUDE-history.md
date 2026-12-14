@@ -2508,3 +2508,33 @@ Reading / investigating is fine.
   1.0.118+zero1 .deb also in ~: install with the full file name.
 - mscc-zero2 (32-bit): `mscc_1.0.120+zero1_armhf.deb` installed (was 1.0.118+zero1); ms-sdr / recv /
   trans md5 = release; servers were not running, not started.
+
+## After R12-13-0: Phones audio back to plain gain, Icom-style ALC meter (2026-12-13 evening)
+
+- Ron asked how commercial rigs show ALC: our meter showed drive up to the ALC point (100 = just
+  starting). Changed to Icom-style: trans (Windows 3.182 / Pi 3.171) sends the peak gain reduction,
+  20*log10(peak/ALC point), 0-12 dB -> 0-100; 0 below the point. Digital meter unchanged.
+- WPF 12.13.1 (dB face), 12.13.2 (needle vanished at a Phones/Digital face change: UpdateNeedles
+  after BuildFace), 12.13.3 (face 0-6 dB: client doubles the voice value; green 0-3, red 3-6),
+  12.13.4 (ALCDIAG line at key-up: reports, non-zero, max raw, max shown).
+- "Screaming gives almost no ALC": the Phones auto level + soft limiter capped the drive. Ron: some
+  audio work was for RADE, not needed in Phones; chose to REMOVE the auto level (Windows 3.183 / Pi
+  3.172): Phones back to x2.5 remote, x3.16 / x6.32 local. Still capped: a full-scale remote mic
+  x2.5 x 1.3 gave only ~5 dB of ALC, so Remote Phones -> x6.32 as the local stereo mic (Windows
+  3.184 / Pi 3.173). zero2 test: peaks 345 % and 222 % of the ALC point (10.8 / 6.9 dB), needle pinned.
+- RADE untouched (Remote Digital path x2.5, digital meter, CMP off on Digital).
+- In Remote audio the server Mic Gain stays 100; the Remote window Mic vol (client) sets the level
+  (I looked for slider changes in the trans log; Ron had to remind me).
+- Installed: zero2 trans 3.173 (backups 3.170-3.172 in ~/mscc/bak-20261213), Windows trans 3.184 +
+  WPF 12.13.4 in C:\mscc-net9. V: has the Pi trans source. proficio / mscc-zero2 still trans 3.170.
+  Nothing committed.
+- Manual updated (Ron asked): Phones Mic Gain (auto level text removed; Remote Phones: Mic Gain stays
+  100, Mic vol sets the level), ALC meter (Icom-style, 0-6 dB, green 0-3 / red 3-6), COMPRESSION
+  line, Remote window MIC TX; cover 12.13.4, PDF 46 pages.
+- WPF 12.13.5 (2026-12-14, Ron: Phones controls should be off in Remote): recv taps Remote audio before
+  Phones Volume (so Volume only sets the speaker at the radio) but trans still multiplies the Remote
+  mic by Phones Mic Gain. Now in Remote: Phones Volume greyed unless "keep the speaker at the radio"
+  (RemoteMonitorAtRadio), Mic Gain greyed and the server held at 100; the local value goes to
+  MSCC_Client.ini PHONES_MIC_LOCAL and comes back at Remote off; a server report other than 100 in
+  Remote is put back to 100. Tested by Ron: 60 -> held 100 -> back to 60, both sliders greyed.
+  Manual: Phones Volume / Mic Gain and Remote MIC TX text, cover 12.13.5, PDF rebuilt.

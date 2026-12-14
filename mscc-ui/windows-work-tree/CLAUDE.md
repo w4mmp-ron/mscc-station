@@ -301,3 +301,12 @@ peak ALC meter with Phones / Digital colours, VOX controls in Settings -> Audio.
   just Geminus.
 - recv/trans side of the 0x30 server messages (needs the client to show them).
 - Pi/Ubuntu: audio LPF, ALC ceiling/meter, recv stream-stop check, phase in client.
+
+## After R12-13-0 (2026-12-13 evening, not committed)
+
+trans 3.182 Icom-style voice ALC meter (peak gain reduction 0-12 dB -> 0-100), 3.183 Phones auto
+level removed (plain gain again), 3.184 Remote Phones x6.32 (was x2.5). WPF 12.13.1-12.13.4: dB
+face 0-6 dB (client doubles the voice value), needle kept on a face change, ALCDIAG log line.
+WPF 12.13.5: Phones Volume / Mic Gain greyed in Remote (PhonesVolumeEnabled / PhonesMicEnabled), server
+Mic Gain held at 100 (HoldPhonesMicGainForRemote, local value in PHONES_MIC_LOCAL, restored at Remote off).
+Installed in C:\mscc-net9 (trans 3.184, WPF 12.13.5). Details: rpi/CLAUDE-history.md.

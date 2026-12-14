@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.13.0. Draft, 2026-12-13.
+Client version 12.13.5. Draft, 2026-12-14.
 
 <div style="page-break-after: always"></div>
 
@@ -74,7 +74,7 @@ The servers' port, normally 8888. It can't be changed while connected.
 ### Audio levels
 
 **Phones: Volume and Mic Gain** (0-100)  
-Speaker or headphone volume, and microphone level, for the Phones audio path. The servers level your voice first (an automatic level, like RADE's), so the Windows mic level can stay at 100. Mic Gain then sets how hard your voice drives the transmitter: with the servers of 2026-12-13 or newer, the ALC meter reaches 100 at about 75. Remote Phones is levelled the same way.
+Speaker or headphone volume, and microphone level, for the Phones audio path (your voice in USB, LSB, AM and FM). Mic Gain sets how hard your voice drives the transmitter; watch the ALC meter while you set it. While Remote is on, both sliders are greyed: the Remote window's **Mic vol** sets your mic level, the servers' Mic Gain is held at 100, and your own Mic Gain comes back when Remote is turned off. Volume stays live only if the Remote window keeps the speaker at the radio, and then sets that speaker.
 
 **Digital: Volume and Mic Gain** (0-100)  
 Receive level to your digital program (WSJT-X and so on), and transmit level from it. Grayed while Remote is on.
@@ -144,11 +144,11 @@ If the SWR goes above the meter's limit, the legend reads SWR FAULT, the reading
 
 ### ALC meter (right of VFO B)
 
-Shows the transmit level against the ALC point. It rests at zero on receive. The needle follows the peaks: it jumps up at once and falls back slowly. HOLD and Peak work as on the S-meter.
+Shows how much the ALC is turning your transmit signal down, like the ALC meter on most rigs. It rests at zero on receive. The needle follows the peaks: it jumps up at once and falls back slowly. HOLD and Peak work as on the S-meter.
 
-- **Phones (voice):** 100 means your voice peaks reach the ALC point, full power on the peaks. Below 100 the ALC does nothing and the audio is clean, only the power is lower. Set Mic Gain so the peaks just touch 100 on loud words (green to the red mark). Above 100 the ALC turns the gain down: a little is fine, a lot sounds squashed and lifts the background noise. The meter stops at 100, so it can't show how far over you are. Scale: green 0-95, red 95-100.
-- **Digital:** shows how much the ALC is cutting. Keep it low: green 0-20, yellow 20-50, red above 50.
-- **CMP on:** the compressor holds every word at about the ALC point, so the needle sits near 100. That is expected.
+- **Phones (voice):** marked 0 to 6 dB of ALC. 0 means your voice peaks stay below the ALC point: no ALC, clean audio. Green (0-3 dB) is the ALC zone: set Mic Gain (Mic vol in Remote Phones) so loud words show a little ALC there. Red (3-6 dB) is too much: it sounds squashed and lifts the background noise. The needle stops at 6 dB.
+- **Digital:** shows how much the ALC is cutting, 0 to 20 dB on the 0-100 scale. Keep it low: green 0-20, yellow 20-50, red above 50.
+- **CMP on:** the compressor raises the quiet parts, so expect more ALC; lower Mic Gain if it sits in the red.
 
 ---
 
@@ -297,7 +297,7 @@ Opens the Spectrum / Waterfall Controls window. Click again to close it.
 Drive power for what you're doing. The label follows the mode: TUNE POWER, CW POWER, AM CARRIER, FM POWER, or SSB POWER (LSB, USB and DIG-U). With AMP off, 100% is your QRP CAL power (5 W); with AMP on, the AMP CAL table sets the drive. These are the same settings as on the RX/TX tab.
 
 **COMPRESSION** (0-24 dB)  
-How much the compressor works. Phones path only; grayed on Digital. With CMP on, the ALC meter sits near 100 (see ALC meter).
+How much the compressor works. Phones path only; grayed on Digital. With CMP on, expect more ALC (see ALC meter).
 
 **AGC FAST RELEASE** (50-2000 ms)  
 How quickly the AGC recovers after a strong signal, when AGC is FAST.
@@ -1068,7 +1068,7 @@ Keeps the speaker at the radio's computer playing while you operate remotely. Of
 Tone control for the received audio, in Phones and in RADE (the decoded voice). RADE keeps its own EQ settings, so changing them does not change Phones. High lifts the treble from about 5 kHz. Not shown in plain Digital, so your digital program gets the audio unchanged. **Reset EQ** sets all three to 0.
 
 **MIC TX: Mic and Mic vol**  
-The microphone (or, in Digital, the cable output from your program) sent to the radio, and its level.
+The microphone (or, in Digital, the cable output from your program) sent to the radio, and its level. In Remote Phones, Mic vol is your mic level: the main window's Phones Mic Gain is greyed and held at 100.
 
 **Statistics box**  
 A running count of audio packets. drops, underruns and late should stay at or near 0; if they climb, the network is struggling.

@@ -62,14 +62,14 @@ public partial class AnalogAlcMeterControl : UserControl
             typeof(AnalogAlcMeterControl),
             new PropertyMetadata(false, OnHoldPeakChanged));
 
-    /// <summary>Ron 2026-12-13: Digital = green 0-20, yellow 20-50, red 50-100 (gain reduction).
-    /// Phones = green 0-95, red 95-100 (100 = voice peaks at the ALC point; 70-100 is normal).</summary>
+    /// <summary>Ron 2026-12-13: Digital = green 0-20, yellow 20-50, red 50-100 (gain reduction 0-20 dB).
+    /// Phones (Icom-style, trans 3.182 / Pi 3.171) = ALC on the peaks, face 0-6 dB (12.13.3): green 0-3 dB, red 3-6 dB.</summary>
     public static readonly DependencyProperty DigitalZonesProperty =
         DependencyProperty.Register(
             nameof(DigitalZones),
             typeof(bool),
             typeof(AnalogAlcMeterControl),
-            new PropertyMetadata(false, (d, _) => ((AnalogAlcMeterControl)d).BuildFace()));
+            new PropertyMetadata(false, (d, _) => { var m = (AnalogAlcMeterControl)d; m.BuildFace(); m.UpdateNeedles(); }));   // 12.13.2: new needle placed at once (was invisible until the next value)
 
     public bool DigitalZones
     {
@@ -334,26 +334,30 @@ public partial class AnalogAlcMeterControl : UserControl
         }
         else
         {
-            DrawArcZone(0, 95, Color.FromRgb(0, 150, 85), 4.0);
-            DrawArcZone(95, 100, Color.FromRgb(190, 65, 48), 4.0);
+            // Icom-style (Ron 2026-12-13, trans 3.182 / Pi 3.171): voice meter = ALC gain reduction
+            // on the peaks. 12.13.3: face 0-6 dB (the most Mic Gain 100 gives is about 4 dB);
+            // ALC zone 0-3 dB green, 3-6 dB red.
+            DrawArcZone(0, 50, Color.FromRgb(0, 150, 85), 4.0);
+            DrawArcZone(50, 100, Color.FromRgb(190, 65, 48), 4.0);
         }
         DrawArcPath(StartAngleDeg, EndAngleDeg, _radius - 1, InkArc, 0.85);
 
+        bool db = !DigitalZones;   // voice: labels in dB of ALC (0-6)
         var points = new (int unit, string label, bool major)[]
         {
             (0, "0", true),
             (10, "", false),
             (20, "", false),
-            (25, "25", true),
+            (25, db ? "1.5" : "25", true),
             (30, "", false),
             (40, "", false),
-            (50, "50", true),
+            (50, db ? "3" : "50", true),
             (60, "", false),
             (70, "", false),
-            (75, "75", true),
+            (75, db ? "4.5" : "75", true),
             (80, "", false),
             (90, "", false),
-            (100, "100", true),
+            (100, db ? "6" : "100", true),
         };
 
         foreach (var (unit, label, major) in points)

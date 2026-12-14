@@ -187,6 +187,8 @@ public static class SpectrumWaterfallSettings
     public static int RitOffsetHz { get; set; }
     public static int RemotePlayVolume { get; set; } = 80;
     public static int RemoteMicVolume { get; set; } = 80;
+    /// <summary>12.13.5: the local Phones Mic Gain kept aside while Remote holds the server at 100; -1 = none.</summary>
+    public static int PhonesMicLocal { get; set; } = -1;
     /// <summary>Remote Digital MSA1 TX drive (0–100). Separate from phones REMOTE_MIC_VOL.</summary>
     public static int RemoteDigitalMicVolume { get; set; } = 100;
 
@@ -1092,6 +1094,8 @@ public static class SpectrumWaterfallSettings
                         RemotePlayVolume = Math.Clamp(ParseIniInt(line, RemotePlayVolume), 0, 100);
                     if (LineMatchesKey(line, "REMOTE_MIC_VOL"))
                         RemoteMicVolume = Math.Clamp(ParseIniInt(line, RemoteMicVolume), 0, 100);
+                    if (LineMatchesKey(line, "PHONES_MIC_LOCAL"))
+                        PhonesMicLocal = Math.Clamp(ParseIniInt(line, PhonesMicLocal), -1, 100);
                     if (LineMatchesKey(line, "REMOTE_DIGI_MIC_VOL"))
                         RemoteDigitalMicVolume = Math.Clamp(ParseIniInt(line, RemoteDigitalMicVolume), 0, 100);
                     if (LineMatchesKey(line, "REMOTE_PLAY_MUTE"))
@@ -1449,6 +1453,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "RIT_OFFSET", Math.Clamp(RitOffsetHz, -500, 500).ToString());
         UpdateOrAdd(lines, "REMOTE_PLAY_VOL", Math.Clamp(RemotePlayVolume, 0, 100).ToString());
         UpdateOrAdd(lines, "REMOTE_MIC_VOL", Math.Clamp(RemoteMicVolume, 0, 100).ToString());
+        UpdateOrAdd(lines, "PHONES_MIC_LOCAL", Math.Clamp(PhonesMicLocal, -1, 100).ToString());
         UpdateOrAdd(lines, "REMOTE_DIGI_MIC_VOL", Math.Clamp(RemoteDigitalMicVolume, 0, 100).ToString());
         UpdateOrAdd(lines, "REMOTE_PLAY_MUTE", RemotePlayMute ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_EQ", RemoteEqEnabled ? "1" : "0");

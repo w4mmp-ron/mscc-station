@@ -753,6 +753,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(AudioDeviceButtonText))]
     [NotifyPropertyChangedFor(nameof(IsRemoteAudioActive))]
     [NotifyPropertyChangedFor(nameof(DigitalControlsEnabled))]
+    [NotifyPropertyChangedFor(nameof(PhonesMicEnabled))]
+    [NotifyPropertyChangedFor(nameof(PhonesVolumeEnabled))]
     [NotifyPropertyChangedFor(nameof(IsLocalPhonesSelected))]
     [NotifyPropertyChangedFor(nameof(IsLocalDigitalSelected))]
     [NotifyPropertyChangedFor(nameof(ActivePathDigital))]
@@ -798,6 +800,36 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Local Digital Vol/Mic — off while Remote; MSA1/VAC is the operator mic.</summary>
     public bool DigitalControlsEnabled => !RemoteAudio;
+
+    /// <summary>12.13.5 (Ron): in Remote the client's Mic vol sets the mic level; the server's Phones
+    /// Mic Gain is held at 100 and its slider greyed. Leaving Remote puts the local value back.</summary>
+    public bool PhonesMicEnabled => !RemoteAudio;
+
+    /// <summary>12.13.5: Remote audio leaves the servers before Phones Volume, so it only sets the
+    /// speaker at the radio: live in Remote only with "keep the speaker at the radio" on.</summary>
+    public bool PhonesVolumeEnabled => !RemoteAudio || RemoteMonitorAtRadio;
+
+    /// <summary>Remote on: keep the local Phones Mic Gain aside and set the server to 100.</summary>
+    private void HoldPhonesMicGainForRemote()
+    {
+        PhonesMicMuted = false;
+        if (RadioState.PMicGain == 100) return;
+        SpectrumWaterfallSettings.PhonesMicLocal = RadioState.PMicGain;
+        try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        MonitorTextBoxText($" Remote: Phones Mic Gain held at 100 (local {RadioState.PMicGain} kept)");
+        RadioState.PMicGain = 100;   // the RadioState handler sends it
+    }
+
+    /// <summary>Remote off: put the local Phones Mic Gain back.</summary>
+    private void RestorePhonesMicGainAfterRemote()
+    {
+        int v = SpectrumWaterfallSettings.PhonesMicLocal;
+        if (v < 0) return;
+        SpectrumWaterfallSettings.PhonesMicLocal = -1;
+        try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort */ }
+        MonitorTextBoxText($" Remote off: Phones Mic Gain back to {v}");
+        RadioState.PMicGain = v;
+    }
 
     /// <summary>
     /// Remote seat is only for Connect-only to another host.
@@ -861,6 +893,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Keep shack speaker while remote RX is on (0x28 monitor bit). Default off.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PhonesVolumeEnabled))]
     private bool _remoteMonitorAtRadio;
 
     internal RemoteAfEngine? RemoteAf { get; private set; }
@@ -1050,6 +1083,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (_suppressAudioDeviceSend) return;
         if (value && LocalRadeOnly)
             EnterLocalRadeFlags();
+        if (value) HoldPhonesMicGainForRemote(); else RestorePhonesMicGainAfterRemote();   // 12.13.5
         ReapplyCmpForPath();
         PersistLocalAndRemote();
         if (value)
@@ -8398,7 +8432,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         };
 
         svc.PhonesVolumeLevelReported += v => { RadioState.PVolume = v; MonitorTextBoxText($" PhonesVolumeLevel reported: {v}"); };
-        svc.PhonesMicGainLevelReported += v => { RadioState.PMicGain = v; MonitorTextBoxText($" PhonesMicGainLevel reported: {v}"); };
+        svc.PhonesMicGainLevelReported += v =>
+        {
+            RadioState.PMicGain = v;
+            MonitorTextBoxText($" PhonesMicGainLevel reported: {v}");
+            if (RemoteAudio && v != 100) RunOnUi(HoldPhonesMicGainForRemote);   // 12.13.5: Remote holds 100
+        };
         svc.DigitalVolumeLevelReported += v => { RadioState.DVolume = v; MonitorTextBoxText($" DigitalVolumeLevel reported: {v}"); };
         svc.DigitalMicGainLevelReported += v =>
         {
@@ -8696,10 +8735,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Server may send rapid values; rolling mean of last N samples smooths the bar.
     /// Restarts the idle timeout (zero meter if feed stops ~3s — server may not send 0 in RX).
     /// </summary>
+    // 12.13.4 ALC diag (Ron 2026-12-13): what the client got from the server during one transmit.
+    private int _alcDiagCount, _alcDiagNonZero, _alcDiagMaxRaw, _alcDiagMaxShown;
+
     private void ApplyAlcMeterSample(int raw)
     {
+        _alcDiagCount++;
+        if (raw > 0) _alcDiagNonZero++;
+        if (raw > _alcDiagMaxRaw) _alcDiagMaxRaw = raw;
         // Meter is 0–100. Accept 0–100 directly; map legacy 0–1000 reports down by 10.
         int sample = raw > 100 ? Math.Clamp(raw / 10, 0, 100) : Math.Clamp(raw, 0, 100);
+        // 12.13.3 (Ron): voice face is 0-6 dB of ALC; the server sends 0-12 dB as 0-100, so double it.
+        if (!ActivePathDigital)
+            sample = Math.Min(100, sample * 2);
 
         _alcSampleRing[_alcSampleIndex] = sample;
         _alcSampleIndex = (_alcSampleIndex + 1) % _alcSampleRing.Length;
@@ -8715,6 +8763,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _alcPeakHeld = Math.Max(0, held);
         _alcPeakMs = nowMs;
         AlcValue = (int)Math.Round(_alcPeakHeld);
+        if (AlcValue > _alcDiagMaxShown) _alcDiagMaxShown = AlcValue;
         KickAlcIdleTimer();
     }
 
@@ -8723,6 +8772,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (PttOn || TuneMode)
             return;
+        if (_alcDiagCount > 0)
+        {
+            MonitorTextBoxText($" ALCDIAG reports={_alcDiagCount} nonzero={_alcDiagNonZero} max_raw={_alcDiagMaxRaw} max_shown={_alcDiagMaxShown} digital={ActivePathDigital}");
+            _alcDiagCount = _alcDiagNonZero = _alcDiagMaxRaw = _alcDiagMaxShown = 0;
+        }
         _alcIdleTimer?.Stop();
         if (AlcValue != 0 || _alcSampleCount != 0)
         {
