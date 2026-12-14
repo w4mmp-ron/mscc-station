@@ -2,6 +2,14 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-14-1 — 2026-12-14  (WPF 12.14.1; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC firmware unchanged)
+
+### Fixed
+- **Remote window volumes stick:** moving Play volume or Mic volume now also updates the setup in use (same path: Phones, Digital or RADE), like the EQ. Before, ticking RADE or switching between Phones and Digital put the setup's old volume back.
+
+### Tested
+- By Ron: RADE volume stays after unticking RADE or switching paths and coming back.
+
 ## R12-14-0 — 2026-12-14  (WPF 12.14.0; Windows trans 3.184, ms-sdr 3.237 and recv 3.163 unchanged; PSoC firmware unchanged)
 
 ### Changed

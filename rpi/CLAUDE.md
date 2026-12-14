@@ -110,6 +110,8 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
   (trans 3.173; arm64, armhf, Zero both); proficio trans 3.173 installed (not radio-tested). Untested: VOX quiet in CW,
   CW_CARRIER=1 on the Pi 5 (PTT takeover during VOX tested good). Manual updated; only a new Settings -> Audio
   screenshot (VOX controls) is owed, when Ron takes one. TXDIAG log line (trans) can go later.
+  **Released R12-14-1 (12-14):** Windows installer only (WPF 12.14.1: Remote window volumes stay in the setup in use);
+  Pi mscc 1.0.121 debs unchanged (same files as R12-14-0).
 - **Next:** a Pi / Linux remote guide, when Ron says.
 - **Stand-alone keyer (Ron 2026-11-05, started; `worktrees/keyer-standalone`, pushed c46d5f2).**
   The PIC keyer as its own 9 V box (from Ron's Rev 2 schematic, N8VET): modern rigs only (VO1400
