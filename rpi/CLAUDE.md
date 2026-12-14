@@ -105,7 +105,9 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
   ALC meter 0-6 dB, COMPRESSION, Remote Mic vol; cover 12.13.4). Remote audio: server Mic Gain stays 100, the client Mic vol sets
   the level (MSCC_Client.ini REMOTE_MIC_VOL). WPF 12.13.5 (tested): in Remote the main Phones Volume and
   Mic Gain are greyed (Volume live with the speaker kept at the radio), server Mic Gain held at 100,
-  local value kept in PHONES_MIC_LOCAL and put back at Remote off. Manual cover 12.13.5. Untested: VOX quiet in CW,
+  local value kept in PHONES_MIC_LOCAL and put back at Remote off. Manual cover 12.13.5.
+  **Released R12-14-0 (12-14):** Windows installer (WPF 12.14.0, trans 3.184), Pi mscc 1.0.121
+  (trans 3.173; arm64, armhf, Zero both); proficio trans 3.173 installed (not radio-tested). Untested: VOX quiet in CW,
   CW_CARRIER=1 on the Pi 5 (PTT takeover during VOX tested good). Manual updated; only a new Settings -> Audio
   screenshot (VOX controls) is owed, when Ron takes one. TXDIAG log line (trans) can go later.
 - **Next:** a Pi / Linux remote guide, when Ron says.

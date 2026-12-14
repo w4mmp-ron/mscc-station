@@ -2538,3 +2538,17 @@ Reading / investigating is fine.
   MSCC_Client.ini PHONES_MIC_LOCAL and comes back at Remote off; a server report other than 100 in
   Remote is put back to 100. Tested by Ron: 60 -> held 100 -> back to 60, both sliders greyed.
   Manual: Phones Volume / Mic Gain and Remote MIC TX text, cover 12.13.5, PDF rebuilt.
+
+## Release R12-14-0 (2026-12-14, Ron: "update and build all the releases", then "commit/push cut-release")
+
+- proficio: trans 3.173 built from ~/SDRcore-trans-linux and installed (old 3.170 in
+  ~/mscc/bak-20261214), servers not running, not started.
+- Windows installer `mscc-net9-R12-14-0-install.exe` 103684303 bytes: WPF 12.14.0 (ClientVersion preset
+  12.13.99, --no-incremental nocopy build so deps.json is 12.14.0 too; C:\mscc-net9 keeps 12.13.5),
+  trans 3.184, ms-sdr 3.237 / recv 3.163 / PSoC unchanged. Defender clean (defs 12-12).
+- Pi mscc 1.0.121: arm64 trans = the tested zero2 3.173 binary (4eb8e174), armhf trans 3.173 built
+  on mscc-zero2 (53918ea3; old src + 3.170 in ~/mscc-32b/old-20261214), Zero +zero1 both. File by
+  file vs 1.0.120: only control + sdrcore-trans. ClamAV 28210 clean. Normal .deb copied to V:.
+- Docs: Addendum (2 pages), CHANGELOG R12-14-0, both INSTALL.md, WPF manual cover 12.14.0.
+- Published as GitHub release R12-14-0 (5 assets); R12-12-0 deleted (keep-two, tag kept): releases
+  R12-14-0 + R12-13-0.

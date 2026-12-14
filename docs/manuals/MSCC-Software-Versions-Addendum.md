@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-13-0** · 2026-12-13
+**Release R12-14-0** · 2026-12-14
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,23 +11,23 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-13-0-install.exe` → `C:\mscc-net9` |
-| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.120_arm64.deb` |
-| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.120+zero1_arm64.deb` instead of `mscc_1.0.120_arm64.deb` |
-| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.120_armhf.deb` (Zero 2 W: `mscc_1.0.120+zero1_armhf.deb`) |
+| Windows | `mscc-net9-R12-14-0-install.exe` → `C:\mscc-net9` |
+| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.121_arm64.deb` |
+| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.121+zero1_arm64.deb` instead of `mscc_1.0.121_arm64.deb` |
+| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.121_armhf.deb` (Zero 2 W: `mscc_1.0.121+zero1_armhf.deb`) |
 
 ## MSCC programs
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.13.0 | — | — |
+| MSCC client | WPF 12.14.0 | — | — |
 | ms-sdr (server) | 3.237 | 3.233 | 3.215 |
 | recv (receive server) | 3.163 | 3.161 | 3.157 |
-| trans (transmit server) | 3.181 | 3.170 | 3.163 |
+| trans (transmit server) | 3.184 | 3.173 | 3.163 |
 
-WPF 12.13.0: RADE voice V1 and V2 with FreeDV Reporter, RADE on this PC, right-click mute; new: VOX (Phones, Remote Phones and RADE), Phones auto level, peak ALC meter.
+WPF 12.14.0: RADE voice V1 and V2 with FreeDV Reporter, VOX (Phones, Remote Phones and RADE); new: ALC meter in dB of ALC (0-6 dB), Phones sliders greyed in Remote.
 
-New ms-sdr and trans on Windows and the Pi: VOX, Phones auto level, stored CW carrier in CW only (`CW_CARRIER=2` all modes), USB mic fixes; recv unchanged. Windows and Pi numbers differ because each build counts up on its own.
+New trans on Windows and the Pi: Phones auto level removed (plain Mic Gain again), Remote Phones drive raised, ALC meter in dB; ms-sdr and recv unchanged since R12-13-0. Windows and Pi numbers differ because each build counts up on its own.
 
 
 ## Radio firmware

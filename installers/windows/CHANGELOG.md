@@ -2,6 +2,19 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-14-0 — 2026-12-14  (WPF 12.14.0; Windows trans 3.184, ms-sdr 3.237 and recv 3.163 unchanged; PSoC firmware unchanged)
+
+### Changed
+- **ALC meter shows dB of ALC** in Phones, like most rigs: 0 = your peaks stay under the ALC point, green 0-3 dB is the ALC zone, red 3-6 dB is too much. Digital unchanged.
+- **Phones audio is plain Mic Gain again:** the R12-13-0 auto level is removed, so a louder voice drives harder and the ALC can show it. Remote Phones drive raised to match the local mic (a full-scale remote mic reached only about 5 dB of ALC).
+- **Remote:** the main window's Phones Volume and Mic Gain are greyed; the Remote window's Mic vol sets your level, the servers' Mic Gain is held at 100 and your own value comes back when Remote is turned off. Volume stays live if the speaker is kept at the radio.
+
+### Fixed
+- The ALC needle no longer disappears when you change between Phones and Digital.
+
+### Tested
+- By Ron on the Pi Zero 2 W (Remote Phones): ALC reaches 7-11 dB when driven hard, needle pins; Phones sliders greyed and Mic Gain restored. RADE / Digital audio unchanged.
+
 ## R12-13-0 — 2026-12-13  (WPF 12.13.0; Windows servers ms-sdr 3.237, trans 3.181, recv 3.163 unchanged; PSoC firmware unchanged)
 
 ### Added
