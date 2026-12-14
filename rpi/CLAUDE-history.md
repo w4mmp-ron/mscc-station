@@ -2501,3 +2501,5 @@ Reading / investigating is fine.
   (keep-two, tag kept): releases R12-13-0 + R12-12-0. mscc_1.0.120_arm64.deb copied to V:.
 - groups.io announcement drafted (Ron asked): C:\Users\Ron\Desktop\HAM\mscc-R12-13-0-announcement.txt
   (what's new, Pi 5 untested / reports welcome, files, links). Ron posts it himself.
+- proficio: `apt-get install ./mscc_1.0.120_arm64.deb` (was 1.0.118); ms-sdr / recv / trans md5 = the
+  release binaries; CW_CARRIER=1 kept; servers were not running and were not started. Radio test owed.
