@@ -1053,7 +1053,7 @@ How receive has gone since RADE was turned on: **Syncs** = how many times a sign
 While you transmit: "MIC: peak 0.40 (-8 dB)" and a bar showing how loud your voice goes into the RADE encoder. The first number is on FreeDV's 0 to 1 scale, the second in dB. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is 0.4 (-8 dB), where your loudest words should reach, the level FreeDV recommends. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting. Click the line to open the folder with a recording of each over (see Transmitting below).
 
 **Setup** with **SAVE**, **SAVE AS**, **DELETE**  
-A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it.
+A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it. Moving the volume or EQ sliders also updates the setup in use, so the levels you set come back when you return to it.
 
 **RX: Device and Volume**  
 Where the radio's audio plays on this PC, and how loud.

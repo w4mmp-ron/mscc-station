@@ -452,6 +452,7 @@ public partial class RemoteAfWindow : Window
         _vm.RemoteAf.PlayVolume = v / 100f;
         SpectrumWaterfallSettings.RemotePlayVolume = v;
         SaveSettings();
+        KeepVolumesInCurrentSetup();
     }
 
     private void MicVolume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -468,6 +469,26 @@ public partial class RemoteAfWindow : Window
         else
             SpectrumWaterfallSettings.RemoteMicVolume = v;
         SaveSettings();
+        KeepVolumesInCurrentSetup();
+    }
+
+    /// <summary>Ron 2026-12-14: volume in RADE was not sticky — the setup in use still held its old
+    /// Play / Mic volume and put it back on every switch. Like the EQ, the setup in use (same path)
+    /// now follows the volume sliders.</summary>
+    private void KeepVolumesInCurrentSetup()
+    {
+        if (_applyingSetup || _vm == null || string.IsNullOrWhiteSpace(_lastSetup)) return;
+        var s = _setups.Find(x => string.Equals(x.Name, _lastSetup, StringComparison.OrdinalIgnoreCase));
+        if (s == null) return;
+        bool digi = _vm.RemoteDigitalAudio;
+        bool rade = digi && _vm.RemoteRadeAudio;
+        if (s.Digital != digi || (s.Digital && s.Rade) != rade) return;   /* other path: leave it */
+        int play = (int)PlayVolumeSlider.Value;
+        int mic = (int)MicVolumeSlider.Value;
+        if (s.PlayVolume == play && s.MicVolume == mic) return;
+        s.PlayVolume = play;
+        s.MicVolume = mic;
+        PersistSetups();
     }
 
     private void Mute_Changed(object sender, RoutedEventArgs e)
