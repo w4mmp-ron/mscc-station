@@ -2,6 +2,15 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-15-0 — 2026-12-15  (WPF 12.15.0, same code as 12.14.1; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC firmware: same versions, now two files each)
+
+### Changed
+- **PSoC firmware comes as two files of each version** in `C:\mscc-net9\PSoC Firmware\<radio>\`: `-WinUSB` (Windows' own driver, no Zadig: the normal choice for MSCC) and `-Zadig` (keeps the Zadig driver, for programs that need it, such as HDSDR). Versions unchanged: Proficio MKII PTT 3.248, MKII ATU 4.249, Legacy 1.239, Geminus MKII 2.158, Geminus Legacy 5.156, Ultimus 8.248 / 7.249 / 6.239. Which one to pick: Burning PSoC Firmware guide, "WinUSB or Zadig: which file".
+
+### Tested
+- By Stew: stored CW carrier on a Proficio MKII PTT 3.248 works.
+- The `-Zadig` files are the builds from before WinUSB with the new version number (2 bytes differ); not yet flashed on a radio.
+
 ## R12-14-1 — 2026-12-14  (WPF 12.14.1; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC firmware unchanged)
 
 ### Fixed

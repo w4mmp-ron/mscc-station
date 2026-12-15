@@ -2552,3 +2552,16 @@ Reading / investigating is fine.
 - Docs: Addendum (2 pages), CHANGELOG R12-14-0, both INSTALL.md, WPF manual cover 12.14.0.
 - Published as GitHub release R12-14-0 (5 assets); R12-12-0 deleted (keep-two, tag kept): releases
   R12-14-0 + R12-13-0.
+
+## R12-15-0 (2026-12-15, Ron "cut release")
+
+- PSoC firmware: every version now ships as two files, `-WinUSB` and `-Zadig` (Stew: HDSDR / Quisk
+  need libusb-win32). Same versions as R12-11-0 (3.248 / 8.248, 4.249 / 7.249, 1.239 / 6.239, 2.158,
+  5.156); `-Zadig` = the pre-WinUSB build with the new version number (build-zadig.py, 2822172b).
+  Stew tested the stored CW carrier on a Proficio MKII PTT 3.248: works.
+- Windows installer `mscc-net9-R12-15-0-install.exe` 104215104 bytes: WPF 12.15.0 (same code as
+  12.14.1, nocopy --no-incremental, deps.json 12.15.0), servers unchanged, PSoC both files. Defender
+  clean (defs 12-15).
+- Pi mscc 1.0.122 arm64 + armhf + Zero +zero1 both: file by file vs 1.0.121 only control + the 16
+  more firmware files (both kinds). ClamAV 28212 clean. V: was not connected: .deb NOT copied there.
+- Docs: Addendum (2 pages), CHANGELOG R12-15-0, both INSTALL.md.
