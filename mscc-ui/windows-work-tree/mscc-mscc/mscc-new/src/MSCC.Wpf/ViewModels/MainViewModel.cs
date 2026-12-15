@@ -3218,6 +3218,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RemoteRadeV1 = SpectrumWaterfallSettings.RemoteRadeV1;
             RadePowerCutDb = SpectrumWaterfallSettings.RadePowerCutDb;
             MSCC.Wpf.RemoteAudio.RadeTxStream.CutDb = RadePowerCutDb;
+            MSCC.Wpf.RemoteAudio.RadeTxStream.ApplyMicEq(
+                SpectrumWaterfallSettings.RemoteRadeTxEqEnabled,
+                SpectrumWaterfallSettings.RemoteRadeTxEqLowDb,
+                SpectrumWaterfallSettings.RemoteRadeTxEqMidDb,
+                SpectrumWaterfallSettings.RemoteRadeTxEqHighDb);
             ApplyRadeSsbPower();   /* Remote starts off: gives back SSB power if MSCC closed in RADE */
             RemoteMonitorAtRadio = SpectrumWaterfallSettings.RemoteMonitorAtRadio;
         }

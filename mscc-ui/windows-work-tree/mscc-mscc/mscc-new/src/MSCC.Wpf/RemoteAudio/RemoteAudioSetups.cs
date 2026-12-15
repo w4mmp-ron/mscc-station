@@ -27,13 +27,19 @@ public sealed class RemoteAudioSetup
     public float EqLow { get; set; }
     public float EqMid { get; set; }
     public float EqHigh { get; set; }
+    /// <summary>RADE mic TX EQ (2026-12-15), RADE setups only; false = setup saved before it (keep the current Mic EQ).</summary>
+    public bool HasTxEq { get; set; }
+    public bool TxEqOn { get; set; }
+    public float TxEqLow { get; set; }
+    public float TxEqMid { get; set; }
+    public float TxEqHigh { get; set; }
 
     public override string ToString() => Name;
 }
 
 /// <summary>
 /// %LocalAppData%\MSCC-NET9\MSCC_RemoteSetups.ini, one setup per line:
-/// NAME|PATH(P/D)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH, plus LAST=name.
+/// NAME|PATH(P/D)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH[|TXEQ|TXEQLOW|TXEQMID|TXEQHIGH], plus LAST=name.
 /// No file yet: today's Phones and Digital devices become the first two setups.
 /// </summary>
 public static class RemoteAudioSetupStore
@@ -86,6 +92,11 @@ public static class RemoteAudioSetupStore
                 EqLow = Flt(p[8]),
                 EqMid = Flt(p[9]),
                 EqHigh = Flt(p[10]),
+                HasTxEq = p.Length >= 15,
+                TxEqOn = p.Length >= 15 && p[11].Trim() == "1",
+                TxEqLow = p.Length >= 15 ? Flt(p[12]) : 0f,
+                TxEqMid = p.Length >= 15 ? Flt(p[13]) : 0f,
+                TxEqHigh = p.Length >= 15 ? Flt(p[14]) : 0f,
             });
         }
         return list;
@@ -99,13 +110,19 @@ public static class RemoteAudioSetupStore
         var lines = new List<string>
         {
             "# MSCC Remote window audio setups (client only)",
-            "# NAME|PATH(P/D/R/R1 = Phones / Digital / Digital + RADE V2 / Digital + RADE V1)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH",
+            "# NAME|PATH(P/D/R/R1 = Phones / Digital / Digital + RADE V2 / Digital + RADE V1)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH|TXEQ|TXEQLOW|TXEQMID|TXEQHIGH (TXEQ* = RADE mic EQ, RADE setups only)",
             "LAST=" + Clean(last),
         };
         foreach (var s in setups)
         {
             if (string.IsNullOrWhiteSpace(s.Name))
                 continue;
+            string tx = s.Digital && s.Rade && s.HasTxEq
+                ? string.Join(Sep, "", s.TxEqOn ? "1" : "0",
+                    s.TxEqLow.ToString(CultureInfo.InvariantCulture),
+                    s.TxEqMid.ToString(CultureInfo.InvariantCulture),
+                    s.TxEqHigh.ToString(CultureInfo.InvariantCulture))
+                : "";
             lines.Add(string.Join(Sep,
                 Clean(s.Name), s.Digital ? (s.Rade ? (s.RadeV1 ? "R1" : "R") : "D") : "P", Clean(s.PlayDevice), Clean(s.MicDevice),
                 Math.Clamp(s.PlayVolume, 0, 100).ToString(CultureInfo.InvariantCulture),
@@ -113,7 +130,7 @@ public static class RemoteAudioSetupStore
                 s.Mute ? "1" : "0", s.EqOn ? "1" : "0",
                 s.EqLow.ToString(CultureInfo.InvariantCulture),
                 s.EqMid.ToString(CultureInfo.InvariantCulture),
-                s.EqHigh.ToString(CultureInfo.InvariantCulture)));
+                s.EqHigh.ToString(CultureInfo.InvariantCulture)) + tx);
         }
         File.WriteAllLines(StorePath, lines);
     }

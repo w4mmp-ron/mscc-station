@@ -217,6 +217,45 @@
                     <TextBlock x:Name="MicVolumeLabel" Grid.Column="2" Text="80"
                                Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" HorizontalAlignment="Center"/>
                 </Grid>
+                <!-- RADE mic TX EQ (Ron 2026-12-15): below Mic vol, RADE only -->
+                <StackPanel x:Name="TxEqPanel" Margin="0,6,0,0" Visibility="Collapsed">
+                <CheckBox x:Name="TxEqEnableCheck" Content="Mic EQ (TX)" Foreground="{DynamicResource UiPrimaryTextBrush}"
+                          Margin="0,0,0,4" Checked="TxEq_Changed" Unchecked="TxEq_Changed"
+                          ToolTip="Shapes your voice before the RADE encoder: Low 120 Hz, Mid 2 kHz, High 5 kHz, -12 to +12 dB.&#x0a;A boost raises the mic peaks: watch the MIC bar (about 0.4) and lower Mic vol if needed."/>
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Low" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
+                    <Slider x:Name="TxEqLowSlider" Grid.Column="1" Minimum="-12" Maximum="12" Value="0" SmallChange="1" LargeChange="3" PreviewMouseWheel="Slider_PreviewMouseWheel"
+                            IsSnapToTickEnabled="True" TickFrequency="1" Margin="4,0" ValueChanged="TxEqSlider_Changed"/>
+                    <TextBlock x:Name="TxEqLowLabel" Grid.Column="2" Text="0" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                </Grid>
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Mid" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
+                    <Slider x:Name="TxEqMidSlider" Grid.Column="1" Minimum="-12" Maximum="12" Value="0" SmallChange="1" LargeChange="3" PreviewMouseWheel="Slider_PreviewMouseWheel"
+                            IsSnapToTickEnabled="True" TickFrequency="1" Margin="4,0" ValueChanged="TxEqSlider_Changed"/>
+                    <TextBlock x:Name="TxEqMidLabel" Grid.Column="2" Text="0" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="High" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
+                    <Slider x:Name="TxEqHighSlider" Grid.Column="1" Minimum="-12" Maximum="12" Value="0" SmallChange="1" LargeChange="3" PreviewMouseWheel="Slider_PreviewMouseWheel"
+                            IsSnapToTickEnabled="True" TickFrequency="1" Margin="4,0" ValueChanged="TxEqSlider_Changed"/>
+                    <TextBlock x:Name="TxEqHighLabel" Grid.Column="2" Text="0" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                </Grid>
+                </StackPanel>
             </StackPanel>
         </Border>
 

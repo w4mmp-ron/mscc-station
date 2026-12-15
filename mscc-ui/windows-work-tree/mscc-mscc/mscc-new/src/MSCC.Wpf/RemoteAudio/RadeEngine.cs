@@ -200,6 +200,17 @@ public sealed class RadeTxStream
     private static volatile float s_cutDb = -6f;
     private static volatile float s_cutLin = MathF.Pow(10f, -6f / 20f);
 
+    /// <summary>RADE mic TX EQ (Ron 2026-12-15): Low shelf 120 Hz, Mid peak 2 kHz, High shelf 5 kHz,
+    /// on the 48 kHz mic after Mic vol, before the meter, VOX, recording and encoder. Static so it
+    /// survives a RADE reopen (V1/V2 switch); set from the Remote window and at start.</summary>
+    public static readonly PlaybackEq MicEq = new();
+
+    public static void ApplyMicEq(bool on, float lowDb, float midDb, float highDb)
+    {
+        MicEq.SetSampleRate(48000);
+        MicEq.ApplySettings(on, lowDb, midDb, highDb);
+    }
+
     private readonly FirDecimator _down = new(3, 7200f / 48000f);
     private readonly FirInterpolator _up = new(6, 3600f / 48000f);
     private readonly short[] _speech;
@@ -330,6 +341,10 @@ public sealed class RadeTxStream
 
     public short Process(short micSample)
     {
+        {
+            float e = MicEq.Process(micSample / 32768f) * 32768f;   /* bypassed when off or flat */
+            micSample = (short)Math.Clamp(MathF.Round(e), -32768f, 32767f);
+        }
         if (_resumeRequested)
         {
             _resumeRequested = false;

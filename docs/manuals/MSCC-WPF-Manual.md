@@ -1070,6 +1070,9 @@ Tone control for the received audio, in Phones and in RADE (the decoded voice). 
 **MIC TX: Mic and Mic vol**  
 The microphone (or, in Digital, the cable output from your program) sent to the radio, and its level. In Remote Phones, Mic vol is your mic level: the main window's Phones Mic Gain is greyed and held at 100.
 
+**Mic EQ (TX): Low, Mid, High** (±12 dB, RADE only)  
+Tone control for your voice going into the RADE encoder, under Mic vol. Low acts below about 300 Hz, Mid around 2 kHz, High from about 5 kHz. Off and at 0 when you start. A boost raises your mic peaks: watch the MIC bar and turn Mic vol down if needed. RADE setups save it.
+
 **Statistics box**  
 A running count of audio packets. drops, underruns and late should stay at or near 0; if they climb, the network is struggling.
 
@@ -1102,7 +1105,9 @@ You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new
 
 **Setting your mic level.** Key up and talk in your normal voice, watching the MIC bar. Your loudest words should reach the grey mark near the right end. Green is good. Amber now and then is fine. If the bar turns red or the line says "Clipping", turn Mic vol down. If the bar never gets near the grey mark, turn Mic vol up. If Mic vol is already at 100, raise the microphone level in Windows Sound settings, under Recording. A level that is far too low makes RADE sound rough or raspy at the other end. So does background noise such as a fan or an air cleaner, because RADE sends it along with your voice.
 
-MSCC saves each over as a recording (what the RADE encoder heard) in the folder rade-tx under %LOCALAPPDATA%\MSCC-NET9, newest 10 kept. Click the MIC line to open it and listen to yourself.
+**Mic EQ (TX).** Under Mic vol, to shape your voice before the encoder, for example less Low for a boomy mic or a little High or Mid for more clarity. Ask the other station how it sounds, and listen to your recordings.
+
+MSCC saves each over as a recording (what the RADE encoder heard, after the Mic EQ) in the folder rade-tx under %LOCALAPPDATA%\MSCC-NET9, newest 10 kept. Click the MIC line to open it and listen to yourself.
 
 **End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. The radio's foot switch does the same, with the Pi servers and with the Windows servers (ms-sdr 3.233 or later): press it again in that half second to stay on the air.
 

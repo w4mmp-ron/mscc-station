@@ -346,6 +346,7 @@ public partial class RemoteAfWindow : Window
                 : $"CAT: not open ({catPort}). Check Settings COM.";
         // EQ: Phones and RADE (own set, Ron 2026-12-08); hidden and off for plain Digital.
         EqPanel.Visibility = digi && !rade ? Visibility.Collapsed : Visibility.Visible;
+        TxEqPanel.Visibility = rade ? Visibility.Visible : Visibility.Collapsed;   // RADE mic TX EQ (12-15)
         MuteCheck.Content = digi && !rade && !local ? "Mute digital play" : "Mute phones";   // RADE = your headset (12.11.6)
         MicVolumeSlider.IsEnabled = true;
         int micPct = SpectrumWaterfallSettings.RemoteMicVolumePercent(digi, rade);
@@ -378,6 +379,10 @@ public partial class RemoteAfWindow : Window
             EqMidSlider.Value = SpectrumWaterfallSettings.RemoteEqMidDb;
             EqHighSlider.Value = SpectrumWaterfallSettings.RemoteEqHighDb;
         }
+        TxEqEnableCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeTxEqEnabled;
+        TxEqLowSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqLowDb;
+        TxEqMidSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqMidDb;
+        TxEqHighSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqHighDb;
         _ready = wasReady;
         ApplyEq();
     }
@@ -561,6 +566,53 @@ public partial class RemoteAfWindow : Window
         PersistSetups();
     }
 
+    // ---- RADE mic TX EQ (Ron 2026-12-15): below Mic vol, RADE only. Shapes the voice before the
+    // RADE encoder (RadeTxStream.MicEq); saved as REMOTE_RADE_TX_EQ* and in RADE setups.
+
+    private void TxEq_Changed(object sender, RoutedEventArgs e) => ApplyTxEq();
+
+    private void TxEqSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => ApplyTxEq();
+
+    private void ApplyTxEq()
+    {
+        if (TxEqLowLabel != null) TxEqLowLabel.Text = DbText(TxEqLowSlider.Value);
+        if (TxEqMidLabel != null) TxEqMidLabel.Text = DbText(TxEqMidSlider.Value);
+        if (TxEqHighLabel != null) TxEqHighLabel.Text = DbText(TxEqHighSlider.Value);
+        if (!_ready || _vm == null || TxEqEnableCheck == null) return;
+        bool on = TxEqEnableCheck.IsChecked == true;
+        float lo = (float)TxEqLowSlider.Value;
+        float mid = (float)TxEqMidSlider.Value;
+        float hi = (float)TxEqHighSlider.Value;
+        RemoteAudio.RadeTxStream.ApplyMicEq(on, lo, mid, hi);
+        if (SpectrumWaterfallSettings.RemoteRadeTxEqEnabled != on || SpectrumWaterfallSettings.RemoteRadeTxEqLowDb != lo ||
+            SpectrumWaterfallSettings.RemoteRadeTxEqMidDb != mid || SpectrumWaterfallSettings.RemoteRadeTxEqHighDb != hi)
+        {
+            SpectrumWaterfallSettings.RemoteRadeTxEqEnabled = on;
+            SpectrumWaterfallSettings.RemoteRadeTxEqLowDb = lo;
+            SpectrumWaterfallSettings.RemoteRadeTxEqMidDb = mid;
+            SpectrumWaterfallSettings.RemoteRadeTxEqHighDb = hi;
+            SaveSettings();
+        }
+        KeepTxEqInCurrentSetup(on, lo, mid, hi);
+    }
+
+    private static string DbText(double v) => v > 0.05 ? $"+{v:0}" : v.ToString("0");
+
+    /// <summary>Like the receive EQ: the RADE setup in use follows the Mic EQ controls.</summary>
+    private void KeepTxEqInCurrentSetup(bool on, float lo, float mid, float hi)
+    {
+        if (_applyingSetup || string.IsNullOrWhiteSpace(_lastSetup)) return;
+        var s = _setups.Find(x => string.Equals(x.Name, _lastSetup, StringComparison.OrdinalIgnoreCase));
+        if (s == null || !(s.Digital && s.Rade)) return;   /* only RADE setups carry it */
+        if (s.HasTxEq && s.TxEqOn == on && s.TxEqLow == lo && s.TxEqMid == mid && s.TxEqHigh == hi) return;
+        s.HasTxEq = true;
+        s.TxEqOn = on;
+        s.TxEqLow = lo;
+        s.TxEqMid = mid;
+        s.TxEqHigh = hi;
+        PersistSetups();
+    }
+
     // ---- Named setups (Ron's 2026-12-02 plan, built 2026-12-04) ----
 
     private List<RemoteAudio.RemoteAudioSetup> _setups = new();
@@ -670,6 +722,14 @@ public partial class RemoteAfWindow : Window
             EqHighSlider.Value = s.EqHigh;
             ApplyEq();
         }
+        if (s.Digital && s.Rade && s.HasTxEq)   /* setups saved before 12.15.2 keep the current Mic EQ */
+        {
+            TxEqEnableCheck.IsChecked = s.TxEqOn;
+            TxEqLowSlider.Value = s.TxEqLow;
+            TxEqMidSlider.Value = s.TxEqMid;
+            TxEqHighSlider.Value = s.TxEqHigh;
+            ApplyTxEq();
+        }
         if (_vm.RemoteAf != null)
         {
             _vm.RemoteAf.PlayVolume = s.PlayVolume / 100f;
@@ -713,6 +773,11 @@ public partial class RemoteAfWindow : Window
             EqLow = noEq ? 0 : (float)EqLowSlider.Value,
             EqMid = noEq ? 0 : (float)EqMidSlider.Value,
             EqHigh = noEq ? 0 : (float)EqHighSlider.Value,
+            HasTxEq = digi && _vm?.RemoteRadeAudio == true,
+            TxEqOn = TxEqEnableCheck.IsChecked == true,
+            TxEqLow = (float)TxEqLowSlider.Value,
+            TxEqMid = (float)TxEqMidSlider.Value,
+            TxEqHigh = (float)TxEqHighSlider.Value,
         };
     }
 
