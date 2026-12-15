@@ -9,11 +9,14 @@ The installer is **not in git**. Download it from the **Releases** page:
 releases stay there for roll-back).
 
 Run the newest **`mscc-net9-R*-install.exe`** (built with Actual Installer) — currently
-**`mscc-net9-R12-15-0-install.exe`** (title bar 12.15.0). Typical deploy folder: **`C:\mscc-net9`**.
+**`mscc-net9-R12-15-1-install.exe`** (title bar 12.15.1). Typical deploy folder: **`C:\mscc-net9`**.
 
 That installer is the **WPF** client plus the Windows servers (versions: see the Software
 Versions Addendum), the PSoC radio firmware, the Black Pill firmware + flash tools, and the keyer
 firmware + update tool.
+
+**Installing over an older MSCC:** start the client once afterwards. It removes the old firmware
+files left by earlier installs, so only the current ones stay in the firmware folders.
 
 **USB driver:** a radio with Black Pill 3.17 or later needs no Zadig: Windows installs its own
 driver (WinUSB) when the radio is plugged in. The PSoC firmware comes as two files of the same

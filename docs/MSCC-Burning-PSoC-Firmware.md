@@ -15,7 +15,7 @@ For radios with the original Cypress PSoC processor: Proficio, Geminus and Ultim
 - The `.hex` file is the whole chip: LOADER and firmware together. Burn it only on a virgin chip.
 - **Pick the folder that matches your radio exactly**, for example Proficio MKII PTT, not ATU. The wrong file loads, but the radio won't work properly.
 
-Each MSCC installer carries the newest firmware for every radio, so you never download it separately.
+Each MSCC installer carries the newest firmware for every radio, so you never download it separately. After installing over an older MSCC, start the client once: it removes the old firmware files, so only the current ones are left.
 
 ## WinUSB or Zadig: which file
 

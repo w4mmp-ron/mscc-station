@@ -125,5 +125,17 @@ foreach ($dst in $psoc.Keys) {
     Write-Host "  $dst\$ver -WinUSB + -Zadig"
 }
 
+# firmware-files.txt: the current firmware files. The WPF client deletes any other .cyacd / .hex
+# / .bin in these folders at start (the installer never removes old files; FirmwareCleanup.cs).
+$fwList = Join-Path $payload 'firmware-files.txt'
+$fwLines = @('# Current firmware files of this release (written by stage.ps1). At start the MSCC client',
+             '# removes any other .cyacd / .hex / .bin in these folders: old files from earlier installs.')
+$fwLines += Get-ChildItem (Join-Path $payload 'PSoC Firmware') -Recurse -File -Include '*.cyacd','*.hex'
+$fwLines += Get-ChildItem (Join-Path $payload 'Black Pill Firmware') -File -Filter '*.bin'
+$fwLines += Get-ChildItem (Join-Path $payload 'Keyer Firmware') -File -Filter '*.hex'
+$fwLines = $fwLines | ForEach-Object { if ($_ -is [IO.FileInfo]) { $_.FullName.Substring($payload.Length).TrimStart('\') } else { $_ } }
+Set-Content -Path $fwList -Value $fwLines -Encoding ascii
+Write-Host "firmware-files.txt: $(($fwLines | Where-Object { $_ -notlike '#*' }).Count) files"
+
 $files = Get-ChildItem $payload -Recurse -File
 Write-Host ("payload: {0} files, {1:N1} MB" -f $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

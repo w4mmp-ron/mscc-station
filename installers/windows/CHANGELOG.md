@@ -2,6 +2,14 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-15-1 — 2026-12-15  (WPF 12.15.1; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
+
+### Fixed
+- **Old firmware files are removed.** The installer never deletes files, so every release left its old PSoC, Black Pill and keyer firmware in `C:\mscc-net9` (for example Black Pill 3.16 to 3.27 next to 3.29, and the plain 3.248 files next to `-WinUSB` / `-Zadig`). The installer now carries a list of the current firmware files (`firmware-files.txt`), and the client deletes any other firmware file in those three folders when it starts. Tools and settings are not touched. After installing over an older MSCC, start the client once.
+
+### Tested
+- On a copy of an installed `C:\mscc-net9`: 46 old files removed, the current firmware and all tools kept; without the list nothing is deleted.
+
 ## R12-15-0 — 2026-12-15  (WPF 12.15.0, same code as 12.14.1; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC firmware: same versions, now two files each)
 
 ### Changed

@@ -50,6 +50,9 @@ public partial class App : Application
         this.DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
 
+        // Old firmware files left by earlier installs (installer never deletes): FirmwareCleanup.cs
+        FirmwareCleanup.Run(AppContext.BaseDirectory);
+
         DebugMonitor.MonitorTextBoxText(" App.OnStartup: creating MainWindow explicitly");
 
         try

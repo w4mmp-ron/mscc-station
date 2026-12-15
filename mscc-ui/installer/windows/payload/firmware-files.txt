@@ -1,0 +1,39 @@
+# Current firmware files of this release (written by stage.ps1). At start the MSCC client
+# removes any other .cyacd / .hex / .bin in these folders: old files from earlier installs.
+PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.156-WinUSB.cyacd
+PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.156-WinUSB.hex
+PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.156-Zadig.cyacd
+PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.156-Zadig.hex
+PSoC Firmware\Geminus-MKII\Geminus-MKII-2.158-WinUSB.cyacd
+PSoC Firmware\Geminus-MKII\Geminus-MKII-2.158-WinUSB.hex
+PSoC Firmware\Geminus-MKII\Geminus-MKII-2.158-Zadig.cyacd
+PSoC Firmware\Geminus-MKII\Geminus-MKII-2.158-Zadig.hex
+PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.239-WinUSB.cyacd
+PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.239-WinUSB.hex
+PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.239-Zadig.cyacd
+PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.239-Zadig.hex
+PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.249-WinUSB.cyacd
+PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.249-WinUSB.hex
+PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.249-Zadig.cyacd
+PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.249-Zadig.hex
+PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.248-WinUSB.cyacd
+PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.248-WinUSB.hex
+PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.248-Zadig.cyacd
+PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.248-Zadig.hex
+PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.239-WinUSB.cyacd
+PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.239-WinUSB.hex
+PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.239-Zadig.cyacd
+PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.239-Zadig.hex
+PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.249-WinUSB.cyacd
+PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.249-WinUSB.hex
+PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.249-Zadig.cyacd
+PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.249-Zadig.hex
+PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.248-WinUSB.cyacd
+PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.248-WinUSB.hex
+PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.248-Zadig.cyacd
+PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.248-Zadig.hex
+Black Pill Firmware\BlackPill-25MHz-3.29-app.bin
+Black Pill Firmware\BlackPill-25MHz-3.29-boot-app.bin
+Black Pill Firmware\bootload-PA8.bin
+Keyer Firmware\Keyer-MCU-app-20261126.hex
+Keyer Firmware\Keyer-MCU-full-20261126.hex

@@ -2565,3 +2565,13 @@ Reading / investigating is fine.
 - Pi mscc 1.0.122 arm64 + armhf + Zero +zero1 both: file by file vs 1.0.121 only control + the 16
   more firmware files (both kinds). ClamAV 28212 clean. V: was not connected: .deb NOT copied there.
 - Docs: Addendum (2 pages), CHANGELOG R12-15-0, both INSTALL.md.
+
+## R12-15-1 (2026-12-15, Ron "cut release")
+
+- Old firmware leftovers in C:\mscc-net9 (installer never deletes; free Actual Installer has no
+  Commands; "uninstall first" would delete init-files\*.ini): stage.ps1 writes
+  payload\firmware-files.txt (37 current firmware files), WPF 12.15.1 FirmwareCleanup.cs deletes any
+  other .cyacd / .hex / .bin in the PSoC, Black Pill and keyer folders at start. Tested on a copy.
+- Windows installer `mscc-net9-R12-15-1-install.exe` 104216258 bytes (list checked inside), Defender
+  clean (defs 12-15). Pi mscc 1.0.122 debs reused from R12-15-0.
+- Docs: Addendum, CHANGELOG R12-15-1, Windows INSTALL.md, Burning PSoC guide, installer README.

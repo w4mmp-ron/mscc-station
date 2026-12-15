@@ -29,6 +29,7 @@ Actual Installer (10.8) project for MSCC on Windows. Replaces building from `C:\
 | factory\ | `worktrees\factory` (stage.ps1) |
 | init-files\, Initialize.bat, Install-MsccServers-AtBoot.bat, mscc-init.exe, mscc-remote.ico | fixed, kept here (from C:\mscc-net9, 2026-11-10) |
 | PSoC Firmware\ (one folder per radio) | newest `<Radio>-<major>.<minor>-WinUSB` and `-Zadig` `.hex/.cyacd` from each `radio-psoc-firmware\<tree>\Release\` (stage.ps1; both must be there; old files in the folder are removed) |
+| firmware-files.txt | written by stage.ps1: the current PSoC, Black Pill and keyer firmware files; at start the WPF client deletes any other firmware file in those folders (the installer never removes old files; `FirmwareCleanup.cs`) |
 | Black Pill Firmware\ (stm32-app-flash, dfu-util, ST-Link scripts + 25 MHz bins) | `firmware-programmers\windows\stm32-flash` + `psoc-replacement-stm32\proficio-stm32f411-25MHz\release` (stage.ps1) |
 | Keyer Firmware\ (keyer-flash.exe, keyer-flash-gui.exe + newest Keyer-MCU-app / -full-<date>.hex) | `firmware-programmers\windows\keyer-flash` (built by `firmware-programmers\keyer-flash\build-exe.cmd`) + `keyer-buffer\Release` (stage.ps1). Start-menu shortcut "Keyer Firmware Update" in MSCC.aip |
 
