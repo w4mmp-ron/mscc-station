@@ -1,6 +1,9 @@
 # build-ultimus.py work copies (Ultimus builds made from the Proficio trees)
 _ultimus-build/
 
+# build-zadig.py work copies ("-Zadig" builds, no MS OS descriptors)
+_zadig-build/
+
 # PSoC Creator per-user settings (<project>.cyprj.<user>, <workspace>.cywrk.<user>)
 *.n8vet
 

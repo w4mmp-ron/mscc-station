@@ -26,6 +26,10 @@
 
 uint8 USBFS_InitNoDataControlTransfer(void);   // USBFS_pvt.h (4.248: 0x15 clear has no data)
 
+/* ZADIG is defined only by build-zadig.py (the "-Zadig" files, for the libusb-win32 driver
+ * installed by Zadig, e.g. for HDSDR): no MS OS descriptors, USB as before the WinUSB
+ * version. The normal Creator build (the "-WinUSB" files) has the code below. */
+#ifndef ZADIG
 /* 4.249 no Zadig: MS OS 1.0 descriptors, so Windows binds its own WinUSB driver to interface 0
  * (control) on plug-in. The audio interfaces (1-3) keep the Windows audio driver. Same interface
  * GUID as the Black Pill (3.17+). Vendor code = USBFS_GET_EXTENDED_CONFIG_DESCRIPTOR (0x01, the
@@ -65,6 +69,7 @@ static const uint8 CYCODE msos_properties[146] = {
     MSOS_U16('9'), MSOS_U16('A'), MSOS_U16('7'), MSOS_U16('1'), MSOS_U16('8'), MSOS_U16('2'),
     MSOS_U16('C'), MSOS_U16('}'), MSOS_U16(0x00), MSOS_U16(0x00)
 };
+#endif /* !ZADIG */
 #define PPM_INT 0
 #define PPM_DEC 1
 #define PPM_INT_RECEIVED 0x01
@@ -124,6 +129,7 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
     {
         switch (reqCmd)
         {
+#ifndef ZADIG
             /* 4.249 no Zadig: Windows read string 0xEE ("MSFT100", vendor code 0x01, TopDesign
              * USBFS "Microsoft OS String" ticked) and now asks for the MS OS 1.0 descriptors:
              * wIndex 4 = compatible ID (interface 0 -> WINUSB), wIndex 5 = interface 0 properties
@@ -140,6 +146,7 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                     requestHandled  = USBFS_InitControlRead();
                 }
                 break;
+#endif /* !ZADIG */
 
             case 0x00: // CMD_GET_VERSION
                 *(uint16*)&result = FIRMWARE_VERSION;

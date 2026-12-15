@@ -72,7 +72,8 @@ both sides in the same release:
 
 0. **Windows servers and PSoC firmware are ours (Ron 2026-12-11, from R12-11-0):** the Windows
    servers are built from `mscc-ui/windows-work-tree`, the PSoC firmware from `radio-psoc-firmware`
-   (newest build of each tree moved from `Test/` to `Release/` when it ships). Stew's builds in his
+   (each tree's `Release/` holds the newest version as `-WinUSB` and `-Zadig` files; after a
+   Creator build run `python radio-psoc-firmware/build-zadig.py all`, see its README). Stew's builds in his
    repo (https://github.com/N8VET/multus-mscc) are no longer taken. How-to: `rpi/CLAUDE.md`. Never
    take the original (stock) firmware. The release notes and the Addendum say which parts changed
    or "unchanged", and which firmware is not yet tested on a radio.

@@ -1,6 +1,6 @@
 # Burning PSoC Radio Firmware
 
-2026-11-24
+2026-12-15
 
 For radios with the original Cypress PSoC processor: Proficio, Geminus and Ultimus, Legacy and MKII. A radio fitted with a Black Pill uses **MSCC Burning Black Pill Firmware** instead.
 
@@ -8,14 +8,26 @@ For radios with the original Cypress PSoC processor: Proficio, Geminus and Ultim
 
 | Burn | When | Tool | File |
 | --- | --- | --- | --- |
-| **Update** | The radio already has its LOADER (every shipped radio) | USB cable and the boot shunt | `<Radio>-<version>.cyacd` |
-| **Virgin PSoC** | A new chip, or one whose LOADER is gone | MiniProg3 and PSoC Programmer (Windows only) | `<Radio>-<version>.hex` |
+| **Update** | The radio already has its LOADER (every shipped radio) | USB cable and the boot shunt | `<Radio>-<version>-WinUSB.cyacd` or `-Zadig.cyacd` |
+| **Virgin PSoC** | A new chip, or one whose LOADER is gone | MiniProg3 and PSoC Programmer (Windows only) | `<Radio>-<version>-WinUSB.hex` or `-Zadig.hex` |
 
 - The `.cyacd` file is the radio firmware only. It needs the LOADER (the PSoC's bootloader), and an update never changes the LOADER.
 - The `.hex` file is the whole chip: LOADER and firmware together. Burn it only on a virgin chip.
 - **Pick the folder that matches your radio exactly**, for example Proficio MKII PTT, not ATU. The wrong file loads, but the radio won't work properly.
 
 Each MSCC installer carries the newest firmware for every radio, so you never download it separately.
+
+## WinUSB or Zadig: which file
+
+Every firmware comes as two files with the same version number. They differ only in the Windows USB driver the radio uses.
+
+| File | Windows driver | Pick it when |
+| --- | --- | --- |
+| `-WinUSB` | Windows' own driver, installs itself when the radio is plugged in | You use MSCC. This is the normal choice. |
+| `-Zadig` | libusb-win32, installed with Zadig | You also use a program that needs the Zadig driver, such as HDSDR. |
+
+- **Don't mix them on Windows.** The `-WinUSB` firmware on a PC that still has the Zadig driver stops answering in CW. Moving to `-WinUSB`: remove the Zadig driver (**Remove the Zadig driver** below).
+- **Raspberry Pi and Ubuntu:** either file works. Pick `-WinUSB`, unless the radio is also used on a Windows PC with the Zadig driver.
 
 ## Before you start
 
@@ -50,15 +62,15 @@ No Zadig is needed: the updater uses a driver that comes with Windows. Don't run
 
 1. Put the radio in LOADER mode (see **Before you start**).
 2. Run `bootloader.exe`. Wait until **USB HID State** shows **Connected**. Leave Vendor ID `4b4`, Product ID `b71d` and the Security Key as they are.
-3. Click **Load File**, open `C:\mscc-net9\PSoC Firmware\<your radio>\` and pick the `.cyacd` file.
+3. Click **Load File**, open `C:\mscc-net9\PSoC Firmware\<your radio>\` and pick the `-WinUSB.cyacd` file (`-Zadig.cyacd` if you keep the Zadig driver, see **WinUSB or Zadig**).
 4. Click **Program**. The Status Log says **Bootload successful !!**.
 5. Power off, take the shunt off the boot pins, and power on.
 6. Start MSCC and connect. The title bar shows the new **FW** number.
-7. If this PC has the Zadig driver, remove it once (next section).
+7. With the `-WinUSB` file: if this PC has the Zadig driver, remove it once (next section).
 
 ### Remove the Zadig driver (once per PC)
 
-The PSoC firmware in this release needs no Zadig: Windows installs its own driver (WinUSB) when the radio is plugged in. If the Zadig driver is still on the PC, the radio stops answering in CW. Remove it after the update:
+Only for the `-WinUSB` firmware. It needs no Zadig: Windows installs its own driver (WinUSB) when the radio is plugged in. If the Zadig driver is still on the PC, the radio stops answering in CW. Remove it after the update:
 
 1. Close MSCC.
 2. Open Device Manager (right-click the Start button, then **Device Manager**).
@@ -75,11 +87,11 @@ This is factory work. You need a **MiniProg3** and Cypress (Infineon) **PSoC Pro
 
 1. Connect the MiniProg3 to the radio's PSoC programming header and to the PC.
 2. Open PSoC Programmer and select the MiniProg3 under **Port Selection**.
-3. Click **File Load** and pick `C:\mscc-net9\PSoC Firmware\<your radio>\<Radio>-<version>.hex`.
+3. Click **File Load** and pick `C:\mscc-net9\PSoC Firmware\<your radio>\<Radio>-<version>-WinUSB.hex` (or `-Zadig.hex`, see **WinUSB or Zadig**).
 4. Click **Program**, and wait for it to finish and verify.
 5. Disconnect the MiniProg3, power the radio off and on, and connect with MSCC. The title bar shows the **FW** number.
 
-From then on, updates go over USB with the `.cyacd` file.
+From then on, updates go over USB with the `.cyacd` file of the same kind.
 
 ## Raspberry Pi
 
@@ -96,13 +108,13 @@ Stop the servers first: menu **MSCC Stop**, or `mscc stop`.
 
 1. Put the radio in LOADER mode (see **Before you start**).
 2. Menu **MSCC → Firmware Upload**.
-3. **Load File** opens in the firmware folder. Pick your radio's `.cyacd` file.
+3. **Load File** opens in the firmware folder. Pick your radio's `-WinUSB.cyacd` file (see **WinUSB or Zadig**).
 4. Wait for **Connected**, then click **Program**.
 5. Power off, take the shunt off the boot pins, and power on. Start the servers and check the **FW** number in the client.
 
 Command line:
 ```
-psoc-bootloader /usr/share/mscc/firmware/<Radio>/<Radio>-<version>.cyacd
+psoc-bootloader /usr/share/mscc/firmware/<Radio>/<Radio>-<version>-WinUSB.cyacd
 ```
 
 ### Virgin PSoC
@@ -128,7 +140,8 @@ Stop the servers first (`mscc stop`), then follow the **Raspberry Pi** steps abo
 | The LED doesn't blink LOADER | The shunt is on the wrong pins. Power off, move it, power on. |
 | The updater never shows **Connected** | Check the USB cable and the LOADER blink. On Windows, don't run Zadig while in LOADER. |
 | The radio doesn't work after the update | Check you used the folder for your exact radio, and update again with the right file. |
-| After the update the radio stops answering in CW (Windows) | Remove the Zadig driver (**Remove the Zadig driver** above). |
+| After the update the radio stops answering in CW (Windows) | `-WinUSB` firmware with the Zadig driver still on the PC. Remove the Zadig driver (**Remove the Zadig driver** above), or update with the `-Zadig` file. |
+| HDSDR or another program can't find the radio (Windows) | It needs the Zadig driver: update with the `-Zadig` file and install the driver with Zadig. |
 | An update stopped part way | Run it again. An update never changes the LOADER, so the radio can always take a new one. |
 | No LOADER blink at all, even with the shunt right | The LOADER may be gone. The chip needs the virgin burn with a MiniProg3. |
 

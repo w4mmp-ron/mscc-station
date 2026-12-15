@@ -34,8 +34,9 @@ every pull. Newest first. Detailed write-ups for Ron go in `.mscc-coord/NOTE-FOR
   **Since 11-02:** one tree per family, `Proficio-Ultimus-Legacy/`, `Proficio-Ultimus-MKII-PTT/`,
   `Proficio-Ultimus-MKII-ATU/` (Creator projects keep their `Proficio-*` names); the separate
   `Ultimus-*` trees are deleted. Releases go to each tree's `Release\` as
-  `<Radio>-<major>.<minor>.cyacd/.hex` (Proficio from the Creator post-build via `copy-release.bat`
-  -> `copy-release.py`, Ultimus from `build-ultimus.bat`); never overwritten (a different build of
+  `<Radio>-<major>.<minor>-WinUSB.cyacd/.hex` (Proficio from the Creator post-build via `copy-release.bat`
+  -> `copy-release.py`, Ultimus from `build-ultimus.bat`) plus `-Zadig` of the same version from
+  `build-zadig.py` (since 2026-12-15; older builds have no suffix); never overwritten (a different build of
   the same version becomes `-b2`). **Bump FIRMWARE_VERSION_MINOR for every test build.** Geminus
   trees use the same `copy-release.bat` post-build (folders `Geminus-MKII\release`, `Geminus-Legacy\release`). Old
   top-level `release\` = archive. Post-build lines use the full path (`${ProjDir}` fails).

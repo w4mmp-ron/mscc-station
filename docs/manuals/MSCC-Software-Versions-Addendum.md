@@ -40,7 +40,7 @@ update it (Operator's Guide, Chapter 3).
 |---|---|---|
 | Proficio Legacy | 1.239 | **untested** |
 | Geminus MKII | 2.158 | **untested** |
-| Proficio MKII PTT | 3.248 | tested, Windows + Pi (receive, transmit, CW) |
+| Proficio MKII PTT | 3.248 | tested, Windows + Pi (receive, transmit, CW, CW carrier) |
 | Proficio MKII ATU | 4.249 | **untested** |
 | Geminus Legacy | 5.156 | **untested** |
 | Ultimus Legacy | 6.239 | **untested** |
@@ -49,7 +49,7 @@ update it (Operator's Guide, Chapter 3).
 | Black Pill board (any radio) | 3.29 (no Zadig) | tested (Proficio MKII), Pi + Windows |
 | Black Pill bootloader | 2026-11-16 (WinUSB in flash mode) | tested on the Pi |
 
-New in the PSoC images: no Zadig (WinUSB) and the stored CW carrier. **Windows:** after the update, remove the Zadig driver once (Burning PSoC Firmware guide); left on, the radio stops answering in CW. Files: `C:\mscc-net9\PSoC Firmware\` and `Black Pill Firmware\`; Pi `/usr/share/mscc/firmware/`.
+New in the PSoC images: no Zadig (WinUSB) and the stored CW carrier. Each version comes as two files: `-WinUSB` (normal, Windows' own driver) and `-Zadig` (for programs that need the Zadig driver, such as HDSDR). **Windows, `-WinUSB`:** after the update, remove the Zadig driver once (Burning PSoC Firmware guide); left on, the radio stops answering in CW. Files: `C:\mscc-net9\PSoC Firmware\` and `Black Pill Firmware\`; Pi `/usr/share/mscc/firmware/`.
 
 ## Keyer (MKII daughter board)
 

@@ -228,24 +228,28 @@ for entry in "${FW_RADIOS[@]}"; do
   radio="${entry%%:*}"
   winfolder="${entry##*:}"
   need_dir "$FW_SRC/$winfolder"
-  shopt -s nullglob
-  cy=( "$FW_SRC/$winfolder"/*-[0-9]*.[0-9]*.cyacd )
-  hx=( "$FW_SRC/$winfolder"/*-[0-9]*.[0-9]*.hex )
-  shopt -u nullglob
-  if [[ ${#cy[@]} -ne 1 || ${#hx[@]} -ne 1 ]]; then
-    echo "ERROR: firmware $radio needs one versioned .cyacd and one .hex in $winfolder (got ${#cy[@]}/${#hx[@]})" >&2
-    exit 1
-  fi
-  [[ "$(basename "${cy[0]}" .cyacd)" == "$(basename "${hx[0]}" .hex)" ]] || {
-    echo "ERROR: firmware $radio cyacd/hex version mismatch" >&2
-    exit 1
-  }
+  # Two files of the same version since 2026-12-15: -WinUSB and -Zadig (USB driver on Windows
+  # only; Linux works with either). Both are shipped, like the Windows installer.
   mkdir -p "$PKG/usr/share/mscc/firmware/$radio"
-  install -m 644 "${cy[0]}" "${hx[0]}" "$PKG/usr/share/mscc/firmware/$radio/"
-  echo "  firmware:    $radio $(basename "${cy[0]}" .cyacd)"
-  fw_count=$((fw_count + 2))
+  for v in WinUSB Zadig; do
+    shopt -s nullglob
+    cy=( "$FW_SRC/$winfolder"/*-[0-9]*.[0-9]*-$v.cyacd )
+    hx=( "$FW_SRC/$winfolder"/*-[0-9]*.[0-9]*-$v.hex )
+    shopt -u nullglob
+    if [[ ${#cy[@]} -ne 1 || ${#hx[@]} -ne 1 ]]; then
+      echo "ERROR: firmware $radio needs one versioned -$v .cyacd and .hex in $winfolder (got ${#cy[@]}/${#hx[@]})" >&2
+      exit 1
+    fi
+    [[ "$(basename "${cy[0]}" .cyacd)" == "$(basename "${hx[0]}" .hex)" ]] || {
+      echo "ERROR: firmware $radio -$v cyacd/hex version mismatch" >&2
+      exit 1
+    }
+    install -m 644 "${cy[0]}" "${hx[0]}" "$PKG/usr/share/mscc/firmware/$radio/"
+    echo "  firmware:    $radio $(basename "${cy[0]}" .cyacd)"
+    fw_count=$((fw_count + 2))
+  done
 done
-[[ "$fw_count" -eq 16 ]] || { echo "ERROR: expected 16 firmware files, got $fw_count" >&2; exit 1; }
+[[ "$fw_count" -eq 32 ]] || { echo "ERROR: expected 32 firmware files, got $fw_count" >&2; exit 1; }
 
 # Black Pill (STM32F411, 25 MHz board) firmware -> /usr/share/mscc/firmware/black-pill/
 BP_SRC="$WIN_PAYLOAD/Black Pill Firmware"

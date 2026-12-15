@@ -89,7 +89,9 @@ $kFull = 'Keyer-MCU-full-' + ($kApp.Name -replace $kRx, '$1') + '.hex'
 foreach ($n in $kApp.Name, $kFull) {
     Copy-Item (Join-Path $kRel $n) $kf -Force; Write-Host "  $n" }
 
-# PSoC firmware: newest <Radio>-<major>.<minor>.hex/.cyacd from each tree's Release\
+# PSoC firmware: newest <Radio>-<major>.<minor>-WinUSB and -Zadig .hex/.cyacd from each tree's
+# Release\ (two files of the same version since 2026-12-15: WinUSB = Windows' own driver, Zadig =
+# libusb-win32 for HDSDR etc.; see radio-psoc-firmware\README.md)
 $psocSrc = Join-Path $wtRoot 'radio-psoc-firmware'
 $psocDst = Join-Path $payload 'PSoC Firmware'
 $psoc = [ordered]@{   # payload folder = tree, file prefix
@@ -105,18 +107,22 @@ $psoc = [ordered]@{   # payload folder = tree, file prefix
 Write-Host "PSoC firmware ($psocSrc)"
 foreach ($dst in $psoc.Keys) {
     $tree, $prefix = $psoc[$dst]
-    $rx = '^' + [regex]::Escape($prefix) + '-(\d+)\.(\d+)\.hex$'
-    $hex = Get-ChildItem (Join-Path $psocSrc "$tree\Release") -Filter '*.hex' |
+    $rel = Join-Path $psocSrc "$tree\Release"
+    $rx = '^' + [regex]::Escape($prefix) + '-(\d+)\.(\d+)-WinUSB\.hex$'
+    $hex = Get-ChildItem $rel -Filter '*.hex' |
            Where-Object { $_.Name -match $rx } |
            Sort-Object { [int]($_.Name -replace $rx,'$1') }, { [int]($_.Name -replace $rx,'$2') } |
            Select-Object -Last 1
-    if (-not $hex) { Write-Warning "no versioned firmware for $dst in $tree\Release"; continue }
-    $cyacd = Join-Path $hex.DirectoryName ($hex.BaseName + '.cyacd')
+    if (-not $hex) { Write-Warning "no versioned -WinUSB firmware for $dst in $tree\Release"; continue }
+    $ver = $hex.BaseName -replace '-WinUSB$',''
+    $files = foreach ($v in 'WinUSB','Zadig') { foreach ($e in '.hex','.cyacd') { Join-Path $rel "$ver-$v$e" } }
+    $missing = $files | Where-Object { -not (Test-Path $_) }
+    if ($missing) { Write-Warning "missing for ${dst}: $($missing -join ', ') (python build-zadig.py)"; continue }
     $d = Join-Path $psocDst $dst
     New-Item -ItemType Directory -Force $d | Out-Null
     Get-ChildItem $d -File -Force | Remove-Item -Force
-    Copy-Item $hex.FullName, $cyacd $d -Force
-    Write-Host "  $dst\$($hex.BaseName)"
+    Copy-Item $files $d -Force
+    Write-Host "  $dst\$ver -WinUSB + -Zadig"
 }
 
 $files = Get-ChildItem $payload -Recurse -File

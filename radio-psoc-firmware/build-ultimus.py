@@ -130,6 +130,19 @@ def build(key):
     for src in app_sources(work, proj):
         c51(src, os.path.splitext(src)[0], work, ["DF(ULTIMUS)"])
 
+    out_cyacd, out_hex = link_and_hex(work, proj)
+
+    _, minor = copy_release.firmware_version(os.path.join(src_cydsn, "basic-plus.h"), ultimus=True)
+    rel = os.path.join(HERE, tree, "Release")
+    used = copy_release.place({".cyacd": out_cyacd, ".hex": out_hex}, rel,
+                              "%s-%d.%d%s" % (name, major, minor,
+                                              copy_release.usb_suffix(src_cydsn)))
+    print("OK: %s -> %s\\Release\\%s.cyacd / .hex" % (name, tree, used))
+
+
+def link_and_hex(work, proj):
+    """Link the objects in work (a .cydsn copy) and make <proj>.cyacd / .hex in its Debug folder,
+    with the same tools and options Creator uses. Returns (cyacd path, hex path)."""
     print("--- LX51 / OHx51 / elf / entry address")
     run([os.path.join(KEIL, "LX51.exe"), "@" + os.path.join(DBG, "keilLinkCmds.lnp")], work)
     dbg_abs = os.path.join(work, DBG)
@@ -161,12 +174,7 @@ def build(key):
     for f in (out_cyacd, out_hex):
         if not os.path.isfile(f):
             fail("CyHexTool made no %s" % f)
-
-    _, minor = copy_release.firmware_version(os.path.join(src_cydsn, "basic-plus.h"), ultimus=True)
-    rel = os.path.join(HERE, tree, "Release")
-    used = copy_release.place({".cyacd": out_cyacd, ".hex": out_hex}, rel,
-                              "%s-%d.%d" % (name, major, minor))
-    print("OK: %s -> %s\\Release\\%s.cyacd / .hex" % (name, tree, used))
+    return out_cyacd, out_hex
 
 
 def main():

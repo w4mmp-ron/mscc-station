@@ -13,6 +13,8 @@ major when there is an #ifdef ULTIMUS switch) and copies
 to
     <Tree>\Release\<ReleaseName>-<major>.<minor>.cyacd / .hex
 e.g. Proficio-Ultimus-MKII-ATU\Release\Proficio-MKII-ATU-4.244.cyacd
+Builds with the MS OS descriptors (WinUSB, 3.248 and later) get "-WinUSB" at the end, e.g.
+Proficio-MKII-PTT-3.248-WinUSB.cyacd; build-zadig.py makes the "-Zadig" files of the same version.
 
 A release is never overwritten with different contents: if <name>-4.244.cyacd already exists and
 differs, the new build is saved as <name>-4.244-b2 (b3, ...) and you are told to bump
@@ -52,6 +54,14 @@ def firmware_version(header_path, ultimus=False):
     if not m or not n:
         fail("no FIRMWARE_VERSION_MAJOR / _MINOR in %s" % header_path)
     return int(m.group(1)), int(n.group(1))
+
+
+def usb_suffix(cydsn):
+    """'-WinUSB' when the build has the MS OS descriptors (Generated_Source USBFS.h defines
+    USBFS_ENABLE_MSOS_STRING: Windows binds WinUSB itself), else '' (older firmware, Zadig only).
+    The '-Zadig' files of the same version come from build-zadig.py. 2026-12-15."""
+    t = open(os.path.join(cydsn, "Generated_Source", "PSoC3", "USBFS.h")).read()
+    return "-WinUSB" if re.search(r"^#define\s+USBFS_ENABLE_MSOS_STRING\b", t, re.M) else ""
 
 
 def place(files, dest_dir, base):
@@ -95,7 +105,7 @@ def main():
         if not os.path.isfile(f):
             fail("missing %s: build the project in PSoC Creator first" % f)
         files[ext] = f
-    base = "%s-%d.%d" % (rname, major, minor)
+    base = "%s-%d.%d%s" % (rname, major, minor, usb_suffix(cydsn))
     name = place(files, os.path.join(root, "Release"), base)
     print("OK: %s\\Release\\%s.cyacd / .hex" % (tree, name))
 

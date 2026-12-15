@@ -27,8 +27,9 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
   first. Stew's Windows servers (his N8VET/multus-mscc releases) are no longer taken. Before
   R12-11-0 they were (rules of 2026-12-04, see git history).
 - **PSoC firmware = ours since R12-11-0 (Ron 2026-12-11, "using our servers and firmware"):** the
-  newest build of each tree goes from `<tree>/Test/` to `<tree>/Release/` when a release ships it;
-  stage.ps1 takes the newest per radio into the payload and the Pi .deb takes it from there.
+  newest build of each tree is in `<tree>/Release/` as two files of the same version,
+  `-WinUSB` (Creator build) and `-Zadig` (`build-zadig.py`) (2026-12-15; `Test/` folders removed);
+  stage.ps1 takes both of the newest per radio into the payload and the Pi .deb takes both from there.
   R12-11-0 shipped the no-Zadig builds (PTT 3.248 / Ultimus 8.248, ATU 4.249 / 7.249, Legacy
   1.239 / 6.239, Geminus MKII 2.158, Geminus Legacy 5.156), not yet tested on a radio. Never take
   `original/` (stock firmware). Before R12-11-0 the PSoC firmware was always Stew's.

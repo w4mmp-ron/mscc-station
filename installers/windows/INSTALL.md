@@ -16,10 +16,11 @@ Versions Addendum), the PSoC radio firmware, the Black Pill firmware + flash too
 firmware + update tool.
 
 **USB driver:** a radio with Black Pill 3.17 or later needs no Zadig: Windows installs its own
-driver (WinUSB) when the radio is plugged in. The PSoC firmware in this release (for example 3.248)
-does the same; a PC that has the Zadig driver must remove it after the firmware update (Burning
-PSoC Firmware guide, "Remove the Zadig driver"). Older PSoC firmware and older Black Pill
-firmware still need the Zadig driver once per PC (Operator's Guide 2.4).
+driver (WinUSB) when the radio is plugged in. The PSoC firmware comes as two files of the same
+version: `-WinUSB` does the same (a PC that has the Zadig driver must remove it after the firmware
+update: Burning PSoC Firmware guide, "Remove the Zadig driver"); `-Zadig` keeps the Zadig driver,
+for programs that need it, such as HDSDR. Older PSoC firmware, the `-Zadig` files and older Black
+Pill firmware need the Zadig driver once per PC (Operator's Guide 2.4).
 
 Factory calibration tables are installed next to the servers (`C:\mscc-net9\factory\`). The
 radio keeps its own calibration (firmware with the calibration store); the client says at
