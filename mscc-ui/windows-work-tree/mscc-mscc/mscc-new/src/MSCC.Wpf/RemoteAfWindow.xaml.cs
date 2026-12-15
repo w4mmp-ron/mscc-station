@@ -520,6 +520,10 @@ public partial class RemoteAfWindow : Window
 
     private void ApplyEq()
     {
+        // dB numbers right of the sliders, like the Mic EQ (Ron 2026-12-15)
+        if (EqLowLabel != null) EqLowLabel.Text = DbText(EqLowSlider.Value);
+        if (EqMidLabel != null) EqMidLabel.Text = DbText(EqMidSlider.Value);
+        if (EqHighLabel != null) EqHighLabel.Text = DbText(EqHighSlider.Value);
         if (!_ready || _vm?.RemoteAf == null) return;
         bool digi = _vm.RemoteDigitalAudio;
         bool rade = digi && _vm.RemoteRadeAudio;

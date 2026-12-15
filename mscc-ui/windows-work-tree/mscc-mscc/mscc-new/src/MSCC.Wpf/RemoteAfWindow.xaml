@@ -165,28 +165,34 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Low" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
                     <Slider x:Name="EqLowSlider" Grid.Column="1" Minimum="-12" Maximum="12" Value="0" SmallChange="1" LargeChange="3" PreviewMouseWheel="Slider_PreviewMouseWheel"
-                            ValueChanged="EqSlider_Changed"/>
+                            IsSnapToTickEnabled="True" TickFrequency="1" Margin="4,0" ValueChanged="EqSlider_Changed"/>
+                    <TextBlock x:Name="EqLowLabel" Grid.Column="2" Text="0" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Mid" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
                     <Slider x:Name="EqMidSlider" Grid.Column="1" Minimum="-12" Maximum="12" Value="0" SmallChange="1" LargeChange="3" PreviewMouseWheel="Slider_PreviewMouseWheel"
-                            ValueChanged="EqSlider_Changed"/>
+                            IsSnapToTickEnabled="True" TickFrequency="1" Margin="4,0" ValueChanged="EqSlider_Changed"/>
+                    <TextBlock x:Name="EqMidLabel" Grid.Column="2" Text="0" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                 </Grid>
                 <Grid Margin="0,0,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="High" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
                     <Slider x:Name="EqHighSlider" Grid.Column="1" Minimum="-12" Maximum="12" Value="0" SmallChange="1" LargeChange="3" PreviewMouseWheel="Slider_PreviewMouseWheel"
-                            ValueChanged="EqSlider_Changed"/>
+                            IsSnapToTickEnabled="True" TickFrequency="1" Margin="4,0" ValueChanged="EqSlider_Changed"/>
+                    <TextBlock x:Name="EqHighLabel" Grid.Column="2" Text="0" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
                 </Grid>
                 </StackPanel>
             </StackPanel>

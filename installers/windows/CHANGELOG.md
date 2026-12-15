@@ -2,6 +2,17 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-15-2 — 2026-12-15  (WPF 12.15.2; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
+
+### Added
+- **RADE Mic EQ (TX):** in the Remote window, under Mic vol (RADE only): Low (below about 300 Hz), Mid (around 2 kHz) and High (from about 5 kHz), each -12 to +12 dB, off by default. It shapes your voice before the RADE encoder; the MIC bar, VOX and the per-over recordings see the EQ'd voice. RADE setups save it. A boost raises the mic peaks: watch the MIC bar and lower Mic vol if needed.
+
+### Changed
+- **Playback EQ** sliders look like the Mic EQ: a little shorter, with the dB value at the right, in 1 dB steps.
+
+### Tested
+- Mic EQ response measured offline with test tones: off or flat 0.0 dB; +6 dB gives 6.0 dB at 2 kHz (Mid), 5.5 dB at 50 Hz (Low), 4.4 dB at 7 kHz (High). One RADE over checked with the EQ ticked at flat. Not yet tested with a boost on the air.
+
 ## R12-15-1 — 2026-12-15  (WPF 12.15.1; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
 
 ### Fixed

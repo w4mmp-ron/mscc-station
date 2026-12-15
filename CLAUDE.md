@@ -129,7 +129,11 @@ both sides in the same release:
    Windows installer, the Pi (arm64) `mscc` .deb and the Pi Zero 2 W
    `mscc_<ver>+zero<N>` .deb, and the 32-bit .debs (one release, see the top of this checklist). No Avalonia files (Ron 2026-11-30). The top release is always the complete current set. Notes start with a short **version table** (each package, its version, changed or
    unchanged), then what changed, then **"Downloads: which file do I need?"** (one line per file, what
-   computer it's for), then the links:
+   computer it's for), then the links. **Then "Earlier releases" (Ron 2026-12-15):** the "What
+   changed" of every earlier release, newest first, carried forward from the previous release's
+   notes, so users keep the whole history although only two releases stay on GitHub. GitHub caps
+   the notes at 125,000 characters: when they get near it, cut the oldest and link to
+   `installers/windows/CHANGELOG.md` for the rest. Links:
    [Windows install guide](https://github.com/w4mmp-ron/mscc-station/blob/main/installers/windows/INSTALL.md) ·
    [Raspberry Pi install guide](https://github.com/w4mmp-ron/mscc-station/blob/main/installers/rpi/INSTALL.md) ·
    [Software versions (PDF)](https://github.com/w4mmp-ron/mscc-station/blob/main/docs/manuals/MSCC-Software-Versions-Addendum.pdf) ·

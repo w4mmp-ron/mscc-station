@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.14.1. Draft, 2026-12-14.
+Client version 12.15.2. Draft, 2026-12-15.
 
 <div style="page-break-after: always"></div>
 
@@ -1064,7 +1064,7 @@ Silences the audio here without stopping it.
 **Monitor at radio**  
 Keeps the speaker at the radio's computer playing while you operate remotely. Off by default.
 
-**Playback EQ: Low, Mid, High** (±12 dB)  
+**Playback EQ: Low, Mid, High** (±12 dB, the number at the right)  
 Tone control for the received audio, in Phones and in RADE (the decoded voice). RADE keeps its own EQ settings, so changing them does not change Phones. High lifts the treble from about 5 kHz. Not shown in plain Digital, so your digital program gets the audio unchanged. **Reset EQ** sets all three to 0.
 
 **MIC TX: Mic and Mic vol**  

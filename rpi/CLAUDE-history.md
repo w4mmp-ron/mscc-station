@@ -2575,3 +2575,13 @@ Reading / investigating is fine.
 - Windows installer `mscc-net9-R12-15-1-install.exe` 104216258 bytes (list checked inside), Defender
   clean (defs 12-15). Pi mscc 1.0.122 debs reused from R12-15-0.
 - Docs: Addendum, CHANGELOG R12-15-1, Windows INSTALL.md, Burning PSoC guide, installer README.
+
+## R12-15-2 (2026-12-15, Ron "commit and push it. cut release")
+
+- WPF 12.15.2: RADE Mic EQ (TX) under Mic vol (RadeTxStream.MicEq, 120 Hz / 2 kHz / 5 kHz, +-12 dB,
+  ini REMOTE_RADE_TX_EQ*, RADE setups fields 12-15), Playback EQ sliders with dB values (as Mic EQ).
+  Mic EQ itself was pushed earlier in 9a0a668e. Client built once as 12.15.2 (nocopy, --no-incremental).
+- Windows installer `mscc-net9-R12-15-2-install.exe` 104218134 bytes, Defender clean (defs 12-15).
+  Pi mscc 1.0.122 debs reused from R12-15-0.
+- Release notes now carry "Earlier releases" (rule added to CLAUDE.md step 5).
+- Docs: Addendum, CHANGELOG R12-15-2, Windows INSTALL.md, WPF manual + PDF.
