@@ -27,6 +27,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>mscc-icon-1.ico</ApplicationIcon>
+    <!-- No "+<git hash>" on the product version: the installer title shows it (AF5Z, 12-15-2026) -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Client product version: month.day.iteration (see IncrementClientVersion target) -->
     <ClientVersionFile>$(MSBuildProjectDirectory)\ClientVersion.txt</ClientVersionFile>
     <ClientVersionScript>$(MSBuildProjectDirectory)\bump-client-version.ps1</ClientVersionScript>
