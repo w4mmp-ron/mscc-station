@@ -71,6 +71,8 @@ public partial class MainWindow : Window
             // Replaces Initialize.bat for normal installs.
             bool wasFirstRun = ConfigBootstrap.IsLikelyFirstRun();
             int seeded = ConfigBootstrap.SeedMissingConfigFiles();
+            // Old short audio names ("Speakers") -> full device names, before servers start (12.15.4).
+            var audioNameLog = AudioDeviceConfig.UpgradeShortNames();
 
             // Restore last window position/size/state from MSCC_Client.ini
             RestoreWindowPlacement();
@@ -99,6 +101,8 @@ public partial class MainWindow : Window
             {
                 if (seeded > 0)
                     vm.MonitorTextBoxText($" Config seed: copied {seeded} template file(s) into %LocalAppData%\\MSCC-NET9");
+                foreach (string line in audioNameLog)
+                    vm.MonitorTextBoxText(" " + line);
                 vm.RefreshSetupStatus();
                 vm.TimeDisplayOn = SpectrumWaterfallSettings.TimeDisplayOn;
                 vm.BacklightPercent = SpectrumWaterfallSettings.BacklightPercent;

@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.15.3. Draft, 2026-12-15.
+Client version 12.15.4. Draft, 2026-12-15.
 
 <div style="page-break-after: always"></div>
 
@@ -863,6 +863,8 @@ Looks for audio devices again, for example after plugging in a headset.
 
 **Apply**  
 Saves your choices. Changing a list also saves.
+
+Each choice is saved by the device's full name as listed (Windows cuts it at 31 characters), so two devices that both start with "Speakers" can't be mixed up. Older MSCC saved only the first word; at start MSCC replaces it with the full name when it fits one device. If it fits more than one, the top line says "Setup needed: ... more than one 'Speakers' device": pick yours here, then Disconnect and Connect. Renaming a device in Windows (Control Panel → Sound → Properties) also works; choose it here again afterwards.
 
 The radio's own USB sound device is not offered in these lists. It must never be used as a speaker or mic.
 

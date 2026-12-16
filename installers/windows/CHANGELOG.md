@@ -2,6 +2,14 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-15-4 — 2026-12-15  (WPF 12.15.4; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
+
+### Fixed
+- **Sound devices are saved by their full name.** Settings → Audio saved only the text before "(" (for example "Speakers"). With two devices named "Speakers (...)" the servers took the last one, which could be a virtual device: no receive audio (reported by AF5Z, "Speakers (Virtual Desktop Audio)"). Now the full name is saved (as Windows lists it, cut at 31 characters). Old short names are replaced with the full name at start when they fit exactly one device; if they fit more than one, the top line says "Setup needed: ... more than one 'Speakers' device" and Settings → Audio shows nothing chosen, so you pick yours. The Aud/Sys log shows what was done.
+
+### Tested
+- On Ron's PC: the four saved names were replaced with full names; with Launch Servers the servers found the same speaker (slot 9), mic, digital speaker and digital mic as before, and audio works. Bob's case (two "Speakers" devices) checked with a test list: flagged, nothing chosen.
+
 ## R12-15-3 — 2026-12-15  (WPF 12.15.3, same code as 12.15.2; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
 
 ### Fixed

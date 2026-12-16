@@ -346,6 +346,10 @@ public static class ConfigBootstrap
         {
             status.Missing.Add("No audio output devices detected");
         }
+        else if (AudioDeviceConfig.SavedKeyIsAmbiguous(speaker, outs))
+        {
+            status.Missing.Add($"Operator speaker: more than one '{speaker}' device, choose yours (Settings → Audio)");
+        }
         else if (!AudioDeviceConfig.SavedKeyMatchesDevice(speaker, outs))
         {
             status.Missing.Add("Operator speaker (select a device that exists on this PC)");
@@ -354,7 +358,11 @@ public static class ConfigBootstrap
         // Operator mic is optional. Voice PTT is blocked in the client when it is not set.
         string mic = AudioDeviceConfig.ReadIni(AudioDeviceConfig.OperatorMicFile).Trim();
         var ins = AudioDeviceConfig.GetInputDevices();
-        if (string.IsNullOrEmpty(mic) ||
+        if (!string.IsNullOrEmpty(mic) && AudioDeviceConfig.SavedKeyIsAmbiguous(mic, ins))
+        {
+            status.Warnings.Add($"Operator mic: more than one '{mic}' device, choose yours (Settings → Audio)");
+        }
+        else if (string.IsNullOrEmpty(mic) ||
             ins.Count == 0 ||
             !AudioDeviceConfig.SavedKeyMatchesDevice(mic, ins))
         {

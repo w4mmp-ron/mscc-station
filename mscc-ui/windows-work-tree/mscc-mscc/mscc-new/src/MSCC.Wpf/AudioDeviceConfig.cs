@@ -12,7 +12,11 @@ namespace MSCC.Wpf;
 /// Files under %LocalAppData%\MSCC-NET9\:
 ///   operator-speaker.ini, operator-microphone.ini,
 ///   digital-speaker.ini, digital-microphone.ini
-/// Content is the short name (text before first '('), used with strstr on PA names.
+/// Content is the full MME device name as listed (Windows cuts MME names at 31 characters, the
+/// same name PortAudio MME gives the servers), used with strstr on PA names. Before 12.15.4 only the
+/// text before the first '(' was saved ("Speakers"): with two "Speakers (...)" devices the servers
+/// took the last one (AF5Z 12-15-2026: Virtual Desktop Audio). Old short names still work and are
+/// upgraded at start when they fit exactly one device (<see cref="UpgradeShortNames"/>).
 /// </summary>
 public static class AudioDeviceConfig
 {
@@ -29,8 +33,11 @@ public static class AudioDeviceConfig
         /// <summary>Full MME product name as shown in the list.</summary>
         public string DisplayName { get; init; } = "";
 
-        /// <summary>Substring written to INI (before '('), matching mscc-init strtok.</summary>
+        /// <summary>Text written to INI: the full device name (since 12.15.4).</summary>
         public string MatchKey { get; init; } = "";
+
+        /// <summary>Mic list (trans matches the start of the name) or speaker list (recv: anywhere).</summary>
+        public bool IsInput { get; init; }
 
         public override string ToString() => DisplayName;
     }
@@ -63,7 +70,7 @@ public static class AudioDeviceConfig
                 list.Add(new DeviceChoice
                 {
                     DisplayName = name,
-                    MatchKey = ToMatchKey(name),
+                    MatchKey = name,
                 });
             }
         }
@@ -89,7 +96,8 @@ public static class AudioDeviceConfig
                 list.Add(new DeviceChoice
                 {
                     DisplayName = name,
-                    MatchKey = ToMatchKey(name),
+                    MatchKey = name,
+                    IsInput = true,
                 });
             }
         }
@@ -162,9 +170,8 @@ public static class AudioDeviceConfig
         // sdrcore fgets() keeps '\n' in the buffer and strstr()'s it against PortAudio
         // names — a trailing newline makes match fail → "No output device found".
         string text = (matchKey ?? "").TrimEnd('\r', '\n', ' ', '\t');
-        // Keep a single trailing space like some historic Multus INIs (optional aid to prefix match)
-        if (text.Length > 0 && !text.EndsWith(' '))
-            text += " ";
+        // No trailing space: a full name must match up to its last character (MME names are cut
+        // at 31 characters and the servers do not trim trailing spaces).
         File.WriteAllText(path, text);
     }
 
@@ -180,17 +187,27 @@ public static class AudioDeviceConfig
         if (string.IsNullOrEmpty(want))
             return -1;
 
-        // Exact MatchKey (mscc-init short name)
+        // Exact full name (saved since 12.15.4)
         for (int i = 0; i < devices.Count; i++)
         {
-            string key = devices[i].MatchKey.Trim();
+            if (string.Equals(devices[i].DisplayName.Trim(), want, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+        // A saved name that fits more than one device: the servers would take the last one, which may
+        // be the wrong one. Show nothing selected so the user chooses.
+        if (CountServerMatches(devices, want) > 1)
+            return -1;
+        // Exact short name (saved before 12.15.4: text before '(')
+        for (int i = 0; i < devices.Count; i++)
+        {
+            string key = ToMatchKey(devices[i].DisplayName);
             if (string.Equals(key, want, StringComparison.OrdinalIgnoreCase))
                 return i;
         }
         // Prefix / contains — same idea as PortAudio strstr on device name
         for (int i = 0; i < devices.Count; i++)
         {
-            string key = devices[i].MatchKey.Trim();
+            string key = ToMatchKey(devices[i].DisplayName);
             string display = devices[i].DisplayName;
             if (display.StartsWith(want, StringComparison.OrdinalIgnoreCase) ||
                 display.Contains(want, StringComparison.OrdinalIgnoreCase) ||
@@ -203,4 +220,59 @@ public static class AudioDeviceConfig
     /// <summary>True if saved INI key matches a currently enumerated device (for setup gate).</summary>
     public static bool SavedKeyMatchesDevice(string savedKey, IReadOnlyList<DeviceChoice> devices) =>
         FindBestIndex(devices, savedKey) >= 0;
+
+    /// <summary>
+    /// True if the server would take this device for the key (case-sensitive, last match wins):
+    /// recv (speakers) strstr anywhere in the MME name; trans (mics, since 3.173) only at its start.
+    /// </summary>
+    public static bool ServerMatches(DeviceChoice d, string key) =>
+        d.IsInput ? d.DisplayName.StartsWith(key, StringComparison.Ordinal)
+                  : d.DisplayName.Contains(key, StringComparison.Ordinal);
+
+    /// <summary>How many listed devices the servers would match with this key.</summary>
+    public static int CountServerMatches(IReadOnlyList<DeviceChoice> devices, string savedKey)
+    {
+        string want = (savedKey ?? "").Trim();
+        if (want.Length == 0) return 0;
+        return devices.Count(d => ServerMatches(d, want));
+    }
+
+    /// <summary>True when the saved name fits more than one device (servers may pick the wrong one).</summary>
+    public static bool SavedKeyIsAmbiguous(string savedKey, IReadOnlyList<DeviceChoice> devices) =>
+        CountServerMatches(devices, savedKey) > 1;
+
+    /// <summary>
+    /// At start: replace an old short name (before 12.15.4) with the full name when it fits exactly
+    /// one device. A name that fits several is left alone (Setup needed asks the user to choose).
+    /// Returns one log line per file looked at.
+    /// </summary>
+    public static List<string> UpgradeShortNames()
+    {
+        var log = new List<string>();
+        IReadOnlyList<DeviceChoice> outs, ins;
+        try { outs = GetOutputDevices(); ins = GetInputDevices(); }
+        catch { return log; }
+        foreach (var (file, devs) in new[] { (OperatorSpeakerFile, outs), (OperatorMicFile, ins),
+                                             (DigitalSpeakerFile, outs), (DigitalMicFile, ins) })
+        {
+            string key = ReadIni(file).Trim();
+            if (key.Length == 0) continue;
+            var hits = devs.Where(d => ServerMatches(d, key)).ToList();
+            bool full = devs.Any(d => string.Equals(d.DisplayName, key, StringComparison.Ordinal));
+            if (hits.Count == 1 && !full)
+            {
+                try
+                {
+                    WriteIni(file, hits[0].DisplayName);
+                    log.Add($"Audio device: {file} '{key}' -> '{hits[0].DisplayName}' (full name)");
+                }
+                catch (Exception ex) { log.Add($"Audio device: {file} upgrade failed: {ex.Message}"); }
+            }
+            else if (hits.Count > 1)
+                log.Add($"Audio device: {file} '{key}' fits {hits.Count} devices ({string.Join(" | ", hits.Select(h => h.DisplayName))}): choose one in Settings -> Audio");
+            else
+                log.Add($"Audio device: {file} '{key}' fits {hits.Count} device(s)");
+        }
+        return log;
+    }
 }

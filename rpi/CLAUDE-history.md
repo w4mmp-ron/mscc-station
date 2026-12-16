@@ -2576,6 +2576,18 @@ Reading / investigating is fine.
   clean (defs 12-15). Pi mscc 1.0.122 debs reused from R12-15-0.
 - Docs: Addendum, CHANGELOG R12-15-1, Windows INSTALL.md, Burning PSoC guide, installer README.
 
+## R12-15-4 (2026-12-15, Ron "cut release")
+
+- WPF 12.15.4: audio ini files hold the full MME name (AudioDeviceConfig MatchKey = DisplayName, no
+  trailing space). UpgradeShortNames() at start (MainWindow ctor, before servers) rewrites a short
+  key that fits exactly one device. CountServerMatches mirrors the servers: recv strstr anywhere
+  (speakers), trans strncmp prefix since 3.173 (mics, DeviceChoice.IsInput). Ambiguous key ->
+  FindBestIndex -1 + Setup needed (speaker Missing, mic Warning). AF5Z: "Speakers" hit
+  "Speakers (Virtual Desktop Audio" (last match). Servers unchanged.
+- Ron's PC (12.15.5 test build, same code): ini upgraded, recv slot 9 / trans device 1 as before.
+- Windows installer `mscc-net9-R12-15-4-install.exe` 104218959 bytes, Defender clean (defs 12-15).
+  Pi mscc 1.0.122 debs reused from R12-15-0.
+
 ## R12-15-3 (2026-12-15, Ron "cut release")
 
 - WPF 12.15.3 = 12.15.2 code; IncludeSourceRevisionInInformationalVersion=false (setup title had
