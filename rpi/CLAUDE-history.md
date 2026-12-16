@@ -2576,6 +2576,15 @@ Reading / investigating is fine.
   clean (defs 12-15). Pi mscc 1.0.122 debs reused from R12-15-0.
 - Docs: Addendum, CHANGELOG R12-15-1, Windows INSTALL.md, Burning PSoC guide, installer README.
 
+## R12-15-3 (2026-12-15, Ron "cut release")
+
+- WPF 12.15.3 = 12.15.2 code; IncludeSourceRevisionInInformationalVersion=false (setup title had
+  "+<git hash>", Actual Installer GetVerFromExe=1). INSTALL.md: .NET Desktop Runtime 9 x64 + x86
+  (setup's .NET 9 check = HKLM x86 sharedfx Microsoft.WindowsDesktop.App; AF5Z stuck at Retry
+  with the plain runtime). Both pushed earlier in 46f7edd9.
+- Windows installer `mscc-net9-R12-15-3-install.exe` 104217975 bytes, Defender clean (defs 12-15).
+  Pi mscc 1.0.122 debs reused from R12-15-0.
+
 ## R12-15-2 (2026-12-15, Ron "commit and push it. cut release")
 
 - WPF 12.15.2: RADE Mic EQ (TX) under Mic vol (RadeTxStream.MicEq, 120 Hz / 2 kHz / 5 kHz, +-12 dB,

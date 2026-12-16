@@ -2,6 +2,15 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-15-3 — 2026-12-15  (WPF 12.15.3, same code as 12.15.2; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
+
+### Fixed
+- **Setup title shows the plain version.** The setup window said "12.15.2+9a0a668e…": the build added its git tag to the client's product version, which the setup reads. Now it says 12.15.3.
+- **Install guide: .NET Desktop Runtime 9.** The Windows install guide now says to install Microsoft's .NET *Desktop* Runtime 9, both x64 and x86, before the setup. With only the plain .NET Runtime the setup opens the Microsoft page and stops at "Click Retry to continue" (reported by AF5Z).
+
+### Tested
+- Setup built and unpacked: it holds client 12.15.3, product version without the git tag.
+
 ## R12-15-2 — 2026-12-15  (WPF 12.15.2; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
 
 ### Added
