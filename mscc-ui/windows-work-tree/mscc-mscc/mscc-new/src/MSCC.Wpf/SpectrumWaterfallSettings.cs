@@ -81,11 +81,19 @@ public static class SpectrumWaterfallSettings
     public static int CwMemTextWpm { get; set; }
 
     /// <summary>
-    /// True = external electronic keyer / legacy radio (mscc.ini PROFICIO-MKII=0).
-    /// False (default) = Proficio MKII internal keyer (PROFICIO-MKII=1).
+    /// True (default since 12.15.5) = external electronic keyer / legacy radio (mscc.ini PROFICIO-MKII=0).
+    /// False = MKII built-in keyer (PROFICIO-MKII=1). A new install is switched to MKII once, at the
+    /// first connect to an MKII radio (<see cref="KeyerTypeSet"/>); Legacy firmware always sets True.
     /// Applied by ms-sdr at process start only — flip mid-session needs Stop/Start.
     /// </summary>
-    public static bool ExternalElectronicKeyer { get; set; }
+    public static bool ExternalElectronicKeyer { get; set; } = true;
+
+    /// <summary>
+    /// KEYER_TYPE_SET: the one-time keyer choice from the radio's firmware is done. Missing in an
+    /// older MSCC_Client.ini that already has EXTERNAL_ELECTRONIC_KEYER: counts as done (keep the
+    /// user's choice). Missing in a new install: the first MKII connect sets the built-in keyer.
+    /// </summary>
+    public static bool KeyerTypeSet { get; set; }
 
     /// <summary>Newest first. Always includes 127.0.0.1. Max <see cref="MaxRecentHosts"/>.</summary>
     public static List<string> HostRecent { get; set; } = new() { "127.0.0.1" };
@@ -838,6 +846,7 @@ public static class SpectrumWaterfallSettings
             try
             {
                 var fileLines = File.ReadAllLines(iniPath);
+                bool sawExtKeyer = false, sawKeyerTypeSet = false;
                 foreach (string line in fileLines)
                 {
                     if (line.Contains("SPECTRUM_FILL")) SpectrumFill = ParseIniString(line, SpectrumFill);
@@ -1038,7 +1047,15 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "CW_MEM_TEXT_WPM"))
                         CwMemTextWpm = ClampCwMemTextWpm(ParseIniInt(line, CwMemTextWpm));
                     if (LineMatchesKey(line, "EXTERNAL_ELECTRONIC_KEYER"))
+                    {
                         ExternalElectronicKeyer = ParseIniBool(line, ExternalElectronicKeyer);
+                        sawExtKeyer = true;
+                    }
+                    if (LineMatchesKey(line, "KEYER_TYPE_SET"))
+                    {
+                        KeyerTypeSet = ParseIniBool(line, KeyerTypeSet);
+                        sawKeyerTypeSet = true;
+                    }
                     if (LineMatchesKey(line, "REMOTE_AUDIO"))
                         RemoteAudio = ParseIniBool(line, RemoteAudio);
                     if (LineMatchesKey(line, "AUDIO_DEVICE_MODE"))
@@ -1138,6 +1155,9 @@ public static class SpectrumWaterfallSettings
                             raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
                     }
                 }
+                // Older MSCC_Client.ini (before 12.15.5): has the keyer choice but no marker → keep it.
+                if (!sawKeyerTypeSet)
+                    KeyerTypeSet = sawExtKeyer;
 
                 // Legacy AUDIO_DEVICE_MODE=2 (old 3-way cycle) → Phones + Remote checkbox.
                 bool hasAudioMode = fileLines.Any(l => LineMatchesKey(l, "AUDIO_DEVICE_MODE"));
@@ -1431,6 +1451,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "KEYER_MEM_REPEAT_PAUSE", Math.Clamp(KeyerMemRepeatPause, 1, 30).ToString());
         UpdateOrAdd(lines, "CW_MEM_TEXT_WPM", ClampCwMemTextWpm(CwMemTextWpm).ToString());
         UpdateOrAdd(lines, "EXTERNAL_ELECTRONIC_KEYER", ExternalElectronicKeyer ? "1" : "0");
+        UpdateOrAdd(lines, "KEYER_TYPE_SET", KeyerTypeSet ? "1" : "0");
         UpdateOrAdd(lines, "REMOTE_AUDIO", RemoteAudio ? "1" : "0");
         UpdateOrAdd(lines, "AUDIO_DEVICE_MODE", Math.Clamp(AudioDeviceMode, 0, 1).ToString());
         UpdateOrAdd(lines, "REMOTE_MONITOR_RADIO", RemoteMonitorAtRadio ? "1" : "0");

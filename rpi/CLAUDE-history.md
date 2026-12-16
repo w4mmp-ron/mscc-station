@@ -2576,6 +2576,19 @@ Reading / investigating is fine.
   clean (defs 12-15). Pi mscc 1.0.122 debs reused from R12-15-0.
 - Docs: Addendum, CHANGELOG R12-15-1, Windows INSTALL.md, Burning PSoC guide, installer README.
 
+## R12-15-5 (2026-12-15, Ron "cut release")
+
+- WPF 12.15.5: keyer type from FW major. SpectrumWaterfallSettings.ExternalElectronicKeyer default
+  true; new KEYER_TYPE_SET (missing + EXTERNAL_ELECTRONIC_KEYER present = done, keeps upgrades).
+  MainViewModel.ApplyKeyerTypeFromFirmware (called from MainWindow.ApplyRadioModelFromFirmware via
+  Dispatcher ApplicationIdle; only IsLocalBackendOwner): majors 1/5/6 -> external always; 2/3/4/7/8 ->
+  built-in once (existing restart prompt). payload/init-files/mscc.ini PROFICIO-MKII=0;
+  ConfigBootstrap.ReadProficioMkii default false. Pi templates still 1 (Pi fix next).
+- Ron's PC (12.15.6 test build, same code): upgrade no prompt; fresh-settings test: prompt once,
+  ms-sdr G_proficio_mkii=1 after restart. Legacy path untested on a radio.
+- Windows installer `mscc-net9-R12-15-5-install.exe` 104219364 bytes, Defender clean (defs 12-15).
+  Pi mscc 1.0.122 debs reused from R12-15-0.
+
 ## R12-15-4 (2026-12-15, Ron "cut release")
 
 - WPF 12.15.4: audio ini files hold the full MME name (AudioDeviceConfig MatchKey = DisplayName, no

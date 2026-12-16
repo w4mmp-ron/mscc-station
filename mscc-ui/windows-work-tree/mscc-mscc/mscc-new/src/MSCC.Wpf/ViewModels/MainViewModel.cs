@@ -7231,6 +7231,50 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Keyer type from the radio's firmware major (12.15.5), only when this client owns local servers.
+    /// Legacy (1 Proficio, 5 Geminus, 6 Ultimus) has no built-in keyer: always external (PROFICIO-MKII=0).
+    /// MKII (2, 3, 4, 7, 8): built-in keyer once, on a new install (KEYER_TYPE_SET missing); after that the
+    /// user's choice is kept. A change goes through OnExternalElectronicKeyerChanged (restart prompt).
+    /// </summary>
+    public void ApplyKeyerTypeFromFirmware(int major)
+    {
+        bool legacy = major is 1 or 5 or 6;
+        bool mkii = major is 2 or 3 or 4 or 7 or 8;
+        if (!legacy && !mkii)
+            return;
+        if (!IsLocalBackendOwner)
+        {
+            if (legacy && !ExternalElectronicKeyer)
+                MonitorTextBoxText(" Keyer: Legacy radio (FW major " + major + ") on a remote host: " +
+                                   "set PROFICIO-MKII=0 there (no built-in keyer).");
+            return;
+        }
+        if (legacy)
+        {
+            bool markerChanged = !SpectrumWaterfallSettings.KeyerTypeSet;
+            SpectrumWaterfallSettings.KeyerTypeSet = true;
+            if (!ExternalElectronicKeyer)
+            {
+                MonitorTextBoxText($" Keyer: Legacy radio (FW major {major}) has no built-in keyer → external electronic keyer ON");
+                ExternalElectronicKeyer = true;   // saves + restart prompt
+            }
+            else if (markerChanged)
+                SpectrumWaterfallSettings.Save();
+            return;
+        }
+        if (SpectrumWaterfallSettings.KeyerTypeSet)
+            return;
+        SpectrumWaterfallSettings.KeyerTypeSet = true;
+        if (ExternalElectronicKeyer)
+        {
+            MonitorTextBoxText($" Keyer: MKII radio (FW major {major}), first connect → built-in keyer (PROFICIO-MKII=1)");
+            ExternalElectronicKeyer = false;   // saves + restart prompt
+        }
+        else
+            SpectrumWaterfallSettings.Save();
+    }
+
     partial void OnExternalElectronicKeyerChanged(bool value)
     {
         SpectrumWaterfallSettings.ExternalElectronicKeyer = value;

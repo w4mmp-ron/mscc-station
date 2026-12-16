@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-15-4** · 2026-12-15
+**Release R12-15-5** · 2026-12-15
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-15-4-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R12-15-5-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.122_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.122+zero1_arm64.deb` instead of `mscc_1.0.122_arm64.deb` |
 | Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.122_armhf.deb` (Zero 2 W: `mscc_1.0.122+zero1_armhf.deb`) |
@@ -20,12 +20,12 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.15.4 | — | — |
+| MSCC client | WPF 12.15.5 | — | — |
 | ms-sdr (server) | 3.237 | 3.233 | 3.215 |
 | recv (receive server) | 3.163 | 3.161 | 3.157 |
 | trans (transmit server) | 3.184 | 3.173 | 3.163 |
 
-WPF 12.15.4: RADE voice V1 and V2 with FreeDV Reporter, VOX (Phones, Remote Phones and RADE), ALC meter in dB of ALC (0-6 dB), Phones sliders greyed in Remote, Remote window volumes stay in the setup in use, removes old firmware files left by earlier installs (start it once after installing over an older MSCC), RADE Mic EQ (TX) under Mic vol, Playback EQ shows its dB, setup title shows the plain version; new: sound devices saved by their full name, with a warning when a name fits more than one device.
+WPF 12.15.5: RADE voice V1 and V2 with FreeDV Reporter, VOX (Phones, Remote Phones and RADE), ALC meter in dB of ALC (0-6 dB), Phones sliders greyed in Remote, Remote window volumes stay in the setup in use, removes old firmware files left by earlier installs (start it once after installing over an older MSCC), RADE Mic EQ (TX) under Mic vol, Playback EQ shows its dB, setup title shows the plain version, sound devices saved by their full name; new: CW keyer type set from the radio firmware (Legacy: external keyer; MKII: built-in keyer on the first connect).
 
 Servers unchanged since R12-14-0. Windows and Pi numbers differ because each build counts up on its own.
 

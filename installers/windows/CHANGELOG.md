@@ -2,6 +2,14 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-15-5 — 2026-12-15  (WPF 12.15.5; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
+
+### Changed
+- **CW keyer type from the radio's firmware.** A new install starts with "Use external electronic keyer (legacy)" ticked (`PROFICIO-MKII=0` in the shipped `mscc.ini`). With Launch Servers on, MSCC reads the radio's firmware at connect: a Legacy radio (Proficio, Geminus, Ultimus Legacy) always gets it ticked, since it has no built-in keyer; on the first connect to an MKII radio MSCC unticks it once and asks to restart the servers. After that the user's choice is kept; an existing install keeps its setting. A PC that runs only the servers starts as Legacy: `Start-MsccServers.bat mkii` for an MKII radio. Before, every install started as MKII, so a Legacy radio's CW paddle setting was wrong until the box was ticked by hand (seen on AF5Z's Proficio Legacy).
+
+### Tested
+- On Ron's Proficio MKII PTT: upgrade kept the built-in keyer with no prompt; with the settings made to look new, the first connect switched to the built-in keyer, asked once to restart, and ms-sdr ran with `PROFICIO-MKII=1`; no prompt after that. Not yet tested on a Legacy radio.
+
 ## R12-15-4 — 2026-12-15  (WPF 12.15.4; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
 
 ### Fixed

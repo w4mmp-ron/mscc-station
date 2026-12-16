@@ -310,6 +310,9 @@ public partial class MainWindow : Window
             return;
         }
         ApplyRadioModelSelection(geminus, fromFirmware: true);
+        // Keyer type from firmware (12.15.5): after the connect settles, since a change may ask to restart.
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,
+            () => ViewModel?.ApplyKeyerTypeFromFirmware(major));
         ApplyWaterfallBankForActiveBand();
         _illegalRetuneSent = false;   // new firmware report (connect / radio swap): allow one correction
         RetuneIfIllegalForRadioPersonality(geminus);

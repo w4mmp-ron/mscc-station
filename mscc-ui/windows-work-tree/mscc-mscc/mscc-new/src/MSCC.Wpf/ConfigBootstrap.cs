@@ -221,9 +221,9 @@ public static class ConfigBootstrap
     }
 
     /// <summary>
-    /// Read PROFICIO-MKII from mscc.ini. Default true (MKII) when missing / unreadable.
+    /// Read PROFICIO-MKII from mscc.ini. Default false (Legacy, since 12.15.5) when missing / unreadable.
     /// </summary>
-    public static bool ReadProficioMkii(bool defaultMkii = true)
+    public static bool ReadProficioMkii(bool defaultMkii = false)
     {
         try
         {
