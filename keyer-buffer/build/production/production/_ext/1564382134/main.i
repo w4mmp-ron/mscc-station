@@ -12047,15 +12047,15 @@ void CW_Update_Config() {
                     break;
                 case 2:
                     NCO1INCH = 0;
-                    NCO1INCL = 0x34;
+                    NCO1INCL = 0x2E;
                     NCO1INCH__eeprom = 0;
-                    NCO1INCL__eeprom = 0x34;
+                    NCO1INCL__eeprom = 0x2E;
                     break;
                 case 3:
                     NCO1INCH = 0;
-                    NCO1INCL = 0x42;
+                    NCO1INCL = 0x34;
                     NCO1INCH__eeprom = 0;
-                    NCO1INCL__eeprom = 0x42;
+                    NCO1INCL__eeprom = 0x34;
                     break;
                 default:
                     NCO1INCH = 0;

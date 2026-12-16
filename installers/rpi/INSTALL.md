@@ -14,10 +14,10 @@ releases stay there for roll-back). Put the `.deb` file in a folder on the Pi an
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.123 | required: servers (ms-sdr 3.234, recv 3.161, trans 3.173), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
-| `mscc` (Zero) | 1.0.123+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
-| `mscc` (32-bit) | 1.0.123 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.123_armhf.deb` instead of the `arm64` one |
-| `mscc` (32-bit Zero) | 1.0.123+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.123+zero1_armhf.deb` |
+| `mscc` | 1.0.124 | required: servers (ms-sdr 3.235, recv 3.162, trans 3.173), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` (Zero) | 1.0.124+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` (32-bit) | 1.0.124 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.124_armhf.deb` instead of the `arm64` one |
+| `mscc` (32-bit Zero) | 1.0.124+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.124+zero1_armhf.deb` |
 
 ```bash
 cd /path/to/the/downloaded/debs
@@ -82,7 +82,7 @@ add `SWR_METER_IP_HF=hf-swr-meter.local;` and `SWR_METER_IP_LF=lf-swr-meter.loca
 - Keyer (PIC on the daughter board; Black Pill 3.16 or later, or the MKII PSoC firmware in the
   Addendum): stop the servers (`mscc stop`), then
   menu **MSCC → Keyer Firmware Update** (`keyer-flash.gui`): Load File → Program. Or
-  `keyer-flash /usr/share/mscc/firmware/keyer/Keyer-MCU-app-20261126.hex`. Settings and CQ
+  `keyer-flash /usr/share/mscc/firmware/keyer/Keyer-MCU-app-20261216.hex`. Settings and CQ
   memories are kept. **Power-cycle the radio afterwards** (no RF until then). The `Keyer-MCU-full-` file is for the PICkit only (bootloader + app).
 
 ## Stored CW carrier (Black Pill 3.25 or later, optional)

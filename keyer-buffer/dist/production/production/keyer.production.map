@@ -6,10 +6,10 @@ Linker command line:
   --edf=C:\Program Files\Microchip\xc8\v2.45\pic\dat\20230818022343_en.msgs \
   -cn -h+dist/production/production\keyer.production.sym \
   --cmf=dist/production/production\keyer.production.cmf -z -Q16F18326 \
-  -oC:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_3.o \
+  -oC:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_3.o \
   --defsym=__MPLAB_BUILD=1 --fixupoverflow=error \
   -Mdist/production/production/keyer.production.map \
-  --md=C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_0.dat -E1 \
+  --md=C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_0.dat -E1 \
   -ver=XC8 Compiler --acfsm=1493 -ACODE=0400h-07FFh,0800h-0FFFhx7 \
   -ASTRCODE=0400h-03FFFh -ASTRING=0400h-04FFhx60 -ACONST=0400h-04FFhx60 \
   -AENTRY=0400h-04FFhx60 -ACOMMON=070h-07Fh -ABANK0=020h-06Fh \
@@ -39,7 +39,7 @@ Linker command line:
   -peeprom_data=EEDATA -DEEDATA=2 -DCODE=2 -DSTRCODE=2 -DSTRING=2 -DCONST=2 \
   -DENTRY=2 -preset_vec=0400h,intentry=0404h,init,end_init -ppowerup=CODE \
   -pcinit=CODE -pfunctab=ENTRY -k \
-  C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o \
+  C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o \
   dist/production/production\keyer.production.o 
 
 Object code version is 3.11
@@ -49,7 +49,7 @@ Machine type is 16F18326
 
 
                 Name                               Link     Load   Length Selector   Space Scale
-C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
                 end_init                            430      430        2      808       0
                 init                                42F      42F        1      808       0
                 reset_vec                           400      400        2      800       0

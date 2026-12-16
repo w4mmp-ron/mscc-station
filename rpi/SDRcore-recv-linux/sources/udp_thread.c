@@ -1112,12 +1112,12 @@ void *UDP_Thread(void *my_param) {
                             G_side_tone_pitch = 600.00f;
                             break;
                         case 2:
-                            G_CW_pitch = 800.00;
-                            G_side_tone_pitch = 800.00f;
+                            G_CW_pitch = 700.00;
+                            G_side_tone_pitch = 700.00f;
                             break;
                         case 3:
-                            G_CW_pitch = 1000.00;
-                            G_side_tone_pitch = 1000.00f;
+                            G_CW_pitch = 800.00;
+                            G_side_tone_pitch = 800.00f;
                             break;
                         default:
                             invalid_cw_pitch = TRUE;

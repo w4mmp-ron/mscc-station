@@ -1373,10 +1373,10 @@ int User_Controls_Process(uint8_t command, char *buf, byte extened) {
                         G_CW_Offset = -600;
                         break;
                     case 2:
-                        G_CW_Offset = -800;
+                        G_CW_Offset = -700;
                         break;
                     case 3:
-                        G_CW_Offset = -1000;
+                        G_CW_Offset = -800;
                         break;
                     default:
                         pitch_valid = FALSE;

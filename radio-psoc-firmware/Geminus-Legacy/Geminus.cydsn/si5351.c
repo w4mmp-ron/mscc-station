@@ -180,10 +180,10 @@ void si5351_main(){
                         E_cw_pitch_freq = 600;
                         break;
                     case 2:
-                        E_cw_pitch_freq = 800;
+                        E_cw_pitch_freq = 700;
                         break;
                     case 3:
-                        E_cw_pitch_freq = 1000;
+                        E_cw_pitch_freq = 800;   //pitch 400 / 600 / 700 / 800 (was 800 / 1000), matches the servers
                         break;
                 }
                 previous_E_cw_pitch = E_cw_pitch;

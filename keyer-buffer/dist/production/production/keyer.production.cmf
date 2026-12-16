@@ -11,7 +11,7 @@
 # All addresses and the length are given in unqualified hexadecimal
 # in delta units.  Any other numeric values are decimal.
 %PSECTS
-$C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+$C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 idloc IDLOC 5 8000 8000 4 2 1
 init CODE 0 42F 42F 1 2 1
 reset_vec CODE 0 400 400 2 2 1
@@ -278,90 +278,90 @@ STRING 208B-3FFF 2
 # All other numeric values are in decimal.
 %LINETAB
 $dist/production/production\keyer.production.o
-432 cinit CODE >7076:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-432 cinit CODE >7079:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-432 cinit CODE >7619:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-433 cinit CODE >7620:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-434 cinit CODE >7621:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-435 cinit CODE >7622:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-436 cinit CODE >7623:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-437 cinit CODE >7624:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-438 cinit CODE >7625:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-439 cinit CODE >7626:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-43A cinit CODE >7627:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-43B cinit CODE >7628:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-43C cinit CODE >7629:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-43D cinit CODE >7630:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-440 cinit CODE >7634:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-441 cinit CODE >7635:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-442 cinit CODE >7636:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-443 cinit CODE >7637:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-444 cinit CODE >7638:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-445 cinit CODE >7639:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-446 cinit CODE >7640:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-447 cinit CODE >7641:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-448 cinit CODE >7642:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-449 cinit CODE >7643:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-44A cinit CODE >7644:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-44B cinit CODE >7645:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-44E cinit CODE >7668:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-44F cinit CODE >7669:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-450 cinit CODE >7670:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-451 cinit CODE >7671:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-452 cinit CODE >7672:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-453 cinit CODE >7673:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-454 cinit CODE >7674:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-455 cinit CODE >7675:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-456 cinit CODE >7676:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-459 cinit CODE >7680:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-45A cinit CODE >7681:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-45B cinit CODE >7682:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-45C cinit CODE >7683:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-45D cinit CODE >7684:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-45E cinit CODE >7685:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-45F cinit CODE >7686:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-460 cinit CODE >7687:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-461 cinit CODE >7688:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-464 cinit CODE >7692:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-465 cinit CODE >7693:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-466 cinit CODE >7694:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-467 cinit CODE >7695:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-468 cinit CODE >7696:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-469 cinit CODE >7697:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-46A cinit CODE >7698:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-46B cinit CODE >7699:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-46C cinit CODE >7700:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-46F cinit CODE >7704:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-470 cinit CODE >7705:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-471 cinit CODE >7706:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-472 cinit CODE >7707:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-473 cinit CODE >7708:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-474 cinit CODE >7709:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-475 cinit CODE >7710:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-476 cinit CODE >7711:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-477 cinit CODE >7712:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-47A cinit CODE >7716:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-47B cinit CODE >7717:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-47C cinit CODE >7718:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-47D cinit CODE >7719:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-47E cinit CODE >7720:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-47F cinit CODE >7721:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-480 cinit CODE >7722:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-481 cinit CODE >7723:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-482 cinit CODE >7724:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-485 cinit CODE >7728:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-486 cinit CODE >7729:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-487 cinit CODE >7730:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-488 cinit CODE >7731:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-489 cinit CODE >7732:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-48A cinit CODE >7733:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-48B cinit CODE >7734:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-48C cinit CODE >7735:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-48D cinit CODE >7736:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-48F cinit CODE >7742:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-48F cinit CODE >7744:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-490 cinit CODE >7745:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-491 cinit CODE >7746:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
+432 cinit CODE >7076:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+432 cinit CODE >7079:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+432 cinit CODE >7619:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+433 cinit CODE >7620:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+434 cinit CODE >7621:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+435 cinit CODE >7622:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+436 cinit CODE >7623:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+437 cinit CODE >7624:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+438 cinit CODE >7625:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+439 cinit CODE >7626:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+43A cinit CODE >7627:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+43B cinit CODE >7628:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+43C cinit CODE >7629:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+43D cinit CODE >7630:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+440 cinit CODE >7634:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+441 cinit CODE >7635:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+442 cinit CODE >7636:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+443 cinit CODE >7637:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+444 cinit CODE >7638:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+445 cinit CODE >7639:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+446 cinit CODE >7640:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+447 cinit CODE >7641:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+448 cinit CODE >7642:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+449 cinit CODE >7643:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+44A cinit CODE >7644:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+44B cinit CODE >7645:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+44E cinit CODE >7668:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+44F cinit CODE >7669:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+450 cinit CODE >7670:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+451 cinit CODE >7671:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+452 cinit CODE >7672:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+453 cinit CODE >7673:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+454 cinit CODE >7674:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+455 cinit CODE >7675:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+456 cinit CODE >7676:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+459 cinit CODE >7680:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+45A cinit CODE >7681:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+45B cinit CODE >7682:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+45C cinit CODE >7683:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+45D cinit CODE >7684:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+45E cinit CODE >7685:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+45F cinit CODE >7686:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+460 cinit CODE >7687:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+461 cinit CODE >7688:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+464 cinit CODE >7692:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+465 cinit CODE >7693:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+466 cinit CODE >7694:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+467 cinit CODE >7695:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+468 cinit CODE >7696:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+469 cinit CODE >7697:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+46A cinit CODE >7698:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+46B cinit CODE >7699:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+46C cinit CODE >7700:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+46F cinit CODE >7704:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+470 cinit CODE >7705:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+471 cinit CODE >7706:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+472 cinit CODE >7707:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+473 cinit CODE >7708:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+474 cinit CODE >7709:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+475 cinit CODE >7710:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+476 cinit CODE >7711:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+477 cinit CODE >7712:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+47A cinit CODE >7716:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+47B cinit CODE >7717:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+47C cinit CODE >7718:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+47D cinit CODE >7719:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+47E cinit CODE >7720:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+47F cinit CODE >7721:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+480 cinit CODE >7722:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+481 cinit CODE >7723:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+482 cinit CODE >7724:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+485 cinit CODE >7728:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+486 cinit CODE >7729:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+487 cinit CODE >7730:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+488 cinit CODE >7731:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+489 cinit CODE >7732:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+48A cinit CODE >7733:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+48B cinit CODE >7734:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+48C cinit CODE >7735:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+48D cinit CODE >7736:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+48F cinit CODE >7742:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+48F cinit CODE >7744:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+490 cinit CODE >7745:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+491 cinit CODE >7746:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
 404 intentry CODE >36:C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\pic\__eeprom.c
 404 intentry CODE >54:C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/interrupt_manager.c
 406 intentry CODE >57:C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/interrupt_manager.c
@@ -1652,34 +1652,34 @@ B9D text4 CODE >656:C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
 84D maintext CODE >1284:C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
 84E maintext CODE >1287:C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
 851 maintext CODE >1288:C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
-1F03 clrtext CODE >7651:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F03 clrtext CODE >7652:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F04 clrtext CODE >7653:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F04 clrtext CODE >7654:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F05 clrtext CODE >7655:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F06 clrtext CODE >7656:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F07 clrtext CODE >7657:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F08 clrtext CODE >7658:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F09 clrtext CODE >7659:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F0A clrtext CODE >7660:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F0B clrtext CODE >7661:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F0C clrtext CODE >7662:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F0D clrtext CODE >7664:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F0E clrtext CODE >7663:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F0F inittext CODE >7602:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F0F inittext CODE >7603:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F10 inittext CODE >7604:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F10 inittext CODE >7605:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F11 inittext CODE >7606:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F12 inittext CODE >7607:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F13 inittext CODE >7608:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F14 inittext CODE >7609:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F15 inittext CODE >7610:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F16 inittext CODE >7611:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F17 inittext CODE >7612:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F18 inittext CODE >7613:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F19 inittext CODE >7615:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
-1F1A inittext CODE >7614:C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_1.s
+1F03 clrtext CODE >7651:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F03 clrtext CODE >7652:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F04 clrtext CODE >7653:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F04 clrtext CODE >7654:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F05 clrtext CODE >7655:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F06 clrtext CODE >7656:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F07 clrtext CODE >7657:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F08 clrtext CODE >7658:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F09 clrtext CODE >7659:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F0A clrtext CODE >7660:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F0B clrtext CODE >7661:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F0C clrtext CODE >7662:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F0D clrtext CODE >7664:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F0E clrtext CODE >7663:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F0F inittext CODE >7602:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F0F inittext CODE >7603:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F10 inittext CODE >7604:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F10 inittext CODE >7605:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F11 inittext CODE >7606:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F12 inittext CODE >7607:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F13 inittext CODE >7608:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F14 inittext CODE >7609:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F15 inittext CODE >7610:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F16 inittext CODE >7611:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F17 inittext CODE >7612:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F18 inittext CODE >7613:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F19 inittext CODE >7615:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
+1F1A inittext CODE >7614:C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_1.s
 # %SYMTAB Section
 # An enumeration of all symbols in the program.
 # The beginning of the section is indicated by %SYMTAB.
@@ -1747,17 +1747,17 @@ _PMD5 916 0 ABS 0 - dist/production/production\keyer.production.o
 _TMR2 1D 0 ABS 0 - dist/production/production\keyer.production.o
 _WPUA 20C 0 ABS 0 - dist/production/production\keyer.production.o
 _WPUC 20E 0 ABS 0 - dist/production/production\keyer.production.o
-___sp 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+___sp 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 _kcwl 66 0 BANK0 1 bssBANK0 dist/production/production\keyer.production.o
 _kcwr 64 0 BANK0 1 bssBANK0 dist/production/production\keyer.production.o
 _kdot 61 0 BANK0 1 bssBANK0 dist/production/production\keyer.production.o
 _main 1000 0 CODE 0 maintext dist/production/production\keyer.production.o
 btemp 7E 0 ABS 0 - dist/production/production\keyer.production.o
-___stack_hi 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-___stack_lo 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+___stack_hi 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+___stack_lo 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 _I2C1_SlaveRdInterruptHandler C2 0 BANK1 1 bssBANK1 dist/production/production\keyer.production.o
 I2C1_SlaveSetWriteIntHandler@handler 20 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
-start 85E 0 CODE 0 init C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+start 85E 0 CODE 0 init C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 _word_pending C8 0 BANK1 1 bssBANK1 dist/production/production\keyer.production.o
 __Hstringtext10 0 0 ABS 0 stringtext10 -
 __Hstringtext11 0 0 ABS 0 stringtext11 -
@@ -1795,12 +1795,12 @@ seq_tick_buf@s 3D 0 BANK0 1 cstackBANK0 dist/production/production\keyer.product
 _I2C_SlaveAddressCallbackHandler 20F0 0 CODE 0 text94 dist/production/production\keyer.production.o
 ___memcpyee 2512 0 CODE 0 text52 dist/production/production\keyer.production.o
 __end_of_Audio_interrupt_time_out 3E70 0 CODE 0 text73 dist/production/production\keyer.production.o
-intlevel0 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-intlevel1 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-intlevel2 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-intlevel3 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-intlevel4 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-intlevel5 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+intlevel0 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+intlevel1 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+intlevel2 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+intlevel3 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+intlevel4 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+intlevel5 0 0 ENTRY 0 functab C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 _I2C1_SlaveOpen 3E36 0 CODE 0 text43 dist/production/production\keyer.production.o
 _mem_repeat_ms A2 0 BANK1 1 bssBANK1 dist/production/production\keyer.production.o
 _dot_memory CC 0 BANK1 1 bssBANK1 dist/production/production\keyer.production.o
@@ -1894,8 +1894,8 @@ _NCO1CONbits 49E 0 ABS 0 - dist/production/production\keyer.production.o
 _CMD_dequeue 29CA 0 CODE 0 text54 dist/production/production\keyer.production.o
 _INLVLA 38C 0 ABS 0 - dist/production/production\keyer.production.o
 _INLVLC 38E 0 ABS 0 - dist/production/production\keyer.production.o
-___stackhi 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-___stacklo 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+___stackhi 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+___stacklo 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 msg_save_to_eeprom@base 31 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
 msg_save_to_eeprom@slot 33 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
 _mem_repeat_pending DC 0 BANK1 1 bssBANK1 dist/production/production\keyer.production.o
@@ -1967,7 +1967,7 @@ __end_of_I2C1_SlaveGetRxData 3BAA 0 CODE 0 text96 dist/production/production\key
 i1___bmul@product 72 0 COMMON 1 cstackCOMMON dist/production/production\keyer.production.o
 _WDTCON 97 0 ABS 0 - dist/production/production\keyer.production.o
 _take_ticks 3C7E 0 CODE 0 text2 dist/production/production\keyer.production.o
-___int_sp 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+___int_sp 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 i1___bmul 3ECA 0 CODE 0 text86 dist/production/production\keyer.production.o
 __end_of_CW_Update_Config 1AF8 0 CODE 0 text46 dist/production/production\keyer.production.o
 __Hbank0 0 0 ABS 0 bank0 -
@@ -2196,7 +2196,7 @@ ___memcpyee@ptr 23 0 BANK0 1 cstackBANK0 dist/production/production\keyer.produc
 __Lintentry 808 0 CODE 0 intentry -
 ___lldiv@divisor 2C 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
 outputs_update@key 25 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
-reset_vec 800 0 CODE 0 reset_vec C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+reset_vec 800 0 CODE 0 reset_vec C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 I2C1_SlaveSetSlaveMask@maskAddr 20 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
 outputs_update@active 24 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
 __end_of_I2C1_SlaveSendTxData 3C00 0 CODE 0 text80 dist/production/production\keyer.production.o
@@ -2509,8 +2509,8 @@ __Hstringtext9 0 0 ABS 0 stringtext9 -
 _mem_play_pending 5C 0 BANK0 1 bssBANK0 dist/production/production\keyer.production.o
 _SLRCONA 30C 0 ABS 0 - dist/production/production\keyer.production.o
 _SLRCONC 30E 0 ABS 0 - dist/production/production\keyer.production.o
-___heap_hi 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-___heap_lo 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+___heap_hi 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+___heap_lo 0 0 ABS 0 - C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 _I2C1_SlaveClearIrq 3BB0 0 CODE 0 text91 dist/production/production\keyer.production.o
 seq_tick@extra 46 0 BANK0 1 cstackBANK0 dist/production/production\keyer.production.o
 __end_of__initialization 91E 0 CODE 0 cinit dist/production/production\keyer.production.o
@@ -2614,8 +2614,8 @@ _CMD_queue_count 58 0 BANK0 1 bssBANK0 dist/production/production\keyer.producti
 _CMD_queue_front 6C 0 BANK0 1 dataBANK0 dist/production/production\keyer.production.o
 _I2C1_SlaveSetReadIntHandler 3CD6 0 CODE 0 text39 dist/production/production\keyer.production.o
 _tx_word_extra A6 0 BANK1 1 bssBANK1 dist/production/production\keyer.production.o
-___int_stack_hi 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
-___int_stack_lo 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsb40.\driver_tmp_15.o
+___int_stack_hi 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
+___int_stack_lo 0 0 STACK 2 stack C:\Users\Ron\AppData\Local\Temp\xcAsd9o.\driver_tmp_15.o
 _OSCILLATOR_Initialize 3D6A 0 CODE 0 text31 dist/production/production\keyer.production.o
 _I2C1_SlaveSendTxData 3BF6 0 CODE 0 text80 dist/production/production\keyer.production.o
 # %SPLITSTAB Section

@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.16.0. Draft, 2026-12-16.
+Client version 12.16.1. Draft, 2026-12-16.
 
 <div style="page-break-after: always"></div>
 
@@ -363,7 +363,7 @@ Transmit bandwidth. Each click steps 2.4 → 2.7 → 3.0 → 5.5 kHz.
 Keyer speed in words per minute.
 
 **CW PITCH**  
-Each click steps 400 → 600 → 800 → 1000 Hz. This is the tone you hear and where CW signals sit in the filter. It's the same setting as on the CW tab.
+Each click steps 400 → 600 → 700 → 800 Hz. This is the tone you hear and where CW signals sit in the filter. It's the same setting as on the CW tab.
 
 ### RIT
 
@@ -414,7 +414,7 @@ NORMAL, or REVERSE to swap the dot and dash sides.
 25, 50 or 75. 50 is standard. Lower makes the elements lighter (shorter), higher makes them heavier.
 
 **PITCH**  
-400, 600, 800 or 1000 Hz: the tone you hear, and where CW signals sit in the filter.
+400, 600, 700 or 800 Hz: the tone you hear, and where CW signals sit in the filter.
 
 **SPEED** (5-60 WPM)  
 Keyer speed. Click - or + to change it by one.

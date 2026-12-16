@@ -103,8 +103,8 @@
 
 #define SIDE_TONE_400 0
 #define SIDE_TONE_600 1
-#define SIDE_TONE_800 2
-#define SIDE_TONE_1000 3
+#define SIDE_TONE_700 2   /* 700 replaced 800 / 1000 (2026-12-16) */
+#define SIDE_TONE_800 3
 
 /* 4 slots × (1 len + KEYER_MSG_MAX) must fit ~240 B free EEPROM after settings */
 #define KEYER_NUM_SLOTS 4
@@ -1143,17 +1143,17 @@ void CW_Update_Config() {
                     NCO1INCH__eeprom = 0;
                     NCO1INCL__eeprom = 0x27;
                     break;
+                case SIDE_TONE_700:   /* 0x2E = 46 x 15.38 Hz = 708 Hz */
+                    NCO1INCH = 0;
+                    NCO1INCL = 0x2E;
+                    NCO1INCH__eeprom = 0;
+                    NCO1INCL__eeprom = 0x2E;
+                    break;
                 case SIDE_TONE_800:
                     NCO1INCH = 0;
                     NCO1INCL = 0x34;
                     NCO1INCH__eeprom = 0;
                     NCO1INCL__eeprom = 0x34;
-                    break;
-                case SIDE_TONE_1000:
-                    NCO1INCH = 0;
-                    NCO1INCL = 0x42;
-                    NCO1INCH__eeprom = 0;
-                    NCO1INCL__eeprom = 0x42;
                     break;
                 default:
                     NCO1INCH = 0;

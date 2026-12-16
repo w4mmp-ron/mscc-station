@@ -4541,14 +4541,14 @@ Version 4.0 HI-TECH Software Intermediate Code
 [; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1147:                     NCO1INCH = 0;
 [e = _NCO1INCH -> -> 0 `i `uc ]
 "1148
-[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1148:                     NCO1INCL = 0x34;
-[e = _NCO1INCL -> -> 52 `i `uc ]
+[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1148:                     NCO1INCL = 0x2E;
+[e = _NCO1INCL -> -> 46 `i `uc ]
 "1149
 [; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1149:                     NCO1INCH__eeprom = 0;
 [e = _NCO1INCH__eeprom -> -> 0 `i `uc ]
 "1150
-[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1150:                     NCO1INCL__eeprom = 0x34;
-[e = _NCO1INCL__eeprom -> -> 52 `i `uc ]
+[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1150:                     NCO1INCL__eeprom = 0x2E;
+[e = _NCO1INCL__eeprom -> -> 46 `i `uc ]
 "1151
 [; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1151:                     break;
 [e $U 1218  ]
@@ -4559,14 +4559,14 @@ Version 4.0 HI-TECH Software Intermediate Code
 [; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1153:                     NCO1INCH = 0;
 [e = _NCO1INCH -> -> 0 `i `uc ]
 "1154
-[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1154:                     NCO1INCL = 0x42;
-[e = _NCO1INCL -> -> 66 `i `uc ]
+[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1154:                     NCO1INCL = 0x34;
+[e = _NCO1INCL -> -> 52 `i `uc ]
 "1155
 [; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1155:                     NCO1INCH__eeprom = 0;
 [e = _NCO1INCH__eeprom -> -> 0 `i `uc ]
 "1156
-[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1156:                     NCO1INCL__eeprom = 0x42;
-[e = _NCO1INCL__eeprom -> -> 66 `i `uc ]
+[; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1156:                     NCO1INCL__eeprom = 0x34;
+[e = _NCO1INCL__eeprom -> -> 52 `i `uc ]
 "1157
 [; ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1157:                     break;
 [e $U 1218  ]

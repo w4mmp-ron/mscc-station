@@ -380,7 +380,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<string> CwSpacingOptions { get; } = new ObservableCollection<string> { "ELEMENT", "LETTER" };
     public ObservableCollection<string> CwPaddleOptions { get; } = new ObservableCollection<string> { "NORMAL", "REVERSE" };
     public ObservableCollection<string> CwWeightOptions { get; } = new ObservableCollection<string> { "25", "50", "75" };
-    public ObservableCollection<string> CwPitchOptions { get; } = new ObservableCollection<string> { "400Hz", "600Hz", "800Hz", "1000Hz" };
+    public ObservableCollection<string> CwPitchOptions { get; } = new ObservableCollection<string> { "400Hz", "600Hz", "700Hz", "800Hz" };
 
     [ObservableProperty]
     private int _lowCutDefaultIndex;
@@ -611,7 +611,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
     private static readonly int[] CwFilterHzValues = { 1800, 400, 200 };
     private static readonly int[] CwWeightValues = { 25, 50, 75 };
-    private static readonly int[] CwPitchValues = { 400, 600, 800, 1000 };
+    private static readonly int[] CwPitchValues = { 400, 600, 700, 800 };
     private static readonly string[] StepLabelsArr = { "100KHz", "10KHz", "1KHz", "100Hz", "10Hz", "1Hz" };
     private static readonly long[] StepHzValues = { 100000, 10000, 1000, 100, 10, 1 };
 
@@ -5673,7 +5673,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TxBandwidthIndex = (TxBandwidthIndex + 1) % TxOptions.Count;
     }
 
-    /// <summary>Cycle CW pitch presets (400/600/800/1000 Hz) — same index as CW tab list.</summary>
+    /// <summary>Cycle CW pitch presets (400/600/700/800 Hz) — same index as CW tab list.</summary>
     [RelayCommand]
     private void CycleCwPitch()
     {
@@ -8899,7 +8899,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         int cwPitch = 0;
         if (vfo.Mode == RadioMode.CW)
         {
-            // Map index to Hz for display shift. CwPitchIndex 0-3 -> 400,600,800,1000
+            // Map index to Hz for display shift. CwPitchIndex 0-3 -> 400,600,700,800
             cwPitch = CwPitchValues[CwPitchIndex];
         }
 

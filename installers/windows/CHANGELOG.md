@@ -2,6 +2,19 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-16-1 — 2026-12-16  (WPF 12.16.1; Windows ms-sdr 3.239, recv 3.164, trans 3.184 unchanged; Pi mscc 1.0.124 with ms-sdr 3.235 and sdrcore-recv 3.162; PSoC firmware Proficio Legacy 1.240, MKII PTT 3.249, MKII ATU 4.250, Geminus MKII 2.159, Geminus Legacy 5.157, Ultimus Legacy 6.240, Ultimus MKII PTT 8.249, Ultimus MKII ATU 7.250; Black Pill 3.31; keyer 20261216)
+
+### Changed
+- **CW pitch choices are now 400, 600, 700 and 800 Hz** (were 400, 600, 800 and 1000 Hz; asked for by AF5Z). The client, the servers (receive filter, sidetone, transmit offset), every radio's firmware and the keyer all use the new list. A saved 800 Hz comes up as 700 Hz after the update: pick 800 again if you want it. Update the radio's firmware and the keyer too, or transmit and the keyer sidetone won't match the new pitch.
+- **Messages say "Disconnect, then Connect"** where they said "Stop then Start" (audio settings, serial port settings, the CW tab's Legacy note, the external keyer prompt, the new server address prompt). The buttons are Connect / Disconnect (reported by AF5Z).
+
+### Fixed
+- **Black Pill 3.31: CW transmit follows the pitch.** Before 3.31 the pill always moved transmit by 600 Hz, whatever pitch was chosen, so at any other pitch it transmitted off the frequency you were listening on.
+
+### Tested
+- Ron's Black Pill radio on Windows (ms-sdr 3.239, pill 3.31, keyer 20261216): at 700 Hz the keyer sidetone is 700 Hz and a received carrier on the CW marker sounds the same as the sidetone. Transmit frequency not measured.
+- The PSoC firmware with the new pitch list is not yet tested on a radio.
+
 ## R12-15-6 — 2026-12-15  (WPF 12.15.6; Windows ms-sdr 3.238, trans 3.184, recv 3.163 unchanged; Pi mscc 1.0.123 with ms-sdr 3.234 and MSCC Init 1.0.19; PSoC, Black Pill and keyer firmware unchanged)
 
 ### Changed

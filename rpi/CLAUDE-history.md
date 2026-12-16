@@ -2576,6 +2576,28 @@ Reading / investigating is fine.
   clean (defs 12-15). Pi mscc 1.0.122 debs reused from R12-15-0.
 - Docs: Addendum, CHANGELOG R12-15-1, Windows INSTALL.md, Burning PSoC guide, installer README.
 
+## R12-16-1 (2026-12-16, Ron "cut release")
+
+- CW pitch list 400 / 600 / 700 / 800 Hz (AF5Z asked for 700; Ron: replace 1000, keep order, saved
+  800 comes up as 700). Index 0-3 changed in: WPF (CwPitchOptions / CwPitchValues), ms-sdr both trees
+  (user_controls.c G_CW_Offset), recv both trees (udp_thread.c G_CW_pitch + side tone), PSoC si5351.c
+  all 5 trees, pill cw.c (new cw_pitch_hz(); before 3.31 the pill ignored E_cw_pitch and always
+  transmitted +600 Hz), keyer main.c SIDE_TONE_700 = NCO 0x2E (~708 Hz). OPCODES.txt 0x7F / 0x90 / 0xD2.
+- Versions: WPF 12.16.1, Windows ms-sdr 3.239 / recv 3.164, Pi ms-sdr 3.235 / recv 3.162 (trans
+  unchanged), PSoC 1.240 / 6.240, 3.249 / 8.249, 4.250 / 7.250, 2.159, 5.157 (cyprjmgr; post-build
+  path is Stew's, copy-release.py run by hand; build-ultimus.py all; build-zadig.py all), pill 3.31
+  (3.30 = old TEST patch, skipped; pill repo), keyer 20261216.
+- WPF also: "Stop then Start" texts -> "Disconnect, then Connect" (pushed earlier in d77a6e94).
+- V: was missing the R12-15-6 main-controller.c (V: = repo before e83d60aa); copied, so V: = repo.
+- Pi mscc 1.0.124 (+zero1, armhf, +zero1 armhf): vs 1.0.123 only control, ms-sdr, sdrcore-recv and the
+  renamed firmware files; ClamAV clean (defs 12-15; freshclam needs sudo in WSL). arm64 deb on V:.
+  Not installed on the Pis.
+- Tested on Ron's PC (pill rig, Windows servers): pill 3.31 + keyer 20261216 flashed by Ron; at 700 Hz
+  sidetone 700 and received tone = sidetone. TX frequency not measured. PSoC builds untested (Bob AF5Z
+  to test Legacy 1.240).
+- Windows installer `mscc-net9-R12-16-1-install.exe` 104220586 bytes, Defender clean (defs 12-16).
+  actinst: give MSCC.aip by full path (relative path from Start-Process = exit 1, no .exe).
+
 ## R12-15-6 (2026-12-15, Ron "cut release")
 
 - ms-sdr keyer rule in both trees (main-controller.c Keyer_from_firmware + Rewrite_keyer_keys,

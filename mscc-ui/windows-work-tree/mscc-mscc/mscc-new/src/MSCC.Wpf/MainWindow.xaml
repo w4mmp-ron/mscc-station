@@ -2950,7 +2950,7 @@
                             HorizontalAlignment="Left" Margin="0,0,0,6"
                             Command="{Binding CycleCwPitchCommand}"
                             Style="{StaticResource MsccGoldButtonStyle}"
-                            ToolTip="Cycle CW pitch (400 / 600 / 800 / 1000 Hz) — same as CW tab"/>
+                            ToolTip="Cycle CW pitch (400 / 600 / 700 / 800 Hz) — same as CW tab"/>
                 </StackPanel>
 
                 <!-- RIT (back on the right, Ron 2026-11-30: left got too heavy) -->

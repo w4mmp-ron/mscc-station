@@ -1,7 +1,7 @@
 
 
 Microchip MPLAB XC8 Assembler V2.45 build 20230818022343 
-                                                                                               Thu Nov 26 13:04:21 2026
+                                                                                               Wed Dec 16 17:26:15 2026
 
 Microchip MPLAB XC8 C Compiler v2.45 (Free license) build 20230818022343 Og1 
      1                           	processor	16F18326
@@ -11786,8 +11786,8 @@ Microchip MPLAB XC8 C Compiler v2.45 (Free license) build 20230818022343 Og1
  11364     0C91  019C               	clrf	28	;volatile
  11365                           
  11366                           ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1148:                     NCO1INCL = 
-      +                          0x34;
- 11367     0C92  3034               	movlw	52
+      +                          0x2E;
+ 11367     0C92  302E               	movlw	46
  11368     0C93  009B               	movwf	27	;volatile
  11369                           
  11370                           ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1149:                     NCO1INCH__e
@@ -11798,8 +11798,8 @@ Microchip MPLAB XC8 C Compiler v2.45 (Free license) build 20230818022343 Og1
  11374     0C97  319E  26AB  318B   	fcall	___ctoee
  11375                           
  11376                           ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1150:                     NCO1INCL__e
-      +                          eprom = 0x34;
- 11377     0C9A  3034               	movlw	52
+      +                          eprom = 0x2E;
+ 11377     0C9A  302E               	movlw	46
  11378     0C9B  0020               	movlb	0	; select bank0
  11379     0C9C  00A5               	movwf	___ctoee@data
  11380     0C9D  30D5               	movlw	(low _NCO1INCL__eeprom)& (0+255)
@@ -11815,8 +11815,8 @@ Microchip MPLAB XC8 C Compiler v2.45 (Free license) build 20230818022343 Og1
  11389     0CA3  019C               	clrf	28	;volatile
  11390                           
  11391                           ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1154:                     NCO1INCL = 
-      +                          0x42;
- 11392     0CA4  3042               	movlw	66
+      +                          0x34;
+ 11392     0CA4  3034               	movlw	52
  11393     0CA5  009B               	movwf	27	;volatile
  11394                           
  11395                           ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1155:                     NCO1INCH__e
@@ -11827,8 +11827,8 @@ Microchip MPLAB XC8 C Compiler v2.45 (Free license) build 20230818022343 Og1
  11399     0CA9  319E  26AB  318B   	fcall	___ctoee
  11400                           
  11401                           ;C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c: 1156:                     NCO1INCL__e
-      +                          eprom = 0x42;
- 11402     0CAC  3042               	movlw	66
+      +                          eprom = 0x34;
+ 11402     0CAC  3034               	movlw	52
  11403     0CAD  0020               	movlb	0	; select bank0
  11404     0CAE  00A5               	movwf	___ctoee@data
  11405     0CAF  30D5               	movlw	(low _NCO1INCL__eeprom)& (0+255)
@@ -18706,7 +18706,7 @@ BANK25               0      0       0      57        0.0%
 
 
 Microchip Technology PIC Macro Assembler V2.45 build 20230818022343 
-Symbol Table                                                                                   Thu Nov 26 13:04:21 2026
+Symbol Table                                                                                   Wed Dec 16 17:26:15 2026
 
                  __end_of_pd_start_element 1289                   ??_I2C1_SlaveAddrCallBack 0070  
                            I2C1_Write@data 0071                            seq_start_text@s 0023  

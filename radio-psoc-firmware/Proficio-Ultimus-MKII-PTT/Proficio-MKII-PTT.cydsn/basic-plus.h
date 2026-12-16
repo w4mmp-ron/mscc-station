@@ -44,7 +44,8 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 3
 #endif
-#define FIRMWARE_VERSION_MINOR 248   //3.248 / Ultimus 8.248 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
+#define FIRMWARE_VERSION_MINOR 249   // 3.249 / Ultimus 8.249 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
+//was: FIRMWARE_VERSION_MINOR 248   //3.248 / Ultimus 8.248 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
                                      //3.247 / Ultimus 8.247 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
                                      //3.246 / Ultimus 8.246 (2026-11-15): pass 0x9D SET_PADDLE_FARNSWORTH to the keyer PIC like 0x76
                                      //3.245 / Ultimus 8.245 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")
