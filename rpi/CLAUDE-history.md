@@ -2576,6 +2576,22 @@ Reading / investigating is fine.
   clean (defs 12-15). Pi mscc 1.0.122 debs reused from R12-15-0.
 - Docs: Addendum, CHANGELOG R12-15-1, Windows INSTALL.md, Burning PSoC guide, installer README.
 
+## R12-15-6 (2026-12-15, Ron "cut release")
+
+- ms-sdr keyer rule in both trees (main-controller.c Keyer_from_firmware + Rewrite_keyer_keys,
+  called in initialize_mscc before the PTT_Switch line; KEYER_AUTO parsed in Parse_mscc_record;
+  default mscc.ini written by ms-sdr now PROFICIO-MKII=0 + KEYER_AUTO=1). Legacy majors 1/5/6 force
+  0; MKII 2/3/4/7/8 + KEYER_AUTO=1 -> 1 once and rewrite. Windows 3.238 (MSBuild MFC|Win32), Pi 3.234
+  (version.h by hand; built on proficio /tmp/msbuild arm64 and mscc-zero2 ~/mscc-32b armhf, 0 warnings,
+  old in ~/mscc-32b/old-20261215).
+- Templates (Windows payload, Pi deb, mscc-init-files-linux): PROFICIO-MKII=0; KEYER_AUTO=1;.
+- MSCC Init 1.0.19: KEYER_CHOICES auto/mkii/external (config.read_keyer_choice, write_mscc_ini keyer=).
+- WPF 12.15.6: SetExternalKeyerQuiet when mscc.ini already matches (ms-sdr switched).
+- Pi mscc 1.0.123 (+zero1, armhf, +zero1 armhf): vs 1.0.122 only control, ms-sdr, init-files/mscc.ini,
+  4 MSCC Init files; ClamAV clean (defs 12-15). Installed on proficio, zero2 (servers stopped by OK;
+  no radio there, ms-sdr exits), mscc-zero2. Tests: Windows + proficio upgrade and new-install pass.
+- Windows installer `mscc-net9-R12-15-6-install.exe` 104220506 bytes, Defender clean (defs 12-15).
+
 ## R12-15-5 (2026-12-15, Ron "cut release")
 
 - WPF 12.15.5: keyer type from FW major. SpectrumWaterfallSettings.ExternalElectronicKeyer default

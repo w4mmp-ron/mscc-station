@@ -7257,7 +7257,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!ExternalElectronicKeyer)
             {
                 MonitorTextBoxText($" Keyer: Legacy radio (FW major {major}) has no built-in keyer → external electronic keyer ON");
-                ExternalElectronicKeyer = true;   // saves + restart prompt
+                if (!ConfigBootstrap.ReadProficioMkii())
+                    SetExternalKeyerQuiet(true);       // ms-sdr 3.238+ already runs it so: no restart
+                else
+                    ExternalElectronicKeyer = true;    // saves + restart prompt
             }
             else if (markerChanged)
                 SpectrumWaterfallSettings.Save();
@@ -7269,10 +7272,30 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (ExternalElectronicKeyer)
         {
             MonitorTextBoxText($" Keyer: MKII radio (FW major {major}), first connect → built-in keyer (PROFICIO-MKII=1)");
-            ExternalElectronicKeyer = false;   // saves + restart prompt
+            if (ConfigBootstrap.ReadProficioMkii())
+                SetExternalKeyerQuiet(false);      // ms-sdr 3.238+ switched it at start (KEYER_AUTO): no restart
+            else
+                ExternalElectronicKeyer = false;   // saves + restart prompt
         }
         else
             SpectrumWaterfallSettings.Save();
+    }
+
+    /// <summary>
+    /// Set the keyer checkbox to what the running ms-sdr already uses (it decided from the firmware
+    /// at start and wrote mscc.ini): save it, no mscc.ini write and no restart prompt.
+    /// </summary>
+    private void SetExternalKeyerQuiet(bool value)
+    {
+#pragma warning disable MVVMTK0034
+        _externalElectronicKeyer = value;
+#pragma warning restore MVVMTK0034
+        SpectrumWaterfallSettings.ExternalElectronicKeyer = value;
+        SpectrumWaterfallSettings.Save();
+        OnPropertyChanged(nameof(ExternalElectronicKeyer));
+        OnPropertyChanged(nameof(PicKeyerControlsEnabled));
+        OnPropertyChanged(nameof(KeyerMemPanelEnabled));
+        MonitorTextBoxText($" External electronic keyer: {(value ? "ON" : "OFF")} (servers already run it so, no restart)");
     }
 
     partial void OnExternalElectronicKeyerChanged(bool value)

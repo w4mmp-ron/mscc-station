@@ -29,6 +29,9 @@ from .config import (
     write_i2c_ini,
     write_device_name,
     write_mscc_ini,
+    KEYER_CHOICES,
+    KEYER_LABELS,
+    read_keyer_choice,
 )
 from .devices import list_audio_devices, list_serial_ports, read_multus_serial
 
@@ -185,16 +188,21 @@ def main() -> int:
 
     # ---- Step 2: family + keyer + base inis ----
     step_banner(2, "Radio family, keyer & base config")
-    mkii = prompt_yes_no("  Is a Proficio MKII transceiver attached? (not a legacy Proficio)", True)
+    print("  Keyer type:")
+    for i, choice in enumerate(KEYER_CHOICES, 1):
+        print(f"    {i}) {KEYER_LABELS[choice]}")
+    default_k = KEYER_CHOICES.index(read_keyer_choice()) + 1
+    keyer_choice = KEYER_CHOICES[prompt_int(f"  Choose 1-{len(KEYER_CHOICES)} [{default_k}]: ",
+                                            1, len(KEYER_CHOICES), default_k) - 1]
     keyer = prompt_yes_no("  Is the Proficio MKII keyer installed?", False)
 
     p = write_i2c_ini()
     _summary.append("i2c.ini           Fortis defaults (MFC=0 meter=0)")
     wrote(p, "i2c.ini")
-    p = write_mscc_ini(serial, host, proficio_mkii=mkii)
+    p = write_mscc_ini(serial, host, keyer=keyer_choice)
     _summary.append(f"mscc.ini          serial={serial}  client→{host}:{MSCC_PORT}  "
-                    f"ms-sdr port {MS_SDR_PORT}  MKII={int(mkii)}")
-    wrote(p, "mscc.ini (network + serial + PROFICIO-MKII)")
+                    f"ms-sdr port {MS_SDR_PORT}  keyer={keyer_choice}")
+    wrote(p, "mscc.ini (network + serial + PROFICIO-MKII + KEYER_AUTO)")
     p = write_cw_ini(keyer)
     _summary.append(f"cw.ini            keyer {'INSTALLED' if keyer else 'not installed'}")
     wrote(p, "cw.ini")

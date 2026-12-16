@@ -17,8 +17,38 @@ PCB_VERSION = 10
 # Keys write_mscc_ini() owns; any other line in an existing mscc.ini is kept.
 _MSCC_OWN_KEYS = (
     "PROFICIO_SERIAL_NUMBER=", "MSCC_PORT=", "MSCC_IP=", "PROFICIO_DLL_PORT=",
-    "PROFICIO_DLL_IP=", "PCB_VERSION=", "PROFICIO-MKII=",
+    "PROFICIO_DLL_IP=", "PCB_VERSION=", "PROFICIO-MKII=", "PROFICIO_MKII=", "KEYER_AUTO=",
 )
+
+# Keyer type (1.0.19, ms-sdr 3.234): "auto" = ms-sdr picks it from the radio's firmware
+# (Legacy: external keyer; MKII: built-in keyer, once), "mkii" = built-in keyer,
+# "external" = external keyer. A Legacy radio always gets the external keyer from ms-sdr.
+KEYER_CHOICES = ("auto", "mkii", "external")
+KEYER_LABELS = {
+    "auto": "Automatic from the radio's firmware (recommended)",
+    "mkii": "MKII built-in keyer",
+    "external": "External keyer (or Legacy radio)",
+}
+
+
+def read_keyer_choice() -> str:
+    """Current choice from an existing mscc.ini; "auto" when there is none."""
+    path = config_dir() / "mscc.ini"
+    if not path.exists():
+        return "auto"
+    auto = None
+    mkii = None
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        key = line.strip()
+        if key.startswith("KEYER_AUTO="):
+            auto = key[len("KEYER_AUTO="):].strip().rstrip(";").strip().startswith("1")
+        elif key.startswith(("PROFICIO-MKII=", "PROFICIO_MKII=")):
+            mkii = not key.split("=", 1)[1].strip().rstrip(";").strip().startswith("0")
+    if auto:
+        return "auto"
+    if mkii is None:
+        return "auto"
+    return "mkii" if mkii else "external"
 
 
 def config_dir() -> Path:
@@ -40,14 +70,17 @@ def write_mscc_ini(
     serial: str,
     host: str | None = None,
     *,
-    proficio_mkii: bool = True,
+    keyer: str = "auto",
 ) -> Path:
-    """Write mscc.ini including PROFICIO-MKII (ms-sdr PTT sense thread gate)."""
+    """Write mscc.ini including PROFICIO-MKII and KEYER_AUTO (see KEYER_CHOICES)."""
     d = ensure_config_dir()
     if not host:
         host = socket.gethostname() or "127.0.0.1"
     serial = serial.strip() or "UNKNOWN"
-    mkii = 1 if proficio_mkii else 0
+    if keyer not in KEYER_CHOICES:
+        keyer = "auto"
+    mkii = 1 if keyer == "mkii" else 0
+    auto = 1 if keyer == "auto" else 0
     path = d / "mscc.ini"
     # Keep lines we don't own (SWR_METER*, etc.) so a re-run doesn't drop them.
     kept: List[str] = []
@@ -71,6 +104,7 @@ def write_mscc_ini(
             f"PROFICIO_DLL_IP={host};\n"
             f"PCB_VERSION={PCB_VERSION};\n"
             f"PROFICIO-MKII={mkii};\n"
+            f"KEYER_AUTO={auto};\n"
         )
         + "".join(f"{k}\n" for k in kept),
     )
@@ -180,17 +214,16 @@ def apply_all(
     cat_pin: int,
     operator_speaker: str,
     operator_mic: str,
-    proficio_mkii: bool = True,
+    keyer: str = "auto",
 ) -> List[str]:
     """Write full set of init files. Returns human-readable summary lines."""
     from .volume import set_operator_levels_100
 
     lines: List[str] = []
     ensure_config_dir()
-    p = write_mscc_ini(serial, proficio_mkii=proficio_mkii)
+    p = write_mscc_ini(serial, keyer=keyer)
     lines.append(
-        f"mscc.ini → {p}  serial={serial or 'UNKNOWN'}  "
-        f"PROFICIO-MKII={'1' if proficio_mkii else '0'}"
+        f"mscc.ini → {p}  serial={serial or 'UNKNOWN'}  keyer={keyer}"
     )
     p = write_i2c_ini()
     lines.append(f"i2c.ini → {p}")

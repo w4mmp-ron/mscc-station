@@ -18,9 +18,12 @@ from . import __version__
 from .config import (
     MSCC_DIGI_MIC,
     MSCC_DIGI_SPEAKER,
+    KEYER_CHOICES,
+    KEYER_LABELS,
     apply_all,
     config_dir,
     is_pty_name,
+    read_keyer_choice,
 )
 from .devices import (
     AudioDevice,
@@ -78,8 +81,8 @@ class MsccInitApp(tk.Tk):
         # Wizard state
         self.serial = "UNKNOWN"
         self.serial_status = ""
-        # MKII = ms-sdr PTT sense thread; legacy Proficio → False
-        self.proficio_mkii = tk.BooleanVar(value=True)
+        # Keyer type: auto (from firmware, by ms-sdr) / mkii / external — see config.KEYER_CHOICES
+        self.keyer_choice = tk.StringVar(value=read_keyer_choice())
         self.keyer = tk.BooleanVar(value=False)
         self.serial_choices: List[SerialChoice] = []
         self.cat_index = tk.IntVar(value=0)
@@ -268,21 +271,25 @@ class MsccInitApp(tk.Tk):
             text="Step 2 of 4 — Radio family & keyer",
             font=("TkDefaultFont", 11, "bold"),
         ).pack(anchor=tk.W)
-        ttk.Checkbutton(
-            f,
-            text="Proficio MKII transceiver is attached (not a legacy Proficio)",
-            variable=self.proficio_mkii,
-        ).pack(anchor=tk.W, pady=(12, 4))
+        ttk.Label(f, text="Keyer type:").pack(anchor=tk.W, pady=(12, 2))
+        for choice in KEYER_CHOICES:
+            ttk.Radiobutton(
+                f,
+                text=KEYER_LABELS[choice],
+                value=choice,
+                variable=self.keyer_choice,
+            ).pack(anchor=tk.W, padx=(12, 0))
         ttk.Label(
             f,
             text=(
-                "Checked: ms-sdr runs the MKII rear PTT sense thread "
-                "(PROFICIO-MKII=1).\n"
-                "Unchecked: legacy — that thread is skipped (PROFICIO-MKII=0)."
+                "Automatic: the servers read the radio's firmware. A Legacy radio gets the "
+                "external keyer (it has no built-in keyer); an MKII radio gets its built-in "
+                "keyer on the first start, then keeps it.\n"
+                "Choose External keyer on an MKII radio if you key it with your own keyer."
             ),
             wraplength=640,
             foreground="#333",
-        ).pack(anchor=tk.W)
+        ).pack(anchor=tk.W, pady=(4, 0))
         ttk.Checkbutton(
             f,
             text="Proficio MKII keyer is installed",
@@ -512,7 +519,7 @@ class MsccInitApp(tk.Tk):
         mic = self._selected_mic()
         text = (
             f"Serial:     {self.serial}\n"
-            f"MKII radio: {'yes' if self.proficio_mkii.get() else 'no (legacy)'}\n"
+            f"Keyer type: {KEYER_LABELS.get(self.keyer_choice.get(), self.keyer_choice.get())}\n"
             f"Keyer:      {'yes' if self.keyer.get() else 'no'}\n"
             f"CAT:        {cat.path}\n"
             f"PIN:        {pin}\n"
@@ -591,7 +598,7 @@ class MsccInitApp(tk.Tk):
                 cat_pin=pin,
                 operator_speaker=sp.name,
                 operator_mic=mic.name,
-                proficio_mkii=bool(self.proficio_mkii.get()),
+                keyer=self.keyer_choice.get(),
             )
         except OSError as e:
             messagebox.showerror("Write failed", str(e))

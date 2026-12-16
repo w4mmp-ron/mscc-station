@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.15.5. Draft, 2026-12-15.
+Client version 12.15.6. Draft, 2026-12-15.
 
 <div style="page-break-after: always"></div>
 
@@ -395,7 +395,7 @@ The CW tab sets up the radio's built-in keyer and its message memories. CW SPEED
 **Use external electronic keyer (legacy)**  
 Check this if you use your own external keyer, or have a Legacy radio, which has no built-in keyer. The built-in keyer controls gray out; HOLD still works. The change takes effect when the servers restart: MSCC asks you to Disconnect and Connect if you are connected.
 
-MSCC sets this box from the radio's firmware when it starts the servers on this PC (Launch Servers): a Legacy radio (Proficio, Geminus or Ultimus Legacy) always gets it ticked. A new install starts ticked; on the first connect to an MKII radio MSCC unticks it once (built-in keyer) and asks to restart the servers. After that your own choice is kept, so an MKII owner with an external keyer can tick it. On a PC that runs only the servers (no client), start them with `Start-MsccServers.bat mkii` for an MKII radio.
+MSCC sets this box from the radio's firmware. The servers (ms-sdr 3.238 Windows, 3.234 Pi) read the firmware at start: a Legacy radio (Proficio, Geminus or Ultimus Legacy) always gets the external keyer; on a new install an MKII radio gets its built-in keyer once (`KEYER_AUTO=1` in `mscc.ini`), with no restart. The client then ticks or unticks this box to match. After that your own choice is kept, so an MKII owner with an external keyer can tick it. On a Pi, MSCC Init sets the keyer type (Automatic, MKII built-in keyer or External keyer).
 
 **KEYER MODE**
 

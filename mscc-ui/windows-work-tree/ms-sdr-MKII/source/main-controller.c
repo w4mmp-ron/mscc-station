@@ -2955,6 +2955,129 @@ int get_cw_params() {
     return 1;
 }
 
+/* Keyer type from the radio's firmware (Ron 2026-12-15, Pi 3.234 / Windows 3.238).
+ * Legacy firmware (major 1 Proficio, 5 Geminus, 6 Ultimus) has no built-in keyer: always
+ * PROFICIO-MKII=0. MKII firmware (2, 3, 4, 7, 8): only when mscc.ini has KEYER_AUTO=1 (new
+ * install template / MSCC Init "Automatic"), use the built-in keyer and write PROFICIO-MKII=1 +
+ * KEYER_AUTO=0, so it happens once. No KEYER_AUTO line: an older install, its choice is kept. */
+static int s_keyer_auto = 0;
+
+static void Rewrite_keyer_keys(const char *file_name, int mkii)
+{
+    FILE *fp;
+    char line[PATH_MAX];
+    char *buf = NULL;
+    size_t len = 0, cap = 0;
+    int saw_mkii = 0, saw_auto = 0, i;
+    char extra[2][64];
+
+    fp = fopen(file_name, "r");
+    if (fp == NULL)
+        return;
+    cap = 4096;
+    buf = (char *)malloc(cap);
+    if (buf == NULL) {
+        fclose(fp);
+        return;
+    }
+    buf[0] = '\0';
+    while (fgets(line, sizeof line, fp) != NULL) {
+        const char *use = line;
+        char out[64];
+        size_t n;
+        if (strncmp(line, "PROFICIO-MKII=", 14) == 0 || strncmp(line, "PROFICIO_MKII=", 14) == 0) {
+            if (saw_mkii)
+                continue;
+            snprintf(out, sizeof out, "PROFICIO-MKII=%d;\n", mkii);
+            use = out;
+            saw_mkii = 1;
+        } else if (strncmp(line, "KEYER_AUTO=", 11) == 0) {
+            if (saw_auto)
+                continue;
+            snprintf(out, sizeof out, "KEYER_AUTO=0;\n");
+            use = out;
+            saw_auto = 1;
+        }
+        n = strlen(use);
+        if (len + n + 2 > cap) {
+            char *nb;
+            cap = (len + n + 2) * 2;
+            nb = (char *)realloc(buf, cap);
+            if (nb == NULL) {
+                free(buf);
+                fclose(fp);
+                return;
+            }
+            buf = nb;
+        }
+        memcpy(buf + len, use, n);
+        len += n;
+        buf[len] = '\0';
+    }
+    fclose(fp);
+    snprintf(extra[0], sizeof extra[0], "PROFICIO-MKII=%d;\n", mkii);
+    snprintf(extra[1], sizeof extra[1], "KEYER_AUTO=0;\n");
+    for (i = 0; i < 2; i++) {
+        size_t n;
+        if ((i == 0 && saw_mkii) || (i == 1 && saw_auto))
+            continue;
+        n = strlen(extra[i]);
+        if (len + n + 2 > cap) {
+            char *nb;
+            cap = (len + n + 2) * 2;
+            nb = (char *)realloc(buf, cap);
+            if (nb == NULL) {
+                free(buf);
+                return;
+            }
+            buf = nb;
+        }
+        if (len > 0 && buf[len - 1] != '\n')
+            buf[len++] = '\n';
+        memcpy(buf + len, extra[i], n);
+        len += n;
+        buf[len] = '\0';
+    }
+    fp = fopen(file_name, "w");
+    if (fp != NULL) {
+        fwrite(buf, 1, len, fp);
+        fclose(fp);
+    }
+    free(buf);
+}
+
+static void Keyer_from_firmware(const char *file_name)
+{
+    int major = G_major_version;
+    int legacy = (major == 1 || major == 5 || major == 6);
+    int mkii = (major == 2 || major == 3 || major == 4 || major == 7 || major == 8);
+
+    if (legacy) {
+        if (G_proficio_mkii || s_keyer_auto) {
+            print_time(0);
+            fprintf(G_fp_logfile,
+                "[%d] Keyer_from_firmware. Legacy firmware major %d (no built-in keyer): PROFICIO-MKII=0 (mscc.ini had %d, KEYER_AUTO=%d)\n",
+                line_number++, major, (int)G_proficio_mkii, s_keyer_auto);
+            G_proficio_mkii = 0;
+            Rewrite_keyer_keys(file_name, 0);
+        }
+    } else if (mkii) {
+        if (s_keyer_auto) {
+            print_time(0);
+            fprintf(G_fp_logfile,
+                "[%d] Keyer_from_firmware. MKII firmware major %d, KEYER_AUTO=1: built-in keyer, PROFICIO-MKII=1 (once)\n",
+                line_number++, major);
+            G_proficio_mkii = 1;
+            Rewrite_keyer_keys(file_name, 1);
+        }
+    } else {
+        print_time(0);
+        fprintf(G_fp_logfile,
+            "[%d] Keyer_from_firmware. Firmware major %d unknown: mscc.ini kept (PROFICIO-MKII=%d)\n",
+            line_number++, major, (int)G_proficio_mkii);
+    }
+}
+
 void Parse_mscc_record(char *record) {
     int cmd_value;
     char *parameter;
@@ -3008,6 +3131,14 @@ void Parse_mscc_record(char *record) {
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. G_proficio_mkii: %d\n",
             line_number++, (int)G_proficio_mkii);
         status = 1;
+    }
+
+    /* KEYER_AUTO=1: choose the keyer type from the firmware once (Keyer_from_firmware). */
+    parameter = strstr(record, "KEYER_AUTO=");
+    if (parameter != NULL) {
+        s_keyer_auto = atoi(&parameter[strlen("KEYER_AUTO=")]) != 0;
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Parse_mscc_record. KEYER_AUTO: %d\n", line_number++, s_keyer_auto);
     }
 
     /* Pi 3.195 port: PILL_STATS=1 -> pill audio counters to this log every 10 min of normal
@@ -3064,7 +3195,8 @@ int initialize_mscc() {
                     "MSCC_PORT=8889;\n"
                     "MSCC_IP=127.0.0.1;\n"
                     "PCB_VERSION=10;\n"
-                    "PROFICIO-MKII=1;\n"
+                    "PROFICIO-MKII=0;\n"
+                    "KEYER_AUTO=1;\n"
                     "SWR_METER=1;\n"
                     "SWR_METER_PORT=6999;\n");
                 fclose(fp_mscc_ini);
@@ -3085,6 +3217,7 @@ int initialize_mscc() {
             fprintf(G_fp_logfile, "[%d] initialize_mscc Open: FAILED (continuing; MSCC_IP defaults later)\n",
                 line_number++);
         }
+        Keyer_from_firmware(file_name);
         if (G_proficio_mkii == 0)
             G_PTT_Switch_Allow = FALSE;
         print_time(0);

@@ -2,6 +2,18 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-15-6 — 2026-12-15  (WPF 12.15.6; Windows ms-sdr 3.238, trans 3.184, recv 3.163 unchanged; Pi mscc 1.0.123 with ms-sdr 3.234 and MSCC Init 1.0.19; PSoC, Black Pill and keyer firmware unchanged)
+
+### Changed
+- **The servers set the CW keyer type from the radio's firmware** (Windows ms-sdr 3.238, Pi ms-sdr 3.234), so the Pi and a Windows PC that runs only the servers get it too. At start ms-sdr reads the firmware: a Legacy radio (Proficio, Geminus, Ultimus Legacy) always gets the external keyer (`PROFICIO-MKII=0`); an MKII radio gets its built-in keyer once when `mscc.ini` has `KEYER_AUTO=1` (the new-install template, or MSCC Init "Automatic"), and ms-sdr writes `PROFICIO-MKII=1;` `KEYER_AUTO=0;`. No `KEYER_AUTO` line (an older install): the setting is kept. The shipped `mscc.ini` (Windows and Pi) has `PROFICIO-MKII=0;` `KEYER_AUTO=1;`.
+- **WPF 12.15.6:** when the servers have already switched, the client ticks or unticks "Use external electronic keyer" to match without the restart prompt.
+- **Pi MSCC Init 1.0.19:** step 2 asks for the keyer type: Automatic from the radio's firmware (recommended), MKII built-in keyer, or External keyer (was a "Proficio MKII transceiver is attached" checkbox).
+
+### Tested
+- Windows (Proficio MKII PTT, ms-sdr 3.238, client 12.15.7 test build = same code): upgrade unchanged, no keyer line in the log; new-install settings: ms-sdr switched to the built-in keyer at start and rewrote `mscc.ini`, client matched it with no prompt.
+- Pi proficio (mscc 1.0.123, same radio): upgrade unchanged; new-install settings: ms-sdr 3.234 switched to the built-in keyer once and rewrote `mscc.ini`. Installed on proficio, zero2 and mscc-zero2.
+- Not yet tested on a Legacy radio. MSCC Init 1.0.19's keyer page tested by script (writes and reads back all three choices), not yet on screen.
+
 ## R12-15-5 — 2026-12-15  (WPF 12.15.5; Windows servers ms-sdr 3.237, trans 3.184, recv 3.163 unchanged; PSoC, Black Pill and keyer firmware unchanged)
 
 ### Changed

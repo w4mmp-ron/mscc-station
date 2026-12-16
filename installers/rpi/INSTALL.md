@@ -14,10 +14,10 @@ releases stay there for roll-back). Put the `.deb` file in a folder on the Pi an
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.122 | required: servers (ms-sdr 3.233, recv 3.161, trans 3.173), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
-| `mscc` (Zero) | 1.0.122+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
-| `mscc` (32-bit) | 1.0.122 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.122_armhf.deb` instead of the `arm64` one |
-| `mscc` (32-bit Zero) | 1.0.122+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.122+zero1_armhf.deb` |
+| `mscc` | 1.0.123 | required: servers (ms-sdr 3.234, recv 3.161, trans 3.173), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` (Zero) | 1.0.123+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` (32-bit) | 1.0.123 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.123_armhf.deb` instead of the `arm64` one |
+| `mscc` (32-bit Zero) | 1.0.123+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.123+zero1_armhf.deb` |
 
 ```bash
 cd /path/to/the/downloaded/debs
@@ -55,6 +55,12 @@ stops running servers (answer `y`).
 
 Then: log out/in (first install) → **MSCC Init** → **MSCC Start** → connect the client
 (the Windows client, to the Pi's IP).
+
+**CW keyer type (1.0.123):** MSCC Init step 2 asks for the keyer type: **Automatic from the radio's
+firmware** (recommended), MKII built-in keyer, or External keyer. With Automatic, ms-sdr reads the
+firmware at start: a Legacy radio gets the external keyer; an MKII radio gets its built-in keyer once
+and `mscc.ini` is set to `PROFICIO-MKII=1;` `KEYER_AUTO=0;`. A Legacy radio always gets the external
+keyer. An older install keeps its setting until MSCC Init is run again.
 
 If a server crashes, it leaves a core file `~/mscc/core.<number>` (since 1.0.113). Send it with
 the server logs (`~/.local/mscc/`); `gdb ~/mscc/<server> ~/mscc/core.<number>`, then `bt`, shows where.
