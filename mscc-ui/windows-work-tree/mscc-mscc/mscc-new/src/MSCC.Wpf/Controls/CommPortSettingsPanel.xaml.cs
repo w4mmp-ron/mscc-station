@@ -56,7 +56,7 @@ public partial class CommPortSettingsPanel : UserControl
     {
         if (SaveNow())
         {
-            SetStatus($"Saved {_settings.PortName} @ {CommPortConfig.BaudRates[_settings.BaudRateIndex]}. Press Stop then Start to reload COM.");
+            SetStatus($"Saved {_settings.PortName} @ {CommPortConfig.BaudRates[_settings.BaudRateIndex]}. Press Disconnect, then Connect, to reload COM.");
             NotifyMainSetupStatus();
         }
         else

@@ -8,7 +8,7 @@
     <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10">
         <StackPanel>
             <TextBlock Text="COM Port" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="13" Margin="0,0,0,4"/>
-            <TextBlock Text="Serial port used by ms-sdr (CAT / keyer hardware). Writes %LocalAppData%\MSCC-NET9\comm-port.ini. After changing port: press Stop then Start (green button) so ms-sdr reloads the COM port."
+            <TextBlock Text="Serial port used by ms-sdr (CAT / keyer hardware). Writes %LocalAppData%\MSCC-NET9\comm-port.ini. After changing port: press Disconnect, then Connect, so ms-sdr reloads the COM port."
                        Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">

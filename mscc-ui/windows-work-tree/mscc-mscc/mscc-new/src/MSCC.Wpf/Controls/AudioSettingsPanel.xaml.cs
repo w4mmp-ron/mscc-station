@@ -48,7 +48,7 @@ public partial class AudioSettingsPanel : UserControl
     {
         if (SaveFromUi())
         {
-            SetStatus("Saved operator + digital audio INIs. Press Stop then Start to apply.");
+            SetStatus("Saved operator + digital audio INIs. Press Disconnect, then Connect, to apply.");
             NotifyMainSetupStatus();
         }
         else
@@ -63,7 +63,7 @@ public partial class AudioSettingsPanel : UserControl
             return;
         if (SaveFromUi())
         {
-            SetStatus("Saved audio settings. Press Stop then Start to apply.");
+            SetStatus("Saved audio settings. Press Disconnect, then Connect, to apply.");
             NotifyMainSetupStatus();
         }
     }

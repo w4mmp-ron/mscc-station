@@ -1034,7 +1034,7 @@
                                   FontSize="12" Foreground="{DynamicResource UiWellGreyCBrush}" Margin="0,0,0,4"
                                   IsChecked="{Binding ExternalElectronicKeyer, Mode=TwoWay}"
                                   ToolTip="Check if you use an external keyer or a Legacy radio. Grays the built-in keyer controls (HOLD still works). Servers must restart to apply."/>
-                        <TextBlock Text="Legacy mode: PIC keyer controls grayed — HOLD stays live. Change applies after Stop/Start (prompted when session is running)."
+                        <TextBlock Text="Legacy mode: PIC keyer controls grayed — HOLD stays live. Change applies after Disconnect, then Connect (prompted when session is running)."
                                    FontSize="10" Foreground="#FFAA66" TextWrapping="Wrap" Margin="0,0,0,8">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">

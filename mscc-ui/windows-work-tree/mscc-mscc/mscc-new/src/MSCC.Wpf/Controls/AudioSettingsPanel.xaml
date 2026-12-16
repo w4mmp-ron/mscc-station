@@ -8,7 +8,7 @@
     <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10">
         <StackPanel>
             <TextBlock Text="Audio" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="13" Margin="0,0,0,4"/>
-            <TextBlock Text="Operator = phones path (P). Digital = digi path (D / VAC). (none) = not set — pick each device, then Apply (or change a dropdown to auto-save). Writes operator-*.ini / digital-*.ini under %LocalAppData%\MSCC-NET9\. After changes: Stop then Start. Only Operator Out (speaker) is required to Start. Mic and digital are optional; without them, voice or digital transmit stays off until you set them."
+            <TextBlock Text="Operator = phones path (P). Digital = digi path (D / VAC). (none) = not set — pick each device, then Apply (or change a dropdown to auto-save). Writes operator-*.ini / digital-*.ini under %LocalAppData%\MSCC-NET9\. After changes: Disconnect, then Connect. Only Operator Out (speaker) is required to connect. Mic and digital are optional; without them, voice or digital transmit stays off until you set them."
                        Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
             <Grid Margin="0,0,0,6">

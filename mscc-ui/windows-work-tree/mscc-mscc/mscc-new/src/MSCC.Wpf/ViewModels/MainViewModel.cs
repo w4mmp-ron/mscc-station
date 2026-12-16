@@ -7332,7 +7332,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Majority path: same PC owns backends — auto Stop/Start so ms-sdr re-reads mscc.ini.
             var ret = MessageBox.Show(
                 "External electronic keyer is applied when local ms-sdr starts.\n\n" +
-                "Stop and Start now so backends re-read mscc.ini?",
+                "Disconnect and Connect now so the servers re-read mscc.ini?",
                 "MSCC — Restart local backends?",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question,
@@ -7344,7 +7344,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             else
             {
-                MonitorTextBoxText(" External keyer change deferred — Stop/Start when ready.");
+                MonitorTextBoxText(" External keyer change deferred — Disconnect, then Connect, when ready.");
             }
             return;
         }
@@ -8292,7 +8292,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             var msg = "You have entered a new server address.\n\n" +
-                      "Press Stop, then Start, to connect to it.";
+                      "Press Disconnect, then Connect, to connect to it.";
             System.Windows.MessageBox.Show(msg, "MSCC Server Address",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         }
