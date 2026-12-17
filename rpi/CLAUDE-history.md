@@ -2675,3 +2675,15 @@ Reading / investigating is fine.
   FirmwareHasCwCarrier must match ms-sdr psoc_has_carrier() (cw_carrier.c). CW_CARRIER=2 shows as on.
 - Tested on Ron's pill rig (3.34 test firmware, ms-sdr 3.239). Legacy: AF5Z tests it.
 - Servers, PSoC, Black Pill 3.31, keyer and Pi mscc 1.0.124 debs reused from R12-16-2 / R12-16-1.
+
+## R12-17-1 (2026-12-17, Ron "cut release")
+
+- trans Windows 3.185 / Pi 3.174: stored CW carrier silent when connecting while already in CW (AF5Z,
+  Legacy 1.240, R12-17-0). txPower is 0 until Drive_Manager sets it (it sleeps 6 s first); the block
+  was captured ~1 s before that = all zeros, and a later txPower change did not mark it stale.
+  Fix: cw_carrier_power_set() (cw_carrier.c), called by Drive_Manager after every txPower update:
+  no capture before the first one, new block when the power changes.
+- Old / new cw_carrier.c run in a simulation on proficio (old silent, new OK). Not tested on a radio.
+- WPF 12.17.1 = 12.17.0 code, new number. ms-sdr, recv, PSoC, Black Pill 3.31 and keyer unchanged.
+- Pi mscc 1.0.125 arm64 + armhf (built on mscc-zero2) + Zero both: only control + sdrcore-trans differ.
+- Windows installer `mscc-net9-R12-17-1-install.exe` 104221442 bytes, Defender clean (defs 12-17).

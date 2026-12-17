@@ -257,6 +257,7 @@ peak ALC meter with Phones / Digital colours, VOX controls in Settings -> Audio.
 `rpi/CLAUDE-history.md` (2026-12-13). Windows mscc.ini has CW_CARRIER=1. Pi port: trans 3.170, ms-sdr 3.233 (installed on zero2 and proficio).
 WPF 12.17.0: CW tab box "Stored CW carrier" writes CW_CARRIER; `FirmwareHasCwCarrier` (MainViewModel) must match
 `psoc_has_carrier()` in ms-sdr `cw_carrier.c`.
+trans 3.185 (Pi 3.174): the stored block waits for the TX power and is sent again when it changes (cw_carrier_power_set).
 
 ## Open / next
 

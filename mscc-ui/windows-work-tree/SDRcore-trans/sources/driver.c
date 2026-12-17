@@ -1,6 +1,7 @@
 #include "extern.h"
 #include "iq.h"
 #include "version.h"
+#include "cw_carrier.h"
 
 
 #define AVERAGE_LIMIT 20
@@ -251,6 +252,7 @@ void *Drive_Manager(void *t) {
                 //if (mystate.txPower != drive) {
                 mystate.txPower = drive;
                 //}
+                cw_carrier_power_set(drive);   /* stored CW carrier: new power = new block */
                 //G_ALC_limit = Driver_Get_ALC_Limit();
                 G_ALC_limit = drive;
                 print_time();

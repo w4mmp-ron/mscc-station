@@ -40,6 +40,7 @@ pthread_mutex_t g_stream_lock = PTHREAD_MUTEX_INITIALIZER;
 static volatile int g_cwc_enabled = 0;     /* ms-sdr said: radio has the feature */
 static volatile int g_cwc_confirmed = 0;   /* radio has the current block */
 static volatile int g_cwc_stale = 1;       /* block needs (re)capture */
+static volatile int g_cwc_power_set = 0;   /* Drive_Manager has set the TX power (6 s after the start) */
 static volatile uint32_t g_cwc_frames = 0; /* steady CW frames captured (callback) */
 static volatile uint32_t g_cwc_frames_at_stale = 0;
 static float g_cwc_ring[CWC_FRAMES * 2u];
@@ -103,6 +104,21 @@ void cw_carrier_command_seen(uint8_t opcode) {
     g_cwc_frames_at_stale = g_cwc_frames;
     g_cwc_stale = 1;
     g_cwc_confirmed = 0;
+}
+
+/* Drive_Manager: the TX power was (re)computed. Until the first time it is 0, so a block captured
+ * before that is silent (Bob AF5Z 2026-12-17: connect in CW = no RF). A changed power comes after
+ * the command that caused it, so it marks the block stale itself. */
+void cw_carrier_power_set(float drive) {
+    static float last = 0.0f;
+
+    if (g_cwc_power_set && drive == last)
+        return;
+    last = drive;
+    g_cwc_frames_at_stale = g_cwc_frames;
+    g_cwc_stale = 1;
+    g_cwc_confirmed = 0;
+    g_cwc_power_set = 1;
 }
 
 /* UDP thread: CMD_SET_CW_CARRIER from ms-sdr. 0 = off, 1 = on, 2 = radio has the block. */
@@ -189,7 +205,7 @@ void *CW_Carrier_thread(void *arg) {
 
         if (g_cwc_enabled) {
             /* CW: capture once steady, send, wait for ms-sdr's answer (resend if none). */
-            if (mystate.opmode == MODE_CW && !g_cwc_confirmed &&
+            if (mystate.opmode == MODE_CW && g_cwc_power_set && !g_cwc_confirmed &&
                 (uint32_t)(g_cwc_frames - g_cwc_frames_at_stale) >= CWC_SETTLE &&
                 (g_cwc_stale || (now - g_cwc_sent_ms) >= CWC_RESEND_MS)) {
                 g_cwc_stale = 0;

@@ -2,6 +2,15 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-17-1 — 2026-12-17  (WPF 12.17.1, same code as 12.17.0; Windows trans 3.185, ms-sdr 3.239 and recv 3.164 unchanged; Pi mscc 1.0.125 with trans 3.174; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### Fixed
+- **Stored CW carrier: no RF when you connected while already in CW** (reported by AF5Z). The transmit server loaded the carrier into the radio before it had set the transmit power, so the radio played silence until you left CW and came back. Now it waits for the power, and loads the carrier again whenever the power changes. Only radios with "Stored CW carrier" on (`CW_CARRIER` in `mscc.ini`) were affected. Windows and Pi.
+
+### Tested
+- A simulation of connecting in CW: the old code loads silence, the new code loads the carrier, and a power change loads a new one.
+- Not yet tested on a radio.
+
 ## R12-17-0 — 2026-12-17  (WPF 12.17.0; everything else unchanged from R12-16-2: Windows ms-sdr 3.239, recv 3.164, trans 3.184; Pi mscc 1.0.124; PSoC firmware, Black Pill 3.31 and keyer 20261216)
 
 ### Added
