@@ -2134,7 +2134,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnDisplayVersionChanged(string value) => OnPropertyChanged(nameof(WindowTitle));
     partial void OnCoreVersionChanged(string value) => OnPropertyChanged(nameof(WindowTitle));
-    partial void OnFirmwareVersionChanged(string value) => OnPropertyChanged(nameof(WindowTitle));
+    partial void OnFirmwareVersionChanged(string value)
+    {
+        OnPropertyChanged(nameof(WindowTitle));
+        RefreshStoredCwCarrier();
+    }
 
     private static bool IsUnsetVersion(string? v) =>
         string.IsNullOrWhiteSpace(v) || v.Trim() == "--";
@@ -2627,6 +2631,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         SendRadeModeToServer(force: true);           // ms-sdr 3.232: forgets RADE at session release
         RefreshVfoRow();
+        RefreshStoredCwCarrier();                    // mscc.ini may have been edited by hand
     }
 
     // ---- Right-click mute on the Phones / Digital Volume sliders (Ron 2026-12-12) ----
@@ -7298,6 +7303,96 @@ public partial class MainViewModel : ObservableObject, IDisposable
         MonitorTextBoxText($" External electronic keyer: {(value ? "ON" : "OFF")} (servers already run it so, no restart)");
     }
 
+    /// <summary>
+    /// CW tab: stored CW carrier (mscc.ini CW_CARRIER, read by ms-sdr at start). The file is the only
+    /// store, so a hand-edited line shows here too; CW_CARRIER=2 shows as on and is kept until unticked.
+    /// Servers on another machine have their own mscc.ini: shown off and disabled.
+    /// </summary>
+    public bool StoredCwCarrier
+    {
+        get => IsThisPcHost(BackendIp) && ConfigBootstrap.ReadCwCarrier();
+        set
+        {
+            if (!IsThisPcHost(BackendIp) || value == ConfigBootstrap.ReadCwCarrier())
+            {
+                RefreshStoredCwCarrier();
+                return;
+            }
+            bool wrote = ConfigBootstrap.WriteCwCarrier(value);
+            RefreshStoredCwCarrier();
+            if (!wrote)
+            {
+                MonitorTextBoxText(" Stored CW carrier: could not write mscc.ini, not changed");
+                MessageBox.Show("Could not write the setting to mscc.ini.", "MSCC — Stored CW carrier",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            MonitorTextBoxText($" Stored CW carrier: {(value ? "ON" : "OFF")} (CW_CARRIER={(value ? 1 : 0)} in mscc.ini)");
+            if (!(IsRadioRunning || _radioService.IsConnected))
+                return;   // read at the next server start
+
+            if (!LaunchServersOnStart)
+            {
+                MessageBox.Show(
+                    "The stored CW carrier setting is applied when the servers start.\n\n" +
+                    "Launch Servers is off, so restart the servers yourself, then Connect.",
+                    "MSCC — Stored CW carrier", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            var ret = MessageBox.Show(
+                "The stored CW carrier setting is applied when the servers start.\n\n" +
+                "Disconnect and Connect now?",
+                "MSCC — Restart local backends?",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
+            if (ret == MessageBoxResult.Yes)
+            {
+                StopRadioService("stored CW carrier change");
+                StartRadioService("stored CW carrier change");
+            }
+            else
+                MonitorTextBoxText(" Stored CW carrier change deferred — Disconnect, then Connect, when ready.");
+        }
+    }
+
+    /// <summary>Off for a remote host or firmware without the feature; a ticked box can always be unticked.</summary>
+    public bool StoredCwCarrierEnabled =>
+        IsThisPcHost(BackendIp) && (StoredCwCarrier || FirmwareHasCwCarrier(FirmwareVersion) != false);
+
+    /// <summary>Line under the box: why it is disabled or has no effect. Empty = nothing to say.</summary>
+    public string StoredCwCarrierNote =>
+        !IsThisPcHost(BackendIp) ? "Stored CW carrier: set it on the machine that runs the servers (CW_CARRIER in its mscc.ini)."
+        : FirmwareHasCwCarrier(FirmwareVersion) == false ? $"Stored CW carrier needs newer radio firmware (this radio has {FirmwareVersion})."
+        : "";
+
+    /// <summary>
+    /// Does this firmware have the stored CW carrier? null = version not known yet. Same list as ms-sdr
+    /// psoc_has_carrier() (cw_carrier.c), keep them alike; ms-sdr also asks the radio itself.
+    /// Minor below 200 on a major other than Geminus (2, 5) = Black Pill, which has it from 3.25.
+    /// </summary>
+    internal static bool? FirmwareHasCwCarrier(string? version)
+    {
+        string[] p = (version ?? "").Trim().Split('.');
+        if (p.Length < 2 || !int.TryParse(p[0], out int major) || !int.TryParse(p[1], out int minor) || major == 0)
+            return null;
+        if (major == 2) return minor >= 157;
+        if (major == 5) return minor >= 155;
+        if (minor < 200) return minor >= 25;
+        return major switch
+        {
+            3 or 8 => minor >= 247,
+            4 or 7 => minor >= 248,
+            1 or 6 => minor >= 238,
+            _ => false
+        };
+    }
+
+    private void RefreshStoredCwCarrier()
+    {
+        OnPropertyChanged(nameof(StoredCwCarrier));
+        OnPropertyChanged(nameof(StoredCwCarrierEnabled));
+        OnPropertyChanged(nameof(StoredCwCarrierNote));
+    }
+
     partial void OnExternalElectronicKeyerChanged(bool value)
     {
         SpectrumWaterfallSettings.ExternalElectronicKeyer = value;
@@ -7730,6 +7825,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (RemoteAudio && _localRade != LocalRadeOnly)
             RemoteAudio = false;
         EnforceLaunchServersForHost("host changed");
+        RefreshStoredCwCarrier();
     }
 
     /// <summary>

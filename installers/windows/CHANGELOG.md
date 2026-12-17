@@ -2,6 +2,16 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-17-0 — 2026-12-17  (WPF 12.17.0; everything else unchanged from R12-16-2: Windows ms-sdr 3.239, recv 3.164, trans 3.184; Pi mscc 1.0.124; PSoC firmware, Black Pill 3.31 and keyer 20261216)
+
+### Added
+- **CW tab: "Stored CW carrier" box.** With it on, the radio makes the CW carrier itself from a short piece the servers load into it, so the PC doesn't have to stream the carrier while you send CW. It is off unless you tick it. Until now it needed a hand-edited `CW_CARRIER=1;` line in `mscc.ini`; the box writes that line, and an existing line shows in the box. The change takes effect when the servers restart: MSCC asks to Disconnect and Connect if you are connected.
+- The box is gray, with the reason under it, when the radio's firmware is too old for it (PSoC: Legacy 1.238, MKII PTT 3.247, MKII ATU 4.248, Geminus MKII 2.157, Geminus Legacy 5.155 or newer, Ultimus the same minor numbers; Black Pill 3.25 or newer) or when the servers run on another machine. On a Pi, set `CW_CARRIER=1;` in the Pi's `mscc.ini`.
+
+### Tested
+- Ron's radio (Black Pill, test firmware 3.34) on Windows: box off and on with Disconnect and Connect, carrier loaded into the radio on going to CW, normal power and a clean signal.
+- Not tested on a radio: the stored carrier with Legacy, MKII ATU, Ultimus and Geminus firmware, and the gray box.
+
 ## R12-16-2 — 2026-12-16  (WPF 12.16.2; everything else unchanged from R12-16-1: Windows ms-sdr 3.239, recv 3.164, trans 3.184; Pi mscc 1.0.124; PSoC firmware, Black Pill 3.31 and keyer 20261216)
 
 ### Fixed

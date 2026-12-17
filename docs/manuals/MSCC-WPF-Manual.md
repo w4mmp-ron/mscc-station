@@ -397,6 +397,11 @@ Check this if you use your own external keyer, or have a Legacy radio, which has
 
 MSCC sets this box from the radio's firmware. The servers (ms-sdr 3.238 Windows, 3.234 Pi) read the firmware at start: a Legacy radio (Proficio, Geminus or Ultimus Legacy) always gets the external keyer; on a new install an MKII radio gets its built-in keyer once (`KEYER_AUTO=1` in `mscc.ini`), with no restart. The client then ticks or unticks this box to match. After that your own choice is kept, so an MKII owner with an external keyer can tick it. On a Pi, MSCC Init sets the keyer type (Automatic, MKII built-in keyer or External keyer).
 
+**Stored CW carrier**  
+Off unless you check it. The radio then makes the CW carrier itself from a short piece the servers load into it, so the PC doesn't have to stream the carrier while you send CW. Other modes don't change. The change takes effect when the servers restart: MSCC asks you to Disconnect and Connect if you are connected.
+
+The box is grayed out if the radio's firmware is too old for it, or if the servers run on another machine. For servers on a Pi, set `CW_CARRIER=1;` in the Pi's `mscc.ini` instead.
+
 **KEYER MODE**
 
 - STRAIGHT: a straight key, a bug, or an external keyer plugged into the key jack.

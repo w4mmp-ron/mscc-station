@@ -2667,3 +2667,11 @@ Reading / investigating is fine.
   sidetone-legacy in both repos, not pushed.
 - Windows installer `mscc-net9-R12-16-2-install.exe` 104220578 bytes, Defender clean (defs 12-16).
   Servers, PSoC, Black Pill 3.31 and Pi mscc 1.0.124 debs reused from R12-16-1.
+
+## R12-17-0 (2026-12-17, Ron "cut release")
+
+- WPF 12.17.0: CW tab box "Stored CW carrier" = CW_CARRIER in the local mscc.ini (MainViewModel.StoredCwCarrier,
+  ConfigBootstrap.WriteCwCarrier / ReadCwCarrier). Gray for a remote host or old firmware;
+  FirmwareHasCwCarrier must match ms-sdr psoc_has_carrier() (cw_carrier.c). CW_CARRIER=2 shows as on.
+- Tested on Ron's pill rig (3.34 test firmware, ms-sdr 3.239). Legacy: AF5Z tests it.
+- Servers, PSoC, Black Pill 3.31, keyer and Pi mscc 1.0.124 debs reused from R12-16-2 / R12-16-1.

@@ -249,6 +249,46 @@ public static class ConfigBootstrap
         return defaultMkii;
     }
 
+    /// <summary>
+    /// Write CW_CARRIER=0|1 into %LocalAppData%\MSCC-NET9\mscc.ini (stored CW carrier, read by ms-sdr at
+    /// start). True when the file holds the wanted setting afterwards.
+    /// </summary>
+    public static bool WriteCwCarrier(bool on)
+    {
+        try
+        {
+            Directory.CreateDirectory(ConfigDirectory);
+            string path = Path.Combine(ConfigDirectory, "mscc.ini");
+            string text = File.Exists(path) ? File.ReadAllText(path) : "";
+            File.WriteAllText(path, RewriteIniKey(text, "CW_CARRIER", on ? "1" : "0"));
+            return ReadCwCarrier() == on;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>CW_CARRIER from mscc.ini: 1 (CW only) and 2 (all modes) are on; missing / unreadable is off.</summary>
+    public static bool ReadCwCarrier()
+    {
+        try
+        {
+            string path = Path.Combine(ConfigDirectory, "mscc.ini");
+            return File.Exists(path) && ParseCwCarrier(File.ReadAllText(path));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    internal static bool ParseCwCarrier(string text)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"(?im)^\s*CW_CARRIER\s*=\s*(\d+)");
+        return m.Success && int.TryParse(m.Groups[1].Value, out int v) && v != 0;
+    }
+
     private static string RewriteIniKey(string text, string key, string value)
     {
         // Lines like MSCC_IP=Ron-PC;  (semicolon optional)
