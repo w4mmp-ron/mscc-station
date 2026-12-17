@@ -332,10 +332,11 @@ public partial class SpectrumDisplayControl : UserControl
         double x = e.GetPosition(this).X;
         double fraction = Math.Clamp(x / ActualWidth, 0.0, 1.0);
         int spanHz = VisibleSpanHz(_lastUpdate);
-        int cwOffsetHz = _lastUpdate.CwPitchHz;
+        // No CW pitch here: the drawing already shifts the data by the pitch (cwOffsetBins), so
+        // each screen position shows its true frequency (dial at the centre). Subtracting the
+        // pitch again tuned 600 Hz low in CW (AF5Z, 2026-12-16).
         long clickedFreq = _lastUpdate.CenterFrequencyHz
-            + (long)((fraction - 0.5) * spanHz)
-            - cwOffsetHz;
+            + (long)((fraction - 0.5) * spanHz);
         if (clickedFreq < 0) clickedFreq = 0;
 
         FrequencyClicked?.Invoke(this, clickedFreq);
@@ -357,8 +358,9 @@ public partial class SpectrumDisplayControl : UserControl
             : SpectrumUpdate.DefaultPanadapterSpanHz;
         int cwOffsetHz = _lastUpdate.CwPitchHz;
 
-        // Peak search in the zoomed data window under the click
-        double dataFrac = ScreenToDataFraction(fraction, ZoomFactor);
+        // Peak search in the zoomed data window under the click. The drawing shows data bin
+        // (screen bin + cwOffsetBins), so search there (was: the pitch below the click).
+        double dataFrac = ScreenToDataFraction(fraction, ZoomFactor) + (double)cwOffsetHz / fullSpan;
         int peakBin = FindLocalPeakBin(data, dataFrac);
         double peakDataFrac = (double)peakBin / data.Length;
         long peakFreq = _lastUpdate.CenterFrequencyHz
@@ -446,7 +448,7 @@ public partial class SpectrumDisplayControl : UserControl
         y = Math.Clamp(y, 2, spectrumPlotBottom - 2);
 
         // Screen X: offset from center in visible-span coordinates
-        long offsetHz = displayFreqHz + cwOffsetHz - update.CenterFrequencyHz;
+        long offsetHz = displayFreqHz - update.CenterFrequencyHz;   // screen shows true frequency (no CW pitch)
         double screenFrac = 0.5 + (double)offsetHz / visSpan;
         if (screenFrac < 0.0 || screenFrac > 1.0)
             return; // peak outside zoomed view
@@ -562,8 +564,8 @@ public partial class SpectrumDisplayControl : UserControl
         long centerHz = _lastUpdate.CenterFrequencyHz;
         long spanHz = VisibleSpanHz(_lastUpdate);
 
-        // Same X→freq map as click-to-tune (visible span + CW pitch subtract).
-        long cursorHz = centerHz + (long)((fraction - 0.5) * spanHz) - _lastUpdate.CwPitchHz;
+        // Same X→freq map as click-to-tune (visible span; no CW pitch, the drawing already has it).
+        long cursorHz = centerHz + (long)((fraction - 0.5) * spanHz);
         long deltaHz = cursorHz - centerHz;
 
         string freqText = FormatFrequency(cursorHz);
