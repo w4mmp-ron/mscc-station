@@ -2,6 +2,14 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-16-2 — 2026-12-16  (WPF 12.16.2; everything else unchanged from R12-16-1: Windows ms-sdr 3.239, recv 3.164, trans 3.184; Pi mscc 1.0.124; PSoC firmware, Black Pill 3.31 and keyer 20261216)
+
+### Fixed
+- **CW: clicking a signal on the spectrum or waterfall tunes to it** (reported by AF5Z). Before, the mouse code subtracted the CW pitch a second time: the frequency readout under the mouse was one pitch low (a signal at 7054.0 read 7053.4 at 600 Hz), and a click tuned one pitch low, so the signal ended up off the CW marker. Now the readout shows the signal's real frequency and a click puts it on the CW marker. The right-click peak marker had the same error and is fixed too. Other modes were not affected.
+
+### Tested
+- Ron's radio (Black Pill) on Windows, CW at 600 Hz, WWV 5 MHz carrier: dial at 5002.0, a click on the carrier tuned to 4999.988 kHz (12 Hz from the carrier).
+
 ## R12-16-1 — 2026-12-16  (WPF 12.16.1; Windows ms-sdr 3.239, recv 3.164, trans 3.184 unchanged; Pi mscc 1.0.124 with ms-sdr 3.235 and sdrcore-recv 3.162; PSoC firmware Proficio Legacy 1.240, MKII PTT 3.249, MKII ATU 4.250, Geminus MKII 2.159, Geminus Legacy 5.157, Ultimus Legacy 6.240, Ultimus MKII PTT 8.249, Ultimus MKII ATU 7.250; Black Pill 3.31; keyer 20261216)
 
 ### Changed

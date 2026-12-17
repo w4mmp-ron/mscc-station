@@ -2657,3 +2657,13 @@ Reading / investigating is fine.
   Pi mscc 1.0.122 debs reused from R12-15-0.
 - Release notes now carry "Earlier releases" (rule added to CLAUDE.md step 5).
 - Docs: Addendum, CHANGELOG R12-15-2, Windows INSTALL.md, WPF manual + PDF.
+
+## R12-16-2 (2026-12-16, Ron "cut release")
+
+- WPF 12.16.2 = CW click-to-tune fix (35821dd8, AF5Z report 2): SpectrumDisplayControl mouse code
+  subtracted the CW pitch on top of the drawing's cwOffsetBins shift; click, hover readout and
+  peak marker were one pitch low. Tested on WWV 5 MHz: click tuned to 4,999,988 Hz.
+- Sidetone work (recv / ms-sdr / pill 3.34) kept OUT of the release (Ron): local branch
+  sidetone-legacy in both repos, not pushed.
+- Windows installer `mscc-net9-R12-16-2-install.exe` 104220578 bytes, Defender clean (defs 12-16).
+  Servers, PSoC, Black Pill 3.31 and Pi mscc 1.0.124 debs reused from R12-16-1.
