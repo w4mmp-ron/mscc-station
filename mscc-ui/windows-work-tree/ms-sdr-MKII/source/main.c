@@ -970,11 +970,9 @@ int SetHWLO_queue(long tune_freq) {
             }
             break;
         case 'C':
-            if (G_SetModeRxTX) {
-                offset_lo = (double) (tune_freq + SSB_OFFSET + G_delta_drift_int);
-            } else {
-                offset_lo = (double) (tune_freq + SSB_OFFSET + (G_CW_Offset) + G_delta_drift_int);
-            }
+            /* 2026-12-17: RX LO in CW even with PTT on. Every radio firmware sets CW_LO + pitch itself
+             * at key down; the TX LO here put PTT-held CW 700 Hz high (Bob AF5Z). */
+            offset_lo = (double) (tune_freq + SSB_OFFSET + (G_CW_Offset) + G_delta_drift_int);
             print_time(0);
             fprintf(G_fp_logfile, "[%d] SetHWLO_queue. Mode C. TX mode: %d, tune_freq: %ld, offset_lo: %f, G_CW_Offset: %d  \n",
                     line_number++, G_SetModeRxTX, tune_freq, offset_lo, G_CW_Offset);

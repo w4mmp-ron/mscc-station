@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 1   
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE CW
@@ -62,7 +62,7 @@ line level    source
   50          
   51          CY_ISR(QSK_interrupt){
   52   1          QSK_pop_filter = FALSE;
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 2   
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 2   
 
   53   1      }
   54          
@@ -126,7 +126,7 @@ line level    source
  112   3                  E_keyer_mem_q_head = (E_keyer_mem_q_head + 1) % KEYER_MEM_Q_SIZE;
  113   3                  E_keyer_mem_q_count++;
  114   3              }
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 3   
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 3   
 
  115   2          }
  116   1                 
@@ -190,7 +190,7 @@ line level    source
  174   2              if(wpm != E_wpm){
  175   3                  buffer[0] = SET_WPM;
  176   3                  buffer[1] = E_wpm;
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 4   
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 4   
 
  177   3                  wpm = E_wpm;
  178   3                  state = 10;
@@ -254,7 +254,7 @@ line level    source
  236   3                  case 1:
  237   3                  write_status = keyer_write(buffer[1]);
  238   3                  if(write_status == 1){
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 5   
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 5   
 
  239   4                      send_state = 0;;
  240   4                      state = 0;
@@ -318,7 +318,7 @@ line level    source
  298   1          PCM3060_SetRegister(PCM3060_REG_DAC_MUTE, mute ? PCM3060_DAC_MUTE_ON : PCM3060_DAC_MUTE_OFF);
  299   1          dac_muted = mute;
  300   1      }
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 6   
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 6   
 
  301          
  302          /* Main loop (I2C): DAC soft mute for the TUN / PTT path in tx.c. Shares dac_muted with CW. */
@@ -382,7 +382,7 @@ line level    source
  359   2              on = key_delay_buf[(uint8)(key_delay_idx - CW_KEY_DELAY_MS) & (KEY_DELAY_BUF_SIZE - 1u)]
  360   2                || key_delay_buf[(uint8)(key_delay_idx - (CW_KEY_DELAY_MS - DAC_RISE_LEAD_MS)) & (KEY_DELAY_BUF_
              -SIZE - 1u)];
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 7   
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 7   
 
  361   2          }
  362   1          if (on && !rf_on) {
@@ -412,179 +412,190 @@ line level    source
  386   1          Band_Control_Write(Band_Control_Read() | CONTROL_BAND_TX); /* Geminus BS2 TX */
  387   1      }
  388          
- 389          static uint8 cw_session_end(void)
- 390          {
- 391   1          uint8_t c;
- 392   1          uint8 st;
- 393   1      
- 394   1          st = si5351aSetFrequency(CW_LO_Freq);
- 395   1          if (st != 0)
- 396   1              return st;
- 397   1          Band_Control_Write(Band_Control_Read() & ~CONTROL_BAND_TX);
- 398   1          c = Control_Read();
- 399   1          /* AMP off, T/R off, RX audio on, I/Q path on for later SSB */
- 400   1          c = c | CONTROL_AMP | CONTROL_RX | CONTROL_DOUT | CONTROL_DIN;
- 401   1          Control_Write(c);
- 402   1          E_key_down = FALSE;
- 403   1          return 0;
- 404   1      }
- 405          
- 406          void Manage_Paddles_Port(void)  
- 407          {
- 408   1          static uint8_t state = CW_ST_IDLE;
- 409   1          static uint32 previous_CW_LO_Freq = 0;
- 410   1          uint8 i;
- 411   1          
- 412   1          switch(state){
- 413   2              case CW_ST_IDLE:
- 414   2                  if (!dac_muted) cw_dac_mute(TRUE);  /* DAC muted in CW so each element ramps up from mute */
- 415   2                  if (previous_CW_LO_Freq != CW_LO_Freq) {
- 416   3                      SI5351_status = si5351aSetFrequency(CW_LO_Freq);
- 417   3                      if (SI5351_status == 0)
- 418   3                          previous_CW_LO_Freq = CW_LO_Freq;
- 419   3                      else
- 420   3                          break;
- 421   3                  }
- 422   2                  if (!TX_Inhibit && (E_host_mode == 'C'))
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 8   
+ 389          /* 2.160: PTT in CW: host PTT holds the CW session in transmit (relays + AMP on, RX audio muted,
+ 390           * LO on the TX frequency); the key makes RF as usual. The hang starts when PTT is released. */
+ 391          static uint8 cw_ptt_held = FALSE;
+ 392          
+ 393          static uint8 cw_session_end(void)
+ 394          {
+ 395   1          uint8_t c;
+ 396   1          uint8 st;
+ 397   1      
+ 398   1          st = si5351aSetFrequency(CW_LO_Freq);
+ 399   1          if (st != 0)
+ 400   1              return st;
+ 401   1          Band_Control_Write(Band_Control_Read() & ~CONTROL_BAND_TX);
+ 402   1          c = Control_Read();
+ 403   1          /* AMP off, T/R off, RX audio on, I/Q path on for later SSB */
+ 404   1          c = c | CONTROL_AMP | CONTROL_RX | CONTROL_DOUT | CONTROL_DIN;
+ 405   1          Control_Write(c);
+ 406   1          E_key_down = FALSE;
+ 407   1          cw_ptt_held = FALSE;
+ 408   1          return 0;
+ 409   1      }
+ 410          
+ 411          void Manage_Paddles_Port(void)  
+ 412          {
+ 413   1          static uint8_t state = CW_ST_IDLE;
+ 414   1          static uint32 previous_CW_LO_Freq = 0;
+ 415   1          uint8 i;
+ 416   1          
+ 417   1          switch(state){
+ 418   2              case CW_ST_IDLE:
+ 419   2                  if (!dac_muted) cw_dac_mute(TRUE);  /* DAC muted in CW so each element ramps up from mute */
+ 420   2                  if (previous_CW_LO_Freq != CW_LO_Freq) {
+ 421   3                      SI5351_status = si5351aSetFrequency(CW_LO_Freq);
+ 422   3                      if (SI5351_status == 0)
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 8   
 
- 423   2                      state = CW_ST_WAIT_KEY;
- 424   2                  break;
- 425   2              case CW_ST_WAIT_KEY:
- 426   2                  if (cw_keys_down()) {
- 427   3                      E_key_down = TRUE;
- 428   3                      for (i = 0; i < KEY_DELAY_BUF_SIZE; i++) key_delay_buf[i] = 0;
- 429   3                      key_up_ms = 0;
- 430   3                      key_delay_busy = TRUE;
- 431   3                      key_delay_lo_ready = FALSE;
- 432   3                      rf_on = FALSE;
- 433   3                      rf_off_ms = 255;
- 434   3                      key_delay_active = TRUE;    /* start recording the key now: first element not clipped */
- 435   3                      cw_session_relays_on();
- 436   3                      state = CW_ST_SESSION_START;
- 437   3                  } else {
- 438   3                      state = CW_ST_IDLE;
- 439   3                  }
- 440   2                  break;
- 441   2              case CW_ST_SESSION_START:
- 442   2                  SI5351_status = si5351aSetFrequency(CW_LO_Freq + E_cw_pitch_freq); /* LO to the TX frequency *
+ 423   3                          previous_CW_LO_Freq = CW_LO_Freq;
+ 424   3                      else
+ 425   3                          break;
+ 426   3                  }
+ 427   2                  if (!TX_Inhibit && (E_host_mode == 'C'))
+ 428   2                      state = CW_ST_WAIT_KEY;
+ 429   2                  break;
+ 430   2              case CW_ST_WAIT_KEY:
+ 431   2                  if (cw_keys_down() || TX_Request) {   /* 2.160: host PTT also starts the session */
+ 432   3                      E_key_down = TRUE;
+ 433   3                      for (i = 0; i < KEY_DELAY_BUF_SIZE; i++) key_delay_buf[i] = 0;
+ 434   3                      key_up_ms = 0;
+ 435   3                      key_delay_busy = TRUE;
+ 436   3                      key_delay_lo_ready = FALSE;
+ 437   3                      rf_on = FALSE;
+ 438   3                      rf_off_ms = 255;
+ 439   3                      key_delay_active = TRUE;    /* start recording the key now: first element not clipped */
+ 440   3                      cw_session_relays_on();
+ 441   3                      state = CW_ST_SESSION_START;
+ 442   3                  } else {
+ 443   3                      state = CW_ST_IDLE;
+ 444   3                  }
+ 445   2                  break;
+ 446   2              case CW_ST_SESSION_START:
+ 447   2                  SI5351_status = si5351aSetFrequency(CW_LO_Freq + E_cw_pitch_freq); /* LO to the TX frequency *
              -/
- 443   2                  if (SI5351_status == 0) {
- 444   3                      key_delay_lo_ready = TRUE;
- 445   3                      state = CW_ST_RUN;
- 446   3                  }
- 447   2                  break;
- 448   2              case CW_ST_RUN:     /* delayed RF playing. Wait until key up and the last element is done */
- 449   2                  if (!key_delay_active) {
- 450   3                      state = CW_ST_END;
- 451   3                  } else if (!key_delay_busy) {
- 452   3                      E_cw_hold = TRUE;           /* semi-break-in hang from the end of RF */
- 453   3                      CW_Hold_Control_Write(CW_CONTROL_RESET);
- 454   3                      state = CW_ST_HANG;
- 455   3                  }
- 456   2                  break;
- 457   2              case CW_ST_HANG:
- 458   2                  if (!key_delay_active) {
- 459   3                      state = CW_ST_END;
- 460   3                  } else if (key_delay_busy) {
- 461   3                      state = CW_ST_RUN;          /* key down again during the hang */
- 462   3                  } else if (E_cw_hold == FALSE) {
- 463   3                      key_delay_active = FALSE;
+ 448   2                  if (SI5351_status == 0) {
+ 449   3                      key_delay_lo_ready = TRUE;
+ 450   3                      state = CW_ST_RUN;
+ 451   3                  }
+ 452   2                  break;
+ 453   2              case CW_ST_RUN:     /* delayed RF playing. Wait until key up and the last element is done */
+ 454   2                  if (!key_delay_active) {
+ 455   3                      state = CW_ST_END;
+ 456   3                  } else if (!key_delay_busy) {
+ 457   3                      E_cw_hold = TRUE;           /* semi-break-in hang from the end of RF */
+ 458   3                      CW_Hold_Control_Write(CW_CONTROL_RESET);
+ 459   3                      state = CW_ST_HANG;
+ 460   3                  }
+ 461   2                  break;
+ 462   2              case CW_ST_HANG:
+ 463   2                  if (!key_delay_active) {
  464   3                      state = CW_ST_END;
- 465   3                  }
- 466   2                  break;
- 467   2              case CW_ST_END:
- 468   2                  if (!dac_muted) cw_dac_mute(TRUE);
- 469   2                  SI5351_status = cw_session_end();
- 470   2                  if (SI5351_status == 0)
- 471   2                      state = CW_ST_IDLE;
- 472   2                  break;
- 473   2              default:
- 474   2                  state = CW_ST_IDLE;
- 475   2                  break;
- 476   2          }
- 477   1      }
- 478          
- 479          /* ---- Keyer update: CMD_KEYER_BOOT 0x9F I2C pass-through (2026-11-12) -------------------
- 480           * Same USB protocol as Black Pill 3.16, so keyer-flash.py / keyer-flash.gui work unchanged.
- 481           * USBFS_HandleVendorRqst (usbvend01.c, interrupt) only stores the request in E_kb_* and sets
- 482           * E_kb_state = KB_RECEIVING. Here, in the main loop, the transfer starts once the control write
- 483           * has finished (USBFS_transferState back to idle), one transfer per call. Only used by the
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 9   
+ 465   3                  } else if (key_delay_busy) {
+ 466   3                      state = CW_ST_RUN;          /* key down again during the hang */
+ 467   3                  } else if (TX_Request) {
+ 468   3                      cw_ptt_held = TRUE;         /* 2.160: PTT holds transmit, hang waits for release */
+ 469   3                  } else if (cw_ptt_held) {
+ 470   3                      cw_ptt_held = FALSE;        /* PTT released: normal hang from now */
+ 471   3                      E_cw_hold = TRUE;
+ 472   3                      CW_Hold_Control_Write(CW_CONTROL_RESET);
+ 473   3                  } else if (E_cw_hold == FALSE) {
+ 474   3                      key_delay_active = FALSE;
+ 475   3                      state = CW_ST_END;
+ 476   3                  }
+ 477   2                  break;
+ 478   2              case CW_ST_END:
+ 479   2                  if (!dac_muted) cw_dac_mute(TRUE);
+ 480   2                  SI5351_status = cw_session_end();
+ 481   2                  if (SI5351_status == 0)
+ 482   2                      state = CW_ST_IDLE;
+ 483   2                  break;
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 9   
 
- 484           * keyer update tool with the servers stopped; each transfer is short (up to 18 bytes out or
- 485           * 16 in, about 2 ms at 100 kHz), blocking like keyer_write().
- 486           */
- 487          volatile uint8 E_kb_state = KB_IDLE;
- 488          uint8 E_kb_addr = 0;
- 489          uint8 E_kb_wlen = 0;
- 490          uint8 E_kb_rlen = 0;
- 491          uint8 E_kb_wbuf[KB_MAX_WR];
- 492          uint8 E_kb_reply[2 + KB_MAX_RD];        /* [0] state, [1] count, then the bytes read */
- 493          
- 494          /* Wait for flag in the I2C master status, at most ~50 ms (the keyer bootloader holds SCL
- 495           * ~5 ms while it writes a flash row). Returns the last status. */
- 496          static uint8 kb_wait(uint8 flag)
- 497          {
- 498   1          uint16 n;
- 499   1          uint8 st = 0u;
- 500   1      
- 501   1          for (n = 0u; n < 5000u; n++) {
- 502   2              st = I2C_DISPLAY_MasterStatus();
- 503   2              if (st & flag) break;
- 504   2              CyDelayUs(10u);
- 505   2          }
- 506   1          return st;
- 507   1      }
- 508          
- 509          void Keyer_Boot_Main(void)
- 510          {
- 511   1          uint8 ok = 1u;
- 512   1          uint8 st;
- 513   1      
- 514   1          if (E_kb_state == KB_RECEIVING) {
- 515   2              if (USBFS_transferState != USBFS_TRANS_STATE_IDLE) return;   /* data stage not done */
- 516   2              E_kb_state = KB_PENDING;
- 517   2          }
- 518   1          if (E_kb_state != KB_PENDING) return;
- 519   1      
- 520   1          E_kb_reply[1] = 0u;
- 521   1          if (E_kb_wlen == 0u && E_kb_rlen == 0u) {
- 522   2              /* address probe: is anybody at E_kb_addr? */
- 523   2              ok = (I2C_DISPLAY_MasterSendStart(E_kb_addr, I2C_DISPLAY_WRITE_XFER_MODE)
- 524   2                    == I2C_DISPLAY_MSTR_NO_ERROR) ? 1u : 0u;
- 525   2              (void)I2C_DISPLAY_MasterSendStop();
- 526   2          } else {
- 527   2              if (E_kb_wlen != 0u) {
- 528   3                  (void)I2C_DISPLAY_MasterClearStatus();
- 529   3                  if (I2C_DISPLAY_MasterWriteBuf(E_kb_addr, E_kb_wbuf, E_kb_wlen,
- 530   3                          I2C_DISPLAY_MODE_COMPLETE_XFER) != I2C_DISPLAY_MSTR_NO_ERROR) {
- 531   4                      ok = 0u;
- 532   4                  } else {
- 533   4                      st = kb_wait(I2C_DISPLAY_MSTAT_WR_CMPLT);
- 534   4                      if (!(st & I2C_DISPLAY_MSTAT_WR_CMPLT) || (st & I2C_DISPLAY_MSTAT_ERR_MASK)
- 535   4                          || I2C_DISPLAY_MasterGetWriteBufSize() != E_kb_wlen) ok = 0u;
- 536   4                  }
- 537   3              }
- 538   2              if (ok && E_kb_rlen != 0u) {
+ 484   2              default:
+ 485   2                  state = CW_ST_IDLE;
+ 486   2                  break;
+ 487   2          }
+ 488   1      }
+ 489          
+ 490          /* ---- Keyer update: CMD_KEYER_BOOT 0x9F I2C pass-through (2026-11-12) -------------------
+ 491           * Same USB protocol as Black Pill 3.16, so keyer-flash.py / keyer-flash.gui work unchanged.
+ 492           * USBFS_HandleVendorRqst (usbvend01.c, interrupt) only stores the request in E_kb_* and sets
+ 493           * E_kb_state = KB_RECEIVING. Here, in the main loop, the transfer starts once the control write
+ 494           * has finished (USBFS_transferState back to idle), one transfer per call. Only used by the
+ 495           * keyer update tool with the servers stopped; each transfer is short (up to 18 bytes out or
+ 496           * 16 in, about 2 ms at 100 kHz), blocking like keyer_write().
+ 497           */
+ 498          volatile uint8 E_kb_state = KB_IDLE;
+ 499          uint8 E_kb_addr = 0;
+ 500          uint8 E_kb_wlen = 0;
+ 501          uint8 E_kb_rlen = 0;
+ 502          uint8 E_kb_wbuf[KB_MAX_WR];
+ 503          uint8 E_kb_reply[2 + KB_MAX_RD];        /* [0] state, [1] count, then the bytes read */
+ 504          
+ 505          /* Wait for flag in the I2C master status, at most ~50 ms (the keyer bootloader holds SCL
+ 506           * ~5 ms while it writes a flash row). Returns the last status. */
+ 507          static uint8 kb_wait(uint8 flag)
+ 508          {
+ 509   1          uint16 n;
+ 510   1          uint8 st = 0u;
+ 511   1      
+ 512   1          for (n = 0u; n < 5000u; n++) {
+ 513   2              st = I2C_DISPLAY_MasterStatus();
+ 514   2              if (st & flag) break;
+ 515   2              CyDelayUs(10u);
+ 516   2          }
+ 517   1          return st;
+ 518   1      }
+ 519          
+ 520          void Keyer_Boot_Main(void)
+ 521          {
+ 522   1          uint8 ok = 1u;
+ 523   1          uint8 st;
+ 524   1      
+ 525   1          if (E_kb_state == KB_RECEIVING) {
+ 526   2              if (USBFS_transferState != USBFS_TRANS_STATE_IDLE) return;   /* data stage not done */
+ 527   2              E_kb_state = KB_PENDING;
+ 528   2          }
+ 529   1          if (E_kb_state != KB_PENDING) return;
+ 530   1      
+ 531   1          E_kb_reply[1] = 0u;
+ 532   1          if (E_kb_wlen == 0u && E_kb_rlen == 0u) {
+ 533   2              /* address probe: is anybody at E_kb_addr? */
+ 534   2              ok = (I2C_DISPLAY_MasterSendStart(E_kb_addr, I2C_DISPLAY_WRITE_XFER_MODE)
+ 535   2                    == I2C_DISPLAY_MSTR_NO_ERROR) ? 1u : 0u;
+ 536   2              (void)I2C_DISPLAY_MasterSendStop();
+ 537   2          } else {
+ 538   2              if (E_kb_wlen != 0u) {
  539   3                  (void)I2C_DISPLAY_MasterClearStatus();
- 540   3                  if (I2C_DISPLAY_MasterReadBuf(E_kb_addr, &E_kb_reply[2], E_kb_rlen,
+ 540   3                  if (I2C_DISPLAY_MasterWriteBuf(E_kb_addr, E_kb_wbuf, E_kb_wlen,
  541   3                          I2C_DISPLAY_MODE_COMPLETE_XFER) != I2C_DISPLAY_MSTR_NO_ERROR) {
  542   4                      ok = 0u;
  543   4                  } else {
- 544   4                      st = kb_wait(I2C_DISPLAY_MSTAT_RD_CMPLT);
- 545   4                      if (!(st & I2C_DISPLAY_MSTAT_RD_CMPLT) || (st & I2C_DISPLAY_MSTAT_ERR_MASK)
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 10  
+ 544   4                      st = kb_wait(I2C_DISPLAY_MSTAT_WR_CMPLT);
+ 545   4                      if (!(st & I2C_DISPLAY_MSTAT_WR_CMPLT) || (st & I2C_DISPLAY_MSTAT_ERR_MASK)
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 10  
 
- 546   4                          || I2C_DISPLAY_MasterGetReadBufSize() != E_kb_rlen) ok = 0u;
- 547   4                      else E_kb_reply[1] = E_kb_rlen;
- 548   4                  }
- 549   3              }
- 550   2          }
- 551   1          E_kb_reply[0] = ok ? KB_OK : KB_FAIL;
- 552   1          E_kb_state = E_kb_reply[0];          /* last: the ISR now hands the reply to the host */
- 553   1      }
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 11  
+ 546   4                          || I2C_DISPLAY_MasterGetWriteBufSize() != E_kb_wlen) ok = 0u;
+ 547   4                  }
+ 548   3              }
+ 549   2              if (ok && E_kb_rlen != 0u) {
+ 550   3                  (void)I2C_DISPLAY_MasterClearStatus();
+ 551   3                  if (I2C_DISPLAY_MasterReadBuf(E_kb_addr, &E_kb_reply[2], E_kb_rlen,
+ 552   3                          I2C_DISPLAY_MODE_COMPLETE_XFER) != I2C_DISPLAY_MSTR_NO_ERROR) {
+ 553   4                      ok = 0u;
+ 554   4                  } else {
+ 555   4                      st = kb_wait(I2C_DISPLAY_MSTAT_RD_CMPLT);
+ 556   4                      if (!(st & I2C_DISPLAY_MSTAT_RD_CMPLT) || (st & I2C_DISPLAY_MSTAT_ERR_MASK)
+ 557   4                          || I2C_DISPLAY_MasterGetReadBufSize() != E_kb_rlen) ok = 0u;
+ 558   4                      else E_kb_reply[1] = E_kb_rlen;
+ 559   4                  }
+ 560   3              }
+ 561   2          }
+ 562   1          E_kb_reply[0] = ok ? KB_OK : KB_FAIL;
+ 563   1          E_kb_state = E_kb_reply[0];          /* last: the ISR now hands the reply to the host */
+ 564   1      }
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 11  
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -648,7 +659,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION QSK_interrupt (END)
 
              ; FUNCTION _keyer_write (BEGIN)
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 12  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 12  
 
                                            ; SOURCE LINE # 55
 ;---- Variable 'buffer' assigned to Register 'R7' ----
@@ -712,7 +723,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 75
                  R     MOV     DPTR,#ret_status
                        MOV     A,#01H
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 13  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 13  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 76
@@ -776,7 +787,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R7
                        XRL     A,R5
                  R     xJNZ    ?C0011
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 14  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 14  
 
                  R     MOV     DPTR,#last_mem_seq
                        MOVX    A,@DPTR
@@ -822,15 +833,15 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 117
                  R     MOV     DPTR,#state
                        MOVX    A,@DPTR
-                 R     CJNE    A,#0BH,?C0144
-             ?C0144:
+                 R     CJNE    A,#0BH,?C0149
+             ?C0149:
                  R     xJNC    ?C0013
-                 R     MOV     DPTR,#?C0145
+                 R     MOV     DPTR,#?C0150
                        MOV     R0,A
                        ADD     A,R0
                        ADD     A,R0
                        JMP     @A+DPTR
-             ?C0145:
+             ?C0150:
                  R     LJMP    ?C0014
                  R     LJMP    ?C0017
                  R     LJMP    ?C0020
@@ -840,7 +851,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     LJMP    ?C0032
                  R     LJMP    ?C0035
                  R     LJMP    ?C0038
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 15  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 15  
 
                  R     LJMP    ?C0013
                  R     LJMP    ?C0041
@@ -904,7 +915,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 134
                  R     MOV     DPTR,#state
                        MOV     A,#0AH
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 16  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 16  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 135
@@ -968,7 +979,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#buffer
                        MOV     A,#077H
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 17  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 17  
 
                                            ; SOURCE LINE # 154
                        INC     DPTR
@@ -1032,7 +1043,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0029:
                                            ; SOURCE LINE # 174
                  E     MOV     DPTR,#E_wpm
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 18  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 18  
 
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -1096,7 +1107,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0033:
                                            ; SOURCE LINE # 192
                  R     MOV     DPTR,#state
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 19  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 19  
 
                        MOVX    A,@DPTR
                        INC     A
@@ -1160,7 +1171,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                  E     ADDC    A,#HIGH E_keyer_mem_q
                        MOV     DPH,A
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 20  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 20  
 
                        MOVX    A,@DPTR
                  R     MOV     DPTR,#buffer+01H
@@ -1224,7 +1235,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 228
                  R     xJMP    ?C0013
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 21  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 21  
 
              ?C0044:
                                            ; SOURCE LINE # 229
@@ -1288,7 +1299,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0050:
                        RET     
              ; FUNCTION Configure_CW (END)
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 22  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 22  
 
 
              ; FUNCTION _cw_dac_mute (BEGIN)
@@ -1352,7 +1363,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     CALL    _cw_dac_mute
                                            ; SOURCE LINE # 315
              ?C0057:
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 23  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 23  
 
                        RET     
              ; FUNCTION CW_Key_Delay_Stop (END)
@@ -1416,7 +1427,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R7,#01H
                  R     xJMP    ?C0063
              ?C0062:
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 24  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 24  
 
                        MOV     R7,#00H
              ?C0063:
@@ -1480,7 +1491,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#key_up_ms
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 354
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 25  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 25  
 
                  R     xJMP    ?C0071
              ?C0070:
@@ -1544,7 +1555,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#rf_on
                        MOVX    A,@DPTR
                  R     xJNZ    ?C0077
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 26  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 26  
 
                                            ; SOURCE LINE # 363
                        MOV     R7,A
@@ -1608,7 +1619,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        SUBB    A,#012H
                  R     xJGE    ?C0082
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 27  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 27  
 
              ?C0084:
                        MOV     R7,#01H
@@ -1656,9 +1667,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION cw_session_relays_on (END)
 
              ; FUNCTION cw_session_end (BEGIN)
-                                           ; SOURCE LINE # 389
-                                           ; SOURCE LINE # 390
+                                           ; SOURCE LINE # 393
                                            ; SOURCE LINE # 394
+                                           ; SOURCE LINE # 398
                  R     MOV     DPTR,#CW_LO_Freq
                        MOVX    A,@DPTR
                        MOV     R4,A
@@ -1672,72 +1683,75 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R7,A
                  E     CALL    _si5351aSetFrequency
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 28  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 28  
 
 ;---- Variable 'st' assigned to Register 'R7' ----
-                                           ; SOURCE LINE # 395
+                                           ; SOURCE LINE # 399
                        MOV     A,R7
                  R     xJZ     ?C0086
-                                           ; SOURCE LINE # 396
+                                           ; SOURCE LINE # 400
                        RET     
              ?C0086:
-                                           ; SOURCE LINE # 397
+                                           ; SOURCE LINE # 401
                  E     CALL    Band_Control_Read
                        MOV     A,R7
                        ANL     A,#0FBH
                        MOV     R7,A
                  E     CALL    _Band_Control_Write
-                                           ; SOURCE LINE # 398
+                                           ; SOURCE LINE # 402
                  E     CALL    Control_Read
 ;---- Variable 'c' assigned to Register 'R7' ----
-                                           ; SOURCE LINE # 400
+                                           ; SOURCE LINE # 404
                        MOV     A,R7
                        ORL     A,#01EH
                        MOV     R7,A
-                                           ; SOURCE LINE # 401
+                                           ; SOURCE LINE # 405
                  E     CALL    _Control_Write
-                                           ; SOURCE LINE # 402
+                                           ; SOURCE LINE # 406
                        CLR     A
                  E     MOV     DPTR,#E_key_down
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 403
+                                           ; SOURCE LINE # 407
+                 R     MOV     DPTR,#cw_ptt_held
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 408
                        MOV     R7,A
-                                           ; SOURCE LINE # 404
+                                           ; SOURCE LINE # 409
              ?C0087:
                        RET     
              ; FUNCTION cw_session_end (END)
 
              ; FUNCTION Manage_Paddles_Port (BEGIN)
-                                           ; SOURCE LINE # 406
-                                           ; SOURCE LINE # 407
+                                           ; SOURCE LINE # 411
                                            ; SOURCE LINE # 412
+                                           ; SOURCE LINE # 417
                  R     MOV     DPTR,#state
                        MOVX    A,@DPTR
                        DEC     A
                  R     xJZ     ?C0095
                        DEC     A
-                 R     xJZ     ?C0101
+                 R     xJZ     ?C0102
                        ADD     A,#0EEH
-                 R     xJZ     ?C0103
+                 R     xJZ     ?C0104
                        DEC     A
-                 R     xJZ     ?C0107
+                 R     xJZ     ?C0108
                        DEC     A
-                 R     xJZ     ?C0113
+                 R     xJZ     ?C0118
                        ADD     A,#016H
-                 R     xJNZ    ?C0116
-                                           ; SOURCE LINE # 413
+                 R     xJNZ    ?C0121
+                                           ; SOURCE LINE # 418
              ?C0089:
-                                           ; SOURCE LINE # 414
+                                           ; SOURCE LINE # 419
                  R     MOV     DPTR,#dac_muted
                        MOVX    A,@DPTR
                  R     xJNZ    ?C0090
                        MOV     R7,#01H
                  R     CALL    _cw_dac_mute
-             ?C0090:
-                                           ; SOURCE LINE # 415
-                 R     MOV     DPTR,#CW_LO_Freq
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 29  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 29  
 
+             ?C0090:
+                                           ; SOURCE LINE # 420
+                 R     MOV     DPTR,#CW_LO_Freq
                        MOVX    A,@DPTR
                        MOV     R4,A
                        INC     DPTR
@@ -1764,7 +1778,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     C
                  E     CALL    ?C?ULCMP
                  R     xJZ     ?C0091
-                                           ; SOURCE LINE # 416
+                                           ; SOURCE LINE # 421
                  R     MOV     DPTR,#CW_LO_Freq
                        MOVX    A,@DPTR
                        MOV     R4,A
@@ -1781,9 +1795,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#SI5351_status
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 417
-                 R     xJNZ    ?C0117
-                                           ; SOURCE LINE # 418
+                                           ; SOURCE LINE # 422
+                 R     xJNZ    ?C0122
+                                           ; SOURCE LINE # 423
                  R     MOV     DPTR,#CW_LO_Freq
                        MOVX    A,@DPTR
                        MOV     R4,A
@@ -1797,94 +1811,98 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R7,A
                  R     MOV     DPTR,#previous_CW_LO_Freq
-                 E     CALL    ?C?LSTXDATA
-                                           ; SOURCE LINE # 420
-                                           ; SOURCE LINE # 421
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 30  
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 30  
 
+                 E     CALL    ?C?LSTXDATA
+                                           ; SOURCE LINE # 425
+                                           ; SOURCE LINE # 426
              ?C0091:
-                                           ; SOURCE LINE # 422
+                                           ; SOURCE LINE # 427
                  E     MOV     DPTR,#TX_Inhibit
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0117
+                 R     xJNZ    ?C0122
                  E     MOV     DPTR,#E_host_mode
                        MOVX    A,@DPTR
                        XRL     A,#043H
-                 R     xJNZ    ?C0117
-                                           ; SOURCE LINE # 423
+                 R     xJNZ    ?C0122
+                                           ; SOURCE LINE # 428
                  R     MOV     DPTR,#state
                        INC     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 424
+                                           ; SOURCE LINE # 429
                        RET     
-                                           ; SOURCE LINE # 425
+                                           ; SOURCE LINE # 430
              ?C0095:
-                                           ; SOURCE LINE # 426
+                                           ; SOURCE LINE # 431
                  R     CALL    cw_keys_down
                        MOV     A,R7
+                 R     xJNZ    ?C0097
+                 E     MOV     DPTR,#TX_Request
+                       MOVX    A,@DPTR
                  R     xJZ     ?C0096
-                                           ; SOURCE LINE # 427
+             ?C0097:
+                                           ; SOURCE LINE # 432
                  E     MOV     DPTR,#E_key_down
                        MOV     A,#01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 428
+                                           ; SOURCE LINE # 433
 ;---- Variable 'i' assigned to Register 'R7' ----
                        CLR     A
                        MOV     R7,A
-             ?C0097:
+             ?C0098:
                        MOV     R7,#040H
                  R     MOV     DPTR,#key_delay_buf
                        CLR     A
-             ?C0146:
+             ?C0151:
                        MOVX    @DPTR,A
                        INC     DPTR
-                 R     DJNZ    R7,?C0146
+                 R     DJNZ    R7,?C0151
                        MOV     R7,#040H
-             ?C0098:
-                                           ; SOURCE LINE # 429
+             ?C0099:
+                                           ; SOURCE LINE # 434
                        CLR     A
                  R     MOV     DPTR,#key_up_ms
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 430
+                                           ; SOURCE LINE # 435
                  R     MOV     DPTR,#key_delay_busy
                        INC     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 431
+                                           ; SOURCE LINE # 436
                        CLR     A
                  R     MOV     DPTR,#key_delay_lo_ready
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 432
+                                           ; SOURCE LINE # 437
                  R     MOV     DPTR,#rf_on
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 433
+                                           ; SOURCE LINE # 438
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 31  
+
                  R     MOV     DPTR,#rf_off_ms
                        MOV     A,#0FFH
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 434
+                                           ; SOURCE LINE # 439
                  R     MOV     DPTR,#key_delay_active
                        MOV     A,#01H
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 31  
-
-                                           ; SOURCE LINE # 435
+                                           ; SOURCE LINE # 440
                  R     CALL    cw_session_relays_on
-                                           ; SOURCE LINE # 436
+                                           ; SOURCE LINE # 441
                  R     MOV     DPTR,#state
                        MOV     A,#02H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 437
+                                           ; SOURCE LINE # 442
                        RET     
              ?C0096:
-                                           ; SOURCE LINE # 438
+                                           ; SOURCE LINE # 443
                        CLR     A
                  R     MOV     DPTR,#state
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 439
-                                           ; SOURCE LINE # 440
+                                           ; SOURCE LINE # 444
+                                           ; SOURCE LINE # 445
                        RET     
-                                           ; SOURCE LINE # 441
-             ?C0101:
-                                           ; SOURCE LINE # 442
+                                           ; SOURCE LINE # 446
+             ?C0102:
+                                           ; SOURCE LINE # 447
                  E     MOV     DPTR,#E_cw_pitch_freq
                        MOVX    A,@DPTR
                        MOV     R6,A
@@ -1921,229 +1939,255 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  E     CALL    _si5351aSetFrequency
                  R     MOV     DPTR,#SI5351_status
                        MOV     A,R7
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 32  
+
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 443
-                 R     xJNZ    ?C0117
-                                           ; SOURCE LINE # 444
+                                           ; SOURCE LINE # 448
+                 R     xJNZ    ?C0122
+                                           ; SOURCE LINE # 449
                  R     MOV     DPTR,#key_delay_lo_ready
                        INC     A
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 32  
-
-                                           ; SOURCE LINE # 445
+                                           ; SOURCE LINE # 450
                  R     MOV     DPTR,#state
                        MOV     A,#014H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 446
-                                           ; SOURCE LINE # 447
+                                           ; SOURCE LINE # 451
+                                           ; SOURCE LINE # 452
                        RET     
-                                           ; SOURCE LINE # 448
-             ?C0103:
-                                           ; SOURCE LINE # 449
+                                           ; SOURCE LINE # 453
+             ?C0104:
+                                           ; SOURCE LINE # 454
                  R     MOV     DPTR,#key_delay_active
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0104
-                                           ; SOURCE LINE # 450
+                 R     xJNZ    ?C0105
+                                           ; SOURCE LINE # 455
                  R     MOV     DPTR,#state
                        MOV     A,#016H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 451
+                                           ; SOURCE LINE # 456
                        RET     
-             ?C0104:
+             ?C0105:
                  R     MOV     DPTR,#key_delay_busy
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0117
-                                           ; SOURCE LINE # 452
+                 R     xJNZ    ?C0122
+                                           ; SOURCE LINE # 457
                  E     MOV     DPTR,#E_cw_hold
                        INC     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 453
+                                           ; SOURCE LINE # 458
                        MOV     R7,A
                  E     CALL    _CW_Hold_Control_Write
-                                           ; SOURCE LINE # 454
+                                           ; SOURCE LINE # 459
                  R     MOV     DPTR,#state
                        MOV     A,#015H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 455
-                                           ; SOURCE LINE # 456
-                       RET     
-                                           ; SOURCE LINE # 457
-             ?C0107:
-                                           ; SOURCE LINE # 458
-                 R     MOV     DPTR,#key_delay_active
-                       MOVX    A,@DPTR
-                 R     xJNZ    ?C0108
-                                           ; SOURCE LINE # 459
-                 R     MOV     DPTR,#state
-                       MOV     A,#016H
-                       MOVX    @DPTR,A
                                            ; SOURCE LINE # 460
-                       RET     
-             ?C0108:
-                 R     MOV     DPTR,#key_delay_busy
-                       MOVX    A,@DPTR
-                 R     xJZ     ?C0110
                                            ; SOURCE LINE # 461
-                 R     MOV     DPTR,#state
-                       MOV     A,#014H
-                       MOVX    @DPTR,A
-                                           ; SOURCE LINE # 462
                        RET     
-             ?C0110:
-                 E     MOV     DPTR,#E_cw_hold
-                       MOVX    A,@DPTR
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 33  
-
-                 R     xJNZ    ?C0117
+                                           ; SOURCE LINE # 462
+             ?C0108:
                                            ; SOURCE LINE # 463
                  R     MOV     DPTR,#key_delay_active
-                       MOVX    @DPTR,A
+                       MOVX    A,@DPTR
+                 R     xJNZ    ?C0109
                                            ; SOURCE LINE # 464
                  R     MOV     DPTR,#state
                        MOV     A,#016H
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 465
-                                           ; SOURCE LINE # 466
                        RET     
+             ?C0109:
+                 R     MOV     DPTR,#key_delay_busy
+                       MOVX    A,@DPTR
+                 R     xJZ     ?C0111
+                                           ; SOURCE LINE # 466
+                 R     MOV     DPTR,#state
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 33  
+
+                       MOV     A,#014H
+                       MOVX    @DPTR,A
                                            ; SOURCE LINE # 467
-             ?C0113:
+                       RET     
+             ?C0111:
+                 E     MOV     DPTR,#TX_Request
+                       MOVX    A,@DPTR
+                 R     xJZ     ?C0113
                                            ; SOURCE LINE # 468
+                 R     MOV     DPTR,#cw_ptt_held
+                       MOV     A,#01H
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 469
+                       RET     
+             ?C0113:
+                 R     MOV     DPTR,#cw_ptt_held
+                       MOVX    A,@DPTR
+                 R     xJZ     ?C0115
+                                           ; SOURCE LINE # 470
+                       CLR     A
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 471
+                 E     MOV     DPTR,#E_cw_hold
+                       INC     A
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 472
+                       MOV     R7,A
+                 E     CALL    _CW_Hold_Control_Write
+                                           ; SOURCE LINE # 473
+                       RET     
+             ?C0115:
+                 E     MOV     DPTR,#E_cw_hold
+                       MOVX    A,@DPTR
+                 R     xJNZ    ?C0122
+                                           ; SOURCE LINE # 474
+                 R     MOV     DPTR,#key_delay_active
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 475
+                 R     MOV     DPTR,#state
+                       MOV     A,#016H
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 476
+                                           ; SOURCE LINE # 477
+                       RET     
+                                           ; SOURCE LINE # 478
+             ?C0118:
+                                           ; SOURCE LINE # 479
                  R     MOV     DPTR,#dac_muted
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0114
+                 R     xJNZ    ?C0119
                        MOV     R7,#01H
                  R     CALL    _cw_dac_mute
-             ?C0114:
-                                           ; SOURCE LINE # 469
+             ?C0119:
+                                           ; SOURCE LINE # 480
                  R     CALL    cw_session_end
                  R     MOV     DPTR,#SI5351_status
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 470
-                 R     xJNZ    ?C0117
-                                           ; SOURCE LINE # 471
+                                           ; SOURCE LINE # 481
+                 R     xJNZ    ?C0122
+                                           ; SOURCE LINE # 482
                  R     MOV     DPTR,#state
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 34  
+
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 472
+                                           ; SOURCE LINE # 483
                        RET     
-                                           ; SOURCE LINE # 473
-             ?C0116:
-                                           ; SOURCE LINE # 474
+                                           ; SOURCE LINE # 484
+             ?C0121:
+                                           ; SOURCE LINE # 485
                        CLR     A
                  R     MOV     DPTR,#state
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 475
-                                           ; SOURCE LINE # 476
-                                           ; SOURCE LINE # 477
-             ?C0117:
+                                           ; SOURCE LINE # 486
+                                           ; SOURCE LINE # 487
+                                           ; SOURCE LINE # 488
+             ?C0122:
                        RET     
              ; FUNCTION Manage_Paddles_Port (END)
 
              ; FUNCTION _kb_wait (BEGIN)
-                                           ; SOURCE LINE # 496
+                                           ; SOURCE LINE # 507
                  R     MOV     DPTR,#flag
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 497
-                                           ; SOURCE LINE # 499
+                                           ; SOURCE LINE # 508
+                                           ; SOURCE LINE # 510
                        CLR     A
                  R     MOV     DPTR,#st
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 501
+                                           ; SOURCE LINE # 512
                  R     MOV     DPTR,#n
                        MOVX    @DPTR,A
                        INC     DPTR
                        MOVX    @DPTR,A
-             ?C0118:
+             ?C0123:
                        CLR     C
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 34  
-
                  R     MOV     DPTR,#n+01H
                        MOVX    A,@DPTR
                        SUBB    A,#088H
                  R     MOV     DPTR,#n
                        MOVX    A,@DPTR
                        SUBB    A,#013H
-                 R     xJGE    ?C0119
-                                           ; SOURCE LINE # 502
+                 R     xJGE    ?C0124
+                                           ; SOURCE LINE # 513
                  E     CALL    I2C_DISPLAY_MasterStatus
                  R     MOV     DPTR,#st
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 503
+                                           ; SOURCE LINE # 514
                  R     MOV     DPTR,#flag
                        MOVX    A,@DPTR
                        ANL     A,R7
-                 R     xJNZ    ?C0119
-             ?C0121:
-                                           ; SOURCE LINE # 504
+                 R     xJNZ    ?C0124
+             ?C0126:
+                                           ; SOURCE LINE # 515
                        MOV     R7,#0AH
                        MOV     R6,#00H
                  E     CALL    _CyDelayUs
-                                           ; SOURCE LINE # 505
+                                           ; SOURCE LINE # 516
                  R     MOV     DPTR,#n+01H
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-                 R     JNZ     ?C0147
+                 R     JNZ     ?C0152
                  R     MOV     DPTR,#n
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 35  
+
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-             ?C0147:
-                 R     xJMP    ?C0118
-             ?C0119:
-                                           ; SOURCE LINE # 506
+             ?C0152:
+                 R     xJMP    ?C0123
+             ?C0124:
+                                           ; SOURCE LINE # 517
                  R     MOV     DPTR,#st
                        MOVX    A,@DPTR
                        MOV     R7,A
-                                           ; SOURCE LINE # 507
-             ?C0122:
+                                           ; SOURCE LINE # 518
+             ?C0127:
                        RET     
              ; FUNCTION _kb_wait (END)
 
              ; FUNCTION Keyer_Boot_Main (BEGIN)
-                                           ; SOURCE LINE # 509
-                                           ; SOURCE LINE # 510
-                                           ; SOURCE LINE # 511
+                                           ; SOURCE LINE # 520
+                                           ; SOURCE LINE # 521
+                                           ; SOURCE LINE # 522
                  R     MOV     DPTR,#ok
                        MOV     A,#01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 514
+                                           ; SOURCE LINE # 525
                  R     MOV     DPTR,#E_kb_state
                        MOVX    A,@DPTR
-                 R     xJNE    A,#05H,?C0123
-                                           ; SOURCE LINE # 515
+                 R     xJNE    A,#05H,?C0128
+                                           ; SOURCE LINE # 526
                  E     MOV     DPTR,#USBFS_transferState
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0125
-             ?C0124:
-                                           ; SOURCE LINE # 516
+                 R     xJNZ    ?C0130
+             ?C0129:
+                                           ; SOURCE LINE # 527
                  R     MOV     DPTR,#E_kb_state
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 35  
-
                        MOV     A,#01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 517
-             ?C0123:
-                                           ; SOURCE LINE # 518
+                                           ; SOURCE LINE # 528
+             ?C0128:
+                                           ; SOURCE LINE # 529
                  R     MOV     DPTR,#E_kb_state
                        MOVX    A,@DPTR
                        XRL     A,#01H
-                 R     xJNZ    ?C0125
-             ?C0126:
-                                           ; SOURCE LINE # 520
+                 R     xJNZ    ?C0130
+             ?C0131:
+                                           ; SOURCE LINE # 531
                        CLR     A
                  R     MOV     DPTR,#E_kb_reply+01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 521
+                                           ; SOURCE LINE # 532
                  R     MOV     DPTR,#E_kb_wlen
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0127
+                 R     xJNZ    ?C0132
                  R     MOV     DPTR,#E_kb_rlen
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0127
-                                           ; SOURCE LINE # 523
+                 R     xJNZ    ?C0132
+                                           ; SOURCE LINE # 534
                  R     MOV     DPTR,#E_kb_addr
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -2151,27 +2195,29 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,A
                  E     CALL    _I2C_DISPLAY_MasterSendStart
                        MOV     A,R7
-                 R     xJNZ    ?C0128
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 36  
+
+                 R     xJNZ    ?C0133
                        MOV     R7,#01H
-                 R     xJMP    ?C0129
-             ?C0128:
+                 R     xJMP    ?C0134
+             ?C0133:
                        MOV     R7,#00H
-             ?C0129:
+             ?C0134:
                  R     MOV     DPTR,#ok
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 525
+                                           ; SOURCE LINE # 536
                  E     CALL    I2C_DISPLAY_MasterSendStop
-                                           ; SOURCE LINE # 526
-                 R     xJMP    ?C0130
-             ?C0127:
-                                           ; SOURCE LINE # 527
+                                           ; SOURCE LINE # 537
+                 R     xJMP    ?C0135
+             ?C0132:
+                                           ; SOURCE LINE # 538
                  R     MOV     DPTR,#E_kb_wlen
                        MOVX    A,@DPTR
-                 R     xJZ     ?C0131
-                                           ; SOURCE LINE # 528
+                 R     xJZ     ?C0136
+                                           ; SOURCE LINE # 539
                  E     CALL    I2C_DISPLAY_MasterClearStatus
-                                           ; SOURCE LINE # 529
+                                           ; SOURCE LINE # 540
                  R     MOV     DPTR,#E_kb_addr
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -2184,55 +2230,55 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                        CLR     A
                        INC     DPTR
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 36  
-
                        MOVX    @DPTR,A
                  E     CALL    _I2C_DISPLAY_MasterWriteBuf
                        MOV     A,R7
-                 R     xJZ     ?C0132
-                                           ; SOURCE LINE # 530
-                                           ; SOURCE LINE # 531
+                 R     xJZ     ?C0137
+                                           ; SOURCE LINE # 541
+                                           ; SOURCE LINE # 542
                        CLR     A
                  R     MOV     DPTR,#ok
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 532
-                 R     xJMP    ?C0131
-             ?C0132:
-                                           ; SOURCE LINE # 533
+                                           ; SOURCE LINE # 543
+                 R     xJMP    ?C0136
+             ?C0137:
+                                           ; SOURCE LINE # 544
                        MOV     R7,#02H
                  R     CALL    _kb_wait
                  R     MOV     DPTR,#st
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 534
+                                           ; SOURCE LINE # 545
                        ANL     A,#02H
-                 R     xJZ     ?C0135
+                 R     xJZ     ?C0140
                        MOVX    A,@DPTR
                        ANL     A,#0F0H
-                 R     xJNZ    ?C0135
+                 R     xJNZ    ?C0140
                  E     CALL    I2C_DISPLAY_MasterGetWriteBufSize
                  R     MOV     DPTR,#E_kb_wlen
                        MOVX    A,@DPTR
                        XRL     A,R7
-                 R     xJZ     ?C0131
-             ?C0135:
-                                           ; SOURCE LINE # 535
+                 R     xJZ     ?C0136
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 37  
+
+             ?C0140:
+                                           ; SOURCE LINE # 546
                        CLR     A
                  R     MOV     DPTR,#ok
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 536
-                                           ; SOURCE LINE # 537
-             ?C0131:
-                                           ; SOURCE LINE # 538
+                                           ; SOURCE LINE # 547
+                                           ; SOURCE LINE # 548
+             ?C0136:
+                                           ; SOURCE LINE # 549
                  R     MOV     DPTR,#ok
                        MOVX    A,@DPTR
-                 R     xJZ     ?C0130
+                 R     xJZ     ?C0135
                  R     MOV     DPTR,#E_kb_rlen
                        MOVX    A,@DPTR
-                 R     xJZ     ?C0130
-                                           ; SOURCE LINE # 539
+                 R     xJZ     ?C0135
+                                           ; SOURCE LINE # 550
                  E     CALL    I2C_DISPLAY_MasterClearStatus
-                                           ; SOURCE LINE # 540
+                                           ; SOURCE LINE # 551
                  R     MOV     DPTR,#E_kb_addr
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -2248,78 +2294,76 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                  E     CALL    _I2C_DISPLAY_MasterReadBuf
                        MOV     A,R7
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 37  
-
-                 R     xJZ     ?C0137
-                                           ; SOURCE LINE # 541
-                                           ; SOURCE LINE # 542
+                 R     xJZ     ?C0142
+                                           ; SOURCE LINE # 552
+                                           ; SOURCE LINE # 553
                        CLR     A
                  R     MOV     DPTR,#ok
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 543
-                 R     xJMP    ?C0130
-             ?C0137:
-                                           ; SOURCE LINE # 544
+                                           ; SOURCE LINE # 554
+                 R     xJMP    ?C0135
+             ?C0142:
+                                           ; SOURCE LINE # 555
                        MOV     R7,#01H
                  R     CALL    _kb_wait
                  R     MOV     DPTR,#st
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 545
+                                           ; SOURCE LINE # 556
                        ANL     A,#01H
-                 R     xJZ     ?C0140
+                 R     xJZ     ?C0145
                        MOVX    A,@DPTR
                        ANL     A,#0F0H
-                 R     xJNZ    ?C0140
+                 R     xJNZ    ?C0145
                  E     CALL    I2C_DISPLAY_MasterGetReadBufSize
                  R     MOV     DPTR,#E_kb_rlen
                        MOVX    A,@DPTR
                        MOV     R6,A
                        XRL     A,R7
-                 R     xJZ     ?C0139
-             ?C0140:
-                                           ; SOURCE LINE # 546
+                 R     xJZ     ?C0144
+             ?C0145:
+                                           ; SOURCE LINE # 557
+C51 COMPILER V9.51   CW                                                                    12/17/2026 22:40:04 PAGE 38  
+
                        CLR     A
                  R     MOV     DPTR,#ok
                        MOVX    @DPTR,A
-                 R     xJMP    ?C0130
-             ?C0139:
-                                           ; SOURCE LINE # 547
+                 R     xJMP    ?C0135
+             ?C0144:
+                                           ; SOURCE LINE # 558
                  R     MOV     DPTR,#E_kb_reply+01H
                        MOV     A,R6
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 548
-                                           ; SOURCE LINE # 549
-                                           ; SOURCE LINE # 550
-             ?C0130:
-                                           ; SOURCE LINE # 551
+                                           ; SOURCE LINE # 559
+                                           ; SOURCE LINE # 560
+                                           ; SOURCE LINE # 561
+             ?C0135:
+                                           ; SOURCE LINE # 562
                  R     MOV     DPTR,#ok
                        MOVX    A,@DPTR
-                 R     xJZ     ?C0142
+                 R     xJZ     ?C0147
                        MOV     R7,#02H
-                 R     xJMP    ?C0143
-             ?C0142:
+                 R     xJMP    ?C0148
+             ?C0147:
                        MOV     R7,#03H
-             ?C0143:
+             ?C0148:
                  R     MOV     DPTR,#E_kb_reply
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 552
+                                           ; SOURCE LINE # 563
                  R     MOV     DPTR,#E_kb_state
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 553
-             ?C0125:
+                                           ; SOURCE LINE # 564
+             ?C0130:
                        RET     
              ; FUNCTION Keyer_Boot_Main (END)
-
-C51 COMPILER V9.51   CW                                                                    12/16/2026 17:23:40 PAGE 38  
 
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =   2315    ----
+   CODE SIZE        =   2365    ----
    CONSTANT SIZE    =   ----    ----
-   XDATA SIZE       =    140      16
+   XDATA SIZE       =    141      16
    PDATA SIZE       =   ----    ----
    DATA SIZE        =   ----    ----
    IDATA SIZE       =   ----    ----

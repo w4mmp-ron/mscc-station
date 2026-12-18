@@ -2,6 +2,24 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-17-3 — 2026-12-17  (WPF 12.17.3; Windows ms-sdr 3.240, recv 3.164 and trans 3.185 unchanged; Pi mscc 1.0.126 with ms-sdr 3.236; PSoC firmware Proficio Legacy 1.241, MKII PTT 3.250, MKII ATU 4.251, Geminus MKII 2.160, Geminus Legacy 5.158, Ultimus Legacy 6.241, Ultimus MKII PTT 8.250, Ultimus MKII ATU 7.251; Black Pill 3.31 and keyer 20261216 unchanged. R12-17-2 skipped so the release number matches the client.)
+
+### Removed
+- **Stored CW carrier.** With it on, a Legacy radio started with a comb of signals and wide noise in receive, and after a reconnect the radio stopped answering on USB until it was turned off (reported by AF5Z; seen again on Ron's radio with the same firmware). The cause is not found yet. The box is gone from the CW tab, and Start sets `CW_CARRIER=0` in `mscc.ini`, so a radio that had it on goes back to the PC sending the CW carrier, as before R12-17-0.
+
+### Added
+- **PTT in CW** (PSoC firmware): PTT puts the radio in transmit with no RF; keying while PTT is held sends CW as usual; releasing PTT returns to receive after the CW hold time. Only with QSK off (MKII). Before, PTT did nothing in CW.
+
+### Fixed
+- **CW with PTT on was 700 Hz high** (ms-sdr, reported by AF5Z). In CW ms-sdr moved the radio by the pitch on PTT, and the firmware moved it again at key-down. ms-sdr now leaves that to the firmware. Windows and Pi.
+- **Closing MSCC with PTT on left the radio in transmit** (ms-sdr): it now sends PTT off to the radio when it stops. Windows and Pi.
+- **The PA stayed on if PTT was released while tuned out of band** (all PSoC firmware).
+- **Proficio Legacy 1.241: no transmit leftovers in receive** after PTT or TUN (non-QSK; as MKII 3.243).
+
+### Tested
+- Ron's radio (MKII with the PSoC daughter board, Legacy 1.241, Windows): PTT in CW goes to transmit without RF, keying with PTT held makes RF, release returns to receive; ms-sdr keeps the receive frequency with PTT on.
+- Not tested on a radio: the transmit frequency on air, the other PSoC firmware, the Pi servers.
+
 ## R12-17-1 — 2026-12-17  (WPF 12.17.1, same code as 12.17.0; Windows trans 3.185, ms-sdr 3.239 and recv 3.164 unchanged; Pi mscc 1.0.125 with trans 3.174; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Fixed

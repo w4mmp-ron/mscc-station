@@ -1047,23 +1047,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <CheckBox Content="Stored CW carrier"
-                                  FontSize="12" Foreground="{DynamicResource UiWellGreyCBrush}" Margin="0,0,0,4"
-                                  IsChecked="{Binding StoredCwCarrier, Mode=TwoWay}"
-                                  IsEnabled="{Binding StoredCwCarrierEnabled}" ToolTipService.ShowOnDisabled="True"
-                                  ToolTip="The radio makes the CW carrier itself, so the PC does not stream it. Servers must restart to apply."/>
-                        <TextBlock Text="{Binding StoredCwCarrierNote}"
-                                   FontSize="10" Foreground="#FFAA66" TextWrapping="Wrap" Margin="0,0,0,8">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding StoredCwCarrierNote}" Value="">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                        <!-- 12.17.3: Stored CW carrier check box removed (leaked into the receiver, radio stopped answering USB; AF5Z, Ron 2026-12-17) -->
                         <!-- Left: listboxes. Right: SPEED / FARNSWORTH / HOLD stacked, then QSK (Auto+Auto so right sits tight) -->
                         <Grid Margin="0,0,0,10" HorizontalAlignment="Left">
                             <Grid.ColumnDefinitions>

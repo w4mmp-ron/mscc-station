@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 1   
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE TX
@@ -62,7 +62,7 @@ line level    source
   50          
   51          /* TRUE when TX_Main is receiving (relays off, DAC unmuted) */
   52          uint8 TX_Idle(void) {
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 2   
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 2   
 
   53   1          return (state == 0);
   54   1      }
@@ -98,14 +98,15 @@ line level    source
   84   3                  }
   85   2                  break;
   86   2              case 10: // transmitting
-  87   2                  if (!TX_Request && !TX_Inhibit) {
+  87   2                  if (!TX_Request || TX_Inhibit) {    //2.160: was &&, PA stayed on if PTT was released out of b
+             -and
   88   3                      TX_DAC_Mute(TRUE);                              //Ramp RF down first, relays stay
   89   3                      start_tick = E_ms_tick;
   90   3                      state = 13;
   91   3                  }
   92   2                  break;
   93   2              case 13: // DAC ramping down
-  94   2                  if (TX_Request) {
+  94   2                  if (TX_Request && !TX_Inhibit) {
   95   3                      TX_DAC_Mute(FALSE);                             //Re-keyed during the ramp
   96   3                      state = 10;
   97   3                  } else if ((uint8)(E_ms_tick - start_tick) >= TX_DAC_RAMP_MS) {
@@ -125,11 +126,11 @@ line level    source
  111   2              default:
  112   2                  state = 0;
  113   2                  break;
- 114   2          }
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 3   
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 3   
 
+ 114   2          }
  115   1      }
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 4   
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 4   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -187,22 +188,22 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ADD     A,#0F9H
                  R     xJZ     ?C0014
                        ADD     A,#0FEH
-                 R     xJZ     ?C0020
+                 R     xJZ     ?C0021
                        DEC     A
-                 R     xJZ     ?C0016
+                 R     xJZ     ?C0017
                        ADD     A,#0DH
-                 R     xJNZ    ?C0022
+                 R     xJNZ    ?C0023
                                            ; SOURCE LINE # 63
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 5   
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 5   
 
              ?C0007:
                                            ; SOURCE LINE # 64
                  R     MOV     DPTR,#TX_Request
                        MOVX    A,@DPTR
-                 R     xJZ     ?C0023
+                 R     xJZ     ?C0024
                  R     MOV     DPTR,#TX_Inhibit
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0023
+                 R     xJNZ    ?C0024
                                            ; SOURCE LINE # 65
                  E     CALL    Control_Read
                        MOV     A,R7
@@ -257,7 +258,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R7
                        ORL     A,#08H
                        MOV     R7,A
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 6   
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 6   
 
                  E     CALL    _Control_Write
                                            ; SOURCE LINE # 77
@@ -284,7 +285,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        SUBB    A,R7
                        CLR     C
                        SUBB    A,#019H
-                 R     xJLT    ?C0023
+                 R     xJLT    ?C0024
                                            ; SOURCE LINE # 81
                  E     CALL    Control_Read
                        MOV     A,R7
@@ -307,10 +308,11 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 87
                  R     MOV     DPTR,#TX_Request
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0023
+                 R     xJZ     ?C0016
                  R     MOV     DPTR,#TX_Inhibit
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0023
+                 R     xJZ     ?C0024
+             ?C0016:
                                            ; SOURCE LINE # 88
                        MOV     R7,#01H
                  E     CALL    _TX_DAC_Mute
@@ -320,22 +322,24 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#start_tick
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 90
-                 R     MOV     DPTR,#state
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 7   
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 7   
 
+                 R     MOV     DPTR,#state
                        MOV     A,#0DH
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 91
                                            ; SOURCE LINE # 92
                        RET     
                                            ; SOURCE LINE # 93
-             ?C0016:
+             ?C0017:
                                            ; SOURCE LINE # 94
                  R     MOV     DPTR,#TX_Request
                        MOVX    A,@DPTR
-                 R     xJZ     ?C0017
+                 R     xJZ     ?C0018
+                 R     MOV     DPTR,#TX_Inhibit
+                       MOVX    A,@DPTR
+                 R     xJNZ    ?C0018
                                            ; SOURCE LINE # 95
-                       CLR     A
                        MOV     R7,A
                  E     CALL    _TX_DAC_Mute
                                            ; SOURCE LINE # 96
@@ -344,7 +348,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 97
                        RET     
-             ?C0017:
+             ?C0018:
                  R     MOV     DPTR,#start_tick
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -354,7 +358,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        SUBB    A,R7
                        CLR     C
                        SUBB    A,#012H
-                 R     xJLT    ?C0023
+                 R     xJLT    ?C0024
                                            ; SOURCE LINE # 98
                  E     CALL    Control_Read
                        MOV     A,R7
@@ -382,13 +386,13 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#state
                        MOV     A,#0CH
                        MOVX    @DPTR,A
+C51 COMPILER V9.51   TX                                                                    12/17/2026 22:39:44 PAGE 8   
+
                                            ; SOURCE LINE # 103
                                            ; SOURCE LINE # 104
                        RET     
-C51 COMPILER V9.51   TX                                                                    12/16/2026 17:23:36 PAGE 8   
-
                                            ; SOURCE LINE # 105
-             ?C0020:
+             ?C0021:
                                            ; SOURCE LINE # 106
                  R     MOV     DPTR,#start_tick
                        MOVX    A,@DPTR
@@ -399,7 +403,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        SUBB    A,R7
                        CLR     C
                        SUBB    A,#0AH
-                 R     xJLT    ?C0023
+                 R     xJLT    ?C0024
                                            ; SOURCE LINE # 107
                  R     CALL    tx_relays_off
                                            ; SOURCE LINE # 108
@@ -410,7 +414,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 110
                        RET     
                                            ; SOURCE LINE # 111
-             ?C0022:
+             ?C0023:
                                            ; SOURCE LINE # 112
                        CLR     A
                  R     MOV     DPTR,#state
@@ -418,14 +422,14 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 113
                                            ; SOURCE LINE # 114
                                            ; SOURCE LINE # 115
-             ?C0023:
+             ?C0024:
                        RET     
              ; FUNCTION TX_Main (END)
 
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =    402    ----
+   CODE SIZE        =    410    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =      4    ----
    PDATA SIZE       =   ----    ----

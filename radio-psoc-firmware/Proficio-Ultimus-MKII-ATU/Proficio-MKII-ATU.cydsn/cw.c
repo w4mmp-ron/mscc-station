@@ -372,6 +372,10 @@ uint8 Configure_CW(){
     return state;
 }
 
+/* 4.251: PTT in CW (non-QSK): host PTT holds the CW session in transmit (relays + AMP on, RX audio muted,
+ * LO on the TX frequency); the key makes RF as usual. The hang starts when PTT is released. */
+static uint8 cw_ptt_held = FALSE;
+
 void Manage_Paddles_Port(void)  
 {
     uint8 key;
@@ -419,7 +423,7 @@ void Manage_Paddles_Port(void)
             CyExitCriticalSection(paddles_section);
             if (key & STATUS_KEY_0)  E_key_0 = TRUE; else E_key_0 = FALSE;
             if (key & STATUS_KEY_1)  E_key_1 = TRUE; else E_key_1 = FALSE;
-            if(!E_key_0 || !E_key_1){ //Key is DOWN
+            if(!E_key_0 || !E_key_1 || (TX_Request && E_QSK == FALSE)){ //Key is DOWN, or host PTT (4.251, non-QSK)
                 E_key_down = TRUE;
                 if(E_QSK == FALSE){ //Non-QSK: AMP on and start recording the key now, before the LO change, so the first element is not clipped
                     if(!dac_muted) cw_dac_mute(TRUE); //Normally already muted in idle
@@ -523,6 +527,12 @@ void Manage_Paddles_Port(void)
                 state = 22;
             }else if(key_delay_busy){
                 state = 20;         //KEY DOWN again during hang
+            }else if(TX_Request){
+                cw_ptt_held = TRUE; //4.251: PTT holds transmit, hang waits for release
+            }else if(cw_ptt_held){
+                cw_ptt_held = FALSE;    //PTT released: normal hang from now
+                E_cw_hold = TRUE;
+                CW_Hold_Control_Write(CW_CONTROL_RESET);
             }else if(E_cw_hold == FALSE){
                 key_delay_active = FALSE;
                 state = 22;
@@ -537,6 +547,7 @@ void Manage_Paddles_Port(void)
                 control_status = control_status | CONTROL_DOUT; //Turn ON output from PCM3060
                 Control_Write(control_status);
                 E_key_down = FALSE;
+                cw_ptt_held = FALSE;
                 state = 0;
             }
             break;

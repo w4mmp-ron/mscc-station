@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 1   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE USBVEND01
@@ -62,7 +62,7 @@ line level    source
   50          #define MSOS_U16(c) (c), 0x00
   51          static const uint8 CYCODE msos_properties[146] = {
   52              0x92, 0x00, 0x00, 0x00,                         /* dwLength 146 */
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 2   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 2   
 
   53              0x00, 0x01,                                     /* bcdVersion 1.00 */
   54              0x05, 0x00,                                     /* wIndex 5 = extended properties */
@@ -126,7 +126,7 @@ line level    source
  112   1      }
  113          
  114          uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This is an interrupt handler. 
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 3   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 3   
 
  115          {                                   //This Interrupt handler can not call other routines.  
  116   1          uint8 requestHandled = USBFS_FALSE;
@@ -190,7 +190,7 @@ line level    source
  174   3                  case 0x3C: // CMD_GET_STARTUP
  175   3                      result = swap32(SI570_STARTUP_FREQ * 0x0200000);
  176   3                      USBFS_currentTD.pData = (void *)&result;
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 4   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 4   
 
  177   3                      USBFS_currentTD.count = sizeof(result);
  178   3                      requestHandled  = USBFS_InitControlRead();
@@ -254,7 +254,7 @@ line level    source
  236   3                  case CMD_GET_POTENTIA_TEMPERATURE:
  237   3                      USBFS_currentTD.pData = (void *)&E_Potentia_temperature;
  238   3                      USBFS_currentTD.count = 4;
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 5   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 5   
 
  239   3                      requestHandled  = USBFS_InitControlRead();
  240   3                      break;
@@ -318,7 +318,7 @@ line level    source
  298   3                      break;
  299   3      
  300   3                  /* Keyer update (cw.c Keyer_Boot_Main): result of the last I2C pass-through.
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 6   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 6   
 
  301   3                   * The host only asks after its OUT has finished, so a request still marked
  302   3                   * RECEIVING is complete: hand it to the main loop. Until it is done the host gets
@@ -382,7 +382,7 @@ line level    source
  360   3                      USBFS_currentTD.count = sizeof(E_ppm);
  361   3                      requestHandled  = USBFS_InitControlWrite();
  362   3                      break;
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 7   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 7   
 
  363   3                  case DLL_VERSION: 
  364   3                      USBFS_currentTD.pData = (void *)&E_dll_version;
@@ -446,7 +446,7 @@ line level    source
  422   3                  case SET_SPACING:
  423   3                      USBFS_currentTD.pData = (void *)&E_spacing;
  424   3                      USBFS_currentTD.count = sizeof(E_spacing);
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 8   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 8   
 
  425   3                      requestHandled  = USBFS_InitControlWrite();
  426   3                      break;
@@ -510,7 +510,7 @@ line level    source
  484   3                      l_cal_band = CY_GET_REG8(USBFS_wValueLo);
  485   3                      l_cal_len = ((uint16)CY_GET_REG8(USBFS_lengthHi) << 8) | CY_GET_REG8(USBFS_length);
  486   3                      if (l_cal_band >= CAL_BANDS) break;
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 9   
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 9   
 
  487   3                      USBFS_currentTD.count = 0;
  488   3                      if (l_cal_type == CAL_TYPE_RX_IQ && l_cal_len == 4) {
@@ -574,7 +574,7 @@ line level    source
  545   3                  /* 2.157 stored CW carrier (pcm3060.c): wValue 0..5 + 64 bytes = one piece;
  546   3                   * wValue 0xFF, no data = forget the block. Anything else: not handled (stall). */
  547   3                  case CMD_SET_CW_CARRIER:
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 10  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 10  
 
  548   3                      l_cal_len = ((uint16)CY_GET_REG8(USBFS_lengthHi) << 8) | CY_GET_REG8(USBFS_length);
  549   3                      if (CY_GET_REG8(USBFS_wValueHi) != 0u) break;
@@ -595,7 +595,7 @@ line level    source
  564   1          return(requestHandled);
  565   1      }
  566          
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 11  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 11  
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -659,7 +659,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  E     MOV     DPH,?C_XBP
                  E     MOV     DPL,?C_XBP+01H
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 12  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 12  
 
                        MOV     R3,A
                        INC     DPTR
@@ -723,7 +723,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  E     MOV     DPH,?C_XBP
                  E     MOV     DPL,?C_XBP+01H
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 13  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 13  
 
                        MOV     R3,A
                        INC     DPTR
@@ -787,7 +787,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  E     CALL    ?C?ADDXBP
                        RET     
              ; FUNCTION _?swap32_int (END)
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 14  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 14  
 
 
              ; FUNCTION emulated_register (BEGIN)
@@ -851,7 +851,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        XRL     A,#080H
                  R     xJNZ    ?C0006
                                            ; SOURCE LINE # 133
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 15  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 15  
 
                                            ; SOURCE LINE # 134
                        INC     DPTR
@@ -915,7 +915,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  E     MOV     DPTR,#USBFS_currentTD+02H
                        MOV     A,#0FFH
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 16  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 16  
 
                        INC     DPTR
                  R     MOV     A,#HIGH msos_compat_id
@@ -974,12 +974,12 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0013:
                                            ; SOURCE LINE # 156
                  R     MOV     DPTR,#result
-                       MOV     A,#09FH
+                       MOV     A,#0A0H
                        MOVX    @DPTR,A
                        INC     DPTR
                        MOV     A,#02H
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 17  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 17  
 
                                            ; SOURCE LINE # 157
                        MOV     R3,#01H
@@ -1043,7 +1043,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     A,#LOW result
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 166
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 18  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 18  
 
                  E     MOV     DPTR,#USBFS_currentTD
                        CLR     A
@@ -1107,7 +1107,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     A,#LOW result
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 177
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 19  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 19  
 
                  E     MOV     DPTR,#USBFS_currentTD
                        CLR     A
@@ -1171,7 +1171,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                        MOVX    @DPTR,A
                        INC     DPTR
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 20  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 20  
 
                        MOV     A,#06H
                        MOVX    @DPTR,A
@@ -1235,7 +1235,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 206
              ?C0023:
                                            ; SOURCE LINE # 208
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 21  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 21  
 
                        MOV     DPTR,#06003H
                        MOVX    A,@DPTR
@@ -1299,7 +1299,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 219
                  E     CALL    USBFS_InitControlRead
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 22  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 22  
 
                  R     MOV     DPTR,#requestHandled
                        MOV     A,R7
@@ -1363,7 +1363,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     A,#LOW proficio_temperature
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 232
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 23  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 23  
 
                  E     MOV     DPTR,#USBFS_currentTD
                        CLR     A
@@ -1427,7 +1427,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                        INC     DPTR
                        INC     A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 24  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 24  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 246
@@ -1491,7 +1491,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 255
                  R     xJMP    ?C0006
                                            ; SOURCE LINE # 257
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 25  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 25  
 
              ?C0031:
                                            ; SOURCE LINE # 258
@@ -1555,7 +1555,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 268
                        MOV     DPTR,#06002H
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 26  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 26  
 
                  R     MOV     DPTR,#l_cal_band
                        MOVX    @DPTR,A
@@ -1619,7 +1619,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        SUBB    A,#0CH
                  R     xJGE    ?C0034
                                            ; SOURCE LINE # 277
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 27  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 27  
 
                  R     MOV     DPTR,#l_cal_type
                        MOVX    A,@DPTR
@@ -1683,7 +1683,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 283
                  R     xJMP    ?C0034
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 28  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 28  
 
              ?C0040:
                  R     MOV     DPTR,#l_cal_type
@@ -1747,7 +1747,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                        INC     DPTR
                  R     MOV     A,#HIGH result
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 29  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 29  
 
                        MOVX    @DPTR,A
                        INC     DPTR
@@ -1811,7 +1811,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0047:
                                            ; SOURCE LINE # 310
                  E     MOV     DPTR,#E_kb_state
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 30  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 30  
 
                        MOVX    A,@DPTR
                  R     MOV     DPTR,#l_kb_hdr
@@ -1875,7 +1875,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        DB      035H
                  R     DW      ?C0055
                        DB      03AH
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 31  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 31  
 
                  R     DW      ?C0061
                        DB      070H
@@ -1939,7 +1939,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                        MOV     A,#06H
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 32  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 32  
 
                                            ; SOURCE LINE # 336
                  E     CALL    USBFS_InitControlWrite
@@ -2003,7 +2003,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R7
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 347
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 33  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 33  
 
                  E     MOV     DPTR,#E_calibration_int
                        MOVX    A,@DPTR
@@ -2067,7 +2067,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 357
                  R     xJMP    ?C0050
                                            ; SOURCE LINE # 358
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 34  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 34  
 
              ?C0056:
                                            ; SOURCE LINE # 359
@@ -2131,7 +2131,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                  E     MOV     A,#HIGH E_transverter
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 35  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 35  
 
                        INC     DPTR
                  E     MOV     A,#LOW E_transverter
@@ -2195,7 +2195,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                        INC     A
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 36  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 36  
 
                                            ; SOURCE LINE # 382
                  E     CALL    USBFS_InitControlWrite
@@ -2259,7 +2259,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 398
              ?C0063:
                                            ; SOURCE LINE # 399
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 37  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 37  
 
                  E     MOV     DPTR,#USBFS_currentTD+02H
                        MOV     A,#01H
@@ -2323,7 +2323,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                        INC     DPTR
                  E     MOV     A,#LOW E_keyer_mode
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 38  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 38  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 412
@@ -2387,7 +2387,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 425
                  E     CALL    USBFS_InitControlWrite
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 39  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 39  
 
                  R     MOV     DPTR,#requestHandled
                        MOV     A,R7
@@ -2451,7 +2451,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 442
                  E     MOV     DPTR,#USBFS_currentTD+02H
                        MOV     A,#01H
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 40  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 40  
 
                        MOVX    @DPTR,A
                        INC     DPTR
@@ -2515,7 +2515,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 455
                  E     MOV     DPTR,#USBFS_currentTD
                        CLR     A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 41  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 41  
 
                        MOVX    @DPTR,A
                        INC     DPTR
@@ -2579,7 +2579,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  E     CALL    USBFS_InitControlWrite
                  R     MOV     DPTR,#requestHandled
                        MOV     A,R7
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 42  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 42  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 474
@@ -2643,7 +2643,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     B,#04H
                        MUL     AB
                  E     ADD     A,#LOW E_cal+06H
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 43  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 43  
 
                        MOV     R1,A
                  E     MOV     A,#HIGH E_cal+06H
@@ -2707,7 +2707,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 494
                  R     xJMP    ?C0078
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 44  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 44  
 
              ?C0079:
                  R     MOV     DPTR,#l_cal_type
@@ -2771,7 +2771,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ADD     A,ACC
                  E     ADD     A,#LOW E_cal+07CH
                        MOV     DPL,A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 45  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 45  
 
                        CLR     A
                  E     ADDC    A,#HIGH E_cal+07CH
@@ -2835,7 +2835,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                        INC     DPTR
                  R     MOV     A,#LOW E_reboot_pad
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 46  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 46  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 513
@@ -2899,7 +2899,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R5
                        MOV     R7,A
 ;---- Variable 'l_kb_len' assigned to Register 'R6/R7' ----
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 47  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 47  
 
                                            ; SOURCE LINE # 531
                  E     MOV     DPTR,#E_kb_state
@@ -2963,7 +2963,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                        INC     DPTR
                  E     MOV     A,#HIGH E_kb_wbuf
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 48  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 48  
 
                        MOVX    @DPTR,A
                        INC     DPTR
@@ -3027,7 +3027,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#requestHandled
                        MOV     A,R7
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 49  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 49  
 
                                            ; SOURCE LINE # 553
                  R     xJMP    ?C0050
@@ -3091,7 +3091,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 565
              ?C0098:
                        RET     
-C51 COMPILER V9.51   USBVEND01                                                             12/16/2026 17:23:39 PAGE 50  
+C51 COMPILER V9.51   USBVEND01                                                             12/17/2026 22:39:46 PAGE 50  
 
              ; FUNCTION USBFS_HandleVendorRqst (END)
 

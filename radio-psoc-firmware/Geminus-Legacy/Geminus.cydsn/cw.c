@@ -374,6 +374,10 @@ static void cw_session_relays_on(void)
     Band_Control_Write(Band_Control_Read() | CONTROL_BAND_TX); /* Geminus BS2 TX */
 }
 
+/* 5.158: PTT in CW: host PTT holds the CW session in transmit (relays + AMP on, RX audio muted,
+ * LO on the TX frequency); the key makes RF as usual. The hang starts when PTT is released. */
+static uint8 cw_ptt_held = FALSE;
+
 static uint8 cw_session_end(void)
 {
     uint8_t c;
@@ -388,6 +392,7 @@ static uint8 cw_session_end(void)
     c = c | CONTROL_AMP | CONTROL_RX | CONTROL_DOUT | CONTROL_DIN;
     Control_Write(c);
     E_key_down = FALSE;
+    cw_ptt_held = FALSE;
     return 0;
 }
 
@@ -411,7 +416,7 @@ void Manage_Paddles_Port(void)
                 state = CW_ST_WAIT_KEY;
             break;
         case CW_ST_WAIT_KEY:
-            if (cw_keys_down()) {
+            if (cw_keys_down() || TX_Request) {   /* 5.158: host PTT also starts the session */
                 E_key_down = TRUE;
                 for (i = 0; i < KEY_DELAY_BUF_SIZE; i++) key_delay_buf[i] = 0;
                 key_up_ms = 0;
@@ -447,6 +452,12 @@ void Manage_Paddles_Port(void)
                 state = CW_ST_END;
             } else if (key_delay_busy) {
                 state = CW_ST_RUN;          /* key down again during the hang */
+            } else if (TX_Request) {
+                cw_ptt_held = TRUE;         /* 5.158: PTT holds transmit, hang waits for release */
+            } else if (cw_ptt_held) {
+                cw_ptt_held = FALSE;        /* PTT released: normal hang from now */
+                E_cw_hold = TRUE;
+                CW_Hold_Control_Write(CW_CONTROL_RESET);
             } else if (E_cw_hold == FALSE) {
                 key_delay_active = FALSE;
                 state = CW_ST_END;

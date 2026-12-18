@@ -157,7 +157,7 @@ void CW_Key_Delay_Stop(void)
     key_delay_busy = FALSE;
     rf_on = FALSE;
     dac_req = DAC_REQ_NONE;
-    if(dac_muted) cw_dac_mute(FALSE);
+    //1.241 (MKII 3.243): DAC left as it is; TX_Main() sets it on its next pass (muted in non-QSK RX)
 }
 
 /* Main loop only (I2C): DAC soft mute for the PTT / TUNE path in tx.c (1.236, as MKII 3.241).
@@ -380,6 +380,11 @@ uint8 Configure_CW(){
 #define CW_ST_DLY_HANG      21  /* non-QSK: hang timer running, DIN off, AMP+PA on */
 #define CW_ST_DLY_END       22  /* non-QSK: back to RX */
 
+/* 1.241: host PTT in CW (non-QSK) holds the session in transmit (AMP + PA on, RX audio muted,
+ * LO on the TX frequency, I/Q blanked); the key makes RF as usual. The hang starts when PTT
+ * is released. */
+static uint8 cw_ptt_held = FALSE;
+
 /* Sample paddle status bits into E_key_0 / E_key_1. Returns TRUE if key down. */
 static uint8_t cw_keys_down(void)
 {
@@ -482,6 +487,7 @@ static uint8 cw_session_end(void)
     Control_Write(c);
     Control_Write(Control_Read() | CONTROL_DIN);     /* TX I/Q on again (power-up state) so SSB/digital work after CW */
     E_key_down = FALSE;
+    cw_ptt_held = FALSE;
     return 0;
 }
 
@@ -517,7 +523,8 @@ void Manage_Paddles_Port(void)
                 state = CW_ST_WAIT_KEY;
             break;
         case CW_ST_WAIT_KEY:
-            if (cw_keys_down()) {
+            /* 1.241: host PTT (non-QSK) also starts the session: transmit held, no RF until the key */
+            if (cw_keys_down() || (TX_Request && E_QSK == FALSE)) {
                 E_key_down = TRUE;
                 if (E_QSK == FALSE)
                     cw_delay_start(); /* relays on + record key now, before the LO change, so the first element is not clipped */
@@ -578,6 +585,12 @@ void Manage_Paddles_Port(void)
                 state = CW_ST_DLY_END;
             } else if (key_delay_busy) {
                 state = CW_ST_DLY_KEYING;       /* key down again during hang */
+            } else if (TX_Request) {
+                cw_ptt_held = TRUE;             /* 1.241: PTT holds transmit, hang waits for release */
+            } else if (cw_ptt_held) {
+                cw_ptt_held = FALSE;            /* PTT released: normal hang from now */
+                E_cw_hold = TRUE;
+                CW_Hold_Control_Write(CW_CONTROL_RESET);
             } else if (E_cw_hold == FALSE) {
                 key_delay_active = FALSE;
                 state = CW_ST_DLY_END;

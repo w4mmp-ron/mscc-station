@@ -2687,3 +2687,17 @@ Reading / investigating is fine.
 - WPF 12.17.1 = 12.17.0 code, new number. ms-sdr, recv, PSoC, Black Pill 3.31 and keyer unchanged.
 - Pi mscc 1.0.125 arm64 + armhf (built on mscc-zero2) + Zero both: only control + sdrcore-trans differ.
 - Windows installer `mscc-net9-R12-17-1-install.exe` 104221442 bytes, Defender clean (defs 12-17).
+
+## R12-17-3 (2026-12-17, Ron "cut release"; R12-17-2 skipped so client = R number)
+
+- Stored CW carrier REMOVED from the client (WPF 12.17.3: no box, Start writes CW_CARRIER=0). On
+  Ron's MKII + PSoC daughter board with Legacy 1.240: fresh power-up with the carrier on = 1 kHz comb +
+  broadband in receive; unchecking then = radio stops answering USB until power-off (AF5Z's report).
+  Unsolved, parked (Claude memory: project cw-carrier). Server / firmware carrier code left in, unused.
+- ms-sdr Windows 3.240 / Pi 3.236: CW LO = receive LO also with PTT on (firmware adds the pitch at
+  key-down; PTT-held CW was 700 Hz high); Stop_all sends PTT off to the radio.
+- PSoC 1.241 / 6.241, 3.250 / 8.250, 4.251 / 7.251, 2.160, 5.158: host PTT in CW holds transmit (no RF
+  until the key, non-QSK), PA off when PTT released out of band (tx.c `||`); Legacy also keeps the DAC
+  muted in receive after TX (as MKII 3.243). Tested: Legacy 1.241 PTT in CW on Ron's rig.
+- Pi mscc 1.0.126 arm64 + armhf (mscc-zero2) + Zero both: only control, ms-sdr and the firmware differ;
+  ClamAV 28212 clean. Windows installer `mscc-net9-R12-17-3-install.exe` 104223721 bytes, Defender clean.

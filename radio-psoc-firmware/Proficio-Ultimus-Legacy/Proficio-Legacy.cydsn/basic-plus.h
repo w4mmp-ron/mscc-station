@@ -45,7 +45,8 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 1
 #endif
-#define FIRMWARE_VERSION_MINOR 240   // 1.240 / Ultimus 6.240 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
+#define FIRMWARE_VERSION_MINOR 241   // 1.241 / Ultimus 6.241 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c); DAC stays muted in receive after transmit (tx.c / cw.c, as MKII 3.243)
+//was: FIRMWARE_VERSION_MINOR 240   // 1.240 / Ultimus 6.240 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
 //was: FIRMWARE_VERSION_MINOR 239   // 1.239 / Ultimus 6.239 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
                                      // 1.238 / Ultimus 6.238 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
                                      // 1.237 / Ultimus 6.237 (2026-11-14): USB product name "Multus IQ" (was "Proficio" / "Ultimus")

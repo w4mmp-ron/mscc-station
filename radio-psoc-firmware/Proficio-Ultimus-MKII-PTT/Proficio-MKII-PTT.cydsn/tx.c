@@ -96,7 +96,7 @@ void TX_Main(void) {
             }
             break;
         case 10: // transmitting
-            if (!TX_Request && !TX_Inhibit) {
+            if (!TX_Request || TX_Inhibit) {    //3.250: was &&, PA stayed on if PTT was released out of band
                 if(E_QSK == TRUE){
                     Control_Write(Control_Read() & ~(CONTROL_LED) | CONTROL_AMP);
                     state = 11;
@@ -108,7 +108,7 @@ void TX_Main(void) {
              }
            break;
         case 13: // Non-QSK: DAC ramping down, PA still on
-            if (TX_Request) {
+            if (TX_Request && !TX_Inhibit) {
                 TX_DAC_Mute(FALSE);                             //Re-keyed during the ramp
                 state = 10;
             }else if ((uint8)(E_ms_tick - start_tick) >= TX_DAC_RAMP_MS) {

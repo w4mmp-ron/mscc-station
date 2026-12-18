@@ -46,7 +46,8 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 4
 #endif
-#define FIRMWARE_VERSION_MINOR 250   // 4.250 / Ultimus 7.250 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
+#define FIRMWARE_VERSION_MINOR 251   // 4.251 / Ultimus 7.251 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c)
+//was: FIRMWARE_VERSION_MINOR 250   // 4.250 / Ultimus 7.250 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
 //was: FIRMWARE_VERSION_MINOR 249   //4.249 / Ultimus 7.249 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
                                      //4.248 / Ultimus 7.248 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
                                      //4.247 / Ultimus 7.247 (2026-11-15): pass 0x9D SET_PADDLE_FARNSWORTH to the keyer PIC like 0x76

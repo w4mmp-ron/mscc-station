@@ -2138,6 +2138,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(WindowTitle));
         RefreshStoredCwCarrier();
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(WarnNoCalStore);
     }
 
     private static bool IsUnsetVersion(string? v) =>
@@ -4349,7 +4350,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         string kindName = kind switch { 1 => "RX IQ", 2 => "TX IQ", 3 => "power", _ => $"kind {kind}" };
         MonitorTextBoxText($" Radio cal status: {kindName} store={hasStore} mask=0x{mask:X4}");
-        if (!hasStore) WarnFirmwareUpdate();
+        _calStoreMissing = !hasStore;
+        if (hasStore) _usbNoAnswerWarned = false;
+        else WarnNoCalStore();
         if (kind != 3) return;      // RX / TX IQ lamps: later
         if (!hasStore)
         {
@@ -4368,11 +4371,67 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private bool _calStoreMissing;
+    private bool _usbNoAnswerWarned;
     private bool _firmwareUpdateWarned;
 
     /// <summary>
-    /// 0x2D with no store = radio firmware without the calibration store (0xC8). Once per run:
-    /// MSCC keeps running on the calibration files, but the radio must be updated.
+    /// 0x2D with no store: ms-sdr sends it for ANY failed calibration read, so look at the firmware
+    /// version. Too old = update the firmware; new enough = the radio did not answer on USB.
+    /// Version not here yet (0xB2 comes after 0x2D): OnFirmwareVersionChanged calls this again.
+    /// </summary>
+    private void WarnNoCalStore()
+    {
+        if (!_calStoreMissing) return;
+        switch (FirmwareHasCalStore(FirmwareVersion))
+        {
+            case false: WarnFirmwareUpdate(); break;
+            case true: WarnRadioNotAnswering(); break;
+        }
+    }
+
+    /// <summary>
+    /// Does this firmware keep calibration in the radio? null = version not known yet. Same minimums
+    /// as the text in WarnFirmwareUpdate, keep them alike. Minor below 200 on a major other than
+    /// Geminus (2, 5) = Black Pill.
+    /// </summary>
+    internal static bool? FirmwareHasCalStore(string? version)
+    {
+        string[] p = (version ?? "").Trim().Split('.');
+        if (p.Length < 2 || !int.TryParse(p[0], out int major) || !int.TryParse(p[1], out int minor) || major == 0)
+            return null;
+        if (major is 2 or 5) return minor >= 153;
+        if (minor < 200) return minor >= 14;
+        return major switch
+        {
+            3 or 8 => minor >= 243,
+            4 or 7 => minor >= 244,
+            1 or 6 => minor >= 236,
+            _ => false
+        };
+    }
+
+    /// <summary>Firmware is new enough but the calibration read failed: a USB problem, not old firmware.</summary>
+    private void WarnRadioNotAnswering()
+    {
+        if (_usbNoAnswerWarned) return;
+        _usbNoAnswerWarned = true;
+        string fw = FirmwareVersion;
+        MonitorTextBoxText($" Radio calibration read failed, firmware {fw} is new enough: radio not answering on USB");
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            MessageBox.Show(
+                "THE RADIO IS NOT ANSWERING ON USB\r\n\r\n" +
+                "MSCC could not read the calibration from the radio.\r\n" +
+                $"The radio's firmware ({fw}) is new enough. Do not update it for this.\r\n\r\n" +
+                "Close MSCC and check the USB cable.\r\n" +
+                "Turn the radio off and on, then start MSCC again.\r\n\r\n" +
+                "Until then MSCC uses its calibration files.",
+                "MSCC", MessageBoxButton.OK, MessageBoxImage.Warning));
+    }
+
+    /// <summary>
+    /// Radio firmware without the calibration store (0xC8). Once per run: MSCC keeps running on
+    /// the calibration files, but the radio must be updated.
     /// </summary>
     private void WarnFirmwareUpdate()
     {
@@ -7909,6 +7968,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (hostFixed > 0)
                 MonitorTextBoxText(
                     $" Local backend host: MSCC_IP/PROFICIO_DLL_IP → 127.0.0.1 ({hostFixed} file(s))");
+
+            // 12.17.3 (Ron 2026-12-17): stored CW carrier removed from the client. It leaked into the receiver
+            // (comb + broadband) and the radio stopped answering USB (AF5Z). Turn it off for ms-sdr.
+            if (ConfigBootstrap.ReadCwCarrier())
+            {
+                bool off = ConfigBootstrap.WriteCwCarrier(false);
+                MonitorTextBoxText(off
+                    ? " Stored CW carrier: removed, CW_CARRIER=0 in mscc.ini"
+                    : " Stored CW carrier: could not write CW_CARRIER=0 in mscc.ini");
+            }
 
             // PROFICIO-MKII is read once at ms-sdr start — ensure sticky choice is on disk first.
             ConfigBootstrap.WriteProficioMkii(mkii: !ExternalElectronicKeyer);

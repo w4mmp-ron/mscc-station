@@ -59,6 +59,7 @@ void TX_Main(void) {
 
     switch (state) {
         case 0: // receiving
+            TX_DAC_Mute(E_QSK == TRUE ? FALSE : TRUE);          //1.241 (MKII 3.243): non-QSK muted in RX, QSK at full
             if (TX_Request && !TX_Inhibit) {
                 if(E_QSK == TRUE){
                     state = 2;
@@ -79,8 +80,7 @@ void TX_Main(void) {
         case 3: // Non-QSK: AMP on, waiting for the amp relays before PA on
             if (!TX_Request || TX_Inhibit) {
                 Control_Write(Control_Read() | CONTROL_AMP);    //PTT dropped before PA on. AMP off
-                TX_DAC_Mute(FALSE);
-                state = 0;
+                state = 0;                                      //1.241 (MKII 3.243): DAC stays muted
             }else if ((uint8)(E_ms_tick - start_tick) >= delay_ms) {
                 Control_Write(Control_Read() & ~CONTROL_RX);    //PA on - Negative logic level
                 TX_DAC_Mute(FALSE);                             //Then ramp the DAC up (~3 ms 10-90 %)
@@ -88,7 +88,7 @@ void TX_Main(void) {
             }
             break;
         case 10: // transmitting
-            if (!TX_Request && !TX_Inhibit) {
+            if (!TX_Request || TX_Inhibit) {    //1.241: was &&, PA stayed on if PTT was released out of band
                 if(E_QSK == TRUE){
                     Control_Write(Control_Read() & ~(CONTROL_LED) | CONTROL_AMP);
                     state = 11;
@@ -100,7 +100,7 @@ void TX_Main(void) {
              }
            break;
         case 13: // Non-QSK: DAC ramping down, PA still on
-            if (TX_Request) {
+            if (TX_Request && !TX_Inhibit) {
                 TX_DAC_Mute(FALSE);                             //Re-keyed during the ramp
                 state = 10;
             }else if ((uint8)(E_ms_tick - start_tick) >= TX_DAC_RAMP_MS) {
@@ -116,8 +116,7 @@ void TX_Main(void) {
         case 12: // Non-QSK: PA off, waiting for RF to die before AMP off
             if ((uint8)(E_ms_tick - start_tick) >= AMP_RELEASE_MS) {
                 Control_Write(Control_Read() | CONTROL_AMP);
-                TX_DAC_Mute(FALSE);                             //DAC back at full for RX / next over
-                state = 0;
+                state = 0;                                      //1.241 (MKII 3.243): DAC stays muted in RX (no TX tail)
             }
             break;
     }

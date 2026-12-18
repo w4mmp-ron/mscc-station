@@ -84,14 +84,14 @@ void TX_Main(void) {
             }
             break;
         case 10: // transmitting
-            if (!TX_Request && !TX_Inhibit) {
+            if (!TX_Request || TX_Inhibit) {    //2.160: was &&, PA stayed on if PTT was released out of band
                 TX_DAC_Mute(TRUE);                              //Ramp RF down first, relays stay
                 start_tick = E_ms_tick;
                 state = 13;
             }
             break;
         case 13: // DAC ramping down
-            if (TX_Request) {
+            if (TX_Request && !TX_Inhibit) {
                 TX_DAC_Mute(FALSE);                             //Re-keyed during the ramp
                 state = 10;
             } else if ((uint8)(E_ms_tick - start_tick) >= TX_DAC_RAMP_MS) {

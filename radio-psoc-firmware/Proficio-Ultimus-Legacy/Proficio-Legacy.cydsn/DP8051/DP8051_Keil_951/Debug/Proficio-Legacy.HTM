@@ -25,12 +25,12 @@ li           { margin-top: 3; margin-bottom: 0 }
 
 <p class="TinyT">
 Created from: <b>LX51 LINKER/LOCATER V4.64.0.0</b><br>
-Creation time: <b>12/16/2026  17:23:12</b><p>
+Creation time: <b>12/17/2026  22:23:23</b><p>
 
 <hr>
 
 
-<h2><a name="S4"></a>?PR?MAIN?MAIN (C:0067EFH - C:006A3AH)</h2>
+<h2><a name="S4"></a>?PR?MAIN?MAIN (C:005FF0H - C:00623FH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=15 Bytes (<a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -116,7 +116,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_KEYER_WRITE?CW</a></li>
 </ul>
 
-<h2><a name="S135"></a>?PR?CYFITTER_CFG?CYFITTER_CFG (C:00BB71H - C:00BD3FH)</h2>
+<h2><a name="S135"></a>?PR?CYFITTER_CFG?CYFITTER_CFG (C:00BBCFH - C:00BD9DH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=5 Bytes (<a href="#S130">?PR?CFG_DMA_INIT?CYFITTER_CFG</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -131,7 +131,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S315">?PR?CYWRITE8?CYMEM</a></li>
 </ul>
 
-<h2><a name="S141"></a>?PR?_USBFS_INITCOMPONENT?USBFS (C:00BE64H - C:00BEFEH)</h2>
+<h2><a name="S141"></a>?PR?_USBFS_INITCOMPONENT?USBFS (C:00BEC2H - C:00BF5CH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S368">?PR?_USBFS_EP_DMA_DONE_ISR_STARTEX?USBFS_EP_DMA_DONE_ISR</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -167,13 +167,21 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S148">?PR?_USBFS_INITEP_DMA?USBFS</a></li>
 </ul>
 
-<h2><a name="S158"></a>?PR?USBFS_EP_0_ISR?USBFS_DRV (C:00C7F7H - C:00C8F7H)</h2>
+<h2><a name="S158"></a>?PR?USBFS_EP_0_ISR?USBFS_DRV (C:00C863H - C:00C963H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=36 Bytes (<a href="#S160">?PR?USBFS_HANDLESETUP?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S162">?PR?USBFS_HANDLEIN?USBFS_DRV</a></li>
 <li><a href="#S163">?PR?USBFS_HANDLEOUT?USBFS_DRV</a></li>
 <li><a href="#S160">?PR?USBFS_HANDLESETUP?USBFS_DRV</a></li>
+</ul>
+
+<h2><a name="S191"></a>?PR?I2S_ENABLE?I2S (C:005FCFH - C:005FE3H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>)<p>
+<p><br><b>Calls to:</b></p>
+<ul>
+<li><a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a></li>
+<li><a href="#S309">?PR?CYEXITCRITICALSECTION?CYBOOTASMKEIL</a></li>
 </ul>
 
 <h2><a name="S0"></a>?PR?I2S_STOP?I2S (I:000000H - I:000024H)</h2>
@@ -188,7 +196,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S195">?PR?I2S_DISABLETX?I2S</a></li>
 </ul>
 
-<h2><a name="S194"></a>?PR?I2S_ENABLETX?I2S (C:0060AFH - C:0060C3H)</h2>
+<h2><a name="S194"></a>?PR?I2S_ENABLETX?I2S (C:005FABH - C:005FBFH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -234,6 +242,13 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S245">?PR?_CYDMACHDISABLE?CYDMAC</a></li>
+</ul>
+
+<h2><a name="S221"></a>?PR?EEPROM_ENABLE?EEPROM (C:008D02H - C:008D03H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S381">?PR?CYSETTEMP?CYFLASH</a>)<p>
+<p><br><b>Calls to:</b></p>
+<ul>
+<li><a href="#S381">?PR?CYSETTEMP?CYFLASH</a></li>
 </ul>
 
 <h2><a name="S0"></a>?PR?EEPROM_STOP?EEPROM (I:000000H - I:000002H)</h2>
@@ -455,7 +470,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S309">?PR?CYEXITCRITICALSECTION?CYBOOTASMKEIL</a></li>
 </ul>
 
-<h2><a name="S269"></a>?PR?CYINTINITVECTORS?CYLIB (C:00CE76H - C:00CEA5H)</h2>
+<h2><a name="S269"></a>?PR?CYINTINITVECTORS?CYLIB (C:00CECCH - C:00CEFBH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S317">?PR?CYWRITE16?CYMEM</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -531,7 +546,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S316">?PR?CYREAD16?CYMEM</a></li>
 </ul>
 
-<h2><a name="S290"></a>?PR?CW_ISR_ENABLE?CW_ISR (C:00D17AH - C:00D180H)</h2>
+<h2><a name="S290"></a>?PR?CW_ISR_ENABLE?CW_ISR (C:00D1DCH - C:00D1E2H)</h2>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S0">?PR?CW_ISR_START?CW_ISR</a></li>
@@ -559,7 +574,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S316">?PR?CYREAD16?CYMEM</a></li>
 </ul>
 
-<h2><a name="S297"></a>?PR?KEY_DELAY_ISR_ENABLE?KEY_DELAY_ISR (C:00D1B8H - C:00D1BEH)</h2>
+<h2><a name="S297"></a>?PR?KEY_DELAY_ISR_ENABLE?KEY_DELAY_ISR (C:00D21AH - C:00D220H)</h2>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S0">?PR?KEY_DELAY_ISR_START?KEY_DELAY_ISR</a></li>
@@ -596,21 +611,21 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CYDMACERRORADDRESS?CYDMAC</a></li>
 </ul>
 
-<h2><a name="S327"></a>?PR?USBFS_BUS_RESET_ISR?USBFS_EPISR (C:00C46CH - C:00C4BBH)</h2>
+<h2><a name="S327"></a>?PR?USBFS_BUS_RESET_ISR?USBFS_EPISR (C:00C4CAH - C:00C519H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=21 Bytes (<a href="#S143">?PR?USBFS_REINITCOMPONENT?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S143">?PR?USBFS_REINITCOMPONENT?USBFS</a></li>
 </ul>
 
-<h2><a name="S328"></a>?PR?USBFS_ARB_ISR?USBFS_EPISR (C:00D2F9H - C:00D43AH)</h2>
+<h2><a name="S328"></a>?PR?USBFS_ARB_ISR?USBFS_EPISR (C:00D35BH - C:00D49CH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=23 Bytes (<a href="#S152">?PR?_USBFS_LOADNEXTINEP?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S152">?PR?_USBFS_LOADNEXTINEP?USBFS</a></li>
 </ul>
 
-<h2><a name="S330"></a>?PR?USBFS_EP_DMA_DONE_ISR?USBFS_EPISR (C:00D43BH - C:00D551H)</h2>
+<h2><a name="S330"></a>?PR?USBFS_EP_DMA_DONE_ISR?USBFS_EPISR (C:00D49DH - C:00D5B3H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=23 Bytes (<a href="#S152">?PR?_USBFS_LOADNEXTINEP?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -619,7 +634,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S375">?PR?USBFS_EP8_DMA_DONE_SR_READ?USBFS_EP8_DMA_DONE_SR</a></li>
 </ul>
 
-<h2><a name="S332"></a>?PR?USBFS_DP_ISR?USBFS_PM (C:00C609H - C:00C658H)</h2>
+<h2><a name="S332"></a>?PR?USBFS_DP_ISR?USBFS_PM (C:00C667H - C:00C6B6H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=21 Bytes (<a href="#S367">?PR?USBFS_DP_CLEARINTERRUPT?USBFS_DP</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -648,7 +663,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_RESTORECONFIG?USBFS_PM</a></li>
 </ul>
 
-<h2><a name="S356"></a>?PR?I2C_DISPLAY_ISR?I2C_DISPLAY_INT (C:00C17BH - C:00C42DH)</h2>
+<h2><a name="S356"></a>?PR?I2C_DISPLAY_ISR?I2C_DISPLAY_INT (C:00C1D9H - C:00C48BH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=23 Bytes (<a href="#S264">?PR?_?CYHALT?CYLIB</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -720,7 +735,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S316">?PR?CYREAD16?CYMEM</a></li>
 </ul>
 
-<h2><a name="S373"></a>?PR?USBFS_EP_DMA_DONE_ISR_ENABLE?USBFS_EP_DMA_DONE_ISR (C:00BF17H - C:00BF1DH)</h2>
+<h2><a name="S373"></a>?PR?USBFS_EP_DMA_DONE_ISR_ENABLE?USBFS_EP_DMA_DONE_ISR (C:00BF75H - C:00BF7BH)</h2>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S0">?PR?USBFS_EP_DMA_DONE_ISR_START?USBFS_EP_DMA_DONE_ISR</a></li>
@@ -799,7 +814,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_CYWRITEROWDATA?CYFLASH</a></li>
 </ul>
 
-<h2><a name="S383"></a>?PR?CYEEPROM_START?CYFLASH (C:00924BH - C:00927AH)</h2>
+<h2><a name="S383"></a>?PR?CYEEPROM_START?CYFLASH (C:008D04H - C:008D33H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -911,8 +926,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S309">?PR?CYEXITCRITICALSECTION?CYBOOTASMKEIL</a></li>
 </ul>
 
-<h2><a name="S1"></a>?PR?MAIN_INIT?MAIN (C:005B8AH - C:005C5BH)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=12 Bytes (<a href="#S61">?PR?SETTINGS_INIT?SETTINGS01</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
+<h2><a name="S1"></a>?PR?MAIN_INIT?MAIN (C:005B92H - C:005C60H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=11 Bytes (<a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S404">?C?LIB_CODE</a></li>
@@ -941,7 +956,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S3"></a>?PR?MAIN_USB_VBUS?MAIN (C:005FF6H - C:00601CH)</h2>
+<h2><a name="S3"></a>?PR?MAIN_USB_VBUS?MAIN (C:005E71H - C:005E98H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=10 Bytes (<a href="#S137">?PR?_USBFS_START?USBFS</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -958,7 +973,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S7"></a>?PR?_?SWAP32?MAIN (C:006FF6H - C:0070FDH)</h2>
+<h2><a name="S7"></a>?PR?_?SWAP32?MAIN (C:0067ECH - C:0068F3H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=25 Bytes (<a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -973,7 +988,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S8"></a>?PR?_ERROR?MAIN (C:006A49H - C:006AACH)</h2>
+<h2><a name="S8"></a>?PR?_ERROR?MAIN (C:005EA4H - C:005F07H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S144">?PR?USBFS_STOP?USBFS</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -991,7 +1006,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S12"></a>?PR?_AUDIO_USB_LOADINEP?AUDIO (C:0070FEH - C:007268H)</h2>
+<h2><a name="S12"></a>?PR?_AUDIO_USB_LOADINEP?AUDIO (C:0068F4H - C:006A5AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S258">?PR?_CYDMATDSETCONFIGURATION?CYDMAC</a>) Top=4 Bytes (<a href="#S17">?PR?AUDIO_MAIN?AUDIO</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1008,12 +1023,11 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S17">?PR?AUDIO_MAIN?AUDIO</a></li>
 </ul>
 
-<h2><a name="S14"></a>?PR?_AUDIO_USB_READOUTEP?AUDIO (C:00664DH - C:00674BH)</h2>
+<h2><a name="S14"></a>?PR?_AUDIO_USB_READOUTEP?AUDIO (C:006663H - C:006764H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S258">?PR?_CYDMATDSETCONFIGURATION?CYDMAC</a>) Top=4 Bytes (<a href="#S17">?PR?AUDIO_MAIN?AUDIO</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S245">?PR?_CYDMACHDISABLE?CYDMAC</a></li>
-<li><a href="#S244">?PR?_CYDMACHENABLE?CYDMAC</a></li>
 <li><a href="#S250">?PR?_CYDMACHSETINITIALTD?CYDMAC</a></li>
 <li><a href="#S246">?PR?_CYDMACLEARPENDINGDRQ?CYDMAC</a></li>
 <li><a href="#S260">?PR?_CYDMATDSETADDRESS?CYDMAC</a></li>
@@ -1023,14 +1037,12 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S17">?PR?AUDIO_MAIN?AUDIO</a></li>
-<li><a href="#S16">?PR?AUDIO_START?AUDIO</a></li>
 </ul>
 
-<h2><a name="S16"></a>?PR?AUDIO_START?AUDIO (C:00678FH - C:0067BCH)</h2>
+<h2><a name="S16"></a>?PR?AUDIO_START?AUDIO (C:006637H - C:006662H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S148">?PR?_USBFS_INITEP_DMA?USBFS</a>) Top=4 Bytes (<a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
-<li><a href="#S14">?PR?_AUDIO_USB_READOUTEP?AUDIO</a></li>
 <li><a href="#S148">?PR?_USBFS_INITEP_DMA?USBFS</a></li>
 <li><a href="#S85">?PR?PCM3060_RXBUF?PCM3060</a></li>
 <li><a href="#S84">?PR?PCM3060_TXBUF?PCM3060</a></li>
@@ -1041,7 +1053,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a></li>
 </ul>
 
-<h2><a name="S17"></a>?PR?AUDIO_MAIN?AUDIO (C:006AADH - C:006B17H)</h2>
+<h2><a name="S17"></a>?PR?AUDIO_MAIN?AUDIO (C:00624EH - C:0062B6H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S14">?PR?_AUDIO_USB_READOUTEP?AUDIO</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1061,21 +1073,21 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S19"></a>?PR?TX_RESET?TX (C:006F7DH - C:006F82H)</h2>
+<h2><a name="S19"></a>?PR?TX_RESET?TX (C:0067CCH - C:0067D1H)</h2>
 <p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S20"></a>?PR?TX_IDLE?TX (C:006F9CH - C:006FA8H)</h2>
+<h2><a name="S20"></a>?PR?TX_IDLE?TX (C:0067D2H - C:0067DEH)</h2>
 <p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S21"></a>?PR?TX_MAIN?TX (C:005CEBH - C:005E55H)</h2>
+<h2><a name="S21"></a>?PR?TX_MAIN?TX (C:005CF1H - C:005E70H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S110">?PR?_TX_DAC_MUTE?CW</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1089,7 +1101,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S23"></a>?PR?_MORSE_MAIN?MORSE (C:006B66H - C:006CA7H)</h2>
+<h2><a name="S23"></a>?PR?_MORSE_MAIN?MORSE (C:006FE7H - C:007128H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S212">?PR?CONTROL_READ?CONTROL</a>) Top=6 Bytes (<a href="#S8">?PR?_ERROR?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1103,7 +1115,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S8">?PR?_ERROR?MAIN</a></li>
 </ul>
 
-<h2><a name="S25"></a>?PR?T1_MAIN?T1 (C:005E5CH - C:005FDEH)</h2>
+<h2><a name="S25"></a>?PR?T1_MAIN?T1 (C:007129H - C:0072B8H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S212">?PR?CONTROL_READ?CONTROL</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1118,7 +1130,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S27"></a>?PR?SYNC_START?SYNC (C:007269H - C:007285H)</h2>
+<h2><a name="S27"></a>?PR?SYNC_START?SYNC (C:006F66H - C:006F81H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S230">?PR?_P_DMA_DMAINITIALIZE?P_DMA_DMA</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1133,7 +1145,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S28"></a>?PR?SYNC_MAIN?SYNC (C:0077F1H - C:0079CDH)</h2>
+<h2><a name="S28"></a>?PR?SYNC_MAIN?SYNC (C:0072B9H - C:007495H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S212">?PR?CONTROL_READ?CONTROL</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1149,7 +1161,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S31"></a>?PR?_CONVERT_FROM_HOST?CONVERT (C:007B1AH - C:007BE0H)</h2>
+<h2><a name="S31"></a>?PR?_CONVERT_FROM_HOST?CONVERT (C:0075D3H - C:007699H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S7">?PR?_?SWAP32?MAIN</a>) Top=4 Bytes (<a href="#S43">?PR?SI5351_MAIN?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1163,7 +1175,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S43">?PR?SI5351_MAIN?SI5351</a></li>
 </ul>
 
-<h2><a name="S33"></a>?PR?_SETUPPLL?SI5351A (C:007ECFH - C:0081CCH)</h2>
+<h2><a name="S33"></a>?PR?_SETUPPLL?SI5351A (C:00769AH - C:007997H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=7 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=8 Bytes (<a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1176,7 +1188,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a></li>
 </ul>
 
-<h2><a name="S36"></a>?PR?_SETUPMULTISYNTH?SI5351A (C:0082E2H - C:0084F8H)</h2>
+<h2><a name="S36"></a>?PR?_SETUPMULTISYNTH?SI5351A (C:007AADH - C:007CC3H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=7 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=8 Bytes (<a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1189,7 +1201,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a></li>
 </ul>
 
-<h2><a name="S38"></a>?PR?_SI5351ASETFREQUENCY?SI5351A (C:00886FH - C:009097H)</h2>
+<h2><a name="S38"></a>?PR?_SI5351ASETFREQUENCY?SI5351A (C:00803AH - C:008863H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=9 Bytes (<a href="#S33">?PR?_SETUPPLL?SI5351A</a>) Top=6 Bytes (<a href="#S118">?PR?CW_SESSION_END?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1209,7 +1221,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S40"></a>?PR?_SMOOTH_TUNING?SI5351 (C:009098H - C:0091C0H)</h2>
+<h2><a name="S40"></a>?PR?_SMOOTH_TUNING?SI5351 (C:008864H - C:00898CH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=4 Bytes (<a href="#S43">?PR?SI5351_MAIN?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1222,7 +1234,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S43">?PR?SI5351_MAIN?SI5351</a></li>
 </ul>
 
-<h2><a name="S43"></a>?PR?SI5351_MAIN?SI5351 (C:007BE1H - C:007ECEH)</h2>
+<h2><a name="S43"></a>?PR?SI5351_MAIN?SI5351 (C:00898DH - C:008C7AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S31">?PR?_CONVERT_FROM_HOST?CONVERT</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1239,7 +1251,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S45"></a>?PR?_SI5351_INIT?SI5351 (C:00820EH - C:0082E1H)</h2>
+<h2><a name="S45"></a>?PR?_SI5351_INIT?SI5351 (C:0079D9H - C:007AACH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S49">?PR?_SI5351_DRIVE_STRENGTH?SI5351</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1258,7 +1270,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S47"></a>?PR?_SI5351_OUTPUT_ENABLE?SI5351 (C:00854CH - C:0085A6H)</h2>
+<h2><a name="S47"></a>?PR?_SI5351_OUTPUT_ENABLE?SI5351 (C:007D17H - C:007D71H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S59">?PR?_SI5351_READ?SI5351</a>) Top=6 Bytes (<a href="#S45">?PR?_SI5351_INIT?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1271,7 +1283,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S45">?PR?_SI5351_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S49"></a>?PR?_SI5351_DRIVE_STRENGTH?SI5351 (C:00872AH - C:0087B8H)</h2>
+<h2><a name="S49"></a>?PR?_SI5351_DRIVE_STRENGTH?SI5351 (C:007EF5H - C:007F83H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S59">?PR?_SI5351_READ?SI5351</a>) Top=6 Bytes (<a href="#S45">?PR?_SI5351_INIT?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1284,7 +1296,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S45">?PR?_SI5351_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S51"></a>?PR?_SI5351_PLL_RESET?SI5351 (C:0084F9H - C:008513H)</h2>
+<h2><a name="S51"></a>?PR?_SI5351_PLL_RESET?SI5351 (C:007CC4H - C:007CDEH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S57">?PR?_SI5351_WRITE_INIT?SI5351</a>) Top=6 Bytes (<a href="#S45">?PR?_SI5351_INIT?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1296,7 +1308,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S45">?PR?_SI5351_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S53"></a>?PR?_SI5351_SET_CLOCK_PWR?SI5351 (C:008514H - C:00854BH)</h2>
+<h2><a name="S53"></a>?PR?_SI5351_SET_CLOCK_PWR?SI5351 (C:007CDFH - C:007D16H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S59">?PR?_SI5351_READ?SI5351</a>) Top=6 Bytes (<a href="#S45">?PR?_SI5351_INIT?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1309,7 +1321,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S45">?PR?_SI5351_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S55"></a>?PR?_SI5351_SET_CLOCK_DISABLE?SI5351 (C:00864DH - C:008729H)</h2>
+<h2><a name="S55"></a>?PR?_SI5351_SET_CLOCK_DISABLE?SI5351 (C:007E18H - C:007EF4H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S59">?PR?_SI5351_READ?SI5351</a>) Top=6 Bytes (<a href="#S45">?PR?_SI5351_INIT?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1322,7 +1334,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S45">?PR?_SI5351_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S57"></a>?PR?_SI5351_WRITE_INIT?SI5351 (C:0081CDH - C:00820DH)</h2>
+<h2><a name="S57"></a>?PR?_SI5351_WRITE_INIT?SI5351 (C:007998H - C:0079D8H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S183">?PR?_I2C_DISPLAY_MASTERWRITEBUF?I2C_DISPLAY_MASTER</a>) Top=10 Bytes (<a href="#S33">?PR?_SETUPPLL?SI5351A</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1345,7 +1357,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a></li>
 </ul>
 
-<h2><a name="S59"></a>?PR?_SI5351_READ?SI5351 (C:0085A7H - C:00862EH)</h2>
+<h2><a name="S59"></a>?PR?_SI5351_READ?SI5351 (C:007D72H - C:007DF9H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S187">?PR?I2C_DISPLAY_MASTERSTATUS?I2C_DISPLAY_MASTER</a>) Top=8 Bytes (<a href="#S49">?PR?_SI5351_DRIVE_STRENGTH?SI5351</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1364,8 +1376,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_SI5351_UPDATE_SYS_STATUS?SI5351</a></li>
 </ul>
 
-<h2><a name="S61"></a>?PR?SETTINGS_INIT?SETTINGS01 (C:0091C1H - C:009248H)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=10 Bytes (<a href="#S222">?PR?EEPROM_START?EEPROM</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
+<h2><a name="S61"></a>?PR?SETTINGS_INIT?SETTINGS01 (C:008C7BH - C:008D01H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S266">?PR?_?CYDELAY?CYLIB</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S404">?C?LIB_CODE</a></li>
@@ -1378,7 +1390,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S63"></a>?PR?SET_PPM?SETTINGS01 (C:0097CCH - C:00989CH)</h2>
+<h2><a name="S63"></a>?PR?SET_PPM?SETTINGS01 (C:008FDBH - C:0090ABH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S225">?PR?EEPROM_QUERY?EEPROM</a>) Top=4 Bytes (<a href="#S65">?PR?SETTINGS_MAIN?SETTINGS01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1392,7 +1404,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S65">?PR?SETTINGS_MAIN?SETTINGS01</a></li>
 </ul>
 
-<h2><a name="S65"></a>?PR?SETTINGS_MAIN?SETTINGS01 (C:00989DH - C:0098E9H)</h2>
+<h2><a name="S65"></a>?PR?SETTINGS_MAIN?SETTINGS01 (C:0090ACH - C:0090F8H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S63">?PR?SET_PPM?SETTINGS01</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1404,7 +1416,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S68"></a>?PR?BAND_MAIN?BAND (C:0098EAH - C:009E50H)</h2>
+<h2><a name="S68"></a>?PR?BAND_MAIN?BAND (C:0090F9H - C:00965FH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1417,7 +1429,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S70"></a>?PR?_?SWAP32_INT?USBVEND01 (C:009E51H - C:009F58H)</h2>
+<h2><a name="S70"></a>?PR?_?SWAP32_INT?USBVEND01 (C:009660H - C:009767H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=25 Bytes (<a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1429,14 +1441,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S71"></a>?PR?EMULATED_REGISTER?USBVEND01 (C:009F59H - C:009F78H)</h2>
+<h2><a name="S71"></a>?PR?EMULATED_REGISTER?USBVEND01 (C:009768H - C:009787H)</h2>
 <p><br><b>Maximum Stack:</b> Top=25 Bytes (<a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S72"></a>?PR?USBFS_HANDLEVENDORRQST?USBVEND01 (C:009F79H - C:00A97BH)</h2>
+<h2><a name="S72"></a>?PR?USBFS_HANDLEVENDORRQST?USBVEND01 (C:009788H - C:00A18AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S165">?PR?USBFS_INITCONTROLREAD?USBFS_DRV</a>) Top=23 Bytes (<a href="#S160">?PR?USBFS_HANDLESETUP?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1458,7 +1470,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S160">?PR?USBFS_HANDLESETUP?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S76"></a>?PR?DMARXINIT?PCM3060 (C:0073A7H - C:007413H)</h2>
+<h2><a name="S76"></a>?PR?DMARXINIT?PCM3060 (C:00A935H - C:00A9A1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S208">?PR?_RXI2S_STAGE_DMAINITIALIZE?RXI2S_STAGE_DMA</a>) Top=6 Bytes (<a href="#S95">?PR?PCM3060_INIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1472,7 +1484,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S95">?PR?PCM3060_INIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S78"></a>?PR?DMARXSTART?PCM3060 (C:00643BH - C:006583H)</h2>
+<h2><a name="S78"></a>?PR?DMARXSTART?PCM3060 (C:006D87H - C:006ED1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S258">?PR?_CYDMATDSETCONFIGURATION?CYDMAC</a>) Top=4 Bytes (<a href="#S96">?PR?PCM3060_START?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1488,7 +1500,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S96">?PR?PCM3060_START?PCM3060</a></li>
 </ul>
 
-<h2><a name="S80"></a>?PR?DMATXINIT?PCM3060 (C:007452H - C:0074F4H)</h2>
+<h2><a name="S80"></a>?PR?DMATXINIT?PCM3060 (C:00A9E0H - C:00AA82H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S215">?PR?_TXI2S_BUFF_DMAINITIALIZE?TXI2S_BUFF_DMA</a>) Top=6 Bytes (<a href="#S95">?PR?PCM3060_INIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1503,7 +1515,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S95">?PR?PCM3060_INIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S82"></a>?PR?DMATXSTART?PCM3060 (C:006141H - C:006368H)</h2>
+<h2><a name="S82"></a>?PR?DMATXSTART?PCM3060 (C:006AD3H - C:006CFFH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S258">?PR?_CYDMATDSETCONFIGURATION?CYDMAC</a>) Top=4 Bytes (<a href="#S96">?PR?PCM3060_START?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1520,7 +1532,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S96">?PR?PCM3060_START?PCM3060</a></li>
 </ul>
 
-<h2><a name="S84"></a>?PR?PCM3060_TXBUF?PCM3060 (C:0067BDH - C:0067D2H)</h2>
+<h2><a name="S84"></a>?PR?PCM3060_TXBUF?PCM3060 (C:006621H - C:006636H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S214">?PR?SYNCSOF_USB_BUFFER?SYNCSOF_API</a>) Top=6 Bytes (<a href="#S16">?PR?AUDIO_START?AUDIO</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1534,7 +1546,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S16">?PR?AUDIO_START?AUDIO</a></li>
 </ul>
 
-<h2><a name="S85"></a>?PR?PCM3060_RXBUF?PCM3060 (C:0067D9H - C:0067EEH)</h2>
+<h2><a name="S85"></a>?PR?PCM3060_RXBUF?PCM3060 (C:0067B0H - C:0067C5H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S214">?PR?SYNCSOF_USB_BUFFER?SYNCSOF_API</a>) Top=6 Bytes (<a href="#S16">?PR?AUDIO_START?AUDIO</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1548,7 +1560,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S16">?PR?AUDIO_START?AUDIO</a></li>
 </ul>
 
-<h2><a name="S86"></a>?PR?_PCM3060_CARPIECE?PCM3060 (C:00B127H - C:00B1A5H)</h2>
+<h2><a name="S86"></a>?PR?_PCM3060_CARPIECE?PCM3060 (C:00AE43H - C:00AEC1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=25 Bytes (<a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1560,14 +1572,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S88"></a>?PR?PCM3060_CARCLEAR?PCM3060 (C:00B1A6H - C:00B1B5H)</h2>
+<h2><a name="S88"></a>?PR?PCM3060_CARCLEAR?PCM3060 (C:00AEC2H - C:00AED1H)</h2>
 <p><br><b>Maximum Stack:</b> Top=25 Bytes (<a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S89"></a>?PR?PCM3060_CARSTATUS?PCM3060 (C:00B1B6H - C:00B42CH)</h2>
+<h2><a name="S89"></a>?PR?PCM3060_CARSTATUS?PCM3060 (C:00AED2H - C:00B14CH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=25 Bytes (<a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1579,7 +1591,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S91"></a>?PR?PCM3060_CARMAIN?PCM3060 (C:00B42DH - C:00B4DAH)</h2>
+<h2><a name="S91"></a>?PR?PCM3060_CARMAIN?PCM3060 (C:00B14DH - C:00B1FAH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S317">?PR?CYWRITE16?CYMEM</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1591,7 +1603,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S93"></a>?PR?_PCM3060_SETREGISTER?PCM3060 (C:0060C4H - C:006140H)</h2>
+<h2><a name="S93"></a>?PR?_PCM3060_SETREGISTER?PCM3060 (C:006591H - C:00660DH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S183">?PR?_I2C_DISPLAY_MASTERWRITEBUF?I2C_DISPLAY_MASTER</a>) Top=8 Bytes (<a href="#S107">?PR?_CW_DAC_MUTE?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1607,7 +1619,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S97">?PR?PCM3060_STOP?PCM3060</a></li>
 </ul>
 
-<h2><a name="S95"></a>?PR?PCM3060_INIT?PCM3060 (C:0074F5H - C:0074FEH)</h2>
+<h2><a name="S95"></a>?PR?PCM3060_INIT?PCM3060 (C:005F7CH - C:005F85H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S76">?PR?DMARXINIT?PCM3060</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1622,7 +1634,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S96"></a>?PR?PCM3060_START?PCM3060 (C:006090H - C:0060AEH)</h2>
+<h2><a name="S96"></a>?PR?PCM3060_START?PCM3060 (C:005F86H - C:005FAAH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S78">?PR?DMARXSTART?PCM3060</a>) Top=2 Bytes (<a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1637,7 +1649,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a></li>
 </ul>
 
-<h2><a name="S97"></a>?PR?PCM3060_STOP?PCM3060 (C:00601DH - C:00605CH)</h2>
+<h2><a name="S97"></a>?PR?PCM3060_STOP?PCM3060 (C:005F08H - C:005F48H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S93">?PR?_PCM3060_SETREGISTER?PCM3060</a>) Top=4 Bytes (<a href="#S95">?PR?PCM3060_INIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1655,7 +1667,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S95">?PR?PCM3060_INIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S100"></a>?PR?CHECK_TEMPERATURE?TEMPERATURE (C:00964DH - C:00975CH)</h2>
+<h2><a name="S100"></a>?PR?CHECK_TEMPERATURE?TEMPERATURE (C:00B1FBH - C:00B30BH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S239">?PR?DIETEMP_1_START?DIETEMP_1</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1669,7 +1681,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S107"></a>?PR?_CW_DAC_MUTE?CW (C:006E67H - C:006E81H)</h2>
+<h2><a name="S107"></a>?PR?_CW_DAC_MUTE?CW (C:0064F1H - C:00650AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S93">?PR?_PCM3060_SETREGISTER?PCM3060</a>) Top=6 Bytes (<a href="#S110">?PR?_TX_DAC_MUTE?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1680,23 +1692,17 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <ul>
 <li><a href="#S110">?PR?_TX_DAC_MUTE?CW</a></li>
 <li><a href="#S117">?PR?CW_DELAY_START?CW</a></li>
-<li><a href="#S109">?PR?CW_KEY_DELAY_STOP?CW</a></li>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S109"></a>?PR?CW_KEY_DELAY_STOP?CW (C:006EFEH - C:006F19H)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S107">?PR?_CW_DAC_MUTE?CW</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
-<p><br><b>Calls to:</b></p>
-<ul>
-<li><a href="#S107">?PR?_CW_DAC_MUTE?CW</a></li>
-</ul>
-
+<h2><a name="S109"></a>?PR?CW_KEY_DELAY_STOP?CW (C:00B59AH - C:00B5ABH)</h2>
+<p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S110"></a>?PR?_TX_DAC_MUTE?CW (C:005FDFH - C:005FE9H)</h2>
+<h2><a name="S110"></a>?PR?_TX_DAC_MUTE?CW (C:005E99H - C:005EA3H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S107">?PR?_CW_DAC_MUTE?CW</a>) Top=4 Bytes (<a href="#S21">?PR?TX_MAIN?TX</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1723,7 +1729,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CONFIGURE_CW?CW</a></li>
 </ul>
 
-<h2><a name="S112"></a>?PR?CW_KEYS_DOWN?CW (C:006E82H - C:006ED0H)</h2>
+<h2><a name="S112"></a>?PR?CW_KEYS_DOWN?CW (C:00650BH - C:006559H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=4 Bytes (<a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1737,7 +1743,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S114"></a>?PR?CW_SESSION_START?CW (C:00B6AEH - C:00B6E3H)</h2>
+<h2><a name="S114"></a>?PR?CW_SESSION_START?CW (C:00B5ACH - C:00B5E1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=9 Bytes (<a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a>) Top=4 Bytes (<a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1751,7 +1757,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S115"></a>?PR?CW_MARK_ON?CW (C:006FDFH - C:006FF5H)</h2>
+<h2><a name="S115"></a>?PR?CW_MARK_ON?CW (C:00B5E2H - C:00B5F8H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S212">?PR?CONTROL_READ?CONTROL</a>) Top=4 Bytes (<a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1764,7 +1770,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S116"></a>?PR?CW_MARK_OFF?CW (C:006F89H - C:006F9BH)</h2>
+<h2><a name="S116"></a>?PR?CW_MARK_OFF?CW (C:00660EH - C:006620H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S212">?PR?CONTROL_READ?CONTROL</a>) Top=4 Bytes (<a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1778,7 +1784,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S117"></a>?PR?CW_DELAY_START?CW (C:006F1AH - C:006F7CH)</h2>
+<h2><a name="S117"></a>?PR?CW_DELAY_START?CW (C:00B5F9H - C:00B65CH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S107">?PR?_CW_DAC_MUTE?CW</a>) Top=4 Bytes (<a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1792,7 +1798,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S118"></a>?PR?CW_SESSION_END?CW (C:006ED1H - C:006EFDH)</h2>
+<h2><a name="S118"></a>?PR?CW_SESSION_END?CW (C:006560H - C:006590H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=11 Bytes (<a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a>) Top=4 Bytes (<a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1806,7 +1812,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S119"></a>?PR?MANAGE_PADDLES_PORT?CW (C:006CA8H - C:006E66H)</h2>
+<h2><a name="S119"></a>?PR?MANAGE_PADDLES_PORT?CW (C:006305H - C:0064F0H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=13 Bytes (<a href="#S118">?PR?CW_SESSION_END?CW</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1829,7 +1835,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S121"></a>?PR?_CAL_SUM?CALIBRATION (C:00B6E4H - C:00B70FH)</h2>
+<h2><a name="S121"></a>?PR?_CAL_SUM?CALIBRATION (C:00B65DH - C:00B688H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=6 Bytes (<a href="#S124">?PR?CAL_INIT?CALIBRATION</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1842,7 +1848,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S124">?PR?CAL_INIT?CALIBRATION</a></li>
 </ul>
 
-<h2><a name="S123"></a>?PR?_CAL_BUILD_ROW?CALIBRATION (C:00B710H - C:00B803H)</h2>
+<h2><a name="S123"></a>?PR?_CAL_BUILD_ROW?CALIBRATION (C:00B689H - C:00B77CH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S121">?PR?_CAL_SUM?CALIBRATION</a>) Top=4 Bytes (<a href="#S126">?PR?CAL_MAIN?CALIBRATION</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1854,7 +1860,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S126">?PR?CAL_MAIN?CALIBRATION</a></li>
 </ul>
 
-<h2><a name="S124"></a>?PR?CAL_INIT?CALIBRATION (C:00B804H - C:00B998H)</h2>
+<h2><a name="S124"></a>?PR?CAL_INIT?CALIBRATION (C:00B77DH - C:00B915H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S121">?PR?_CAL_SUM?CALIBRATION</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1867,7 +1873,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S126"></a>?PR?CAL_MAIN?CALIBRATION (C:0094B3H - C:009591H)</h2>
+<h2><a name="S126"></a>?PR?CAL_MAIN?CALIBRATION (C:00B916H - C:00B9F6H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S123">?PR?_CAL_BUILD_ROW?CALIBRATION</a>) Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1883,14 +1889,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S129"></a>?PR?_CYCLOCKSTARTUPERROR?CYFITTER_CFG (C:00B999H - C:00B99BH)</h2>
+<h2><a name="S129"></a>?PR?_CYCLOCKSTARTUPERROR?CYFITTER_CFG (C:00B9F7H - C:00B9F9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S132">?PR?CLOCKSETUP?CYFITTER_CFG</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S132">?PR?CLOCKSETUP?CYFITTER_CFG</a></li>
 </ul>
 
-<h2><a name="S130"></a>?PR?CFG_DMA_INIT?CYFITTER_CFG (C:00BD5DH - C:00BE45H)</h2>
+<h2><a name="S130"></a>?PR?CFG_DMA_INIT?CYFITTER_CFG (C:00BDBBH - C:00BEA3H)</h2>
 <p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1904,7 +1910,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a></li>
 </ul>
 
-<h2><a name="S132"></a>?PR?CLOCKSETUP?CYFITTER_CFG (C:00B99CH - C:00BB70H)</h2>
+<h2><a name="S132"></a>?PR?CLOCKSETUP?CYFITTER_CFG (C:00B9FAH - C:00BBCEH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S317">?PR?CYWRITE16?CYMEM</a>) Top=2 Bytes (<a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1920,7 +1926,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a></li>
 </ul>
 
-<h2><a name="S134"></a>?PR?ANALOGSETDEFAULT?CYFITTER_CFG (C:00BD40H - C:00BD5CH)</h2>
+<h2><a name="S134"></a>?PR?ANALOGSETDEFAULT?CYFITTER_CFG (C:00BD9EH - C:00BDBAH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S314">?PR?CYREAD8?CYMEM</a>) Top=2 Bytes (<a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1932,7 +1938,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a></li>
 </ul>
 
-<h2><a name="S137"></a>?PR?_USBFS_START?USBFS (C:00BE46H - C:00BE63H)</h2>
+<h2><a name="S137"></a>?PR?_USBFS_START?USBFS (C:00BEA4H - C:00BEC1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S139">?PR?USBFS_INIT?USBFS</a>) Top=4 Bytes (<a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1944,7 +1950,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a></li>
 </ul>
 
-<h2><a name="S139"></a>?PR?USBFS_INIT?USBFS (C:00BF56H - C:00C061H)</h2>
+<h2><a name="S139"></a>?PR?USBFS_INIT?USBFS (C:00BFB4H - C:00C0BFH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S273">?PR?_CYINTSETPRIORITY?CYLIB</a>) Top=6 Bytes (<a href="#S137">?PR?_USBFS_START?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1960,14 +1966,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S137">?PR?_USBFS_START?USBFS</a></li>
 </ul>
 
-<h2><a name="S143"></a>?PR?USBFS_REINITCOMPONENT?USBFS (C:00C442H - C:00C46BH)</h2>
+<h2><a name="S143"></a>?PR?USBFS_REINITCOMPONENT?USBFS (C:00C4A0H - C:00C4C9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=21 Bytes (<a href="#S327">?PR?USBFS_BUS_RESET_ISR?USBFS_EPISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S327">?PR?USBFS_BUS_RESET_ISR?USBFS_EPISR</a></li>
 </ul>
 
-<h2><a name="S144"></a>?PR?USBFS_STOP?USBFS (C:00C4BCH - C:00C527H)</h2>
+<h2><a name="S144"></a>?PR?USBFS_STOP?USBFS (C:00C51AH - C:00C585H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S150">?PR?_USBFS_STOP_DMA?USBFS</a>) Top=6 Bytes (<a href="#S8">?PR?_ERROR?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -1983,28 +1989,28 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a></li>
 </ul>
 
-<h2><a name="S145"></a>?PR?USBFS_ISCONFIGURATIONCHANGED?USBFS (C:006FA9H - C:006FB5H)</h2>
+<h2><a name="S145"></a>?PR?USBFS_ISCONFIGURATIONCHANGED?USBFS (C:0067DFH - C:0067EBH)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S17">?PR?AUDIO_MAIN?AUDIO</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S17">?PR?AUDIO_MAIN?AUDIO</a></li>
 </ul>
 
-<h2><a name="S146"></a>?PR?_USBFS_GETINTERFACESETTING?USBFS (C:006FB6H - C:006FC2H)</h2>
+<h2><a name="S146"></a>?PR?_USBFS_GETINTERFACESETTING?USBFS (C:00C6B7H - C:00C6C3H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S17">?PR?AUDIO_MAIN?AUDIO</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S17">?PR?AUDIO_MAIN?AUDIO</a></li>
 </ul>
 
-<h2><a name="S147"></a>?PR?_USBFS_GETEPSTATE?USBFS (C:006B55H - C:006B65H)</h2>
+<h2><a name="S147"></a>?PR?_USBFS_GETEPSTATE?USBFS (C:0062F4H - C:006304H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S17">?PR?AUDIO_MAIN?AUDIO</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S17">?PR?AUDIO_MAIN?AUDIO</a></li>
 </ul>
 
-<h2><a name="S148"></a>?PR?_USBFS_INITEP_DMA?USBFS (C:00770CH - C:0077A9H)</h2>
+<h2><a name="S148"></a>?PR?_USBFS_INITEP_DMA?USBFS (C:00AA83H - C:00AB20H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S364">?PR?_USBFS_EP2_DMAINITIALIZE?USBFS_EP2_DMA</a>) Top=6 Bytes (<a href="#S16">?PR?AUDIO_START?AUDIO</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2020,7 +2026,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S16">?PR?AUDIO_START?AUDIO</a></li>
 </ul>
 
-<h2><a name="S150"></a>?PR?_USBFS_STOP_DMA?USBFS (C:00C528H - C:00C5B7H)</h2>
+<h2><a name="S150"></a>?PR?_USBFS_STOP_DMA?USBFS (C:00C586H - C:00C615H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S256">?PR?_CYDMATDFREE?CYDMAC</a>) Top=8 Bytes (<a href="#S144">?PR?USBFS_STOP?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2034,7 +2040,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_SUSPEND?USBFS_PM</a></li>
 </ul>
 
-<h2><a name="S152"></a>?PR?_USBFS_LOADNEXTINEP?USBFS (C:00C659H - C:00C7C9H)</h2>
+<h2><a name="S152"></a>?PR?_USBFS_LOADNEXTINEP?USBFS (C:00C6C4H - C:00C835H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S317">?PR?CYWRITE16?CYMEM</a>) Top=21 Bytes (<a href="#S328">?PR?USBFS_ARB_ISR?USBFS_EPISR</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2047,28 +2053,28 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S330">?PR?USBFS_EP_DMA_DONE_ISR?USBFS_EPISR</a></li>
 </ul>
 
-<h2><a name="S154"></a>?PR?_USBFS_ENABLEOUTEP?USBFS (C:006B18H - C:006B54H)</h2>
+<h2><a name="S154"></a>?PR?_USBFS_ENABLEOUTEP?USBFS (C:0062B7H - C:0062F3H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S17">?PR?AUDIO_MAIN?AUDIO</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S17">?PR?AUDIO_MAIN?AUDIO</a></li>
 </ul>
 
-<h2><a name="S155"></a>?PR?_USBFS_DISABLEOUTEP?USBFS (C:00C7CAH - C:00C7E7H)</h2>
+<h2><a name="S155"></a>?PR?_USBFS_DISABLEOUTEP?USBFS (C:00C836H - C:00C853H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S17">?PR?AUDIO_MAIN?AUDIO</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S17">?PR?AUDIO_MAIN?AUDIO</a></li>
 </ul>
 
-<h2><a name="S156"></a>?PR?USBFS_VBUSPRESENT?USBFS (C:00C7E8H - C:00C7F6H)</h2>
+<h2><a name="S156"></a>?PR?USBFS_VBUSPRESENT?USBFS (C:00C854H - C:00C862H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S3">?PR?MAIN_USB_VBUS?MAIN</a></li>
 </ul>
 
-<h2><a name="S160"></a>?PR?USBFS_HANDLESETUP?USBFS_DRV (C:00CA4AH - C:00CAACH)</h2>
+<h2><a name="S160"></a>?PR?USBFS_HANDLESETUP?USBFS_DRV (C:00CAB6H - C:00CB18H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=15 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>) Top=21 Bytes (<a href="#S158">?PR?USBFS_EP_0_ISR?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2083,7 +2089,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S158">?PR?USBFS_EP_0_ISR?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S162"></a>?PR?USBFS_HANDLEIN?USBFS_DRV (C:00C8F8H - C:00C90EH)</h2>
+<h2><a name="S162"></a>?PR?USBFS_HANDLEIN?USBFS_DRV (C:00C964H - C:00C97AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S173">?PR?USBFS_NODATACONTROLSTATUSSTAGE?USBFS_DRV</a>) Top=21 Bytes (<a href="#S158">?PR?USBFS_EP_0_ISR?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2097,7 +2103,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S158">?PR?USBFS_EP_0_ISR?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S163"></a>?PR?USBFS_HANDLEOUT?USBFS_DRV (C:00C9C4H - C:00C9E2H)</h2>
+<h2><a name="S163"></a>?PR?USBFS_HANDLEOUT?USBFS_DRV (C:00CA30H - C:00CA4EH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S168">?PR?USBFS_CONTROLREADSTATUSSTAGE?USBFS_DRV</a>) Top=21 Bytes (<a href="#S158">?PR?USBFS_EP_0_ISR?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2111,7 +2117,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S158">?PR?USBFS_EP_0_ISR?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S164"></a>?PR?USBFS_LOADEP0?USBFS_DRV (C:00C90FH - C:00C9B3H)</h2>
+<h2><a name="S164"></a>?PR?USBFS_LOADEP0?USBFS_DRV (C:00C97BH - C:00CA1FH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=31 Bytes (<a href="#S165">?PR?USBFS_INITCONTROLREAD?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2123,7 +2129,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S165">?PR?USBFS_INITCONTROLREAD?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S165"></a>?PR?USBFS_INITCONTROLREAD?USBFS_DRV (C:00ABFAH - C:00AC3BH)</h2>
+<h2><a name="S165"></a>?PR?USBFS_INITCONTROLREAD?USBFS_DRV (C:00A409H - C:00A44AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S175">?PR?USBFS_INITIALIZESTATUSBLOCK?USBFS_DRV</a>) Top=29 Bytes (<a href="#S399">?PR?USBFS_DISPATCHAUDIOCLASSRQST?USBFS_AUDIO</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2139,21 +2145,21 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S166"></a>?PR?USBFS_INITZEROLENGTHCONTROLTRANSFER?USBFS_DRV (C:00CBC6H - C:00CBE3H)</h2>
+<h2><a name="S166"></a>?PR?USBFS_INITZEROLENGTHCONTROLTRANSFER?USBFS_DRV (C:00CC32H - C:00CC4FH)</h2>
 <p><br><b>Maximum Stack:</b> Top=31 Bytes (<a href="#S165">?PR?USBFS_INITCONTROLREAD?USBFS_DRV</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S165">?PR?USBFS_INITCONTROLREAD?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S167"></a>?PR?USBFS_CONTROLREADDATASTAGE?USBFS_DRV (C:00C90FH - C:00C90EH)</h2>
+<h2><a name="S167"></a>?PR?USBFS_CONTROLREADDATASTAGE?USBFS_DRV (C:00C97BH - C:00C97AH)</h2>
 <p><br><b>Maximum Stack:</b> Top=21 Bytes (<a href="#S162">?PR?USBFS_HANDLEIN?USBFS_DRV</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S162">?PR?USBFS_HANDLEIN?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S168"></a>?PR?USBFS_CONTROLREADSTATUSSTAGE?USBFS_DRV (C:00C9E3H - C:00CA04H)</h2>
+<h2><a name="S168"></a>?PR?USBFS_CONTROLREADSTATUSSTAGE?USBFS_DRV (C:00CA4FH - C:00CA70H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S174">?PR?_USBFS_UPDATESTATUSBLOCK?USBFS_DRV</a>) Top=21 Bytes (<a href="#S163">?PR?USBFS_HANDLEOUT?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2165,7 +2171,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S163">?PR?USBFS_HANDLEOUT?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S169"></a>?PR?USBFS_INITCONTROLWRITE?USBFS_DRV (C:00A97CH - C:00A9B2H)</h2>
+<h2><a name="S169"></a>?PR?USBFS_INITCONTROLWRITE?USBFS_DRV (C:00A18BH - C:00A1C1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S175">?PR?USBFS_INITIALIZESTATUSBLOCK?USBFS_DRV</a>) Top=29 Bytes (<a href="#S399">?PR?USBFS_DISPATCHAUDIOCLASSRQST?USBFS_AUDIO</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2178,7 +2184,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S72">?PR?USBFS_HANDLEVENDORRQST?USBVEND01</a></li>
 </ul>
 
-<h2><a name="S170"></a>?PR?USBFS_CONTROLWRITEDATASTAGE?USBFS_DRV (C:00CB3CH - C:00CBC5H)</h2>
+<h2><a name="S170"></a>?PR?USBFS_CONTROLWRITEDATASTAGE?USBFS_DRV (C:00CBA8H - C:00CC31H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=21 Bytes (<a href="#S163">?PR?USBFS_HANDLEOUT?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2190,7 +2196,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S163">?PR?USBFS_HANDLEOUT?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S171"></a>?PR?USBFS_CONTROLWRITESTATUSSTAGE?USBFS_DRV (C:00C9B4H - C:00C9C3H)</h2>
+<h2><a name="S171"></a>?PR?USBFS_CONTROLWRITESTATUSSTAGE?USBFS_DRV (C:00CA20H - C:00CA2FH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S174">?PR?_USBFS_UPDATESTATUSBLOCK?USBFS_DRV</a>) Top=21 Bytes (<a href="#S162">?PR?USBFS_HANDLEIN?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2202,7 +2208,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S162">?PR?USBFS_HANDLEIN?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S172"></a>?PR?USBFS_INITNODATACONTROLTRANSFER?USBFS_DRV (C:00AC3CH - C:00AC53H)</h2>
+<h2><a name="S172"></a>?PR?USBFS_INITNODATACONTROLTRANSFER?USBFS_DRV (C:00A44BH - C:00A462H)</h2>
 <p><br><b>Maximum Stack:</b> Top=27 Bytes (<a href="#S351">?PR?USBFS_CLEARENDPOINTHALT?USBFS_STD</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2212,7 +2218,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S349">?PR?USBFS_SETENDPOINTHALT?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S173"></a>?PR?USBFS_NODATACONTROLSTATUSSTAGE?USBFS_DRV (C:00CAADH - C:00CACEH)</h2>
+<h2><a name="S173"></a>?PR?USBFS_NODATACONTROLSTATUSSTAGE?USBFS_DRV (C:00CB19H - C:00CB3AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S174">?PR?_USBFS_UPDATESTATUSBLOCK?USBFS_DRV</a>) Top=23 Bytes (<a href="#S162">?PR?USBFS_HANDLEIN?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2224,7 +2230,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S162">?PR?USBFS_HANDLEIN?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S174"></a>?PR?_USBFS_UPDATESTATUSBLOCK?USBFS_DRV (C:00CA05H - C:00CA49H)</h2>
+<h2><a name="S174"></a>?PR?_USBFS_UPDATESTATUSBLOCK?USBFS_DRV (C:00CA71H - C:00CAB5H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=25 Bytes (<a href="#S173">?PR?USBFS_NODATACONTROLSTATUSSTAGE?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2240,7 +2246,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S173">?PR?USBFS_NODATACONTROLSTATUSSTAGE?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S175"></a>?PR?USBFS_INITIALIZESTATUSBLOCK?USBFS_DRV (C:00CBE4H - C:00CC1EH)</h2>
+<h2><a name="S175"></a>?PR?USBFS_INITIALIZESTATUSBLOCK?USBFS_DRV (C:00CC50H - C:00CC8AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=31 Bytes (<a href="#S165">?PR?USBFS_INITCONTROLREAD?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2253,7 +2259,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S169">?PR?USBFS_INITCONTROLWRITE?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S177"></a>?PR?I2C_DISPLAY_INIT?I2C_DISPLAY (C:00C121H - C:00C163H)</h2>
+<h2><a name="S177"></a>?PR?I2C_DISPLAY_INIT?I2C_DISPLAY (C:00C17FH - C:00C1C1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S273">?PR?_CYINTSETPRIORITY?CYLIB</a>) Top=6 Bytes (<a href="#S179">?PR?I2C_DISPLAY_START?I2C_DISPLAY</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2266,7 +2272,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S179">?PR?I2C_DISPLAY_START?I2C_DISPLAY</a></li>
 </ul>
 
-<h2><a name="S178"></a>?PR?I2C_DISPLAY_ENABLE?I2C_DISPLAY (C:00C42EH - C:00C441H)</h2>
+<h2><a name="S178"></a>?PR?I2C_DISPLAY_ENABLE?I2C_DISPLAY (C:00C48CH - C:00C49FH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=6 Bytes (<a href="#S179">?PR?I2C_DISPLAY_START?I2C_DISPLAY</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2280,7 +2286,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?I2C_DISPLAY_WAKEUP?I2C_DISPLAY_PM</a></li>
 </ul>
 
-<h2><a name="S179"></a>?PR?I2C_DISPLAY_START?I2C_DISPLAY (C:00C164H - C:00C17AH)</h2>
+<h2><a name="S179"></a>?PR?I2C_DISPLAY_START?I2C_DISPLAY (C:00C1C2H - C:00C1D8H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S177">?PR?I2C_DISPLAY_INIT?I2C_DISPLAY</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2293,7 +2299,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S180"></a>?PR?I2C_DISPLAY_STOP?I2C_DISPLAY (C:00CC1FH - C:00CCBDH)</h2>
+<h2><a name="S180"></a>?PR?I2C_DISPLAY_STOP?I2C_DISPLAY (C:00CC8BH - C:00CD29H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S306">?PR?CYDELAYCYCLES?CYBOOTASMKEIL</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2308,7 +2314,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S183"></a>?PR?_I2C_DISPLAY_MASTERWRITEBUF?I2C_DISPLAY_MASTER (C:0087BFH - C:00886EH)</h2>
+<h2><a name="S183"></a>?PR?_I2C_DISPLAY_MASTERWRITEBUF?I2C_DISPLAY_MASTER (C:007F8AH - C:008039H)</h2>
 <p><br><b>Maximum Stack:</b> Top=12 Bytes (<a href="#S57">?PR?_SI5351_WRITE_INIT?SI5351</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2318,14 +2324,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S57">?PR?_SI5351_WRITE_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S185"></a>?PR?_I2C_DISPLAY_MASTERREADBUF?I2C_DISPLAY_MASTER (C:00CCBEH - C:00CD6EH)</h2>
+<h2><a name="S185"></a>?PR?_I2C_DISPLAY_MASTERREADBUF?I2C_DISPLAY_MASTER (C:00CD2AH - C:00CDDAH)</h2>
 <p><br><b>Maximum Stack:</b> Top=10 Bytes (<a href="#S59">?PR?_SI5351_READ?SI5351</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S59">?PR?_SI5351_READ?SI5351</a></li>
 </ul>
 
-<h2><a name="S187"></a>?PR?I2C_DISPLAY_MASTERSTATUS?I2C_DISPLAY_MASTER (C:00862FH - C:00864CH)</h2>
+<h2><a name="S187"></a>?PR?I2C_DISPLAY_MASTERSTATUS?I2C_DISPLAY_MASTER (C:007DFAH - C:007E17H)</h2>
 <p><br><b>Maximum Stack:</b> Top=12 Bytes (<a href="#S57">?PR?_SI5351_WRITE_INIT?SI5351</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2335,14 +2341,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S57">?PR?_SI5351_WRITE_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S188"></a>?PR?I2C_DISPLAY_MASTERCLEARSTATUS?I2C_DISPLAY_MASTER (C:00CD6FH - C:00CD82H)</h2>
+<h2><a name="S188"></a>?PR?I2C_DISPLAY_MASTERCLEARSTATUS?I2C_DISPLAY_MASTER (C:00CDDBH - C:00CDEEH)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S189"></a>?PR?I2C_DISPLAY_MASTERGETWRITEBUFSIZE?I2C_DISPLAY_MASTER (C:0087B9H - C:0087BEH)</h2>
+<h2><a name="S189"></a>?PR?I2C_DISPLAY_MASTERGETWRITEBUFSIZE?I2C_DISPLAY_MASTER (C:007F84H - C:007F89H)</h2>
 <p><br><b>Maximum Stack:</b> Top=12 Bytes (<a href="#S57">?PR?_SI5351_WRITE_INIT?SI5351</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2350,31 +2356,17 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S57">?PR?_SI5351_WRITE_INIT?SI5351</a></li>
 </ul>
 
-<h2><a name="S191"></a>?PR?I2S_ENABLE?I2S (C:00CD83H - C:00CD97H)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=6 Bytes (<a href="#S193">?PR?I2S_START?I2S</a>)<p>
-<p><br><b>Calls to:</b></p>
-<ul>
-<li><a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a></li>
-<li><a href="#S309">?PR?CYEXITCRITICALSECTION?CYBOOTASMKEIL</a></li>
-</ul>
-
-<p><br><b>Called from:</b></p>
-<ul>
-<li><a href="#S193">?PR?I2S_START?I2S</a></li>
-</ul>
-
-<h2><a name="S192"></a>?PR?I2S_INIT?I2S (C:00CDA8H - C:00CDB8H)</h2>
+<h2><a name="S192"></a>?PR?I2S_INIT?I2S (C:00CDEFH - C:00CDFFH)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S193">?PR?I2S_START?I2S</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S193">?PR?I2S_START?I2S</a></li>
 </ul>
 
-<h2><a name="S193"></a>?PR?I2S_START?I2S (C:00CD98H - C:00CDA7H)</h2>
+<h2><a name="S193"></a>?PR?I2S_START?I2S (C:005FC0H - C:005FCEH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S192">?PR?I2S_INIT?I2S</a>) Top=6 Bytes (<a href="#S95">?PR?PCM3060_INIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
-<li><a href="#S191">?PR?I2S_ENABLE?I2S</a></li>
 <li><a href="#S192">?PR?I2S_INIT?I2S</a></li>
 </ul>
 
@@ -2383,7 +2375,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S95">?PR?PCM3060_INIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S195"></a>?PR?I2S_DISABLETX?I2S (C:00CDB9H - C:00CDCCH)</h2>
+<h2><a name="S195"></a>?PR?I2S_DISABLETX?I2S (C:00CE00H - C:00CE13H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=6 Bytes (<a href="#S97">?PR?PCM3060_STOP?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2397,7 +2389,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S97">?PR?PCM3060_STOP?PCM3060</a></li>
 </ul>
 
-<h2><a name="S196"></a>?PR?I2S_CLEARTXFIFO?I2S (C:00CDCDH - C:00CDDDH)</h2>
+<h2><a name="S196"></a>?PR?I2S_CLEARTXFIFO?I2S (C:00CE14H - C:00CE24H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=6 Bytes (<a href="#S97">?PR?PCM3060_STOP?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2411,7 +2403,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S97">?PR?PCM3060_STOP?PCM3060</a></li>
 </ul>
 
-<h2><a name="S197"></a>?PR?I2S_ENABLERX?I2S (C:00CDDEH - C:00CDF2H)</h2>
+<h2><a name="S197"></a>?PR?I2S_ENABLERX?I2S (C:00CE25H - C:00CE39H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=4 Bytes (<a href="#S96">?PR?PCM3060_START?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2424,7 +2416,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S96">?PR?PCM3060_START?PCM3060</a></li>
 </ul>
 
-<h2><a name="S198"></a>?PR?I2S_DISABLERX?I2S (C:00CDF3H - C:00CE06H)</h2>
+<h2><a name="S198"></a>?PR?I2S_DISABLERX?I2S (C:00CE3AH - C:00CE4DH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=6 Bytes (<a href="#S97">?PR?PCM3060_STOP?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2438,7 +2430,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S97">?PR?PCM3060_STOP?PCM3060</a></li>
 </ul>
 
-<h2><a name="S199"></a>?PR?I2S_CLEARRXFIFO?I2S (C:00CE07H - C:00CE17H)</h2>
+<h2><a name="S199"></a>?PR?I2S_CLEARRXFIFO?I2S (C:00CE4EH - C:00CE5EH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=6 Bytes (<a href="#S97">?PR?PCM3060_STOP?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2452,7 +2444,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S97">?PR?PCM3060_STOP?PCM3060</a></li>
 </ul>
 
-<h2><a name="S201"></a>?PR?STATUS_READ?STATUS (C:005FEAH - C:005FEFH)</h2>
+<h2><a name="S201"></a>?PR?STATUS_READ?STATUS (C:005FE4H - C:005FE9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S8">?PR?_ERROR?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2462,7 +2454,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S25">?PR?T1_MAIN?T1</a></li>
 </ul>
 
-<h2><a name="S202"></a>?PR?_FRACN_START2?FRACN_API (C:00674CH - C:00678EH)</h2>
+<h2><a name="S202"></a>?PR?_FRACN_START2?FRACN_API (C:006F23H - C:006F65H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S254">?PR?CYDMATDALLOCATE?CYDMAC</a>) Top=6 Bytes (<a href="#S27">?PR?SYNC_START?SYNC</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2479,7 +2471,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S27">?PR?SYNC_START?SYNC</a></li>
 </ul>
 
-<h2><a name="S204"></a>?PR?_FRACN_SET?FRACN_API (C:007B0BH - C:007B19H)</h2>
+<h2><a name="S204"></a>?PR?_FRACN_SET?FRACN_API (C:006FC9H - C:006FD7H)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S202">?PR?_FRACN_START2?FRACN_API</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2487,7 +2479,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S28">?PR?SYNC_MAIN?SYNC</a></li>
 </ul>
 
-<h2><a name="S205"></a>?PR?_RXI2S_BUFF_DMAINITIALIZE?RXI2S_BUFF_DMA (C:007319H - C:00735FH)</h2>
+<h2><a name="S205"></a>?PR?_RXI2S_BUFF_DMAINITIALIZE?RXI2S_BUFF_DMA (C:00AB21H - C:00AB67H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=8 Bytes (<a href="#S76">?PR?DMARXINIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2501,7 +2493,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S76">?PR?DMARXINIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S208"></a>?PR?_RXI2S_STAGE_DMAINITIALIZE?RXI2S_STAGE_DMA (C:007360H - C:0073A6H)</h2>
+<h2><a name="S208"></a>?PR?_RXI2S_STAGE_DMAINITIALIZE?RXI2S_STAGE_DMA (C:00AB68H - C:00ABAEH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=8 Bytes (<a href="#S76">?PR?DMARXINIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2515,7 +2507,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S76">?PR?DMARXINIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S211"></a>?PR?_CONTROL_WRITE?CONTROL (C:005E56H - C:005E5BH)</h2>
+<h2><a name="S211"></a>?PR?_CONTROL_WRITE?CONTROL (C:004CF9H - C:004CFEH)</h2>
 <p><br><b>Maximum Stack:</b> Top=10 Bytes (<a href="#S212">?PR?CONTROL_READ?CONTROL</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2534,7 +2526,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S21">?PR?TX_MAIN?TX</a></li>
 </ul>
 
-<h2><a name="S212"></a>?PR?CONTROL_READ?CONTROL (C:005CE3H - C:005CEAH)</h2>
+<h2><a name="S212"></a>?PR?CONTROL_READ?CONTROL (C:005CE8H - C:005CF0H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S211">?PR?_CONTROL_WRITE?CONTROL</a>) Top=8 Bytes (<a href="#S23">?PR?_MORSE_MAIN?MORSE</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2557,14 +2549,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S21">?PR?TX_MAIN?TX</a></li>
 </ul>
 
-<h2><a name="S213"></a>?PR?SYNCSOF_START?SYNCSOF_API (C:0072CAH - C:0072D8H)</h2>
+<h2><a name="S213"></a>?PR?SYNCSOF_START?SYNCSOF_API (C:006FD8H - C:006FE6H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S27">?PR?SYNC_START?SYNC</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S27">?PR?SYNC_START?SYNC</a></li>
 </ul>
 
-<h2><a name="S214"></a>?PR?SYNCSOF_USB_BUFFER?SYNCSOF_API (C:0067D3H - C:0067D8H)</h2>
+<h2><a name="S214"></a>?PR?SYNCSOF_USB_BUFFER?SYNCSOF_API (C:0067C6H - C:0067CBH)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S85">?PR?PCM3060_RXBUF?PCM3060</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2574,7 +2566,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S84">?PR?PCM3060_TXBUF?PCM3060</a></li>
 </ul>
 
-<h2><a name="S215"></a>?PR?_TXI2S_BUFF_DMAINITIALIZE?TXI2S_BUFF_DMA (C:0074FFH - C:007545H)</h2>
+<h2><a name="S215"></a>?PR?_TXI2S_BUFF_DMAINITIALIZE?TXI2S_BUFF_DMA (C:00ABEFH - C:00AC35H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=8 Bytes (<a href="#S80">?PR?DMATXINIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2588,7 +2580,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S80">?PR?DMATXINIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S218"></a>?PR?_TXI2S_STAGE_DMAINITIALIZE?TXI2S_STAGE_DMA (C:0075BEH - C:007604H)</h2>
+<h2><a name="S218"></a>?PR?_TXI2S_STAGE_DMAINITIALIZE?TXI2S_STAGE_DMA (C:00AC36H - C:00AC7CH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=8 Bytes (<a href="#S80">?PR?DMATXINIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2602,31 +2594,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S80">?PR?DMATXINIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S221"></a>?PR?EEPROM_ENABLE?EEPROM (C:009249H - C:00924AH)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S381">?PR?CYSETTEMP?CYFLASH</a>) Top=6 Bytes (<a href="#S222">?PR?EEPROM_START?EEPROM</a>)<p>
-<p><br><b>Calls to:</b></p>
-<ul>
-<li><a href="#S381">?PR?CYSETTEMP?CYFLASH</a></li>
-</ul>
-
-<p><br><b>Called from:</b></p>
-<ul>
-<li><a href="#S222">?PR?EEPROM_START?EEPROM</a></li>
-</ul>
-
-<h2><a name="S222"></a>?PR?EEPROM_START?EEPROM (C:004CFDH - C:004CFFH)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S221">?PR?EEPROM_ENABLE?EEPROM</a>) Top=6 Bytes (<a href="#S61">?PR?SETTINGS_INIT?SETTINGS01</a>)<p>
-<p><br><b>Calls to:</b></p>
-<ul>
-<li><a href="#S221">?PR?EEPROM_ENABLE?EEPROM</a></li>
-</ul>
-
+<h2><a name="S222"></a>?PR?EEPROM_START?EEPROM (C:008D02H - C:008D01H)</h2>
+<p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S61">?PR?SETTINGS_INIT?SETTINGS01</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S61">?PR?SETTINGS_INIT?SETTINGS01</a></li>
 </ul>
 
-<h2><a name="S223"></a>?PR?_EEPROM_STARTWRITE?EEPROM (C:009398H - C:00944BH)</h2>
+<h2><a name="S223"></a>?PR?_EEPROM_STARTWRITE?EEPROM (C:008E51H - C:008F04H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>) Top=6 Bytes (<a href="#S63">?PR?SET_PPM?SETTINGS01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2642,7 +2617,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S63">?PR?SET_PPM?SETTINGS01</a></li>
 </ul>
 
-<h2><a name="S225"></a>?PR?EEPROM_QUERY?EEPROM (C:00947AH - C:0094B2H)</h2>
+<h2><a name="S225"></a>?PR?EEPROM_QUERY?EEPROM (C:008F33H - C:008F6BH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>) Top=6 Bytes (<a href="#S63">?PR?SET_PPM?SETTINGS01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2656,7 +2631,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S63">?PR?SET_PPM?SETTINGS01</a></li>
 </ul>
 
-<h2><a name="S227"></a>?PR?_TXI2S_ZERO_DMAINITIALIZE?TXI2S_ZERO_DMA (C:00767EH - C:0076C4H)</h2>
+<h2><a name="S227"></a>?PR?_TXI2S_ZERO_DMAINITIALIZE?TXI2S_ZERO_DMA (C:00ACF5H - C:00AD3BH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=8 Bytes (<a href="#S80">?PR?DMATXINIT?PCM3060</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2670,7 +2645,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S80">?PR?DMATXINIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S230"></a>?PR?_P_DMA_DMAINITIALIZE?P_DMA_DMA (C:007286H - C:0072C9H)</h2>
+<h2><a name="S230"></a>?PR?_P_DMA_DMAINITIALIZE?P_DMA_DMA (C:006F82H - C:006FC8H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=6 Bytes (<a href="#S27">?PR?SYNC_START?SYNC</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2684,7 +2659,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S27">?PR?SYNC_START?SYNC</a></li>
 </ul>
 
-<h2><a name="S233"></a>?PR?_FRAC_CLK_SETDIVIDERREGISTER?FRAC_CLK (C:0079CEH - C:007AF9H)</h2>
+<h2><a name="S233"></a>?PR?_FRAC_CLK_SETDIVIDERREGISTER?FRAC_CLK (C:007496H - C:0075C1H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S236">?PR?FRAC_CLK_GETSOURCEREGISTER?FRAC_CLK</a>) Top=4 Bytes (<a href="#S28">?PR?SYNC_MAIN?SYNC</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2698,7 +2673,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S28">?PR?SYNC_MAIN?SYNC</a></li>
 </ul>
 
-<h2><a name="S235"></a>?PR?FRAC_CLK_GETDIVIDERREGISTER?FRAC_CLK (C:007B02H - C:007B0AH)</h2>
+<h2><a name="S235"></a>?PR?FRAC_CLK_GETDIVIDERREGISTER?FRAC_CLK (C:0075CAH - C:0075D2H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S233">?PR?_FRAC_CLK_SETDIVIDERREGISTER?FRAC_CLK</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2711,7 +2686,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_FRAC_CLK_SETSOURCEREGISTER?FRAC_CLK</a></li>
 </ul>
 
-<h2><a name="S236"></a>?PR?FRAC_CLK_GETSOURCEREGISTER?FRAC_CLK (C:007AFAH - C:007B01H)</h2>
+<h2><a name="S236"></a>?PR?FRAC_CLK_GETSOURCEREGISTER?FRAC_CLK (C:0075C2H - C:0075C9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S233">?PR?_FRAC_CLK_SETDIVIDERREGISTER?FRAC_CLK</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2719,14 +2694,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_FRAC_CLK_SETSOURCEREGISTER?FRAC_CLK</a></li>
 </ul>
 
-<h2><a name="S237"></a>?PR?BOOTLOADABLE_LOAD?BOOTLOADABLE (C:006A3BH - C:006A40H)</h2>
+<h2><a name="S237"></a>?PR?BOOTLOADABLE_LOAD?BOOTLOADABLE (C:006240H - C:006245H)</h2>
 <p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S238"></a>?PR?_BAND_CONTROL_WRITE?BAND_CONTROL (C:005FF0H - C:005FF5H)</h2>
+<h2><a name="S238"></a>?PR?_BAND_CONTROL_WRITE?BAND_CONTROL (C:005FEAH - C:005FEFH)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2734,7 +2709,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S239"></a>?PR?DIETEMP_1_START?DIETEMP_1 (C:00934EH - C:009378H)</h2>
+<h2><a name="S239"></a>?PR?DIETEMP_1_START?DIETEMP_1 (C:008E07H - C:008E31H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>) Top=4 Bytes (<a href="#S100">?PR?CHECK_TEMPERATURE?TEMPERATURE</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2750,7 +2725,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S100">?PR?CHECK_TEMPERATURE?TEMPERATURE</a></li>
 </ul>
 
-<h2><a name="S241"></a>?PR?_DIETEMP_1_QUERY?DIETEMP_1 (C:009592H - C:00964CH)</h2>
+<h2><a name="S241"></a>?PR?_DIETEMP_1_QUERY?DIETEMP_1 (C:00B30CH - C:00B3C7H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S396">?PR?CYSPCUNLOCK?CYSPC</a>) Top=4 Bytes (<a href="#S100">?PR?CHECK_TEMPERATURE?TEMPERATURE</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2779,12 +2754,11 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_DIETEMP_1_GETTEMP?DIETEMP_1</a></li>
 </ul>
 
-<h2><a name="S244"></a>?PR?_CYDMACHENABLE?CYDMAC (C:006369H - C:0063B3H)</h2>
+<h2><a name="S244"></a>?PR?_CYDMACHENABLE?CYDMAC (C:006765H - C:0067AFH)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S202">?PR?_FRACN_START2?FRACN_API</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S12">?PR?_AUDIO_USB_LOADINEP?AUDIO</a></li>
-<li><a href="#S14">?PR?_AUDIO_USB_READOUTEP?AUDIO</a></li>
 <li><a href="#S202">?PR?_FRACN_START2?FRACN_API</a></li>
 <li><a href="#S0">?PR?_USBFS_LOADINEP?USBFS</a></li>
 <li><a href="#S0">?PR?_USBFS_READOUTEP?USBFS</a></li>
@@ -2792,7 +2766,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S82">?PR?DMATXSTART?PCM3060</a></li>
 </ul>
 
-<h2><a name="S245"></a>?PR?_CYDMACHDISABLE?CYDMAC (C:00605DH - C:00608FH)</h2>
+<h2><a name="S245"></a>?PR?_CYDMACHDISABLE?CYDMAC (C:005F49H - C:005F7BH)</h2>
 <p><br><b>Maximum Stack:</b> Top=10 Bytes (<a href="#S150">?PR?_USBFS_STOP_DMA?USBFS</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2812,7 +2786,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_EP3_DMARELEASE?USBFS_EP3_DMA</a></li>
 </ul>
 
-<h2><a name="S246"></a>?PR?_CYDMACLEARPENDINGDRQ?CYDMAC (C:00661AH - C:00664CH)</h2>
+<h2><a name="S246"></a>?PR?_CYDMACLEARPENDINGDRQ?CYDMAC (C:006EF0H - C:006F22H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S14">?PR?_AUDIO_USB_READOUTEP?AUDIO</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2824,7 +2798,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S82">?PR?DMATXSTART?PCM3060</a></li>
 </ul>
 
-<h2><a name="S247"></a>?PR?_CYDMACHPRIORITY?CYDMAC (C:0072D9H - C:007318H)</h2>
+<h2><a name="S247"></a>?PR?_CYDMACHPRIORITY?CYDMAC (C:00ABAFH - C:00ABEEH)</h2>
 <p><br><b>Maximum Stack:</b> Top=10 Bytes (<a href="#S208">?PR?_RXI2S_STAGE_DMAINITIALIZE?RXI2S_STAGE_DMA</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2838,7 +2812,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S359">?PR?_USBFS_EP3_DMAINITIALIZE?USBFS_EP3_DMA</a></li>
 </ul>
 
-<h2><a name="S248"></a>?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC (C:007546H - C:0075BDH)</h2>
+<h2><a name="S248"></a>?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC (C:00AC7DH - C:00ACF4H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S317">?PR?CYWRITE16?CYMEM</a>) Top=10 Bytes (<a href="#S208">?PR?_RXI2S_STAGE_DMAINITIALIZE?RXI2S_STAGE_DMA</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2857,7 +2831,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S359">?PR?_USBFS_EP3_DMAINITIALIZE?USBFS_EP3_DMA</a></li>
 </ul>
 
-<h2><a name="S250"></a>?PR?_CYDMACHSETINITIALTD?CYDMAC (C:0065FCH - C:006619H)</h2>
+<h2><a name="S250"></a>?PR?_CYDMACHSETINITIALTD?CYDMAC (C:006ED2H - C:006EEFH)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S202">?PR?_FRACN_START2?FRACN_API</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2870,14 +2844,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S82">?PR?DMATXSTART?PCM3060</a></li>
 </ul>
 
-<h2><a name="S251"></a>?PR?_CYDMACHSETREQUEST?CYDMAC (C:00CE4EH - C:00CE72H)</h2>
+<h2><a name="S251"></a>?PR?_CYDMACHSETREQUEST?CYDMAC (C:00CE95H - C:00CEB9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S82">?PR?DMATXSTART?PCM3060</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S82">?PR?DMATXSTART?PCM3060</a></li>
 </ul>
 
-<h2><a name="S252"></a>?PR?_CYDMACHSETCONFIGURATION?CYDMAC (C:007605H - C:00767DH)</h2>
+<h2><a name="S252"></a>?PR?_CYDMACHSETCONFIGURATION?CYDMAC (C:00AD3CH - C:00ADB4H)</h2>
 <p><br><b>Maximum Stack:</b> Top=10 Bytes (<a href="#S208">?PR?_RXI2S_STAGE_DMAINITIALIZE?RXI2S_STAGE_DMA</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -2891,7 +2865,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S359">?PR?_USBFS_EP3_DMAINITIALIZE?USBFS_EP3_DMA</a></li>
 </ul>
 
-<h2><a name="S254"></a>?PR?CYDMATDALLOCATE?CYDMAC (C:007414H - C:007451H)</h2>
+<h2><a name="S254"></a>?PR?CYDMATDALLOCATE?CYDMAC (C:00A9A2H - C:00A9DFH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=8 Bytes (<a href="#S202">?PR?_FRACN_START2?FRACN_API</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2907,7 +2881,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S80">?PR?DMATXINIT?PCM3060</a></li>
 </ul>
 
-<h2><a name="S256"></a>?PR?_CYDMATDFREE?CYDMAC (C:00C5B8H - C:00C5F5H)</h2>
+<h2><a name="S256"></a>?PR?_CYDMATDFREE?CYDMAC (C:00C616H - C:00C653H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=10 Bytes (<a href="#S150">?PR?_USBFS_STOP_DMA?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2920,7 +2894,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S150">?PR?_USBFS_STOP_DMA?USBFS</a></li>
 </ul>
 
-<h2><a name="S258"></a>?PR?_CYDMATDSETCONFIGURATION?CYDMAC (C:0063B4H - C:00643AH)</h2>
+<h2><a name="S258"></a>?PR?_CYDMATDSETCONFIGURATION?CYDMAC (C:006D00H - C:006D86H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S317">?PR?CYWRITE16?CYMEM</a>) Top=8 Bytes (<a href="#S202">?PR?_FRACN_START2?FRACN_API</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -2938,7 +2912,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S82">?PR?DMATXSTART?PCM3060</a></li>
 </ul>
 
-<h2><a name="S260"></a>?PR?_CYDMATDSETADDRESS?CYDMAC (C:006584H - C:0065FBH)</h2>
+<h2><a name="S260"></a>?PR?_CYDMATDSETADDRESS?CYDMAC (C:006A5BH - C:006AD2H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S317">?PR?CYWRITE16?CYMEM</a>) Top=8 Bytes (<a href="#S202">?PR?_FRACN_START2?FRACN_API</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3192,14 +3166,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CYPMSAVECLOCKS?CYPM</a></li>
 </ul>
 
-<h2><a name="S263"></a>?PR?CYXTAL_READSTATUS?CYLIB (C:006FD0H - C:006FDEH)</h2>
+<h2><a name="S263"></a>?PR?CYXTAL_READSTATUS?CYLIB (C:00CEBAH - C:00CEC8H)</h2>
 <p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S264"></a>?PR?_?CYHALT?CYLIB (C:00C10DH - C:00C120H)</h2>
+<h2><a name="S264"></a>?PR?_?CYHALT?CYLIB (C:00C16BH - C:00C17EH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=21 Bytes (<a href="#S356">?PR?I2C_DISPLAY_ISR?I2C_DISPLAY_INT</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3224,14 +3198,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S356">?PR?I2C_DISPLAY_ISR?I2C_DISPLAY_INT</a></li>
 </ul>
 
-<h2><a name="S265"></a>?PR?CYSOFTWARERESET?CYLIB (C:006A41H - C:006A48H)</h2>
+<h2><a name="S265"></a>?PR?CYSOFTWARERESET?CYLIB (C:006246H - C:00624DH)</h2>
 <p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S4">?PR?MAIN?MAIN</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S266"></a>?PR?_?CYDELAY?CYLIB (C:005C5CH - C:005CE2H)</h2>
+<h2><a name="S266"></a>?PR?_?CYDELAY?CYLIB (C:005C61H - C:005CE7H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=6 Bytes (<a href="#S61">?PR?SETTINGS_INIT?SETTINGS01</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3350,7 +3324,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CYVDLVDIGITDISABLE?CYLIB</a></li>
 </ul>
 
-<h2><a name="S271"></a>?PR?_CYINTSETVECTOR?CYLIB (C:00C062H - C:00C0C7H)</h2>
+<h2><a name="S271"></a>?PR?_CYINTSETVECTOR?CYLIB (C:00C0C0H - C:00C125H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S264">?PR?_?CYHALT?CYLIB</a>) Top=8 Bytes (<a href="#S177">?PR?I2C_DISPLAY_INIT?I2C_DISPLAY</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3365,7 +3339,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S139">?PR?USBFS_INIT?USBFS</a></li>
 </ul>
 
-<h2><a name="S273"></a>?PR?_CYINTSETPRIORITY?CYLIB (C:00C0C8H - C:00C10CH)</h2>
+<h2><a name="S273"></a>?PR?_CYINTSETPRIORITY?CYLIB (C:00C126H - C:00C16AH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S264">?PR?_?CYHALT?CYLIB</a>) Top=8 Bytes (<a href="#S177">?PR?I2C_DISPLAY_INIT?I2C_DISPLAY</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3378,7 +3352,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S139">?PR?USBFS_INIT?USBFS</a></li>
 </ul>
 
-<h2><a name="S275"></a>?PR?_CYGETUNIQUEID?CYLIB (C:00CEA6H - C:00D0ECH)</h2>
+<h2><a name="S275"></a>?PR?_CYGETUNIQUEID?CYLIB (C:00CEFCH - C:00D142H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=9 Bytes (<a href="#S314">?PR?CYREAD8?CYMEM</a>) Top=27 Bytes (<a href="#S337">?PR?_USBFS_READDIEID?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3391,7 +3365,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S337">?PR?_USBFS_READDIEID?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S277"></a>?PR?CW_HOLD_TIMER_INIT?CW_HOLD_TIMER (C:00D0EDH - C:00D12AH)</h2>
+<h2><a name="S277"></a>?PR?CW_HOLD_TIMER_INIT?CW_HOLD_TIMER (C:00D143H - C:00D17FH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S281">?PR?_CW_HOLD_TIMER_WRITEPERIOD?CW_HOLD_TIMER</a>) Top=6 Bytes (<a href="#S279">?PR?CW_HOLD_TIMER_START?CW_HOLD_TIMER</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3404,7 +3378,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S279">?PR?CW_HOLD_TIMER_START?CW_HOLD_TIMER</a></li>
 </ul>
 
-<h2><a name="S279"></a>?PR?CW_HOLD_TIMER_START?CW_HOLD_TIMER (C:00D131H - C:00D13EH)</h2>
+<h2><a name="S279"></a>?PR?CW_HOLD_TIMER_START?CW_HOLD_TIMER (C:00D186H - C:00D193H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S277">?PR?CW_HOLD_TIMER_INIT?CW_HOLD_TIMER</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3416,7 +3390,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S281"></a>?PR?_CW_HOLD_TIMER_WRITEPERIOD?CW_HOLD_TIMER (C:006FC3H - C:006FCFH)</h2>
+<h2><a name="S281"></a>?PR?_CW_HOLD_TIMER_WRITEPERIOD?CW_HOLD_TIMER (C:00D1AAH - C:00D1B6H)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S277">?PR?CW_HOLD_TIMER_INIT?CW_HOLD_TIMER</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3429,7 +3403,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S4">?PR?MAIN?MAIN</a></li>
 </ul>
 
-<h2><a name="S282"></a>?PR?_CW_HOLD_TIMER_WRITECOUNTER?CW_HOLD_TIMER (C:00D155H - C:00D161H)</h2>
+<h2><a name="S282"></a>?PR?_CW_HOLD_TIMER_WRITECOUNTER?CW_HOLD_TIMER (C:00D1B7H - C:00D1C3H)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S277">?PR?CW_HOLD_TIMER_INIT?CW_HOLD_TIMER</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3441,7 +3415,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S277">?PR?CW_HOLD_TIMER_INIT?CW_HOLD_TIMER</a></li>
 </ul>
 
-<h2><a name="S284"></a>?PR?_CW_HOLD_CONTROL_WRITE?CW_HOLD_CONTROL (C:006F83H - C:006F88H)</h2>
+<h2><a name="S284"></a>?PR?_CW_HOLD_CONTROL_WRITE?CW_HOLD_CONTROL (C:00655AH - C:00655FH)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S116">?PR?CW_MARK_OFF?CW</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -3449,7 +3423,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S119">?PR?MANAGE_PADDLES_PORT?CW</a></li>
 </ul>
 
-<h2><a name="S285"></a>?PR?_CW_ISR_STARTEX?CW_ISR (C:00D162H - C:00D179H)</h2>
+<h2><a name="S285"></a>?PR?_CW_ISR_STARTEX?CW_ISR (C:00D1C4H - C:00D1DBH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S291">?PR?CW_ISR_DISABLE?CW_ISR</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3463,7 +3437,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S288"></a>?PR?_CW_ISR_SETVECTOR?CW_ISR (C:00D192H - C:00D19EH)</h2>
+<h2><a name="S288"></a>?PR?_CW_ISR_SETVECTOR?CW_ISR (C:00D1F4H - C:00D200H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S285">?PR?_CW_ISR_STARTEX?CW_ISR</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3476,7 +3450,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CW_ISR_START?CW_ISR</a></li>
 </ul>
 
-<h2><a name="S289"></a>?PR?_CW_ISR_SETPRIORITY?CW_ISR (C:00D188H - C:00D191H)</h2>
+<h2><a name="S289"></a>?PR?_CW_ISR_SETPRIORITY?CW_ISR (C:00D1EAH - C:00D1F3H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S285">?PR?_CW_ISR_STARTEX?CW_ISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -3484,7 +3458,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CW_ISR_START?CW_ISR</a></li>
 </ul>
 
-<h2><a name="S291"></a>?PR?CW_ISR_DISABLE?CW_ISR (C:00D181H - C:00D187H)</h2>
+<h2><a name="S291"></a>?PR?CW_ISR_DISABLE?CW_ISR (C:00D1E3H - C:00D1E9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S285">?PR?_CW_ISR_STARTEX?CW_ISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -3493,7 +3467,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CW_ISR_STOP?CW_ISR</a></li>
 </ul>
 
-<h2><a name="S292"></a>?PR?_KEY_DELAY_ISR_STARTEX?KEY_DELAY_ISR (C:00D1A0H - C:00D1B7H)</h2>
+<h2><a name="S292"></a>?PR?_KEY_DELAY_ISR_STARTEX?KEY_DELAY_ISR (C:00D202H - C:00D219H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S298">?PR?KEY_DELAY_ISR_DISABLE?KEY_DELAY_ISR</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3507,7 +3481,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S295"></a>?PR?_KEY_DELAY_ISR_SETVECTOR?KEY_DELAY_ISR (C:00D1D0H - C:00D1DCH)</h2>
+<h2><a name="S295"></a>?PR?_KEY_DELAY_ISR_SETVECTOR?KEY_DELAY_ISR (C:00D232H - C:00D23EH)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S292">?PR?_KEY_DELAY_ISR_STARTEX?KEY_DELAY_ISR</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3520,7 +3494,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?KEY_DELAY_ISR_START?KEY_DELAY_ISR</a></li>
 </ul>
 
-<h2><a name="S296"></a>?PR?_KEY_DELAY_ISR_SETPRIORITY?KEY_DELAY_ISR (C:00D1C6H - C:00D1CFH)</h2>
+<h2><a name="S296"></a>?PR?_KEY_DELAY_ISR_SETPRIORITY?KEY_DELAY_ISR (C:00D228H - C:00D231H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S292">?PR?_KEY_DELAY_ISR_STARTEX?KEY_DELAY_ISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -3528,7 +3502,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?KEY_DELAY_ISR_START?KEY_DELAY_ISR</a></li>
 </ul>
 
-<h2><a name="S298"></a>?PR?KEY_DELAY_ISR_DISABLE?KEY_DELAY_ISR (C:00D1BFH - C:00D1C5H)</h2>
+<h2><a name="S298"></a>?PR?KEY_DELAY_ISR_DISABLE?KEY_DELAY_ISR (C:00D221H - C:00D227H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S292">?PR?_KEY_DELAY_ISR_STARTEX?KEY_DELAY_ISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -3537,7 +3511,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?KEY_DELAY_ISR_STOP?KEY_DELAY_ISR</a></li>
 </ul>
 
-<h2><a name="S299"></a>?PR?KEY_DELAY_TIMER_INIT?KEY_DELAY_TIMER (C:00D1DEH - C:00D213H)</h2>
+<h2><a name="S299"></a>?PR?KEY_DELAY_TIMER_INIT?KEY_DELAY_TIMER (C:00D240H - C:00D275H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S303">?PR?_KEY_DELAY_TIMER_WRITEPERIOD?KEY_DELAY_TIMER</a>) Top=6 Bytes (<a href="#S301">?PR?KEY_DELAY_TIMER_START?KEY_DELAY_TIMER</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3550,7 +3524,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S301">?PR?KEY_DELAY_TIMER_START?KEY_DELAY_TIMER</a></li>
 </ul>
 
-<h2><a name="S301"></a>?PR?KEY_DELAY_TIMER_START?KEY_DELAY_TIMER (C:00D21AH - C:00D227H)</h2>
+<h2><a name="S301"></a>?PR?KEY_DELAY_TIMER_START?KEY_DELAY_TIMER (C:00D27CH - C:00D289H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S299">?PR?KEY_DELAY_TIMER_INIT?KEY_DELAY_TIMER</a>) Top=4 Bytes (<a href="#S1">?PR?MAIN_INIT?MAIN</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3562,7 +3536,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S1">?PR?MAIN_INIT?MAIN</a></li>
 </ul>
 
-<h2><a name="S303"></a>?PR?_KEY_DELAY_TIMER_WRITEPERIOD?KEY_DELAY_TIMER (C:00D23EH - C:00D24AH)</h2>
+<h2><a name="S303"></a>?PR?_KEY_DELAY_TIMER_WRITEPERIOD?KEY_DELAY_TIMER (C:00D2A0H - C:00D2ACH)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S299">?PR?KEY_DELAY_TIMER_INIT?KEY_DELAY_TIMER</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3574,7 +3548,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S299">?PR?KEY_DELAY_TIMER_INIT?KEY_DELAY_TIMER</a></li>
 </ul>
 
-<h2><a name="S304"></a>?PR?_KEY_DELAY_TIMER_WRITECOUNTER?KEY_DELAY_TIMER (C:00D24BH - C:00D257H)</h2>
+<h2><a name="S304"></a>?PR?_KEY_DELAY_TIMER_WRITECOUNTER?KEY_DELAY_TIMER (C:00D2ADH - C:00D2B9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S299">?PR?KEY_DELAY_TIMER_INIT?KEY_DELAY_TIMER</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3598,8 +3572,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_RESUME?USBFS_PM</a></li>
 </ul>
 
-<h2><a name="S307"></a>?PR?CYDELAYUS?CYBOOTASMKEIL (C:004CC8H - C:004CF4H)</h2>
-<p><br><b>Maximum Stack:</b> Top=14 Bytes (<a href="#S387">?PR?_CYSPCREADDATA?CYSPC</a>)<p>
+<h2><a name="S307"></a>?PR?CYDELAYUS?CYBOOTASMKEIL (C:004CCCH - C:004CF8H)</h2>
+<p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S139">?PR?USBFS_INIT?USBFS</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S0">?PR?_CYFLASH_ERASEROW?CYFLASH</a></li>
@@ -3622,7 +3596,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 </ul>
 
 <h2><a name="S308"></a>?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL (C:004D92H - C:004DA6H)</h2>
-<p><br><b>Maximum Stack:</b> Top=14 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>)<p>
+<p><br><b>Maximum Stack:</b> Top=12 Bytes (<a href="#S256">?PR?_CYDMATDFREE?CYDMAC</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S0">?PR?_CYBUSCLK_SETDIVIDER?CYLIB</a></li>
@@ -3678,7 +3652,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 </ul>
 
 <h2><a name="S309"></a>?PR?CYEXITCRITICALSECTION?CYBOOTASMKEIL (C:004D7AH - C:004D91H)</h2>
-<p><br><b>Maximum Stack:</b> Top=14 Bytes (<a href="#S394">?PR?CYSPCLOCK?CYSPC</a>)<p>
+<p><br><b>Maximum Stack:</b> Top=12 Bytes (<a href="#S256">?PR?_CYDMATDFREE?CYDMAC</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S0">?PR?_CYBUSCLK_SETDIVIDER?CYLIB</a></li>
@@ -3740,7 +3714,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a></li>
 </ul>
 
-<h2><a name="S311"></a>?PR?_CYCONFIGCPY?CYMEM (C:004C94H - C:004CC7H)</h2>
+<h2><a name="S311"></a>?PR?_CYCONFIGCPY?CYMEM (C:004C98H - C:004CCBH)</h2>
 <p><br><b>Maximum Stack:</b> Top=2 Bytes (<a href="#S130">?PR?CFG_DMA_INIT?CYFITTER_CFG</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -3831,7 +3805,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S135">?PR?CYFITTER_CFG?CYFITTER_CFG</a></li>
 </ul>
 
-<h2><a name="S322"></a>?PR?USBFS_DISPATCHCLASSRQST?USBFS_CLS (C:00CACFH - C:00CB3BH)</h2>
+<h2><a name="S322"></a>?PR?USBFS_DISPATCHCLASSRQST?USBFS_CLS (C:00CB3BH - C:00CBA7H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=8 Bytes (<a href="#S399">?PR?USBFS_DISPATCHAUDIOCLASSRQST?USBFS_AUDIO</a>) Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3857,7 +3831,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_RESUME?USBFS_PM</a></li>
 </ul>
 
-<h2><a name="S334"></a>?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD (C:00AC54H - C:00B095H)</h2>
+<h2><a name="S334"></a>?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD (C:00A463H - C:00A8A3H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=13 Bytes (<a href="#S337">?PR?_USBFS_READDIEID?USBFS_STD</a>) Top=23 Bytes (<a href="#S160">?PR?USBFS_HANDLESETUP?USBFS_DRV</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3880,7 +3854,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S160">?PR?USBFS_HANDLESETUP?USBFS_DRV</a></li>
 </ul>
 
-<h2><a name="S337"></a>?PR?_USBFS_READDIEID?USBFS_STD (C:00D55EH - C:00D65BH)</h2>
+<h2><a name="S337"></a>?PR?_USBFS_READDIEID?USBFS_STD (C:00D5C0H - C:00D6BDH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=11 Bytes (<a href="#S275">?PR?_CYGETUNIQUEID?CYLIB</a>) Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3893,7 +3867,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S339"></a>?PR?USBFS_CONFIGREG?USBFS_STD (C:00D65CH - C:00D726H)</h2>
+<h2><a name="S339"></a>?PR?USBFS_CONFIGREG?USBFS_STD (C:00D6BEH - C:00D788H)</h2>
 <p><br><b>Maximum Stack:</b> Top=27 Bytes (<a href="#S340">?PR?_USBFS_CONFIG?USBFS_STD</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -3908,7 +3882,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_RESTORECONFIG?USBFS_PM</a></li>
 </ul>
 
-<h2><a name="S340"></a>?PR?_USBFS_CONFIG?USBFS_STD (C:00D727H - C:00DA64H)</h2>
+<h2><a name="S340"></a>?PR?_USBFS_CONFIG?USBFS_STD (C:00D789H - C:00DAC5H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S347">?PR?USBFS_GETINTERFACECLASSTABLEPTR?USBFS_STD</a>) Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3923,7 +3897,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S342"></a>?PR?USBFS_CONFIGALTCHANGED?USBFS_STD (C:00DB97H - C:00DD76H)</h2>
+<h2><a name="S342"></a>?PR?USBFS_CONFIGALTCHANGED?USBFS_STD (C:00DBF8H - C:00DDD7H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S344">?PR?_USBFS_GETCONFIGTABLEPTR?USBFS_STD</a>) Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3935,7 +3909,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S344"></a>?PR?_USBFS_GETCONFIGTABLEPTR?USBFS_STD (C:00DA65H - C:00DABCH)</h2>
+<h2><a name="S344"></a>?PR?_USBFS_GETCONFIGTABLEPTR?USBFS_STD (C:00DAC6H - C:00DB1DH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=29 Bytes (<a href="#S347">?PR?USBFS_GETINTERFACECLASSTABLEPTR?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3951,14 +3925,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S353">?PR?USBFS_VALIDATEALTERNATESETTING?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S346"></a>?PR?USBFS_GETDEVICETABLEPTR?USBFS_STD (C:00DD77H - C:00DD94H)</h2>
+<h2><a name="S346"></a>?PR?USBFS_GETDEVICETABLEPTR?USBFS_STD (C:00DDD8H - C:00DDF5H)</h2>
 <p><br><b>Maximum Stack:</b> Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S347"></a>?PR?USBFS_GETINTERFACECLASSTABLEPTR?USBFS_STD (C:00DABDH - C:00DB24H)</h2>
+<h2><a name="S347"></a>?PR?USBFS_GETINTERFACECLASSTABLEPTR?USBFS_STD (C:00DB1EH - C:00DB85H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S344">?PR?_USBFS_GETCONFIGTABLEPTR?USBFS_STD</a>) Top=27 Bytes (<a href="#S340">?PR?_USBFS_CONFIG?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3971,7 +3945,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S340">?PR?_USBFS_CONFIG?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S349"></a>?PR?USBFS_SETENDPOINTHALT?USBFS_STD (C:00B096H - C:00B126H)</h2>
+<h2><a name="S349"></a>?PR?USBFS_SETENDPOINTHALT?USBFS_STD (C:00A8A4H - C:00A934H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S172">?PR?USBFS_INITNODATACONTROLTRANSFER?USBFS_DRV</a>) Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3983,7 +3957,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S351"></a>?PR?USBFS_CLEARENDPOINTHALT?USBFS_STD (C:00DD95H - C:00DE88H)</h2>
+<h2><a name="S351"></a>?PR?USBFS_CLEARENDPOINTHALT?USBFS_STD (C:00DDF6H - C:00DEE9H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S172">?PR?USBFS_INITNODATACONTROLTRANSFER?USBFS_DRV</a>) Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -3995,7 +3969,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S353"></a>?PR?USBFS_VALIDATEALTERNATESETTING?USBFS_STD (C:00DB25H - C:00DB96H)</h2>
+<h2><a name="S353"></a>?PR?USBFS_VALIDATEALTERNATESETTING?USBFS_STD (C:00DB86H - C:00DBF7H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S344">?PR?_USBFS_GETCONFIGTABLEPTR?USBFS_STD</a>) Top=25 Bytes (<a href="#S334">?PR?USBFS_HANDLESTANDARDRQST?USBFS_STD</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4021,7 +3995,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?I2C_DISPLAY_WAKEUP?I2C_DISPLAY_PM</a></li>
 </ul>
 
-<h2><a name="S359"></a>?PR?_USBFS_EP3_DMAINITIALIZE?USBFS_EP3_DMA (C:0076C5H - C:00770BH)</h2>
+<h2><a name="S359"></a>?PR?_USBFS_EP3_DMAINITIALIZE?USBFS_EP3_DMA (C:00ADB5H - C:00ADFBH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=8 Bytes (<a href="#S148">?PR?_USBFS_INITEP_DMA?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4035,14 +4009,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S148">?PR?_USBFS_INITEP_DMA?USBFS</a></li>
 </ul>
 
-<h2><a name="S362"></a>?PR?USBFS_EP17_DMA_DONE_SR_READ?USBFS_EP17_DMA_DONE_SR (C:00D552H - C:00D557H)</h2>
+<h2><a name="S362"></a>?PR?USBFS_EP17_DMA_DONE_SR_READ?USBFS_EP17_DMA_DONE_SR (C:00D5B4H - C:00D5B9H)</h2>
 <p><br><b>Maximum Stack:</b> Top=21 Bytes (<a href="#S330">?PR?USBFS_EP_DMA_DONE_ISR?USBFS_EPISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S330">?PR?USBFS_EP_DMA_DONE_ISR?USBFS_EPISR</a></li>
 </ul>
 
-<h2><a name="S363"></a>?PR?USBFS_EP17_DMA_DONE_SR_INTERRUPTENABLE?USBFS_EP17_DMA_DONE_SR (C:00BF2FH - C:00BF3BH)</h2>
+<h2><a name="S363"></a>?PR?USBFS_EP17_DMA_DONE_SR_INTERRUPTENABLE?USBFS_EP17_DMA_DONE_SR (C:00BF8DH - C:00BF99H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=2 Bytes (<a href="#S141">?PR?_USBFS_INITCOMPONENT?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4055,7 +4029,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S141">?PR?_USBFS_INITCOMPONENT?USBFS</a></li>
 </ul>
 
-<h2><a name="S364"></a>?PR?_USBFS_EP2_DMAINITIALIZE?USBFS_EP2_DMA (C:0077AAH - C:0077F0H)</h2>
+<h2><a name="S364"></a>?PR?_USBFS_EP2_DMAINITIALIZE?USBFS_EP2_DMA (C:00ADFCH - C:00AE42H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S248">?PR?_CYDMACHSETEXTENDEDADDRESS?CYDMAC</a>) Top=8 Bytes (<a href="#S148">?PR?_USBFS_INITEP_DMA?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4069,7 +4043,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S148">?PR?_USBFS_INITEP_DMA?USBFS</a></li>
 </ul>
 
-<h2><a name="S367"></a>?PR?USBFS_DP_CLEARINTERRUPT?USBFS_DP (C:00C5F6H - C:00C608H)</h2>
+<h2><a name="S367"></a>?PR?USBFS_DP_CLEARINTERRUPT?USBFS_DP (C:00C654H - C:00C666H)</h2>
 <p><br><b>Maximum Stack:</b> Top=21 Bytes (<a href="#S332">?PR?USBFS_DP_ISR?USBFS_PM</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -4078,7 +4052,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_SUSPEND?USBFS_PM</a></li>
 </ul>
 
-<h2><a name="S368"></a>?PR?_USBFS_EP_DMA_DONE_ISR_STARTEX?USBFS_EP_DMA_DONE_ISR (C:00BEFFH - C:00BF16H)</h2>
+<h2><a name="S368"></a>?PR?_USBFS_EP_DMA_DONE_ISR_STARTEX?USBFS_EP_DMA_DONE_ISR (C:00BF5DH - C:00BF74H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S374">?PR?USBFS_EP_DMA_DONE_ISR_DISABLE?USBFS_EP_DMA_DONE_ISR</a>) Top=2 Bytes (<a href="#S141">?PR?_USBFS_INITCOMPONENT?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4092,7 +4066,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S141">?PR?_USBFS_INITCOMPONENT?USBFS</a></li>
 </ul>
 
-<h2><a name="S371"></a>?PR?_USBFS_EP_DMA_DONE_ISR_SETVECTOR?USBFS_EP_DMA_DONE_ISR (C:00BF3CH - C:00BF48H)</h2>
+<h2><a name="S371"></a>?PR?_USBFS_EP_DMA_DONE_ISR_SETVECTOR?USBFS_EP_DMA_DONE_ISR (C:00BF9AH - C:00BFA6H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S368">?PR?_USBFS_EP_DMA_DONE_ISR_STARTEX?USBFS_EP_DMA_DONE_ISR</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4105,7 +4079,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_EP_DMA_DONE_ISR_START?USBFS_EP_DMA_DONE_ISR</a></li>
 </ul>
 
-<h2><a name="S372"></a>?PR?_USBFS_EP_DMA_DONE_ISR_SETPRIORITY?USBFS_EP_DMA_DONE_ISR (C:00BF25H - C:00BF2EH)</h2>
+<h2><a name="S372"></a>?PR?_USBFS_EP_DMA_DONE_ISR_SETPRIORITY?USBFS_EP_DMA_DONE_ISR (C:00BF83H - C:00BF8CH)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S368">?PR?_USBFS_EP_DMA_DONE_ISR_STARTEX?USBFS_EP_DMA_DONE_ISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -4113,7 +4087,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_EP_DMA_DONE_ISR_START?USBFS_EP_DMA_DONE_ISR</a></li>
 </ul>
 
-<h2><a name="S374"></a>?PR?USBFS_EP_DMA_DONE_ISR_DISABLE?USBFS_EP_DMA_DONE_ISR (C:00BF1EH - C:00BF24H)</h2>
+<h2><a name="S374"></a>?PR?USBFS_EP_DMA_DONE_ISR_DISABLE?USBFS_EP_DMA_DONE_ISR (C:00BF7CH - C:00BF82H)</h2>
 <p><br><b>Maximum Stack:</b> Top=4 Bytes (<a href="#S368">?PR?_USBFS_EP_DMA_DONE_ISR_STARTEX?USBFS_EP_DMA_DONE_ISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -4122,14 +4096,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?USBFS_EP_DMA_DONE_ISR_STOP?USBFS_EP_DMA_DONE_ISR</a></li>
 </ul>
 
-<h2><a name="S375"></a>?PR?USBFS_EP8_DMA_DONE_SR_READ?USBFS_EP8_DMA_DONE_SR (C:00D558H - C:00D55DH)</h2>
+<h2><a name="S375"></a>?PR?USBFS_EP8_DMA_DONE_SR_READ?USBFS_EP8_DMA_DONE_SR (C:00D5BAH - C:00D5BFH)</h2>
 <p><br><b>Maximum Stack:</b> Top=21 Bytes (<a href="#S330">?PR?USBFS_EP_DMA_DONE_ISR?USBFS_EPISR</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S330">?PR?USBFS_EP_DMA_DONE_ISR?USBFS_EPISR</a></li>
 </ul>
 
-<h2><a name="S376"></a>?PR?USBFS_EP8_DMA_DONE_SR_INTERRUPTENABLE?USBFS_EP8_DMA_DONE_SR (C:00BF49H - C:00BF55H)</h2>
+<h2><a name="S376"></a>?PR?USBFS_EP8_DMA_DONE_SR_INTERRUPTENABLE?USBFS_EP8_DMA_DONE_SR (C:00BFA7H - C:00BFB3H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=2 Bytes (<a href="#S141">?PR?_USBFS_INITCOMPONENT?USBFS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4142,8 +4116,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S141">?PR?_USBFS_INITCOMPONENT?USBFS</a></li>
 </ul>
 
-<h2><a name="S377"></a>?PR?CYSETTEMPINT?CYFLASH (C:0092DDH - C:00932EH)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>) Top=10 Bytes (<a href="#S381">?PR?CYSETTEMP?CYFLASH</a>)<p>
+<h2><a name="S377"></a>?PR?CYSETTEMPINT?CYFLASH (C:008D96H - C:008DE7H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>) Top=4 Bytes (<a href="#S381">?PR?CYSETTEMP?CYFLASH</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S393">?PR?_CYSPCGETTEMP?CYSPC</a></li>
@@ -4159,8 +4133,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S381">?PR?CYSETTEMP?CYFLASH</a></li>
 </ul>
 
-<h2><a name="S379"></a>?PR?CYFLASHGETSPCALGORITHM?CYFLASH (C:009291H - C:0092DCH)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>) Top=10 Bytes (<a href="#S381">?PR?CYSETTEMP?CYFLASH</a>)<p>
+<h2><a name="S379"></a>?PR?CYFLASHGETSPCALGORITHM?CYFLASH (C:008D4AH - C:008D95H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=4 Bytes (<a href="#S386">?PR?CYSPCSTART?CYSPC</a>) Top=4 Bytes (<a href="#S381">?PR?CYSETTEMP?CYFLASH</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S307">?PR?CYDELAYUS?CYBOOTASMKEIL</a></li>
@@ -4175,8 +4149,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S381">?PR?CYSETTEMP?CYFLASH</a></li>
 </ul>
 
-<h2><a name="S381"></a>?PR?CYSETTEMP?CYFLASH (C:00927BH - C:009290H)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a>) Top=8 Bytes (<a href="#S221">?PR?EEPROM_ENABLE?EEPROM</a>)<p>
+<h2><a name="S381"></a>?PR?CYSETTEMP?CYFLASH (C:008D34H - C:008D49H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a>) Top=2 Bytes (<a href="#S221">?PR?EEPROM_ENABLE?EEPROM</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a></li>
@@ -4348,8 +4322,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?CYPMHIBRESTORE?CYPM</a></li>
 </ul>
 
-<h2><a name="S386"></a>?PR?CYSPCSTART?CYSPC (C:00933AH - C:00934DH)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=12 Bytes (<a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a>)<p>
+<h2><a name="S386"></a>?PR?CYSPCSTART?CYSPC (C:008DF3H - C:008E06H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=8 Bytes (<a href="#S225">?PR?EEPROM_QUERY?EEPROM</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a></li>
@@ -4371,8 +4345,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S225">?PR?EEPROM_QUERY?EEPROM</a></li>
 </ul>
 
-<h2><a name="S387"></a>?PR?_CYSPCREADDATA?CYSPC (C:00DE8AH - C:00DEE9H)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S307">?PR?CYDELAYUS?CYBOOTASMKEIL</a>) Top=12 Bytes (<a href="#S377">?PR?CYSETTEMPINT?CYFLASH</a>)<p>
+<h2><a name="S387"></a>?PR?_CYSPCREADDATA?CYSPC (C:00DEEBH - C:00DF4AH)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S307">?PR?CYDELAYUS?CYBOOTASMKEIL</a>) Top=6 Bytes (<a href="#S377">?PR?CYSETTEMPINT?CYFLASH</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S404">?C?LIB_CODE</a></li>
@@ -4397,7 +4371,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_EEPROM_WRITEBYTE?EEPROM</a></li>
 </ul>
 
-<h2><a name="S389"></a>?PR?_CYSPCLOADROW?CYSPC (C:00DEEAH - C:00DF5CH)</h2>
+<h2><a name="S389"></a>?PR?_CYSPCLOADROW?CYSPC (C:00DF4BH - C:00DFBDH)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S404">?C?LIB_CODE</a>) Top=8 Bytes (<a href="#S223">?PR?_EEPROM_STARTWRITE?EEPROM</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4423,7 +4397,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_CYWRITEROWFULL?CYFLASH</a></li>
 </ul>
 
-<h2><a name="S391"></a>?PR?_CYSPCWRITEROW?CYSPC (C:009778H - C:0097CBH)</h2>
+<h2><a name="S391"></a>?PR?_CYSPCWRITEROW?CYSPC (C:008F87H - C:008FDAH)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S223">?PR?_EEPROM_STARTWRITE?EEPROM</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -4449,16 +4423,16 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S0">?PR?_CYFLASH_ERASEROW?CYFLASH</a></li>
 </ul>
 
-<h2><a name="S393"></a>?PR?_CYSPCGETTEMP?CYSPC (C:00944CH - C:009479H)</h2>
-<p><br><b>Maximum Stack:</b> Top=12 Bytes (<a href="#S377">?PR?CYSETTEMPINT?CYFLASH</a>)<p>
+<h2><a name="S393"></a>?PR?_CYSPCGETTEMP?CYSPC (C:008F05H - C:008F32H)</h2>
+<p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S239">?PR?DIETEMP_1_START?DIETEMP_1</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S377">?PR?CYSETTEMPINT?CYFLASH</a></li>
 <li><a href="#S239">?PR?DIETEMP_1_START?DIETEMP_1</a></li>
 </ul>
 
-<h2><a name="S394"></a>?PR?CYSPCLOCK?CYSPC (C:009379H - C:009397H)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=12 Bytes (<a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a>)<p>
+<h2><a name="S394"></a>?PR?CYSPCLOCK?CYSPC (C:008E32H - C:008E50H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=8 Bytes (<a href="#S223">?PR?_EEPROM_STARTWRITE?EEPROM</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a></li>
@@ -4481,8 +4455,8 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S239">?PR?DIETEMP_1_START?DIETEMP_1</a></li>
 </ul>
 
-<h2><a name="S396"></a>?PR?CYSPCUNLOCK?CYSPC (C:00932FH - C:009339H)</h2>
-<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=12 Bytes (<a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a>)<p>
+<h2><a name="S396"></a>?PR?CYSPCUNLOCK?CYSPC (C:008DE8H - C:008DF2H)</h2>
+<p><br><b>Maximum Stack:</b> Bottom=2 Bytes (<a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a>) Top=8 Bytes (<a href="#S225">?PR?EEPROM_QUERY?EEPROM</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
 <li><a href="#S308">?PR?CYENTERCRITICALSECTION?CYBOOTASMKEIL</a></li>
@@ -4505,14 +4479,14 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S225">?PR?EEPROM_QUERY?EEPROM</a></li>
 </ul>
 
-<h2><a name="S397"></a>?PR?CYSPCGETALGORITHM?CYSPC (C:00975DH - C:009777H)</h2>
-<p><br><b>Maximum Stack:</b> Top=12 Bytes (<a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a>)<p>
+<h2><a name="S397"></a>?PR?CYSPCGETALGORITHM?CYSPC (C:008F6CH - C:008F86H)</h2>
+<p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
 <li><a href="#S379">?PR?CYFLASHGETSPCALGORITHM?CYFLASH</a></li>
 </ul>
 
-<h2><a name="S399"></a>?PR?USBFS_DISPATCHAUDIOCLASSRQST?USBFS_AUDIO (C:00A9B3H - C:00ABF9H)</h2>
+<h2><a name="S399"></a>?PR?USBFS_DISPATCHAUDIOCLASSRQST?USBFS_AUDIO (C:00A1C2H - C:00A408H)</h2>
 <p><br><b>Maximum Stack:</b> Bottom=6 Bytes (<a href="#S165">?PR?USBFS_INITCONTROLREAD?USBFS_DRV</a>) Top=27 Bytes (<a href="#S322">?PR?USBFS_DISPATCHCLASSRQST?USBFS_CLS</a>)<p>
 <p><br><b>Calls to:</b></p>
 <ul>
@@ -4600,7 +4574,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S353">?PR?USBFS_VALIDATEALTERNATESETTING?USBFS_STD</a></li>
 </ul>
 
-<h2><a name="S405"></a>?C?LDIV (C:004C50H - C:004C93H)</h2>
+<h2><a name="S405"></a>?C?LDIV (C:004C54H - C:004C97H)</h2>
 <p><br><b>Maximum Stack:</b> Top=8 Bytes (<a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>
@@ -4608,7 +4582,7 @@ Creation time: <b>12/16/2026  17:23:12</b><p>
 <li><a href="#S38">?PR?_SI5351ASETFREQUENCY?SI5351A</a></li>
 </ul>
 
-<h2><a name="S407"></a>?PR?_LABS?LABS (C:004CF5H - C:004CFCH)</h2>
+<h2><a name="S407"></a>?PR?_LABS?LABS (C:004E02H - C:004E09H)</h2>
 <p><br><b>Maximum Stack:</b> Top=6 Bytes (<a href="#S40">?PR?_SMOOTH_TUNING?SI5351</a>)<p>
 <p><br><b>Called from:</b></p>
 <ul>

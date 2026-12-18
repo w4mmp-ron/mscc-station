@@ -296,6 +296,17 @@ void Stop_all(uint8_t up_date_transceiver, uint8_t shutdown_status) {
     fprintf(G_fp_logfile, "[%d] Stop_all Called. update_transceiver: %d, shutdown_status: %d\n",
             line_number++, up_date_transceiver, shutdown_status);
     G_Shutdown_Status = shutdown_status;
+    /* 2026-12-17: unkey the radio. The client can close with PTT on (Bob AF5Z) and nothing
+     * else sends PTT off, so the radio stayed in transmit. Direct call: SetModeRxTx calls
+     * Stop_all on failure. Skipped when USB to the radio has already failed. */
+    if (G_transceiver_initialization_status && shutdown_status != STOP_PROFICIO_COMMS) {
+        int ptt_key = 0;
+        BOOL ptt_ok = srSetPTTGetCWInp(0, &ptt_key);
+        G_SetModeRxTX = 0;
+        G_TX = FALSE;
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Stop_all. PTT off sent to the radio, ok: %d\n", line_number++, (int) ptt_ok);
+    }
     Cw_carrier_stop();   /* cw-carrier: clear the radio's stored carrier first */
     if (G_network_initialized == TRUE) {
         if (G_delete_SDRcore_init_files == 1) {
