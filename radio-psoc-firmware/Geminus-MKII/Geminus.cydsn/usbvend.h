@@ -38,6 +38,7 @@
 //These receive Data FROM the HOST
 #define CMD_SET_FREQ_REG    0x30 // CMD_SET_FREQ_REG - Not Needed for Multus - Currently a NOOP 
 #define CMD_SET_FREQ        0x32 // CMD_SET_FREQ - Set the LO Frequency
+#define CMD_SET_TX_FREQ     0x31 // 2.162 (AF5Z): set the TRANSMIT LO (Hz, same format as CMD_SET_FREQ). CMD_SET_FREQ = receive LO (dial + RIT)
 #define CMD_SET_XTAL_INT    0x33 // CMD_SET_XTAL - Used for calibration 
 #define	CMD_SET_PPM		    0x35
 #define CMD_SET_XTAL_DEC    0x3A // CMD_SET_XTAL - Used for calibration 

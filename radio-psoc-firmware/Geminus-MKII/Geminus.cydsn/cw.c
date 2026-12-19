@@ -293,10 +293,17 @@ static uint8 rf_on = FALSE;            /* DAC unmuted for an element */
 static uint8 rf_off_ms = 255;          /* ms since DAC mute started, stops at 255 */
 static uint8 dac_muted = FALSE;        /* copy of the PCM3060 mute bits */
 
-static void cw_dac_mute(uint8 mute)
+/* 2.162 (AF5Z, as Proficio Legacy 1.243): returns TRUE when the write worked. On a failed write dac_muted
+ * is left at the opposite of what was asked, so the next main loop pass (and TX_DAC_Mute) tries again.
+ * Was: cache set even when the write failed -> DAC stuck muted while the firmware thought it was on. */
+static uint8 cw_dac_mute(uint8 mute)
 {
-    PCM3060_SetRegister(PCM3060_REG_DAC_MUTE, mute ? PCM3060_DAC_MUTE_ON : PCM3060_DAC_MUTE_OFF);
+    if (PCM3060_SetRegister(PCM3060_REG_DAC_MUTE, mute ? PCM3060_DAC_MUTE_ON : PCM3060_DAC_MUTE_OFF) != 0u) {
+        dac_muted = mute ? FALSE : TRUE;
+        return FALSE;
+    }
     dac_muted = mute;
+    return TRUE;
 }
 
 /* Main loop (I2C): DAC soft mute for the TUN / PTT path in tx.c. Shares dac_muted with CW. */
@@ -444,7 +451,7 @@ void Manage_Paddles_Port(void)
             }
             break;
         case CW_ST_SESSION_START:
-            SI5351_status = si5351aSetFrequency(CW_LO_Freq + E_cw_pitch_freq); /* LO to the TX frequency */
+            SI5351_status = si5351aSetFrequency(TX_LO_Freq() + E_cw_pitch_freq);   /* 2.162 (AF5Z): transmit LO (no RIT, VFO B in split) + pitch; was CW_LO_Freq = receive LO */ /* LO to the TX frequency */
             if (SI5351_status == 0) {
                 key_delay_lo_ready = TRUE;
                 state = CW_ST_RUN;

@@ -143,11 +143,18 @@ CY_ISR(KEY_DELAY_interrupt){
     key_delay_busy = (key_up_ms <= key_delay_ms) || rf_on || (rf_off_ms < DAC_RAMP_MS);
 }
 
-/* Main loop only (I2C): PCM3060 DAC soft mute on / off */
-static void cw_dac_mute(uint8 mute)
+/* Main loop only (I2C): PCM3060 DAC soft mute on / off. Returns TRUE when the write worked.
+ * 1.243 (AF5Z): on a failed write dac_muted is left at the opposite of what was asked, so the
+ * next main loop pass (and TX_DAC_Mute) tries again. Was: cache set even when the write failed
+ * -> DAC stuck muted while the firmware thought it was on = no output. */
+static uint8 cw_dac_mute(uint8 mute)
 {
-    PCM3060_SetRegister(PCM3060_REG_DAC_MUTE, mute ? PCM3060_DAC_MUTE_ON : PCM3060_DAC_MUTE_OFF);
+    if (PCM3060_SetRegister(PCM3060_REG_DAC_MUTE, mute ? PCM3060_DAC_MUTE_ON : PCM3060_DAC_MUTE_OFF) != 0u) {
+        dac_muted = mute ? FALSE : TRUE;
+        return FALSE;
+    }
     dac_muted = mute;
+    return TRUE;
 }
 
 /* Main loop, on leaving CW: stop the ISR before DIN is reopened; DAC back to full for SSB */
@@ -415,7 +422,7 @@ static uint8 cw_session_start(void)
     c = c & ~CONTROL_DOUT;   /* PCM3060 RX out OFF */
     c = c & ~CONTROL_DIN;    /* I/Q blank until mark */
     Control_Write(c);
-    return si5351aSetFrequency(CW_LO_Freq + E_cw_pitch_freq);
+    return si5351aSetFrequency(TX_LO_Freq() + E_cw_pitch_freq);   //1.244: transmit LO (no RIT, VFO B in split); was CW_LO_Freq = receive LO
 }
 
 /*
@@ -502,10 +509,11 @@ void Manage_Paddles_Port(void)
     req = dac_req;
     dac_req = DAC_REQ_NONE;
     CyExitCriticalSection(section);
-    if (req == DAC_REQ_UNMUTE)
-        cw_dac_mute(FALSE);
-    else if (req == DAC_REQ_MUTE)
-        cw_dac_mute(TRUE);
+    if (req != DAC_REQ_NONE && !cw_dac_mute(req == DAC_REQ_MUTE ? TRUE : FALSE)) {
+        section = CyEnterCriticalSection();  //1.243: write failed, keep the request for the next pass
+        if (dac_req == DAC_REQ_NONE) dac_req = req;   //unless the ISR already asked for something newer
+        CyExitCriticalSection(section);
+    }
 
     switch(state){  //When in CW mode Manage_Paddles_Port manages the LO freq.
         case CW_ST_IDLE:

@@ -73,6 +73,8 @@ public static class SpectrumWaterfallSettings
     public static bool CwHoldAuto { get; set; }
     /// <summary>Hand-set hold (10 ms radio units) saved when AUTO is ticked; restored when unticked.</summary>
     public static int CwHoldManual { get; set; } = 100;
+    /// <summary>12.18 (AF5Z): CW pitch index 0-3 (400 / 600 / 700 / 800 Hz). The client is the authority: sent to ms-sdr at connect.</summary>
+    public static int CwPitchIndex { get; set; } = 1;
 
     /// <summary>
     /// Farnsworth memory-play text WPM (0x76). 0=off; 5–60. Sticky client hint;
@@ -1043,6 +1045,7 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "KEYER_MEM_REPEAT")) KeyerMemRepeat = ParseIniBool(line, KeyerMemRepeat);
                     if (LineMatchesKey(line, "CW_HOLD_AUTO")) CwHoldAuto = ParseIniBool(line, CwHoldAuto);
                     if (LineMatchesKey(line, "CW_HOLD_MANUAL")) CwHoldManual = Math.Clamp(ParseIniInt(line, CwHoldManual), 5, 255);
+                    if (LineMatchesKey(line, "CW_PITCH_INDEX")) CwPitchIndex = Math.Clamp(ParseIniInt(line, CwPitchIndex), 0, 3);
                     if (LineMatchesKey(line, "KEYER_MEM_REPEAT_PAUSE")) KeyerMemRepeatPause = Math.Clamp(ParseIniInt(line, KeyerMemRepeatPause), 1, 30);
                     if (LineMatchesKey(line, "CW_MEM_TEXT_WPM"))
                         CwMemTextWpm = ClampCwMemTextWpm(ParseIniInt(line, CwMemTextWpm));
@@ -1448,6 +1451,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "KEYER_MEM_REPEAT", KeyerMemRepeat ? "1" : "0");
         UpdateOrAdd(lines, "CW_HOLD_AUTO", CwHoldAuto ? "1" : "0");
         UpdateOrAdd(lines, "CW_HOLD_MANUAL", Math.Clamp(CwHoldManual, 5, 255).ToString());
+        UpdateOrAdd(lines, "CW_PITCH_INDEX", Math.Clamp(CwPitchIndex, 0, 3).ToString());
         UpdateOrAdd(lines, "KEYER_MEM_REPEAT_PAUSE", Math.Clamp(KeyerMemRepeatPause, 1, 30).ToString());
         UpdateOrAdd(lines, "CW_MEM_TEXT_WPM", ClampCwMemTextWpm(CwMemTextWpm).ToString());
         UpdateOrAdd(lines, "EXTERNAL_ELECTRONIC_KEYER", ExternalElectronicKeyer ? "1" : "0");

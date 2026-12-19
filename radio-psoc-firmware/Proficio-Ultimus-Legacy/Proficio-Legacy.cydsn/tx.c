@@ -61,6 +61,14 @@ void TX_Main(void) {
         case 0: // receiving
             TX_DAC_Mute(E_QSK == TRUE ? FALSE : TRUE);          //1.241 (MKII 3.243): non-QSK muted in RX, QSK at full
             if (TX_Request && !TX_Inhibit) {
+                state = 1;                                      //1.244: LO to the transmit LO first
+            }
+            break;
+        case 1: // 1.244 (AF5Z): LO -> transmit LO (dial, or VFO B in split, no RIT) before AMP / PA.
+                // main.c sets the same LO while state != 0; back in state 0 it sets the receive LO.
+            if (!TX_Request || TX_Inhibit) {
+                state = 0;
+            } else if (si5351aSetFrequency(TX_LO_Freq()) == 0) {
                 if(E_QSK == TRUE){
                     state = 2;
                     Control_Write(Control_Read() & ~CONTROL_RX);

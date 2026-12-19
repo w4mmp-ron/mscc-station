@@ -210,6 +210,7 @@
 #define CMD_SET_FREQ_REG  0x30
 #define CMD_SET_SPLIT   0x31
 #define CMD_SET_FREQ   0x32
+#define CMD_SET_RADIO_TX_FREQ 0x31   /* 3.237: radio USB request (not UDP): transmit LO; CMD_SET_FREQ = receive LO (firmware 1.245) */
 #define CMD_SET_XTAL_INT  0x33
 #define CMD_SET_SPLIT_RX_FREQ   0x34
 #define CMD_SET_BIAS 0x35

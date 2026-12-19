@@ -3186,7 +3186,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         CwSpacing = 0;
         CwPaddle = 0;
         CwWeightIndex = 1; // 50
-        CwPitchIndex = 1; // 600Hz
+        _loadingCwPitch = true;   // 12.18 (AF5Z): saved pitch; sent to ms-sdr at connect, not here
+        CwPitchIndex = Math.Clamp(SpectrumWaterfallSettings.CwPitchIndex, 0, 3);
+        _loadingCwPitch = false;
         CwHold = 100;
         CwQsk = false;
 
@@ -7588,9 +7590,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
         MonitorTextBoxText($" CW Weight set: {weight}");
     }
 
+    private bool _loadingCwPitch;            // 12.18: CwPitchIndex loaded from MSCC_Client.ini, nothing sent / saved
+    private bool _cwPitchPushedThisSession;  // 12.18: client is the pitch authority, sent once at each connect
+
     partial void OnCwPitchIndexChanged(int value)
     {
         value = (value % 4 + 4) % 4;
+        if (_loadingCwPitch)
+        {
+            OnPropertyChanged(nameof(CwPitchButtonText));
+            return;
+        }
+        if (!SuppressLastUsedSave)   // not the freq-cal temporary 600 Hz
+        {
+            SpectrumWaterfallSettings.CwPitchIndex = value;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort sticky */ }
+        }
         // To match original ms-sdr expectation for CMD_SET_CW_PITCH, send the INDEX (0-3), not the Hz.
         // Also send current CW filter (BW) first, as original does before PITCH.
         _ = _radioService.SetCwFilterAsync(CwFilterIndex);
@@ -7998,6 +8013,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             _cutsPushedThisSession = false;
             _ritPushedThisSession = false;
+            _cwPitchPushedThisSession = false;
             await _radioService.StartAsync(launchSubsystems: launch);
             _serversLaunchedThisSession = launch;
             IsRadioRunning = _radioService.IsConnected;
@@ -8513,6 +8529,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 var rv = RadioState.ActiveVfo;
                 _ = _radioService.SetRitAsync(rv.RitOn, rv.RitOffsetHz);
                 MonitorTextBoxText($" RIT pushed at connect: {(rv.RitOn ? "on" : "off")} offset {rv.RitOffsetHz} Hz");
+            }
+            if (!_cwPitchPushedThisSession)
+            {
+                // 12.18 (AF5Z, Ron): the client is the CW pitch authority at start-up.
+                _cwPitchPushedThisSession = true;
+                int p = Math.Clamp(CwPitchIndex, 0, 3);
+                _ = _radioService.SetCwFilterAsync(CwFilterIndex);
+                _ = _radioService.SetCwPitchAsync(p);
+                MonitorTextBoxText($" CW Pitch pushed at connect: {CwPitchOptions[p]} (index {p})");
             }
             FrequencyReportedForConnectSafety?.Invoke();
         };

@@ -263,6 +263,7 @@ extern BOOL srSetPTTGetCWInp(int ptt, int* pCWkey);
 extern void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct, const TCHAR* pSerialNumber, int iDevNum, int *status);
 extern BOOL srGetVersion(int* major, int* minor);
 extern BOOL srSetFreq(double MHz, int i2cAddr);
+extern BOOL srSetTxFreq(double Hz);   /* 3.243: transmit LO to the radio (firmware 1.244) */
 extern BOOL srGetFreq(double* pMHz);
 
 
@@ -278,7 +279,7 @@ extern uint8_t G_current_vfo;
 //Main Globals
 extern void ModeChanged(char mode);
 extern char* My_getenv(char* myenv);
-extern int SetHWLO_queue(long LOfreq);
+extern int SetHWLO_queue(long rx_freq, long raw_freq);
 extern int SetModeRxTx(int transmit, int offset);
 extern void Set_band_normal(uint32_t freq, uint8_t apply_offset);
 extern uint16_t Get_band_by_frequency(uint32_t freq, uint8_t apply_offset);
@@ -533,6 +534,7 @@ extern struct User_Record User_Controls;
 extern int User_Controls_Process(uint8_t command, char *buf, byte extended);
 extern int User_Controls_Init();
 extern int User_Controls_Apply_To_Cores(); /* headless: push user_controls.ini to recv/trans */
+extern int Cw_Pitch_Apply(uint8_t cw_pitch, const char *who); /* 3.242: ms-sdr + radio + recv CW pitch */
 extern int User_Controls_Send_To_Gui();    /* client connect: sync UI only */
 extern int User_Controls_Send();           /* both (legacy) */
 extern int Apply_Appliance_Startup();     /* cores + startup.ini LO/band without client */

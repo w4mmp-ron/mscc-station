@@ -2,6 +2,19 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-18-3 — 2026-12-18  (WPF 12.18.3; Windows ms-sdr 3.244, recv 3.164 and trans 3.185 unchanged; Pi mscc 1.0.127 with ms-sdr 3.237; PSoC firmware Proficio Legacy 1.245, MKII PTT 3.252, MKII ATU 4.253, Geminus MKII 2.162, Geminus Legacy 5.160, Ultimus Legacy 6.245, Ultimus MKII PTT 8.252, Ultimus MKII ATU 7.253; Black Pill 3.31 and keyer 20261216 unchanged)
+
+**Update the radio firmware with this release.** ms-sdr 3.244 / 3.237 needs the new PSoC firmware for RIT, split and transmit.
+
+### Fixed (reported by AF5Z)
+- **CW transmitted off from receive by the pitch.** The saved CW pitch was never applied when MSCC started, so ms-sdr and the radio used different pitches. Now the client saves the pitch and sends it at every connect, and ms-sdr applies it at start. 400 Hz now works too (ms-sdr sends 600 then 400, because the firmware only acts on a change). Windows and Pi.
+- **RIT moved the transmit frequency, and split was ignored.** ms-sdr now gives the radio two frequencies: receive (dial + RIT) and transmit (dial, or VFO B in split). The radio switches between them itself at key down, PTT and TUN, and adds the pitch in CW. Nothing is sent over USB at key down. Windows and Pi ms-sdr, all PSoC firmware.
+- **Sometimes no receive audio after CW** (all PSoC firmware): the audio mute command to the codec could fail without a retry. It now waits for the I2C bus and retries.
+
+### Tested
+- Ron's radio (Legacy 1.245, Windows ms-sdr 3.244): CW pitch 400 / 600 / 700 Hz at start, RIT +500 moves only receive, split with VFO B +1 kHz in CW and AM, CW key, PTT and TUN (TUN uses VFO B in split), no USB errors. Checked in the logs; the RF frequency was not measured.
+- Not tested on a radio: the other PSoC firmware, the Pi servers.
+
 ## R12-17-3 — 2026-12-17  (WPF 12.17.3; Windows ms-sdr 3.240, recv 3.164 and trans 3.185 unchanged; Pi mscc 1.0.126 with ms-sdr 3.236; PSoC firmware Proficio Legacy 1.241, MKII PTT 3.250, MKII ATU 4.251, Geminus MKII 2.160, Geminus Legacy 5.158, Ultimus Legacy 6.241, Ultimus MKII PTT 8.250, Ultimus MKII ATU 7.251; Black Pill 3.31 and keyer 20261216 unchanged. R12-17-2 skipped so the release number matches the client.)
 
 ### Removed

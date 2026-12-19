@@ -44,6 +44,11 @@
 #define SSB_OFFSET 12000
 
 volatile uint32 Si570_Xtal, Si570_LO = STARTUP_LO;
+/* 2.162 (AF5Z, as Proficio Legacy 1.244): the host sends two LOs. Si570_LO (CMD_SET_FREQ) = receive LO =
+ * dial + RIT; Si570_TX_LO (CMD_SET_TX_FREQ) = transmit LO = dial, or VFO B in split, no RIT. The radio
+ * switches between them itself at key down / PTT / TUN (CW adds the pitch) - no USB traffic at key down. */
+volatile uint32 Si570_TX_LO = 0;
+uint32 E_TX_LO_freq = 0;
 uint32 Current_LO = STARTUP_LO;
 // [0-1] for commands, [2-8] retain registers
 uint8 Si570_Buf[8];
@@ -138,6 +143,7 @@ uint8 smooth_tuning(uint32 freq){
 void si5351_main(){
     static uint8 state = 0;
     static uint32 l_Si570_LO = 0;
+    static uint32 l_Si570_TX_LO = 0;
     volatile uint32 freq_in_hz;
     static uint32 previous_lo_freq = 0;
     uint8 critical;
@@ -168,6 +174,13 @@ void si5351_main(){
                     }
                 }
             } 
+            if(l_Si570_TX_LO != Si570_TX_LO){   //2.162: transmit LO
+                critical = CyEnterCriticalSection();
+                l_Si570_TX_LO = Si570_TX_LO;
+                CyExitCriticalSection(critical);
+                freq_in_hz = swap32(l_Si570_TX_LO);
+                if(freq_in_hz > 100) E_TX_LO_freq = freq_in_hz;
+            }
             state++;
             break;
         case 1:
@@ -215,6 +228,13 @@ void si5351_main(){
     }//End Switch (state)
 }
      
+
+/* 2.162: LO to transmit on. Receive LO only until the host has sent a transmit LO
+ * (radio power-up before ms-sdr connects). */
+uint32 TX_LO_Freq(void)
+{
+    return (E_TX_LO_freq > 100) ? E_TX_LO_freq : E_current_LO_freq;
+}
 
 /*
  * si5351_init(uint8_t xtal_load_c, uint32 ref_osc_freq)

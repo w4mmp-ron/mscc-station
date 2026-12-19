@@ -224,21 +224,28 @@ uint8 PCM3060_SetRegister(uint8 reg, uint8 val) {
     while (state < 2) {
         switch (state) {
         case 0:
+            /* 2.162 (AF5Z, as Proficio Legacy 1.243): clear the sticky status first and start only when the
+             * master takes the transfer. Was: a WR_CMPLT left by an earlier I2C transfer (display, keyer...)
+             * read as done at once, even when this write never started (bus busy) -> mute/unmute lost. */
             pcm3060_cmd[0] = reg;
             pcm3060_cmd[1] = val;
-            I2C_DISPLAY_MasterWriteBuf(PCM3060_I2C_ADDR, pcm3060_cmd, 2, I2C_DISPLAY_MODE_COMPLETE_XFER);
-            state++;
+            (void) I2C_DISPLAY_MasterClearStatus();
+            if (I2C_DISPLAY_MasterWriteBuf(PCM3060_I2C_ADDR, pcm3060_cmd, 2, I2C_DISPLAY_MODE_COMPLETE_XFER)
+                    == I2C_DISPLAY_MSTR_NO_ERROR)
+                state++;
             break;
         case 1:
             i = I2C_DISPLAY_MasterStatus();
-            if (i & I2C_DISPLAY_MSTAT_ERR_XFER) {
+            if (i & I2C_DISPLAY_MSTAT_XFER_INP) {
+                /* still sending */
+            } else if (i & I2C_DISPLAY_MSTAT_ERR_XFER) {
                 state--;
             } else if (i & I2C_DISPLAY_MSTAT_WR_CMPLT) {
                 state++;
             }
-            if (!--err) return 1;
             break;
         }
+        if (state < 2 && !--err) return 1;   /* timeout: write not done */
     }
     return 0;
 }

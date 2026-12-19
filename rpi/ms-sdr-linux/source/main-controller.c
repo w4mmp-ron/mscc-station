@@ -47,6 +47,8 @@ int Apply_Appliance_Startup(void)
 
     /* Volumes / P-D / filters from user_controls.ini */
     User_Controls_Apply_To_Cores();
+    /* 3.237 (AF5Z): saved CW pitch to ms-sdr + radio before the first LO (was never applied at start) */
+    Cw_Pitch_Apply(User_Controls.CW_Pitch, "startup");
 
     /* Frequency + RF mode letter from startup.ini */
     Get_Startup(&G_tune_freq, &G_mode);
@@ -1444,6 +1446,7 @@ void * Command_Processor(void *my_param) {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] Command_Interface . CMD_SET_SPLIT. G_Split: %d\n",
                 line_number++, G_Split);
+            freq_queue_add(G_tune_freq);   /* 3.237 (AF5Z): resend both LOs, the transmit LO changes with split */
             break;
 
         case CMD_SET_SPLIT_RX_FREQ:
@@ -1462,6 +1465,7 @@ void * Command_Processor(void *my_param) {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] Command_Interface . CMD_SET_SPLIT_TX_FREQ. G_Split_TX_FREQ: %d\n",
                 line_number++, G_Split_TX_FREQ);
+            if (G_Split) freq_queue_add(G_tune_freq);   /* 3.237 (AF5Z): new transmit LO to the radio */
             break;
 
         case CMD_SET_VFO:

@@ -2701,3 +2701,24 @@ Reading / investigating is fine.
   muted in receive after TX (as MKII 3.243). Tested: Legacy 1.241 PTT in CW on Ron's rig.
 - Pi mscc 1.0.126 arm64 + armhf (mscc-zero2) + Zero both: only control, ms-sdr and the firmware differ;
   ClamAV 28212 clean. Windows installer `mscc-net9-R12-17-3-install.exe` 104223721 bytes, Defender clean.
+
+## R12-18-3 (2026-12-18, Ron "cut release"; AF5Z fixes)
+
+- CW pitch: WPF 12.18.3 saves `CW_PITCH_INDEX` in MSCC_Client.ini and pushes it at every connect (client
+  = pitch authority); ms-sdr Windows 3.242+ / Pi 3.237 `Cw_Pitch_Apply` also at startup; index 0 (400 Hz)
+  is sent as 1 then 0 (firmware recomputes only on a change). No firmware change for the pitch.
+- Two LOs (Ron's design): ms-sdr sends the receive LO (dial + RIT, CMD_SET_FREQ 0x32) and the transmit LO
+  (dial, or VFO B in split; radio USB request 0x31 `CMD_SET_RADIO_TX_FREQ`, only when it changes) on every
+  frequency change, split change and VFO B change; nothing at PTT on / off. Firmware stores both
+  (`Si570_TX_LO` -> `E_TX_LO_freq`, `TX_LO_Freq()`) and switches itself at key down / PTT / TUN (+ pitch
+  in CW only). Needs the new firmware; older firmware is not supported with these servers (Ron).
+- DAC mute fix (all PSoC): `PCM3060_SetRegister` clears the I2C status and waits / retries; `cw_dac_mute`
+  reports failure and the request is retried.
+- PSoC Legacy 1.245 / 6.245 (tested on Ron's rig by the logs: pitch 400/600/700, RIT, split CW + AM, key,
+  PTT, TUN), MKII PTT 3.252 / 8.252, MKII ATU 4.253 / 7.253, Geminus Legacy 5.160, Geminus MKII 2.162
+  (untested). No cw-carrier code in them; the cw-carrier test work is kept apart in
+  `C:\Users\Ron\cw-carrier-patches\` (separate project). Black Pill 3.32 (uncommitted, 12-17) NOT shipped:
+  payload keeps 3.31.
+- Pi mscc 1.0.127 arm64 (proficio /tmp/rel1218) + armhf (mscc-zero2) + Zero both: only control, ms-sdr and
+  the firmware differ; ClamAV 28212 clean. Windows installer `mscc-net9-R12-18-3-install.exe` 104229092
+  bytes, Defender clean (defs 12-18).

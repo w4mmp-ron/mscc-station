@@ -229,7 +229,8 @@ int main()
                 break;
             case 6:
                 if(E_host_mode != 'C'){//If mode is CW, frequency setting is managed in cw.c
-                    E_si5351_status = si5351aSetFrequency(E_current_LO_freq);
+                    //1.244 (AF5Z): transmit LO while TX_Main is out of receive, receive LO (dial + RIT) otherwise
+                    E_si5351_status = si5351aSetFrequency(TX_Idle() ? E_current_LO_freq : TX_LO_Freq());
                 }
                 /* Hardware BOOT jumper (existing) */
                 if (!(Status_Read() & STATUS_BOOT)) Bootloadable_Load();

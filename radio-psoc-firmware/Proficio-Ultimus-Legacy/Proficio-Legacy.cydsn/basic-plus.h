@@ -45,7 +45,10 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 1
 #endif
-#define FIRMWARE_VERSION_MINOR 241   // 1.241 / Ultimus 6.241 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c); DAC stays muted in receive after transmit (tx.c / cw.c, as MKII 3.243)
+#define FIRMWARE_VERSION_MINOR 245   // 1.245 / Ultimus 6.245 (2026-12-18, AF5Z): = 1.244 without the stored CW carrier change (separate project, Ron)
+//was: FIRMWARE_VERSION_MINOR 244   // 1.244 / Ultimus 6.244 (2026-12-18, AF5Z): receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split)
+//was: FIRMWARE_VERSION_MINOR 243   // 1.243 / Ultimus 6.243 (2026-12-18, AF5Z): DAC mute write checked + retried (pcm3060.c, cw.c)
+//was: FIRMWARE_VERSION_MINOR 241   // 1.241 / Ultimus 6.241 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c); DAC stays muted in receive after transmit (tx.c / cw.c, as MKII 3.243)
 //was: FIRMWARE_VERSION_MINOR 240   // 1.240 / Ultimus 6.240 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
 //was: FIRMWARE_VERSION_MINOR 239   // 1.239 / Ultimus 6.239 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
                                      // 1.238 / Ultimus 6.238 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
@@ -241,6 +244,9 @@ extern uint8 E_meter_band;
 // si570.c
 #define SI570_STARTUP_FREQ 56.32
 extern volatile uint32 Si570_Xtal, Si570_LO;
+extern volatile uint32 Si570_TX_LO;   //1.244: transmit LO from the host (USB, raw)
+extern uint32 E_TX_LO_freq;           //1.244: transmit LO in Hz (dial, or VFO B in split; no RIT)
+extern uint32 TX_LO_Freq(void);       //1.244: LO to transmit on (receive LO until the host sent one)
 extern volatile uint32 E_tune_freq;
 extern volatile uint32 E_CW_LO_freq;
 extern volatile uint8_t E_cw_pitch;

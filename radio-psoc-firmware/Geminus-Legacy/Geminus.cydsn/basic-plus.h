@@ -39,7 +39,8 @@
 
 
 #define FIRMWARE_VERSION_MAJOR 5     // Geminus Legacy (Geminus MKII is 2)
-#define FIRMWARE_VERSION_MINOR 158   // 5.158 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c)
+#define FIRMWARE_VERSION_MINOR 160   // 5.160 (2026-12-18, AF5Z, as Proficio Legacy 1.245): DAC mute write checked + retried (pcm3060.c, cw.c); receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split). 159 skipped (cw-carrier test)
+//was: FIRMWARE_VERSION_MINOR 158   // 5.158 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c)
 //was: FIRMWARE_VERSION_MINOR 157   // 5.157 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
 //was: FIRMWARE_VERSION_MINOR 156   // 5.156 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)
                                      // 5.155 (2026-12-05): stored CW carrier as Black Pill 3.25 (CMD_SET_CW_CARRIER 0x15, pcm3060.c)
@@ -232,6 +233,9 @@ extern uint8 E_meter_band;
 // si570.c
 #define SI570_STARTUP_FREQ 56.32
 extern volatile uint32 Si570_Xtal, Si570_LO;
+extern volatile uint32 Si570_TX_LO;   //5.160: transmit LO from the host (USB, raw)
+extern uint32 E_TX_LO_freq;           //5.160: transmit LO in Hz (dial, or VFO B in split; no RIT)
+extern uint32 TX_LO_Freq(void);       //5.160: LO to transmit on (receive LO until the host sent one)
 extern volatile uint32 E_tune_freq;
 extern volatile uint32 E_CW_LO_freq;
 extern volatile uint8_t E_cw_pitch;

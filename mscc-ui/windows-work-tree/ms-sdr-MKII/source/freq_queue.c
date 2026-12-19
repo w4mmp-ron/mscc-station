@@ -18,6 +18,7 @@
 #define DISPLAY_COUNT 4
 
 unsigned long E_freq_queue[MAX_COMMAND_QUEUE] = {0};
+unsigned long E_freq_queue_raw[MAX_COMMAND_QUEUE] = {0};   /* 3.243: frequency as asked, before RIT (TX LO source) */
 int E_freq_queue_front = -1;
 int E_freq_queue_rear = -1;
 int E_queue_count = 0;
@@ -25,8 +26,11 @@ int E_queue_busy = FALSE;
 
 unsigned long freq_queue_add(unsigned long freq) {
     unsigned long status = QUEUE_SUCCESS;
+    unsigned long raw = freq;
     if (freq != 0) {
-        if (G_Rit_Status && !G_TX) {
+        /* 3.243 (AF5Z): RIT always in the receive LO; the radio transmits on its own transmit LO
+         * (no RIT), so it no longer matters if this runs during TX. Was: && !G_TX. */
+        if (G_Rit_Status) {
             /* 3.202 (as Pi): G_Rit_Offset is signed; never below 0 Hz */
             long long f = (long long)freq + (long long)G_Rit_Offset;
             if (f < 0)
@@ -47,6 +51,7 @@ unsigned long freq_queue_add(unsigned long freq) {
                     E_freq_queue_rear = (E_freq_queue_rear + 1) % MAX_COMMAND_QUEUE;
                 }
                 E_freq_queue[E_freq_queue_rear] = freq;
+                E_freq_queue_raw[E_freq_queue_rear] = raw;
                 E_queue_count++;
             }
             E_queue_busy = FALSE;
@@ -57,13 +62,15 @@ unsigned long freq_queue_add(unsigned long freq) {
     return (status);
 }
 
-unsigned long dequeue_freq() {
+unsigned long dequeue_freq(unsigned long *raw) {
     unsigned long ret = 0;
 
+    *raw = 0;
     if (E_freq_queue_front == -1) {
         ret = 0;
     } else {
         ret = E_freq_queue[E_freq_queue_front];
+        *raw = E_freq_queue_raw[E_freq_queue_front];
         E_freq_queue[E_freq_queue_front] = 0;
         if (E_freq_queue_front == E_freq_queue_rear) {
             E_freq_queue_front = E_freq_queue_rear = -1;
@@ -79,22 +86,23 @@ unsigned long dequeue_freq() {
 
 void *Freq_Dequeue_thread(void *t) {
     unsigned long freq = 0;
+    unsigned long raw = 0;
     int process_delay = QUEUE_CHECK_DELAY;
 
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Freq_Dequeue_thread . Started.\n", line_number++);
     while (G_all_threads_run) {
         if (!E_queue_busy) {
-            freq = dequeue_freq();
+            freq = dequeue_freq(&raw);
             if (freq != 0 && E_queue_count < DISPLAY_COUNT) {
-                SetHWLO_queue(freq);
+                SetHWLO_queue(freq, raw);
                 process_delay = QUEUE_PROCESS_DELAY;
             } else {
                 process_delay = QUEUE_CHECK_DELAY;
                 if (E_queue_count >= DISPLAY_COUNT) {
                     while (E_queue_count >= DISPLAY_COUNT) {
                         if (!E_queue_busy) {
-                            freq = dequeue_freq();
+                            freq = dequeue_freq(&raw);
                         }
                     }
                 }

@@ -502,6 +502,42 @@ int User_Controls_Init() {
 }
 
 /*
+ * 3.237 (2026-12-18, AF5Z; as Windows 3.241): CW pitch index 0-3 = 400 / 600 / 700 / 800 Hz to ms-sdr
+ * (G_CW_Offset, the CW receive LO), the radio (it adds the pitch to the LO at CW key down) and
+ * sdrcore-recv. Used by the client command AND at startup: before, the saved CW_PITCH was never applied
+ * at start, so ms-sdr ran at -600 and the radio (pitch 0 after power-up) sent CW 600 Hz below the dial.
+ * Caller queues the LO. Returns TRUE for a valid index.
+ */
+int Cw_Pitch_Apply(uint8_t cw_pitch, const char *who) {
+    switch (cw_pitch) {
+        case 0: G_CW_Offset = -400; break;
+        case 1: G_CW_Offset = -600; break;
+        case 2: G_CW_Offset = -700; break;
+        case 3: G_CW_Offset = -800; break;
+        default:
+            print_time(0);
+            fprintf(G_fp_logfile, "[%d] Cw_Pitch_Apply (%s). INVALID index %d\n", line_number++, who, cw_pitch);
+            return FALSE;
+    }
+    if (cw_pitch == 0) {
+        /* PSoC firmware only recomputes the pitch when the index CHANGES and boots at index 0 with
+         * 0 Hz, so index 0 (400 Hz) alone never applies: send 600 Hz (1) first, then 400 Hz (0). */
+        Radio_send_parameters(CMD_SET_TRANSCEIVER_CW_PITCH, 1, 1);
+        Sleep(10);
+    }
+    Radio_send_parameters(CMD_SET_TRANSCEIVER_CW_PITCH, cw_pitch, 1);
+    if (cw_record.keyer_Installed == TRUE) {
+        Radio_send_parameters(SET_SIDE_TONE, cw_pitch, 1);
+    }
+    Sleep(10);
+    SDRcore_recv_send_param(CMD_SET_CW_PITCH, cw_pitch);
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Cw_Pitch_Apply (%s). index %d, G_CW_Offset %d, sent to radio + recv\n",
+            line_number++, who, cw_pitch, G_CW_Offset);
+    return TRUE;
+}
+
+/*
  * Headless split:
  *   User_Controls_Apply_To_Cores() — sdrcore-recv/trans only (no client required)
  *   User_Controls_Send_To_Gui()    — MSCC client only (after session claim)
@@ -1365,36 +1401,9 @@ int User_Controls_Process(uint8_t command, char *buf, byte extened) {
 
             case CMD_SET_CW_PITCH:
                 cw_pitch = opcode_data_8_bit;
-                switch (cw_pitch) {
-                    case 0:
-                        G_CW_Offset = -400;
-                        break;
-                    case 1:
-                        G_CW_Offset = -600;
-                        break;
-                    case 2:
-                        G_CW_Offset = -700;
-                        break;
-                    case 3:
-                        G_CW_Offset = -800;
-                        break;
-                    default:
-                        pitch_valid = FALSE;
-                }
+                pitch_valid = Cw_Pitch_Apply(cw_pitch, "client");
                 if (pitch_valid == TRUE) {
-                    print_time(1);
-                    fprintf(G_fp_logfile, "[%d] User_Controls_Process. CMD_SET_CW_PITCH\n", line_number++);
-                    Radio_send_parameters(CMD_SET_TRANSCEIVER_CW_PITCH, cw_pitch, 1);
-                    if (cw_record.keyer_Installed == TRUE) {
-                        Radio_send_parameters(SET_SIDE_TONE, cw_pitch, 1);
-                    }
-                    Sleep(10);
                     freq_queue_add(G_tune_freq);
-                    SDRcore_recv_send_param(CMD_SET_CW_PITCH, cw_pitch);
-                    //Spectrum_Waterfall_send_param(CMD_SET_CW_PITCH, cw_pitch);
-                    print_time(0);
-                    fprintf(G_fp_logfile, "[%d] User_Controls_Process. CMD_SET_CW_PITCH. G_cw_pitch: %d, Index: %d\n", line_number++,
-                            G_CW_Offset, cw_pitch);
                     User_Controls.CW_Pitch = cw_pitch;
                 } else {
                     print_time(0);

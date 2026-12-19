@@ -77,7 +77,8 @@ void TX_Main(void) {
                 Band_Control_Write(Band_Control_Read() & ~CONTROL_BAND_TX);
                 tx_relays_off();                                //No RF was sent
                 state = 0;
-            } else if ((uint8)(E_ms_tick - start_tick) >= TX_KEY_DELAY_MS) {
+            } else if (((uint8)(E_ms_tick - start_tick) >= TX_KEY_DELAY_MS) &&
+                       (si5351aSetFrequency(TX_LO_Freq()) == 0)) {   //5.160 (AF5Z): LO on the transmit LO before RF
                 Control_Write(Control_Read() | CONTROL_DIN);    //I/Q into the muted DAC
                 TX_DAC_Mute(FALSE);                             //RF ramps up
                 state = 10;

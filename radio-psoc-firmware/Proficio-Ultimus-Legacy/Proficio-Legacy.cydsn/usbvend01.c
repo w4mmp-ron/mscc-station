@@ -315,6 +315,11 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 USBFS_currentTD.count = sizeof(Si570_LO);
                 requestHandled  = USBFS_InitControlWrite();
                 break;
+            case CMD_SET_TX_FREQ: // 1.244: transmit LO
+                USBFS_currentTD.pData = (void *)&Si570_TX_LO;
+                USBFS_currentTD.count = sizeof(Si570_TX_LO);
+                requestHandled  = USBFS_InitControlWrite();
+                break;
             case CMD_SET_XTAL_INT: // CMD_SET_XTAL_INT Integer Part
                 USBFS_currentTD.pData = (void *)&E_calibration_int;
                 USBFS_currentTD.count = sizeof(E_calibration_int);

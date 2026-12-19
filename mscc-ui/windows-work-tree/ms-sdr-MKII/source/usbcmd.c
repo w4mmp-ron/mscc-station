@@ -592,6 +592,25 @@ BOOL srSetFreq(double MHz, int i2cAddr) {
     return status;
 }
 
+/* 3.243 (AF5Z, Ron 2026-12-18): transmit LO (Hz, same format as srSetFreq). The radio keeps it
+ * and switches to it itself at key down / PTT / TUN (CW adds the pitch); srSetFreq = receive LO. */
+BOOL srSetTxFreq(double Hz) {
+    int r = 0;
+    uint32_t iFreq = (uint32_t) (Hz);
+    uint8_t retry_count = 4;
+
+    while (retry_count-- > 0 && r != 4) {
+        r = usbControlMsgOUT(CMD_SET_RADIO_TX_FREQ, 0x0700 + 27, 0, (char*) (&iFreq), sizeof (iFreq));
+        if (r != 4) Sleep(10);
+    }
+    if (r != 4) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] srSetTxFreq . usbControlMsgOUT Failed. r: %d, \n", line_number++, r);
+        return FALSE;
+    }
+    return TRUE;
+}
+
 /*
 Command 0x33:
 -------------

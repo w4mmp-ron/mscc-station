@@ -819,11 +819,9 @@ int SetModeRxTx(int transmit, int tx_delay) {
     if (G_transceiver_initialization_status) {
         if (transmit == 1) {
             G_TX = TRUE;
-            if (G_Split == FALSE) {
-                freq_queue_add(G_tune_freq);
-            } else {
-                freq_queue_add(G_Split_TX_FREQ);
-            }
+            /* 3.237 (AF5Z): no frequency change at PTT on / off. The radio already has the transmit LO
+             * (dial, or VFO B in split, no RIT) and switches to it itself (firmware 1.245). Was: the TX
+             * frequency was queued here and PTT sent at once, so TX could start on the receive LO. */
             {
                 /* 3.228 (2026-12-01, Ron): FCC 97.307(f)(1), FM index <= 1 below 29.0 MHz.
                  * Tell trans the FM deviation before keying: 0x83 = 2.5 kHz below 29.0 MHz,
@@ -836,11 +834,6 @@ int SetModeRxTx(int transmit, int tx_delay) {
         } else {
             ret = srSetPTTGetCWInp(transmit, &key);
             G_TX = FALSE;
-            if (G_Split == FALSE) {
-                freq_queue_add(G_tune_freq);
-            } else {
-                freq_queue_add(G_Split_RX_FREQ);
-            }
         }
         if (!G_gui_running) {
             print_time(0);
@@ -866,8 +859,27 @@ int SetModeRxTx(int transmit, int tx_delay) {
     return TRUE;
 }
 
-int SetHWLO_queue(long tune_freq) {
+/* 3.237 (AF5Z, Ron 2026-12-18; as Windows 3.244): sets BOTH LOs in the radio (firmware 1.245).
+ * rx_freq  = frequency to receive on (RIT already added by freq_queue_add).
+ * raw_freq = the same frequency before RIT. Transmit = raw_freq, or VFO B (G_Split_TX_FREQ) in split.
+ * Receive LO -> CMD_SET_FREQ, transmit LO -> CMD_SET_RADIO_TX_FREQ (sent when it changes). The radio
+ * switches between them itself at key down / PTT / TUN; CW: the radio adds the pitch to the TX LO. */
+static double lo_for(long freq, int transmit) {
+    switch (G_mode) {
+        case 'A':
+            return (double) (freq + (transmit ? AM_OFFSET_TX : AM_OFFSET_RX) + G_delta_drift_int);
+        case 'C':
+            return (double) (freq + SSB_OFFSET + (G_CW_Offset) + G_delta_drift_int);
+        default:
+            return (double) (freq + SSB_OFFSET + G_delta_drift_int);
+    }
+}
+
+int SetHWLO_queue(long rx_freq, long raw_freq) {
+    long tune_freq = rx_freq;
     double offset_lo = 0.0;
+    double tx_lo = 0.0;
+    static double previous_tx_lo = -1.0;
     int status = 0;
     static long previous_freq = 0;
     long delta_freq = 0;
@@ -879,25 +891,17 @@ int SetHWLO_queue(long tune_freq) {
         Audio_stats_busy("frequency change");   // 3.195 (TX on / off re-sends the same frequency)
     G_dll_active = TRUE;
     previous_freq = tune_freq;
-    switch (G_mode) {
-        case 'A':
-            if (G_SetModeRxTX) {
-                offset_lo = (double) (tune_freq + AM_OFFSET_TX + G_delta_drift_int);
-            } else {
-                offset_lo = (double) (tune_freq + AM_OFFSET_RX + G_delta_drift_int);
-            }
-            break;
-        case 'C':
-            /* 2026-12-17: RX LO in CW even with PTT on. Every radio firmware sets CW_LO + pitch itself
-             * at key down; the TX LO here put PTT-held CW 700 Hz high (Bob AF5Z). */
-            offset_lo = (double) (tune_freq + SSB_OFFSET + (G_CW_Offset) + G_delta_drift_int);
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] SetHWLO_queue. Mode C. TX mode: %d, tune_freq: %ld, offset_lo: %f, G_CW_Offset: %d  \n",
-                    line_number++, G_SetModeRxTX, tune_freq, offset_lo, G_CW_Offset);
-            break;
-        default:
-            offset_lo = (double) (tune_freq + SSB_OFFSET + G_delta_drift_int);
+    offset_lo = lo_for(tune_freq, FALSE);
+    tx_lo = lo_for((G_Split && G_Split_TX_FREQ > 0) ? (long) G_Split_TX_FREQ : raw_freq, TRUE);
+    if (tx_lo != previous_tx_lo) {
+        if (srSetTxFreq(tx_lo))
+            previous_tx_lo = tx_lo;
     }
+    /* both LOs logged on every frequency change (TX LO sent only when it changed) */
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] SetHWLO_queue. RX LO: %.0f (rx %ld, RIT %d %d), TX LO: %.0f%s (split %d, raw %ld), mode %c, G_CW_Offset %d\n",
+            line_number++, offset_lo, rx_freq, (int) G_Rit_Status, (int) G_Rit_Offset, tx_lo,
+            (tx_lo == previous_tx_lo) ? "" : " NOT SENT", (int) G_Split, raw_freq, G_mode, G_CW_Offset);
     //Mute the Speaker when the frequency change is 100000Hz or greater. Prevents pop noise cause by PLL reset of the Si5351
     if (delta_freq >= 100000) {
         if (!G_Speaker_Mute_Status) {
