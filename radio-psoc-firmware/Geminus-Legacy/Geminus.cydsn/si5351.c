@@ -75,7 +75,7 @@ volatile uint8 E_smooth;
 volatile uint32 E_tune_freq = 0;
 volatile uint32 E_CW_LO_freq;
 volatile uint32 l_tune_freq;
-volatile uint8 E_cw_pitch = 0;
+volatile uint8 E_cw_pitch = 10;   //2026-12-20 (as Legacy 1.246): 10 = out of range, no pitch yet; the host's first index (0 = 400 too) is a change and applies
 volatile int8 E_ppm = 0;
 int16 E_cw_pitch_freq = 0;
 
@@ -147,7 +147,7 @@ void si5351_main(){
     volatile uint32 freq_in_hz;
     static uint32 previous_lo_freq = 0;
     uint8 critical;
-    static uint8 previous_E_cw_pitch = 0;
+    static uint8 previous_E_cw_pitch = 10;   //2026-12-20: same out-of-range start as E_cw_pitch (10 = do nothing)
        
     switch (state){
         case 0:

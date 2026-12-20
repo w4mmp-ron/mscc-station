@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 1   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE TX
@@ -62,7 +62,7 @@ line level    source
   50           *   Release: DAC mute, TX_DAC_RAMP_MS, PA off, AMP_RELEASE_MS, AMP off (DAC stays muted).
   51           */
   52          static uint8 state = 0;
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 2   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 2   
 
   53          
   54          /* Main loop: force TX_Main back to idle (entering CW, where cw.c owns the DAC mute) */
@@ -126,7 +126,7 @@ line level    source
  111   4                      }else{
  112   4                          TX_DAC_Mute(TRUE);                          //Ramp RF down first, PA stays on
  113   4                          start_tick = E_ms_tick;
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 3   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 3   
 
  114   4                          state = 13;
  115   4                      }
@@ -156,7 +156,7 @@ line level    source
  138   2          }
  139   1      
  140   1      }
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 4   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 4   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -220,7 +220,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R7,#01H
              ?C0008:
                  E     CALL    _TX_DAC_Mute
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 5   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 5   
 
                                            ; SOURCE LINE # 71
                  R     MOV     DPTR,#TX_Request
@@ -284,7 +284,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R7,A
                  E     CALL    _Control_Write
                                            ; SOURCE LINE # 86
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 6   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 6   
 
                  E     MOV     DPTR,#E_key_delay_ms
                        MOVX    A,@DPTR
@@ -348,7 +348,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     C
                        SUBB    A,R7
                        MOV     R7,A
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 7   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 7   
 
                  R     MOV     DPTR,#delay_ms
                        MOVX    A,@DPTR
@@ -412,7 +412,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 114
                  R     MOV     DPTR,#state
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 8   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 8   
 
                        MOV     A,#0DH
                        MOVX    @DPTR,A
@@ -476,7 +476,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ORL     A,#02H
                        MOV     R7,A
                  E     CALL    _Control_Write
-C51 COMPILER V9.51   TX                                                                    12/18/2026 17:23:07 PAGE 9   
+C51 COMPILER V9.51   TX                                                                    12/20/2026 16:20:07 PAGE 9   
 
                                            ; SOURCE LINE # 130
                        CLR     A

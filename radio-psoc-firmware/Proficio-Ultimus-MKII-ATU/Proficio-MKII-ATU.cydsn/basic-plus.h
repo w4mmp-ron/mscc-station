@@ -46,7 +46,8 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 4
 #endif
-#define FIRMWARE_VERSION_MINOR 253   // 4.253 / Ultimus 7.253 (2026-12-18, AF5Z, as Proficio Legacy 1.245): DAC mute write checked + retried (pcm3060.c, cw.c); receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split). 252 skipped (cw-carrier test)
+#define FIRMWARE_VERSION_MINOR 254   // 4.254 / Ultimus 7.254 (2026-12-20, as Proficio Legacy 1.246): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
+//was: FIRMWARE_VERSION_MINOR 253   // 4.253 / Ultimus 7.253 (2026-12-18, AF5Z, as Proficio Legacy 1.245): DAC mute write checked + retried (pcm3060.c, cw.c); receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split). 252 skipped (cw-carrier test)
 //was: FIRMWARE_VERSION_MINOR 251   // 4.251 / Ultimus 7.251 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c)
 //was: FIRMWARE_VERSION_MINOR 250   // 4.250 / Ultimus 7.250 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
 //was: FIRMWARE_VERSION_MINOR 249   //4.249 / Ultimus 7.249 (2026-12-11): no Zadig: MS OS 1.0 descriptors, Windows binds WinUSB to interface 0 (usbvend01.c; TopDesign: MS OS string on, bcdDevice 4)

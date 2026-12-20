@@ -2740,3 +2740,9 @@ Reading / investigating is fine.
 - Tested by Ron on his Legacy 1.246: 6 basic CW steps, RIT (A/B, split with quick split, A<>B, restart,
   Clear), CW bandwidth over a restart: all pass (logs). Transmit frequency not measured on air.
 - Manual: RIT section says VFO A only; RIT colour red (was "yellow"). PDF rebuilt.
+- 2026-12-20: start-up pitch fix (pitch index starts at 10, so the first pitch from MSCC, 400 Hz too,
+  applies) copied from Legacy 1.246 to MKII PTT 3.253 / Ultimus 8.253, MKII ATU 4.254 / Ultimus 7.254,
+  Geminus MKII 2.163, Geminus Legacy 5.161 (WinUSB + Zadig built; not flashed, not radio-tested).
+  The Creator post-build copy-release.bat still points to Stew's path; ran copy-release.py by hand.
+- Pi ms-sdr 3.238: "600 first, then 400" step removed (as Windows 3.245). Installed on proficio, zero2
+  and mscc-zero2 (32-bit build there); servers were stopped on all three, left stopped. Source on V:.

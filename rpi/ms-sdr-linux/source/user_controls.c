@@ -519,12 +519,9 @@ int Cw_Pitch_Apply(uint8_t cw_pitch, const char *who) {
             fprintf(G_fp_logfile, "[%d] Cw_Pitch_Apply (%s). INVALID index %d\n", line_number++, who, cw_pitch);
             return FALSE;
     }
-    if (cw_pitch == 0) {
-        /* PSoC firmware only recomputes the pitch when the index CHANGES and boots at index 0 with
-         * 0 Hz, so index 0 (400 Hz) alone never applies: send 600 Hz (1) first, then 400 Hz (0). */
-        Radio_send_parameters(CMD_SET_TRANSCEIVER_CW_PITCH, 1, 1);
-        Sleep(10);
-    }
+    /* 2026-12-20 (as Windows 3.245): the "600 first, then 400" step is gone. PSoC firmware from
+     * Legacy 1.246 / MKII PTT 3.253 / ATU 4.254 / Geminus 2.163 + 5.161 boots with pitch index 10
+     * (out of range, no pitch), so the first index sent, 400 Hz (0) too, applies. */
     Radio_send_parameters(CMD_SET_TRANSCEIVER_CW_PITCH, cw_pitch, 1);
     if (cw_record.keyer_Installed == TRUE) {
         Radio_send_parameters(SET_SIDE_TONE, cw_pitch, 1);
