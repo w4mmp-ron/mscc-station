@@ -3203,13 +3203,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _suppressKeyerMemSave = false;
         KeyerMemStatus = "";
 
-        // RIT checkbox + offset (client sticky, RIT_ON / RIT_OFFSET). Set on both VFOs before the
-        // VFO handlers are hooked, so nothing is sent; it goes to the server at connect.
-        foreach (var vfo in new[] { RadioState.VfoA, RadioState.VfoB })
-        {
-            vfo.RitOffsetHz = Math.Clamp(SpectrumWaterfallSettings.RitOffsetHz, -500, 500);
-            vfo.RitOn = SpectrumWaterfallSettings.RitOn;
-        }
+        // RIT button + offset (client sticky, RIT_ON / RIT_OFFSET). 12.20 (Ron): RIT is VFO A only;
+        // VFO B never has RIT. Set before the VFO handlers are hooked, so nothing is sent; it goes
+        // to the server at connect.
+        RadioState.VfoA.RitOffsetHz = Math.Clamp(SpectrumWaterfallSettings.RitOffsetHz, -500, 500);
+        RadioState.VfoA.RitOn = SpectrumWaterfallSettings.RitOn;
+        RadioState.VfoB.RitOn = false;
+        RadioState.VfoB.RitOffsetHz = 0;
 
         // External electronic keyer / legacy (sticky client + mscc.ini PROFICIO-MKII)
         _externalElectronicKeyer = SpectrumWaterfallSettings.ExternalElectronicKeyer;
@@ -3256,6 +3256,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         RadioState.VfoA.PropertyChanged += OnVfoForSplitPropertyChanged;
         RadioState.VfoB.PropertyChanged += OnVfoForSplitPropertyChanged;
+        RadioState.VfoA.PropertyChanged += OnVfoARitPropertyChanged;   // 12.20: RIT is VFO A only
 
         RadioState.PropertyChanged += (s, e) =>
         {
@@ -3268,6 +3269,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
                 // CMD_SET_VFO (0xF2) first, then frequency/mode — order required for split prep.
                 _ = ApplyActiveVfoToRadioAsync();
+                // 12.20: RIT off in the server on VFO B, VFO A's RIT back on VFO A.
+                PushRitToServer("VFO change");
 
                 // Subscribe to filter sub-property changes for sending to service
                 if (RadioState.ActiveVfo?.Filter != null)
@@ -6770,6 +6773,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// client's per-mode profile (e.g. index 0 left there by the pre-10.31 LSB bug).</summary>
     private bool _cutsPushedThisSession;
     private bool _ritPushedThisSession;
+    private bool _modeProfileAppliedThisSession;   // 12.20: saved filter profile loaded on the first mode report
 
     private async Task PushCutIndexesToRadioAsync()
     {
@@ -6810,6 +6814,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>12.20 (Ron): RIT is VFO A only. Sends VFO A's RIT to the server while VFO A is
+    /// selected, RIT off while VFO B is selected (ms-sdr has one RIT for the receive LO).</summary>
+    private void PushRitToServer(string why)
+    {
+        var a = RadioState.VfoA;
+        bool on = a.RitOn && RadioState.ActiveVfo == a;
+        _ = _radioService.SetRitAsync(on, a.RitOffsetHz);
+        MonitorTextBoxText($" RIT ({why}): {(on ? "on" : "off")} offset {a.RitOffsetHz} Hz");
+    }
+
+    /// <summary>12.20: VFO A's RIT button / offset changed -> server (if VFO A selected) + sticky ini.</summary>
+    private void OnVfoARitPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(VfoState.RitOn) && e.PropertyName != nameof(VfoState.RitOffsetHz)) return;
+        var a = RadioState.VfoA;
+        if (RadioState.ActiveVfo == a)
+            _ = _radioService.SetRitAsync(a.RitOn, a.RitOffsetHz);
+        int off = (int)Math.Clamp(a.RitOffsetHz, -500, 500);
+        if (SpectrumWaterfallSettings.RitOn != a.RitOn || SpectrumWaterfallSettings.RitOffsetHz != off)
+        {
+            SpectrumWaterfallSettings.RitOn = a.RitOn;
+            SpectrumWaterfallSettings.RitOffsetHz = off;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort sticky */ }
+        }
+    }
+
     private void OnActiveVfoPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(VfoState.Mode))
@@ -6831,18 +6861,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             RecomputeFilterHzForCurrentCutsAndMode();
             NotifyMainOperatePower();
-        }
-        else if (e.PropertyName == nameof(VfoState.RitOn) || e.PropertyName == nameof(VfoState.RitOffsetHz))
-        {
-            var v = RadioState.ActiveVfo!;
-            _ = _radioService.SetRitAsync(v.RitOn, v.RitOffsetHz);
-            int off = (int)Math.Clamp(v.RitOffsetHz, -500, 500);
-            if (SpectrumWaterfallSettings.RitOn != v.RitOn || SpectrumWaterfallSettings.RitOffsetHz != off)
-            {
-                SpectrumWaterfallSettings.RitOn = v.RitOn;
-                SpectrumWaterfallSettings.RitOffsetHz = off;
-                try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort sticky */ }
-            }
         }
         else if (e.PropertyName == nameof(VfoState.FrequencyHz))
         {
@@ -7251,12 +7269,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (!LaunchServersOnStart)
                 return false;
-            string ip = (BackendIp ?? "").Trim();
-            if (string.IsNullOrEmpty(ip))
-                return true; // default local
-            return ip.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)
-                || ip.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-                || ip.Equals("::1", StringComparison.OrdinalIgnoreCase);
+            // 12.19 (Ron): same test as IsThisPcHost, so this PC's own name (e.g. ron-pc) or address is local too
+            return IsThisPcHost(BackendIp);
         }
     }
 
@@ -7507,17 +7521,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Remote / Launch Servers off: disconnect only; host ms-sdr keeps running until
         // operator restarts it on the radio PC. Do not auto-Start (host may still be old mode).
-        string hostMode = value ? "legacy (PROFICIO-MKII=0)" : "MKII (PROFICIO-MKII=1)";
         MessageBox.Show(
-            "This client is connect-only or pointed at a remote server.\n\n" +
-            "Session will Stop (disconnect). Backends on the radio PC are not restarted from here.\n\n" +
-            "On the radio PC, ensure mscc.ini matches " + hostMode + " and restart ms-sdr:\n" +
-            "  • Windows:  Start-MsccServers.bat legacy   or   Start-MsccServers.bat mkii\n" +
-            "              (writes mscc.ini and restarts backends)\n" +
-            "  • Linux:    mscc-init → PROFICIO-MKII, then restart ms-sdr\n\n" +
-            "If the host is already in that mode, skip the host step.\n" +
-            "Then press Connect on this client.",
-            "MSCC — Remote / connect-only",
+            "Servers are on another PC.\n" +
+            "Restart them there, then press Connect.",
+            "MSCC — External keyer",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
         StopRadioService("external-keyer change (remote)");
@@ -8014,6 +8021,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _cutsPushedThisSession = false;
             _ritPushedThisSession = false;
             _cwPitchPushedThisSession = false;
+            _modeProfileAppliedThisSession = false;
             await _radioService.StartAsync(launchSubsystems: launch);
             _serversLaunchedThisSession = launch;
             IsRadioRunning = _radioService.IsConnected;
@@ -8526,9 +8534,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!_ritPushedThisSession)
             {
                 _ritPushedThisSession = true;
-                var rv = RadioState.ActiveVfo;
-                _ = _radioService.SetRitAsync(rv.RitOn, rv.RitOffsetHz);
-                MonitorTextBoxText($" RIT pushed at connect: {(rv.RitOn ? "on" : "off")} offset {rv.RitOffsetHz} Hz");
+                PushRitToServer("pushed at connect");   // 12.20: VFO A only
             }
             if (!_cwPitchPushedThisSession)
             {
@@ -8564,6 +8570,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RadioState.ActiveVfo.Mode = parsed;
             OnPropertyChanged(nameof(ActiveMode));
             NotifyMainOperatePower();
+            // 12.20 (Ron: CW bandwidth not sticky): the start-up mode never loaded its saved
+            // filter profile (CW bandwidth, Lo/Hi cuts), so the constructor defaults (CW 200 Hz)
+            // were used and pushed. Load + push it once per session on the first mode report.
+            if (!_modeProfileAppliedThisSession && parsed is not (RadioMode.TUNE or RadioMode.None))
+            {
+                _modeProfileAppliedThisSession = true;
+                RunOnUi(() => ApplyModeFilterProfile(parsed));
+            }
             // Do not SaveLastUsedForCurrentBand on server report.
         };
 

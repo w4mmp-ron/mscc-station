@@ -26,6 +26,10 @@ That installer is the **WPF** client plus the Windows servers (versions: see the
 Versions Addendum), the PSoC radio firmware, the Black Pill firmware + flash tools, and the keyer
 firmware + update tool.
 
+**Shortcuts:** the installer puts **MSCC-NET9** (starts MSCC) and **MSCC-NET9-Release-Package**
+(opens `C:\mscc-net9`) on the desktop shared by all users, and MSCC-NET9 in the Start menu.
+Windows may place the desktop ones anywhere among your icons, not at the end.
+
 **Installing over an older MSCC:** start the client once afterwards. It removes the old firmware
 files left by earlier installs, so only the current ones stay in the firmware folders.
 

@@ -236,18 +236,18 @@ public partial class MainWindow : Window
 
     private void RitToggle_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel == null) return;
-        var v = ViewModel.RadioState.ActiveVfo;
-        v.RitOn = !v.RitOn;   // same path as the old tick box (VfoState.RitOn -> SetRitAsync + ini)
+        if (ViewModel == null || !ViewModel.IsVfoAActive) return;   // 12.20: RIT is VFO A only
+        var v = ViewModel.RadioState.VfoA;
+        v.RitOn = !v.RitOn;   // VfoA.RitOn -> SetRitAsync + ini
         ViewModel.MonitorTextBoxText($" RIT button: {(v.RitOn ? "on" : "off")}");
     }
 
     private void ClearRit_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel != null)
+        if (ViewModel != null && ViewModel.IsVfoAActive)
         {
-            // Slider only: the RIT checkbox stays as it is (Ron 2026-11-13).
-            ViewModel.RadioState.ActiveVfo.RitOffsetHz = 0;
+            // Slider only: the RIT button stays as it is (Ron 2026-11-13). 12.20: VFO A only.
+            ViewModel.RadioState.VfoA.RitOffsetHz = 0;
             ViewModel.MonitorTextBoxText(" Clear RIT: offset reset to 0");
         }
     }

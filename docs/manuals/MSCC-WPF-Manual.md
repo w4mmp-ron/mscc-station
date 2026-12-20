@@ -161,7 +161,7 @@ Each VFO is a lit display with:
 - the frequency: large digits for MHz and kHz, small digits for Hz
 - the mode (LSB, USB, DIG-U, CW, AM, FM)
 - a strip at the bottom naming the US band plan section, for example "20m CW"
-- the RIT offset in yellow, shown only while RIT is on
+- the RIT offset in red, shown only while RIT is on
 
 **Click** a VFO to make it the active one. The active VFO has a red dot; the idle one is dimmed.
 
@@ -368,7 +368,7 @@ Each click steps 400 → 600 → 700 → 800 Hz. This is the tone you hear and w
 ### RIT
 
 **RIT**  
-Receive offset on the active VFO; you still transmit on the VFO frequency. Lit = on. The offset shows in yellow on the VFO.
+Receive offset on VFO A only; you still transmit on the VFO frequency. Lit = on. The offset shows in red on VFO A. While VFO B is selected, RIT is off and these controls are greyed; going back to VFO A turns your RIT setting back on. In split, RIT moves only the VFO A receive frequency.
 
 **Clear**  
 Sets the offset to 0. RIT stays on or off as it was.

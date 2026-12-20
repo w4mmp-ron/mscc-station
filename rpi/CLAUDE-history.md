@@ -2722,3 +2722,21 @@ Reading / investigating is fine.
 - Pi mscc 1.0.127 arm64 (proficio /tmp/rel1218) + armhf (mscc-zero2) + Zero both: only control, ms-sdr and
   the firmware differ; ClamAV 28212 clean. Windows installer `mscc-net9-R12-18-3-install.exe` 104229092
   bytes, Defender clean (defs 12-18).
+- Published 12-18 (commit 88c6e03a); R12-17-1 deleted (Ron OK, tag kept): releases R12-18-3 + R12-17-3.
+  Note to Bob AF5Z (Legacy 1.245 test steps): `C:\Users\Ron\Desktop\HAM\reply-AF5Z-20261218-R12-18-3.txt`.
+- "Installer does not create the desktop shortcuts" (Ron 12-18): not a bug. Both are made in
+  `C:\Users\Public\Desktop` (all users); Windows placed them in a middle column of Ron's icons, where
+  he didn't look. INSTALL.md now says where they go.
+
+### 2026-12-19 / 12-20: AF5Z basics fixes, RIT on VFO A only, CW bandwidth sticky (Windows + Legacy only)
+- Legacy 1.246 / Ultimus 6.246: pitch index starts at "do nothing", so MSCC's first pitch (400 too) applies.
+- Windows ms-sdr 3.245: "600 first, then 400" step removed from Cw_Pitch_Apply.
+- WPF 12.19.0: ron-pc counts as this PC (IsLocalBackendOwner); remote keyer popup cut to 2 lines.
+- WPF 12.20.0 (Ron): RIT works on VFO A only. RIT button / Clear / slider bound to VFO A, greyed on VFO B;
+  the server gets RIT only while VFO A is selected (sent again on every VFO change and at connect); VFO B
+  never has RIT. Before: RIT per VFO in the client but one RIT in ms-sdr, not sent again on a VFO switch.
+- WPF 12.20.1: CW bandwidth (and Lo/Hi cuts) not sticky over a restart: the start-up mode never loaded its
+  saved profile. Now loaded and sent on the first mode report of each session.
+- Tested by Ron on his Legacy 1.246: 6 basic CW steps, RIT (A/B, split with quick split, A<>B, restart,
+  Clear), CW bandwidth over a restart: all pass (logs). Transmit frequency not measured on air.
+- Manual: RIT section says VFO A only; RIT colour red (was "yellow"). PDF rebuilt.

@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 1   
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE SI5351
@@ -62,7 +62,7 @@ line level    source
   50          volatile uint32 Si570_Xtal, Si570_LO = STARTUP_LO;
   51          /* 1.244 (AF5Z, Ron 2026-12-18): the host sends two LOs. Si570_LO (CMD_SET_FREQ) = receive LO = dial + RIT
              -;
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 2   
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 2   
 
   52           * Si570_TX_LO (CMD_SET_TX_FREQ) = transmit LO = dial, or VFO B in split, no RIT. The radio switches
   53           * between them itself at key down / PTT / TUN (CW adds the pitch) - no USB traffic at key down. */
@@ -94,7 +94,8 @@ line level    source
   79          volatile uint32 E_tune_freq = 0;
   80          volatile uint32 E_CW_LO_freq;
   81          volatile uint32 l_tune_freq;
-  82          volatile uint8 E_cw_pitch = 0;
+  82          volatile uint8 E_cw_pitch = 10;   //1.246 (AF5Z): 10 = out of range, no pitch yet; the host's first index 
+             -(0 = 400 too) is a change and applies
   83          volatile int8 E_ppm = 0;
   84          int16 E_cw_pitch_freq = 0;
   85          
@@ -125,9 +126,9 @@ line level    source
  110           * This function only biases large LO hops; MS-hold is authoritative.
  111           *
  112           * Math: max_ppm = ((freq/1000)*TUNING_PPM)/1000 + MIN_SMOOTH_HZ floor.
- 113           * First LO after boot returns hard.
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 3   
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 3   
 
+ 113           * First LO after boot returns hard.
  114           */
  115          uint8 smooth_tuning(uint32 freq){
  116   1          static uint32 previous_freq = 0;
@@ -167,8 +168,9 @@ line level    source
  150   1          volatile uint32 freq_in_hz;
  151   1          static uint32 previous_lo_freq = 0;
  152   1          uint8 critical;
- 153   1          static uint8 previous_E_cw_pitch = 0;
- 154   1             
+ 153   1          static uint8 previous_E_cw_pitch = 10;   //1.246: same out-of-range start as E_cw_pitch (10 = do nothi
+             -ng)
+ 154   1      
  155   1          switch (state){
  156   2              case 0:
  157   2                  if(l_Si570_LO != Si570_LO){
@@ -188,10 +190,10 @@ line level    source
  171   4                      }
  172   3                      if(freq_in_hz > 100){
  173   4                          if(E_current_LO_freq != freq_in_hz){
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 4   
+
  174   5                              E_current_LO_freq = freq_in_hz;
  175   5                              CW_LO_Freq = E_current_LO_freq;
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 4   
-
  176   5                              E_smooth = smooth_tuning(E_current_LO_freq);
  177   5                          }
  178   4                      }
@@ -207,7 +209,8 @@ line level    source
  188   2                  break;
  189   2              case 1:
  190   2                  if(previous_E_cw_pitch != E_cw_pitch){
- 191   3                      switch (E_cw_pitch){
+ 191   3                      switch (E_cw_pitch){   //index 10 (start-up, no pitch from the host yet) or any other valu
+             -e: no case, nothing changes
  192   4                          case 0:
  193   4                              E_cw_pitch_freq = 400;
  194   4                              break;
@@ -251,11 +254,11 @@ line level    source
  231   2          }//End Switch (state)
  232   1      }
  233               
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 5   
+
  234          
  235          /* 1.244: LO to transmit on. Receive LO only until the host has sent a transmit LO
  236           * (radio power-up before ms-sdr connects). */
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 5   
-
  237          uint32 TX_LO_Freq(void)
  238          {
  239   1          return (E_TX_LO_freq > 100) ? E_TX_LO_freq : E_current_LO_freq;
@@ -315,11 +318,11 @@ line level    source
  293   2             
  294   2              //Shutdown clock 1 and clock 2 outputs
  295   2              si5351_set_clock_disable(SI5351_CLK1,0);
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 6   
+
  296   2              
  297   2              si5351_set_clock_disable(SI5351_CLK2,0);
  298   2              
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 6   
-
  299   2              si5351_set_clock_pwr(SI5351_CLK1,0);
  300   2              
  301   2              si5351_set_clock_pwr(SI5351_CLK2,0);
@@ -379,11 +382,11 @@ line level    source
  355                  }
  356                  pll_frac.c = 1000000UL;
  357                  si5351_set_pll(pll_frac, SI5351_PLLA);
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 7   
+
  358          
  359                  // Set the MS
  360                  ms_frac.a = (uint16_t)(SI5351_PLL_FIXED / freq);
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 7   
-
  361                  ms_frac.b = (uint32)(((SI5351_PLL_FIXED % freq) * 1000000UL) / freq);
  362                  ms_frac.c = 1000000UL;
  363                  si5351_set_ms(clk, ms_frac, 0, SI5351_OUTPUT_CLK_DIV_1, 0);
@@ -443,11 +446,11 @@ line level    source
  417            params[i++] = temp;
  418          
  419            temp = (uint8_t)(pll_reg.p2 & 0xFF);
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 8   
+
  420            params[i++] = temp;
  421          
  422            // Write the parameters
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 8   
-
  423            if(target_pll == SI5351_PLLA)
  424            {
  425              si5351_write_bulk(SI5351_PLLA_PARAMETERS, i, params);
@@ -507,11 +510,11 @@ line level    source
  477                  si5351_read((SI5351_CLK0_PARAMETERS + 2) + (clk * 8), &reg_val);
  478                  reg_val &= ~(0x03);
  479                  temp = reg_val | ((uint8_t)((ms_reg.p1 >> 16) & 0x03));
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 9   
+
  480                  params[i++] = temp;
  481          
  482                  // Registers 45-46 for CLK0
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 9   
-
  483                  temp = (uint8_t)((ms_reg.p1 >> 8) & 0xFF);
  484                  params[i++] = temp;
  485          
@@ -571,11 +574,11 @@ line level    source
  539           *   (use the si5351_clock enum)
  540           * enable - Set to 1 to enable, 0 to disable
  541           */
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 10  
+
  542          void si5351_output_enable(enum si5351_clock clk, uint8_t enable)
  543          {
  544   1              uint8_t reg_val;
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 10  
-
  545   1      
  546   1              if(si5351_read(SI5351_OUTPUT_ENABLE_CTRL, &reg_val) != 0)
  547   1              {
@@ -635,11 +638,11 @@ line level    source
  601   2                      break;
  602   2              default:
  603   2                      break;
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 11  
+
  604   2              }
  605   1      
  606   1              si5351_write_init(SI5351_CLK0_CTRL + (uint8_t)clk, reg_val);
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 11  
-
  607   1         
  608   1      }
  609          
@@ -699,11 +702,11 @@ line level    source
  663           * with a user-set PLL frequency so that the user can
  664           * calculate the proper tuning word based on the PLL period.
  665           */
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 12  
+
  666          /*void si5351_set_phase(enum si5351_clock clk, uint8_t phase)
  667          {
  668                  // Mask off the upper bit since it is reserved
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 12  
-
  669                  phase = phase & 0xEF;
  670          
  671                  si5351_write_init(SI5351_CLK0_PHASE_OFFSET + (uint8_t)clk, phase);
@@ -763,11 +766,11 @@ line level    source
  725          
  726          /*
  727           * si5351_set_int(enum si5351_clock clk, uint8_t int_mode)
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 13  
+
  728           *
  729           * clk - Clock output
  730           *   (use the si5351_clock enum)
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 13  
-
  731           * enable - Set to 1 to enable, 0 to disable
  732           *
  733           * Set the indicated multisynth into integer mode.
@@ -827,11 +830,11 @@ line level    source
  787           *   (use the si5351_clock enum)
  788           * inv - Set to 1 to enable, 0 to disable
  789           *
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 14  
+
  790           * Enable to invert the clock output waveform.
  791           */
  792          /*void si5351_set_clock_invert(enum si5351_clock clk, uint8_t inv)
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 14  
-
  793          {
  794                  uint8_t reg_val;
  795                  si5351_read(SI5351_CLK0_CTRL + (uint8_t)clk, &reg_val);
@@ -891,11 +894,11 @@ line level    source
  849                          break;
  850                  default:
  851                          return;
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 15  
+
  852                  }
  853          
  854                  si5351_write_init(SI5351_CLK0_CTRL + (uint8_t)clk, reg_val);
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 15  
-
  855              
  856          }*/
  857          
@@ -955,11 +958,11 @@ line level    source
  911           * By default, only the Multisynth fanout is enabled at startup.
  912           */
  913          /*void si5351_set_clock_fanout(enum si5351_clock_fanout fanout, uint8_t enable)
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 16  
+
  914          {
  915                  uint8_t reg_val;
  916                  si5351_read(SI5351_FANOUT_ENABLE, &reg_val);
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 16  
-
  917          
  918                  switch(fanout)
  919                  {
@@ -1019,11 +1022,11 @@ line level    source
  973          void si5351_update_int_status(struct Si5351IntStatus *int_status)
  974          {
  975   1              uint8_t reg_val = 0;
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 17  
+
  976   1      
  977   1              if(si5351_read(SI5351_DEVICE_STATUS, &reg_val) != 0)
  978   1              {
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 17  
-
  979   2                      return;
  980   2              }
  981   1      
@@ -1083,11 +1086,11 @@ line level    source
 1035                  si5351_write_init(reg_addr, reg_val);
 1036              
 1037          }*/
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 18  
+
 1038          
 1039          
 1040          /*uint8_t si5351_write_bulk(uint8_t addr, uint8_t bytes, uint8_t *command_data)
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 18  
-
 1041          {
 1042                  //uint8_t msg_buffer[bytes + 1];
 1043              uint8_t msg_buffer[50];
@@ -1147,11 +1150,11 @@ line level    source
 1094   2          }
 1095   1          return ret_status;
 1096   1      }
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 19  
+
 1097          /*void si5351_reset_queue(void){
 1098              E_si5351_queue_front = -1;
 1099              E_si5351_queue_rear = -1;
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 19  
-
 1100          }
 1101          
 1102          uint8 si5351_write_queue(uint8 addr,uint8 command_data){
@@ -1211,11 +1214,11 @@ line level    source
 1156                 
 1157              switch(state){
 1158                  case 0:
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 20  
+
 1159                      queue_status = si5351_get_command_from_queue(&addr,&command_data);
 1160                      if(queue_status != 0){
 1161                          //msg_buffer[0] = addr;
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 20  
-
 1162                              //msg_buffer[1] = command_data;
 1163                          state = 1;
 1164                      }
@@ -1275,11 +1278,11 @@ line level    source
 1217                          state = 3;
 1218                      }
 1219                      else {
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 21  
+
 1220                          if(i2c_completion_status & I2C_MSTAT_ERR_XFER){
 1221                              if(write_counter++ > 3){
 1222                                  //Allow the I2C buss to retry 3 times.  If not, through away this iteration.
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 21  
-
 1223                                  I2C_Stop();
 1224                                  I2C_Start();
 1225                                  write_counter = 0;
@@ -1301,7 +1304,7 @@ line level    source
 1241          
 1242          
 1243          /* [] END OF FILE */
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 22  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 22  
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -1365,7 +1368,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                        MOVX    A,@DPTR
                        MOV     R6,A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 23  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 23  
 
                        INC     DPTR
                        MOVX    A,@DPTR
@@ -1429,7 +1432,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 132
                  R     xJMP    ?C0004
              ?C0003:
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 24  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 24  
 
                                            ; SOURCE LINE # 134
                        CLR     A
@@ -1493,7 +1496,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#max_ppm_freq
                        MOVX    A,@DPTR
                        MOV     R4,A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 25  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 25  
 
                        INC     DPTR
                        MOVX    A,@DPTR
@@ -1557,7 +1560,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        DEC     A
                  R     xJZ     ?C0017
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 26  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 26  
 
                        DEC     A
                  R     xJZ     ?C0024
@@ -1621,7 +1624,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 161
                  E     MOV     DPTR,#E_dll_version
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 27  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 27  
 
                        DEC     A
                  R     xJZ     ?C0012
@@ -1685,7 +1688,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R7,A
                  E     CALL    _?swap32
                  R     MOV     DPTR,#freq_in_hz
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 28  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 28  
 
                  E     CALL    ?C?LSTXDATA
                                            ; SOURCE LINE # 170
@@ -1749,7 +1752,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                        MOVX    A,@DPTR
                        MOV     R6,A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 29  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 29  
 
                        INC     DPTR
                        MOVX    A,@DPTR
@@ -1813,7 +1816,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R1,A
                        INC     DPTR
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 30  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 30  
 
                        MOV     R2,A
                        INC     DPTR
@@ -1877,7 +1880,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R1,A
                        INC     DPTR
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 31  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 31  
 
                        MOV     R2,A
                        INC     DPTR
@@ -1941,7 +1944,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 194
                  R     xJMP    ?C0019
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 32  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 32  
 
                                            ; SOURCE LINE # 195
              ?C0021:
@@ -2005,7 +2008,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R7,A
                  R     MOV     DPTR,#previous_lo_freq
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 33  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 33  
 
                        MOVX    A,@DPTR
                        MOV     R0,A
@@ -2069,7 +2072,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                        ADDC    A,R5
                        MOV     R5,A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 34  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 34  
 
                        CLR     A
                        ADDC    A,R4
@@ -2133,7 +2136,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R7,A
                        MOV     R3,A
                        RLC     A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 35  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 35  
 
                        SUBB    A,ACC
                        MOV     R2,A
@@ -2197,7 +2200,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R7
                        SUBB    A,R3
                        MOV     R7,A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 36  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 36  
 
                        MOV     A,R6
                        SUBB    A,R2
@@ -2261,7 +2264,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R6
                        SUBB    A,R2
                        MOV     R6,A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 37  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 37  
 
                        MOV     A,R5
                        SUBB    A,R1
@@ -2325,7 +2328,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R3,A
                        SETB    C
                  E     CALL    ?C?ULCMP
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 38  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 38  
 
                  R     xJLT    ?C0032
                  R     MOV     DPTR,#E_TX_LO_freq
@@ -2389,7 +2392,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 265
                  R     xJZ     ?C0035
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 39  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 39  
 
                                            ; SOURCE LINE # 267
                        CLR     A
@@ -2453,7 +2456,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 281
                        MOV     R5,#0CH
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 40  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 40  
 
                        MOV     R7,#010H
                  R     CALL    _si5351_write_init
@@ -2517,7 +2520,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R7,#02H
                  R     CALL    _si5351_output_enable
                                            ; SOURCE LINE # 309
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 41  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 41  
 
              ?C0035:
                                            ; SOURCE LINE # 310
@@ -2581,7 +2584,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 556
                                            ; SOURCE LINE # 557
                  R     MOV     DPTR,#reg_val
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 42  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 42  
 
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -2645,7 +2648,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        DEC     A
                  R     xJZ     ?C0046
                        DEC     A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 43  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 43  
 
                  R     xJZ     ?C0047
                        DEC     A
@@ -2709,7 +2712,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 596
                        MOVX    A,@DPTR
                        ORL     A,#02H
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 44  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 44  
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 597
@@ -2773,7 +2776,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     xJNE    A,#01H,?C0053
                                            ; SOURCE LINE # 691
                                            ; SOURCE LINE # 692
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 45  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 45  
 
                        MOV     R5,#080H
                        MOV     R7,#0B1H
@@ -2837,7 +2840,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION _si5351_set_clock_disable (BEGIN)
                                            ; SOURCE LINE # 870
                  R     MOV     DPTR,#dis_state
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 46  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 46  
 
                        MOV     A,R5
                        MOVX    @DPTR,A
@@ -2901,7 +2904,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        SUBB    A,#00H
                  R     xJLT    ?C0060
                        MOV     A,R7
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 47  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 47  
 
                        SETB    C
                        SUBB    A,#03H
@@ -2965,7 +2968,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R7,A
                  R     MOV     DPTR,#clk
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 48  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 48  
 
                        MOVX    A,@DPTR
                        ADD     A,#0FCH
@@ -3029,7 +3032,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 957
                                            ; SOURCE LINE # 958
                        CLR     A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 49  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 49  
 
                        INC     DPTR
                        MOVX    @DPTR,A
@@ -3093,7 +3096,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,R7
                        SWAP    A
                        RRC     A
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 50  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 50  
 
                        ANL     A,#01H
                        MOV     R7,A
@@ -3157,7 +3160,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ?C0065:
                        RET     
              ; FUNCTION _si5351_update_sys_status (END)
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 51  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 51  
 
 
              ; FUNCTION _si5351_update_int_status (BEGIN)
@@ -3221,7 +3224,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        MOV     R3,A
                        INC     DPTR
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 52  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 52  
 
                        MOVX    A,@DPTR
                        MOV     R2,A
@@ -3285,7 +3288,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION _si5351_write_init (BEGIN)
                                            ; SOURCE LINE # 1059
 ;---- Variable 'command_data' assigned to Register 'R5' ----
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 53  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 53  
 
 ;---- Variable 'addr' assigned to Register 'R7' ----
                                            ; SOURCE LINE # 1060
@@ -3349,7 +3352,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
              ; FUNCTION _si5351_read (BEGIN)
                                            ; SOURCE LINE # 1078
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 54  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 54  
 
                  R     MOV     DPTR,#addr
                        MOV     A,R7
@@ -3413,7 +3416,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
              ?C0073:
                                            ; SOURCE LINE # 1088
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 55  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 55  
 
                  E     CALL    I2C_DISPLAY_MasterStatus
                        MOV     A,R7
@@ -3477,7 +3480,7 @@ MODULE INFORMATION:   STATIC OVERLAYABLE
    XDATA SIZE       =    109      60
    PDATA SIZE       =   ----    ----
    DATA SIZE        =   ----    ----
-C51 COMPILER V9.51   SI5351                                                                12/18/2026 16:43:43 PAGE 56  
+C51 COMPILER V9.51   SI5351                                                                12/19/2026 11:15:23 PAGE 56  
 
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----
