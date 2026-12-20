@@ -2746,3 +2746,10 @@ Reading / investigating is fine.
   The Creator post-build copy-release.bat still points to Stew's path; ran copy-release.py by hand.
 - Pi ms-sdr 3.238: "600 first, then 400" step removed (as Windows 3.245). Installed on proficio, zero2
   and mscc-zero2 (32-bit build there); servers were stopped on all three, left stopped. Source on V:.
+- **R12-20-1 (2026-12-20, Ron "cut release"):** WPF 12.20.1 (RIT VFO A only, CW bandwidth sticky),
+  Windows ms-sdr 3.245, Pi mscc 1.0.128 (ms-sdr 3.238; arm64 from proficio /tmp/msbuild, armhf from
+  mscc-zero2 ~/mscc-32b) + Zero both, PSoC 1.246 / 2.163 / 3.253 / 4.254 / 5.161 / 6.246 / 7.254 /
+  8.253. Release notes got an "Outstanding issues" part (Ron): transmit frequency kept during PTT /
+  hang, radio power-cycle loses pitch + transmit frequency. Black Pill 3.32 got into the payload via
+  stage.ps1 again: restored 3.31 + firmware-files.txt. Pi debs file-by-file clean, ClamAV 28212 clean;
+  installer Defender clean (defs 12-20).

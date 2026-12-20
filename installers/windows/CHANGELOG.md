@@ -2,6 +2,23 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-20-1 — 2026-12-20  (WPF 12.20.1; Windows ms-sdr 3.245, recv 3.164 and trans 3.185 unchanged; Pi mscc 1.0.128 with ms-sdr 3.238; PSoC firmware Proficio Legacy 1.246, MKII PTT 3.253, MKII ATU 4.254, Geminus MKII 2.163, Geminus Legacy 5.161, Ultimus Legacy 6.246, Ultimus MKII PTT 8.253, Ultimus MKII ATU 7.254; Black Pill 3.31 and keyer 20261216 unchanged. R12-20-0 skipped so the release number matches the client.)
+
+**Update the radio firmware with this release.** Without it, 400 Hz CW pitch is not set when MSCC starts.
+
+### Fixed
+- **400 Hz CW pitch at start-up.** The firmware started at the 400 Hz index with no pitch set, so 400 Hz alone was never applied and ms-sdr had to send 600 first. The firmware now starts with no pitch index, so the first pitch MSCC sends, 400 Hz too, applies. ms-sdr no longer sends 600 first. All PSoC firmware, Windows and Pi ms-sdr.
+- **RIT works on VFO A only** (client). The RIT button, Clear and the slider are greyed while VFO B is selected and RIT is off there; back on VFO A the RIT setting comes back. In split, RIT moves only the VFO A receive frequency. Before, each VFO had its own RIT in the client but ms-sdr has one, and it was not sent again on a VFO switch.
+- **CW bandwidth not kept over a restart** (client). The starting mode's saved filter settings (CW bandwidth, Lo / Hi cuts) were never loaded, so CW always started at 200 Hz. They are now loaded and sent at connect.
+
+### Tested
+- Ron's radio (Legacy 1.246, Windows): CW pitch, key, PTT, TUN, RIT on VFO A and B, split with the key in CW (quick split), A<>B, restart, Clear, CW bandwidth over a restart. Checked in the logs; the RF frequency was not measured.
+- Not tested on a radio: the other PSoC firmware, the Pi servers.
+
+### Outstanding issues
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+- If the radio is switched off and on while MSCC is running, it loses the CW pitch and transmit frequency. Disconnect and Connect again to send them.
+
 ## R12-18-3 — 2026-12-18  (WPF 12.18.3; Windows ms-sdr 3.244, recv 3.164 and trans 3.185 unchanged; Pi mscc 1.0.127 with ms-sdr 3.237; PSoC firmware Proficio Legacy 1.245, MKII PTT 3.252, MKII ATU 4.253, Geminus MKII 2.162, Geminus Legacy 5.160, Ultimus Legacy 6.245, Ultimus MKII PTT 8.252, Ultimus MKII ATU 7.253; Black Pill 3.31 and keyer 20261216 unchanged)
 
 **Update the radio firmware with this release.** ms-sdr 3.244 / 3.237 needs the new PSoC firmware for RIT, split and transmit.
