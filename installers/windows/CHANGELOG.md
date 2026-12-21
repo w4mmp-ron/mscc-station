@@ -2,6 +2,25 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-21-0 — 2026-12-21  (WPF 12.21.0; everything else unchanged from R12-20-1: Windows ms-sdr 3.245, recv 3.164, trans 3.185; Pi mscc 1.0.128 with ms-sdr 3.238; PSoC firmware Proficio Legacy 1.246, MKII PTT 3.253, MKII ATU 4.254, Geminus MKII 2.163, Geminus Legacy 5.161, Ultimus Legacy 6.246, Ultimus MKII PTT 8.253, Ultimus MKII ATU 7.254; Black Pill 3.31 and keyer 20261216)
+
+Client only. No firmware update needed if you have R12-20-1's.
+
+### Fixed (reported by AF5Z)
+- **CW speed and pitch controls missing at start-up.** When MSCC started in CW, the CW SPEED / CW PITCH controls on the right panel stayed hidden until CW was clicked. They now show at start (FM controls the same).
+- **NR level not kept over a restart.** The server keeps only one NR value (0 = off), so with NR off at closing the level went back to MED. The client now keeps the NR level (LOW / MED / HIGH) itself.
+
+### Changed
+- **External keyer: keyer-only controls greyed.** With "Use external electronic keyer" ticked, the right-panel CW SPEED and HOLD AUTO are greyed too, like SPEED and FARNSWORTH on the CW tab (the external keyer sets the speed). PITCH, HOLD and POTENTIA / QSK stay active; HOLD is set by hand. On a Legacy radio (no built-in keyer) the external keyer box itself is greyed, with a tooltip: it is always on there.
+
+### Tested
+- Ron's radio (Legacy 1.246, Windows): start in CW shows the CW controls; NR HIGH, NR off, restart = HIGH kept; keyer box, CW SPEED and HOLD AUTO greyed, PITCH and HOLD + / - work.
+- AF5Z on air with R12-20-1 (monitor receiver, 14.050 MHz): transmit on frequency at pitch 400 / 600 / 700 / 800, RIT on VFO A, split to VFO B, CW bandwidth and pitch kept over a restart.
+
+### Outstanding issues
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+- If the radio is switched off and on while MSCC is running, it loses the CW pitch and transmit frequency. Disconnect and Connect again to send them.
+
 ## R12-20-1 — 2026-12-20  (WPF 12.20.1; Windows ms-sdr 3.245, recv 3.164 and trans 3.185 unchanged; Pi mscc 1.0.128 with ms-sdr 3.238; PSoC firmware Proficio Legacy 1.246, MKII PTT 3.253, MKII ATU 4.254, Geminus MKII 2.163, Geminus Legacy 5.161, Ultimus Legacy 6.246, Ultimus MKII PTT 8.253, Ultimus MKII ATU 7.254; Black Pill 3.31 and keyer 20261216 unchanged. R12-20-0 skipped so the release number matches the client.)
 
 **Update the radio firmware with this release.** Without it, 400 Hz CW pitch is not set when MSCC starts.

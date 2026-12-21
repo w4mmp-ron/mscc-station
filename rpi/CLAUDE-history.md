@@ -2753,3 +2753,8 @@ Reading / investigating is fine.
   hang, radio power-cycle loses pitch + transmit frequency. Black Pill 3.32 got into the payload via
   stage.ps1 again: restored 3.31 + firmware-files.txt. Pi debs file-by-file clean, ClamAV 28212 clean;
   installer Defender clean (defs 12-20).
+- **R12-21-0 (2026-12-21, Ron "cut release"):** WPF 12.21.0 only (AF5Z: CW speed / pitch controls
+  shown at start in CW, NR level kept in MSCC_Client.ini NR_LEVEL; external keyer greys right-panel
+  CW SPEED + HOLD AUTO, keyer box greyed on Legacy). Windows servers, PSoC, Pi mscc 1.0.128 debs
+  unchanged (reused from R12-20-1). Black Pill 3.32 got into the payload via stage.ps1 again:
+  restored 3.31 + firmware-files.txt. Installer Defender clean (defs 12-21).

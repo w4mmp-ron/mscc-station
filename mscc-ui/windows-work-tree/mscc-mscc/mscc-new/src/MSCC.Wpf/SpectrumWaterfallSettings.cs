@@ -195,6 +195,9 @@ public static class SpectrumWaterfallSettings
     /// <summary>RIT checkbox and offset (Hz), kept across starts; same keys as Avalonia (RIT_ON / RIT_OFFSET).</summary>
     public static bool RitOn { get; set; }
     public static int RitOffsetHz { get; set; }
+    /// <summary>12.21 (AF5Z): last NR level (Low 15 / Med 50 / High 85), kept across starts (NR_LEVEL).
+    /// The server keeps only NR_VALUE (0 = off), so with NR off the level was lost.</summary>
+    public static int NrLevel { get; set; } = 50;
     public static int RemotePlayVolume { get; set; } = 80;
     public static int RemoteMicVolume { get; set; } = 80;
     /// <summary>12.13.5: the local Phones Mic Gain kept aside while Remote holds the server at 100; -1 = none.</summary>
@@ -1117,6 +1120,8 @@ public static class SpectrumWaterfallSettings
                         RitOn = ParseIniBool(line, RitOn);
                     if (LineMatchesKey(line, "RIT_OFFSET"))
                         RitOffsetHz = Math.Clamp(ParseIniInt(line, RitOffsetHz), -500, 500);
+                    if (LineMatchesKey(line, "NR_LEVEL"))
+                        NrLevel = Math.Clamp(ParseIniInt(line, NrLevel), 1, 100);
                     if (LineMatchesKey(line, "REMOTE_PLAY_VOL"))
                         RemotePlayVolume = Math.Clamp(ParseIniInt(line, RemotePlayVolume), 0, 100);
                     if (LineMatchesKey(line, "REMOTE_MIC_VOL"))
@@ -1491,6 +1496,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "REMOTE_LAST_RADE_SETUP", RemoteLastRadeSetup ?? "");
         UpdateOrAdd(lines, "RIT_ON", RitOn ? "1" : "0");
         UpdateOrAdd(lines, "RIT_OFFSET", Math.Clamp(RitOffsetHz, -500, 500).ToString());
+        UpdateOrAdd(lines, "NR_LEVEL", Math.Clamp(NrLevel, 1, 100).ToString());
         UpdateOrAdd(lines, "REMOTE_PLAY_VOL", Math.Clamp(RemotePlayVolume, 0, 100).ToString());
         UpdateOrAdd(lines, "REMOTE_MIC_VOL", Math.Clamp(RemoteMicVolume, 0, 100).ToString());
         UpdateOrAdd(lines, "PHONES_MIC_LOCAL", Math.Clamp(PhonesMicLocal, -1, 100).ToString());

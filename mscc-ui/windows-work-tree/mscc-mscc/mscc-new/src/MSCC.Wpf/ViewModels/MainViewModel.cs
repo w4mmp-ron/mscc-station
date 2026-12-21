@@ -3211,6 +3211,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RadioState.VfoB.RitOn = false;
         RadioState.VfoB.RitOffsetHz = 0;
 
+        // 12.21 (AF5Z): NR level kept across starts (client NR_LEVEL). Set before connect, so nothing
+        // is sent; a server report with NR on still wins (ApplyNrValueFromServer).
+#pragma warning disable MVVMTK0034
+        _nrLevel = Math.Clamp(SpectrumWaterfallSettings.NrLevel, 1, 100);
+#pragma warning restore MVVMTK0034
+
         // External electronic keyer / legacy (sticky client + mscc.ini PROFICIO-MKII)
         _externalElectronicKeyer = SpectrumWaterfallSettings.ExternalElectronicKeyer;
         // Local 0/1 + Remote checkbox (never persist 2/3 as radio boot mode)
@@ -6269,8 +6275,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // CwHold is the radio's value in 10 ms units (one byte, 0-255; pill floor 50 ms).
     // The CW tab shows CwHoldMs = real milliseconds; +/- step 50 ms (Ron 2026-11-26).
     // +/- land on whole 50 ms steps (5 units) even from an odd value such as AUTO's 660 ms
-    [RelayCommand] private void IncCwHold() { if (!CwHoldAuto) CwHold = Math.Clamp((CwHold / 5 + 1) * 5, 5, 255); }
-    [RelayCommand] private void DecCwHold() { if (!CwHoldAuto) CwHold = Math.Clamp(((CwHold + 4) / 5 - 1) * 5, 5, 255); }
+    // 12.21 (Ron): HOLD AUTO is grayed with the external keyer (it follows SPEED / FARNSWORTH,
+    // which the external keyer sets), so HOLD is set by hand then even if AUTO stays ticked.
+    private bool CwHoldAutoActive => CwHoldAuto && !ExternalElectronicKeyer;
+    [RelayCommand] private void IncCwHold() { if (!CwHoldAutoActive) CwHold = Math.Clamp((CwHold / 5 + 1) * 5, 5, 255); }
+    [RelayCommand] private void DecCwHold() { if (!CwHoldAutoActive) CwHold = Math.Clamp(((CwHold + 4) / 5 - 1) * 5, 5, 255); }
     public int CwHoldMs => CwHold * 10;
 
     // Mode push button (legacy cycle): LSB → USB → DIG-U → CW → AM → LSB…
@@ -7081,6 +7090,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // While NR is on, live-update level via same 0xA3 opcode
         if (!_suppressNrCommand && NrOn)
             _ = _radioService.SetNrLevelAsync(value);
+        // 12.21 (AF5Z): remember the level, so it survives a restart with NR off
+        if (value > 0 && SpectrumWaterfallSettings.NrLevel != value)
+        {
+            SpectrumWaterfallSettings.NrLevel = value;
+            try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort sticky */ }
+        }
         MonitorTextBoxText(
             $" NrLevel set: {value}{(_suppressNrCommand ? " (from server)" : (NrOn ? " (sent 0xA3)" : " (NR off, not sent)"))}");
     }
@@ -7317,12 +7332,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// MKII (2, 3, 4, 7, 8): built-in keyer once, on a new install (KEYER_TYPE_SET missing); after that the
     /// user's choice is kept. A change goes through OnExternalElectronicKeyerChanged (restart prompt).
     /// </summary>
+    // 12.21 (Ron): a Legacy radio has no built-in keyer, so the external keyer box is always ticked
+    // (forced again at every connect). Grayed then, so it no longer offers a change that can't stick.
+    private bool _keyerLockedLegacy;
+    public bool ExternalKeyerEditable => !_keyerLockedLegacy;
+    public string ExternalKeyerToolTip => _keyerLockedLegacy
+        ? "Legacy radios have no built-in keyer: the external keyer is always used."
+        : "Check if you use an external keyer or a Legacy radio. Grays the built-in keyer controls (HOLD still works). Servers must restart to apply.";
+
     public void ApplyKeyerTypeFromFirmware(int major)
     {
         bool legacy = major is 1 or 5 or 6;
         bool mkii = major is 2 or 3 or 4 or 7 or 8;
         if (!legacy && !mkii)
             return;
+        if (_keyerLockedLegacy != legacy)
+        {
+            _keyerLockedLegacy = legacy;
+            OnPropertyChanged(nameof(ExternalKeyerEditable));
+            OnPropertyChanged(nameof(ExternalKeyerToolTip));
+        }
         if (!IsLocalBackendOwner)
         {
             if (legacy && !ExternalElectronicKeyer)
@@ -7474,6 +7503,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SpectrumWaterfallSettings.Save();
         OnPropertyChanged(nameof(PicKeyerControlsEnabled));
         OnPropertyChanged(nameof(KeyerMemPanelEnabled));
+        ApplyAutoCwHold();   // 12.21: back on the built-in keyer, a ticked AUTO sets the hold again
 
         // Host mscc.ini on this PC only when we own local backends (Launch Servers + loopback).
         // Remote radio PC uses Start-MsccServers.bat / mscc-init for its own mscc.ini.
@@ -7674,7 +7704,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>AUTO: hold = halfway between letter gap and word gap (10 ms radio units).</summary>
     private void ApplyAutoCwHold()
     {
-        if (!CwHoldAuto) return;
+        if (!CwHoldAutoActive) return;
         var (letter, word) = KeyerGapsMs(CwSpeed, CwMemTextWpm);
         int units = Math.Clamp((int)Math.Round((letter + word) / 2.0 / 10.0), 5, 255);
         if (units != CwHold)
@@ -8569,6 +8599,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _deferUsbModeReport = false;
             RadioState.ActiveVfo.Mode = parsed;
             OnPropertyChanged(nameof(ActiveMode));
+            // 12.21 (AF5Z): start-up in CW showed no CW speed / pitch panel until CW was clicked:
+            // the panel binds IsCwMode, which only the ActiveMode setter raised. FM panel the same.
+            OnPropertyChanged(nameof(IsCwMode));
+            OnPropertyChanged(nameof(IsFmMode));
             NotifyMainOperatePower();
             // 12.20 (Ron: CW bandwidth not sticky): the start-up mode never loaded its saved
             // filter profile (CW bandwidth, Lo/Hi cuts), so the constructor defaults (CW 200 Hz)
