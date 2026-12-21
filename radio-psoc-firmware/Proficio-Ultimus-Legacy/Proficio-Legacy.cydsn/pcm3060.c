@@ -45,7 +45,11 @@ static volatile uint8 car_active = CAR_NONE;   // copy the DMA plays, or CAR_NON
 static uint8 car_fill = 0;                      // copy being written
 static uint8 car_got = 0;                       // pieces received, one bit each
 static uint8 car_pending = 0;                   // last piece in: activate at the status read
+static volatile uint8 car_ready = 0;            // status read seen: main loop swaps + activates
 static uint8 car_applied = CAR_NONE;           // what the DMA TDs point at now (main loop)
+#define CAR_SWAP_CHUNK 32u                      // 1.248: bytes swapped per main loop pass (multiple of 4)
+static uint16 car_pos = 0;                      // 1.248: swap progress in the ready block (main loop)
+static volatile uint8 car_restart = 0;          // 1.248: ISR (clear / new block): start the swap from 0
 
 void DmaRxInit() {
     uint8 i;
@@ -161,10 +165,15 @@ void PCM3060_SetTxBufAddressDefault()
 /* USB (OUT setup): buffer for piece n of a new block, 0 = refused. */
 uint8* PCM3060_CarPiece(uint8 n) {
     if (n >= CW_CARRIER_PIECES) return 0;
+    if (car_ready) return 0;                        // main loop still swapping the last block
+    if (TX_Request || E_PTT || E_key_down) return 0; // 1.247: no new sample while transmitting (key-down covers the hang); trans resends
     if (n == 0) {
         car_got = 0;
         car_pending = 0;
+        car_restart = 1;
         car_fill = (car_active == 0) ? 1 : 0;
+    } else if (car_fill == car_active) {
+        return 0;                                   // no piece 0 first: never write the playing copy
     }
     car_got |= (uint8)(1u << n);
     if (n == CW_CARRIER_PIECES - 1 && car_got == (uint8)((1u << CW_CARRIER_PIECES) - 1u)) {
@@ -177,19 +186,45 @@ void PCM3060_CarClear(void) {
     car_active = CAR_NONE;
     car_got = 0;
     car_pending = 0;
+    car_ready = 0;
+    car_restart = 1;
 }
 
-/* USB (IN): status byte; a finished block goes active here. The bytes are put in the order the
- * USB DMA would have stored them (Audio_USB_ReadOutEP: 2- or 4-byte swap, Audio_IQ_Channels). */
+/* USB (IN): status byte. A finished block is only flagged here (the data stage is over by now);
+ * the main loop swaps it and makes it active (ISRs only set variables). Bit 1 counts a flagged
+ * block as active: ms-sdr reads it right after the last piece. */
 uint8 PCM3060_CarStatus(void) {
-    uint16 i;
-    uint8 a, b;
-    volatile uint8 *p;
     if (car_pending) {
         car_pending = 0;
         car_got = 0;
+        car_ready = 1;
+    }
+    return (uint8)(0x01u | ((car_active != CAR_NONE || car_ready) ? 0x02u : 0x00u));
+}
+
+/* Main loop: put a flagged block in the order the USB DMA would have stored it
+ * (Audio_USB_ReadOutEP: 2- or 4-byte swap, Audio_IQ_Channels), then make it active. Pieces are
+ * refused while car_ready is set, so nothing writes the block during the swap.
+ * 1.248: CAR_SWAP_CHUNK bytes per pass (state machine), not all 384 at once: the whole swap held
+ * the main loop ~1.5 ms, Audio_Main / Sync_Main missed USB frames -> short spike in receive at
+ * every new block (every CW power slider move). */
+static void car_swap(void) {
+    uint16 i, end;
+    uint8 a, b, s;
+    volatile uint8 *p;
+    s = CyEnterCriticalSection();
+    if (car_restart) {                               // cleared or a new block since the last pass
+        car_restart = 0;
+        car_pos = 0;
+    }
+    CyExitCriticalSection(s);
+    if (!car_ready) return;
+    if (TX_Request || E_PTT || E_key_down) return;  // 1.247: waits for receive; the playing sample never changes mid-transmission
+    if (car_pos < I2S_BUF_SIZE) {
         p = CwCar[car_fill];
-        for (i = 0; i < I2S_BUF_SIZE; i += 4) {
+        end = car_pos + CAR_SWAP_CHUNK;
+        if (end > I2S_BUF_SIZE) end = I2S_BUF_SIZE;
+        for (i = car_pos; i < end; i += 4) {
             if (Audio_IQ_Channels & 0x02) {          // 2-byte swap: a1 a0 b1 b0
                 a = p[i]; p[i] = p[i + 1]; p[i + 1] = a;
                 a = p[i + 2]; p[i + 2] = p[i + 3]; p[i + 3] = a;
@@ -199,16 +234,25 @@ uint8 PCM3060_CarStatus(void) {
                 p[i + 2] = b; p[i + 3] = a;
             }
         }
-        car_active = car_fill;                       // one byte: the main loop sees old or new
+        car_pos = end;
+        return;                                      // next chunk on the next pass
     }
-    return (uint8)(0x01u | ((car_active != CAR_NONE) ? 0x02u : 0x00u));
+    s = CyEnterCriticalSection();                    // a clear (0xFF) during the swap wins
+    if (car_ready && !car_restart) {                 // 1.248: not if a clear / new block came in meanwhile
+        car_active = car_fill;
+        car_ready = 0;
+        car_pos = 0;
+    }
+    CyExitCriticalSection(s);
 }
 
 /* Main loop: point the three transmit buffer TDs at the stored block in CW, back at the USB
  * buffers otherwise (same TD field as PCM3060_SetTxBufAddress). */
 void PCM3060_CarMain(void) {
-    uint8 want = (E_host_mode == 'C') ? car_active : CAR_NONE;
+    uint8 want;
     uint8 i;
+    car_swap();
+    want = (E_host_mode == 'C') ? car_active : CAR_NONE;
     if (want == car_applied) return;
     for (i = 0; i < USB_AUDIO_BUFS; i++) {
         CY_SET_REG16((reg16*)&CY_DMA_TDMEM_STRUCT_PTR[TxI2S_Buff_TD[i]].TD1[0u],

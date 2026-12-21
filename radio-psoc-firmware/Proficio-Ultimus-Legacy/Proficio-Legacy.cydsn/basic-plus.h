@@ -45,7 +45,9 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 1
 #endif
-#define FIRMWARE_VERSION_MINOR 246   // 1.246 / Ultimus 6.246 (2026-12-19, AF5Z): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
+#define FIRMWARE_VERSION_MINOR 248   // 1.248 / Ultimus 6.248 (2026-12-21, cw-carrier): carrier block swapped 32 bytes per main loop pass, not all at once (main loop held ~1.5 ms -> short receive spike at every CW power change) (pcm3060.c)
+//was: FIRMWARE_VERSION_MINOR 247   // 1.247 / Ultimus 6.247 (2026-12-21, cw-carrier): stored CW carrier block swapped + activated in the main loop, not in the USB interrupt; pieces refused while a swap is waiting; no new sample while transmitting (pcm3060.c)
+//was: FIRMWARE_VERSION_MINOR 246   // 1.246 / Ultimus 6.246 (2026-12-19, AF5Z): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
 //was: FIRMWARE_VERSION_MINOR 245   // 1.245 / Ultimus 6.245 (2026-12-18, AF5Z): = 1.244 without the stored CW carrier change (separate project, Ron)
 //was: FIRMWARE_VERSION_MINOR 244   // 1.244 / Ultimus 6.244 (2026-12-18, AF5Z): receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split)
 //was: FIRMWARE_VERSION_MINOR 243   // 1.243 / Ultimus 6.243 (2026-12-18, AF5Z): DAC mute write checked + retried (pcm3060.c, cw.c)
