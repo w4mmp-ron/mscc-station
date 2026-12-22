@@ -21,5 +21,4 @@ The server tests use the Pi sources; the Windows servers are only compiled.
 
     wsl -d Debian -- /tmp/mscc-core-tests/test_recv_chain play /mnt/c/path/iq.wav USB /mnt/c/path/audio.wav
 
-(modes AM LSB USB CW FM). `run-server-tests.sh -v` lists every check. Lines marked `open` are known
-findings in `REVIEW.md` that are not fixed.
+(modes AM LSB USB CW FM). `run-server-tests.sh -v` lists every check.

@@ -23,7 +23,7 @@ Paths used below:
 
 ## Status, 2026-12-22 (Phase 2, first batch)
 
-Fixed, one commit each, Pi and Windows: **C1, H1, H2, H5, H6, M1, M8, M9**. Everything else is open.
+Fixed, one commit each, Pi and Windows: **C1, H1, H2, H5, H6, M1, M8, M9, N1**. Everything else is open.
 Line numbers below are for the code before the fixes.
 
 Tested with `tests/run-tests.ps1` (simulated radio). The Windows servers are only compiled there, and nothing has been tried on a real radio or Pi yet.
@@ -251,7 +251,7 @@ Suggested order: B1-B4 with their fixes, then B5 and B7, then the rest as they a
 
 ## Found while testing
 
-### N1. FM is distorted when tuned exactly on frequency (both) - medium, open
+### N1. FM is distorted when tuned exactly on frequency (both) - medium - FIXED (d1e29810)
 
 The FM filter starts at 50 Hz (`recv/dsputils.c`, `setFilterOffsets`, "real wsfirBP needs 0<fc1"), so it cuts a narrow gap at 0 Hz, exactly where the carrier of an on-frequency FM station is. In the receive-chain test a 1 kHz tone has -30 dB of distortion on frequency and -88 dB at 300 Hz off, and speech pauses have about 6 times more hiss. AM had the same problem and was fixed with a low-pass filter (`sdrcore.c`, `initDSP`); FM could use the same.
 
