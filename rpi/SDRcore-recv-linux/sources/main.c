@@ -100,6 +100,9 @@ char* My_getenv(char* myenv)
 
 //int main(void);
 
+#include "audio_recover.h"      /* H7 */
+int cw_carrier_rx_stopped(void);
+
 static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         unsigned long framesPerBuffer,
         const PaStreamCallbackTimeInfo* timeInfo,
@@ -409,6 +412,7 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         void *userData) {
     SAMPLE *out = (SAMPLE*) outputBuffer;
     unsigned int i;
+    audio_ticks++;
     (void) timeInfo;
     (void) statusFlags;
     (void) userData;
@@ -433,6 +437,7 @@ static int sdrIqOnlyCallback(const void *inputBuffer, void *outputBuffer,
         PaStreamCallbackFlags statusFlags,
         void *userData) {
     static SAMPLE tmp[4096 * 2];
+    audio_ticks++;
     (void)outputBuffer;
     (void)timeInfo;
     (void)statusFlags;
@@ -500,15 +505,20 @@ void Audio_Device_Error(PaError err) {
     exit(1);
 }
 
+static int g_stream_started = FALSE;
+static int g_stream_dead = FALSE;       /* H7: the device may be gone, do not wait for it */
+
 static void manage_stream_close_all(void)
 {
+    PaError (*stop)(PaStream *) = g_stream_dead ? Pa_AbortStream : Pa_StopStream;
+
     if (stream != NULL) {
-        Pa_StopStream(stream);
+        stop(stream);
         Pa_CloseStream(stream);
         stream = NULL;
     }
     if (stream_out != NULL) {
-        Pa_StopStream(stream_out);
+        stop(stream_out);
         Pa_CloseStream(stream_out);
         stream_out = NULL;
     }
@@ -519,12 +529,83 @@ static void manage_stream_close_all(void)
 
 static int manage_stream_locked(int start_stop, int device, int channels);
 
+/* H7: radio I/Q without a speaker: receive, spectrum and remote audio go on. */
+static int open_iq_only(void) {
+    PaStreamParameters in_only = inputParameters;
+    const PaDeviceInfo *idi = Pa_GetDeviceInfo(inputParameters.device);
+    PaError err;
+
+    if (idi == NULL)
+        return paInvalidDevice;
+    in_only.suggestedLatency = idi->defaultLowInputLatency;
+    in_only.hostApiSpecificStreamInfo = NULL;
+    err = Pa_OpenStream(&stream, &in_only, NULL, (double)mystate.samplerate, mystate.frames, 0, sdrIqOnlyCallback, NULL);
+    if (err != paNoError)
+        stream = NULL;
+    else if ((err = Pa_StartStream(stream)) != paNoError)
+        manage_stream_close_all();
+    else
+        g_stream_started = TRUE;
+    print_time();
+    fprintf(G_fp_logfile, "[%d] manage_stream. radio I/Q without speaker: %s\n", line_number++,
+            err == paNoError ? "OK" : Pa_GetErrorText(err));
+    return err;
+}
+
+static int audio_open(int device, int channels) {
+    return device < 0 ? open_iq_only() : manage_stream_locked(TRUE, device, channels);
+}
+static void audio_close(void) {
+    g_stream_dead = TRUE;
+    manage_stream_close_all();
+    g_stream_dead = FALSE;
+    g_stream_started = FALSE;
+}
+static int audio_active(void) {
+    return Pa_IsStreamActive(stream) == 1 && (stream_out == NULL || Pa_IsStreamActive(stream_out) == 1);
+}
+static int audio_is_open(void) {
+    return stream != NULL;
+}
+static int audio_transmitting(void) {
+    return G_tx_mode != 0;
+}
+static const audio_core g_audio_core = {
+    "SPEAKER", audio_open, audio_close, audio_active, audio_is_open, cw_carrier_rx_stopped, audio_transmitting, 0
+};
+
+void Audio_watchdog(void) {
+    static int tracked = FALSE;
+    int i;
+
+    pthread_mutex_lock(&g_stream_lock);
+    if (!tracked) {
+        tracked = TRUE;
+        audio_track(&inputParameters.device);
+        for (i = 0; i < MAX_OUTPUT_DEVICES && i < num_output_devices_found; i++)
+            audio_track(&G_output_devices[i].device_index);
+        for (i = 0; i < MAX_OUTPUT_DEVICES && i < num_digital_output_devices_found; i++)
+            audio_track(&G_digital_output_devices[i].device_index);
+    }
+    audio_watch(&g_audio_core);
+    pthread_mutex_unlock(&g_stream_lock);
+}
+
 /* cw-carrier 3.190: every stream open / close holds g_stream_lock (CW_Carrier_RX_thread
  * stops / starts the same receive stream during transmit). */
 int manage_stream(int start_stop, int device, int channels) {
     int status;
+    int rescans = audio_rescans;
     pthread_mutex_lock(&g_stream_lock);
-    status = manage_stream_locked(start_stop, device, channels);
+    if (rescans != audio_rescans)
+        device = audio_remap(device);
+    if (start_stop == TRUE && g_stream_started == FALSE) {
+        status = audio_start(&g_audio_core, device, channels);
+    } else {
+        status = manage_stream_locked(start_stop, device, channels);
+        if (start_stop != TRUE)
+            audio_stopped();
+    }
     pthread_mutex_unlock(&g_stream_lock);
     return status;
 }
@@ -532,7 +613,6 @@ int manage_stream(int start_stop, int device, int channels) {
 static int manage_stream_locked(int start_stop, int device, int channels) {
     PaError err = 0;
     int status = 0;
-    static int started = FALSE;
     double iq_rate = (double)mystate.samplerate;
 
     if (channels < 1)
@@ -544,7 +624,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
         channels = 2;
     }
     if (start_stop == TRUE) {
-        if (started == FALSE) {
+        if (g_stream_started == FALSE) {
             const PaDeviceInfo *odi = Pa_GetDeviceInfo((PaDeviceIndex)device);
             const PaDeviceInfo *idi = Pa_GetDeviceInfo(inputParameters.device);
             const PaHostApiInfo *in_api = NULL;
@@ -747,7 +827,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
             }
         }
         if (err == paNoError) {
-            started = TRUE;
+            g_stream_started = TRUE;
             g_play_is_digital = 0;
             if (G_digital_output_device_index != NO_OUTPUT_DEVICE &&
                 device == G_digital_output_devices[G_digital_output_device_index].device_index)
@@ -758,7 +838,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                 line_number++, g_play_is_digital);
         }
     } else {
-        if (started == TRUE) {
+        if (g_stream_started == TRUE) {
             print_time();
             fprintf(G_fp_logfile, "[%d] Main Thread. manage_stream. STARTED.  Device: %d, Channels %d\n",
                 line_number++, device, channels);
@@ -769,12 +849,12 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                 line_number++, device, channels, g_split_streams, g_play_rate,
                 g_play_resampler != NULL ? 1 : 0);
             manage_stream_close_all();
-            started = FALSE;
+            g_stream_started = FALSE;
             Sleep(80); /* settle before reopen */
         } else {
             print_time();
             fprintf(G_fp_logfile, "[%d] Main Thread. manage_stream. start_stop: %d, started: %d\n",
-                    line_number++, start_stop, started);
+                    line_number++, start_stop, g_stream_started);
             err = 0;
         }
     }
@@ -1237,8 +1317,10 @@ int main(int argc, char **argv) {
         }
     }
 
-    while (G_all_threads_run) {
+    for (j = 0; G_all_threads_run; j++) {
         Sleep(100);
+        if (j % 5 == 4)
+            Audio_watchdog();
     }
     remote_phones_shutdown();
     manage_stream_close_all();

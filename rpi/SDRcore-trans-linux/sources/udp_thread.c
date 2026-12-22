@@ -1646,6 +1646,20 @@ void Core_Send_Message(const char *text, int now) {
     pthread_mutex_unlock(&core_msg_lock);
 }
 
+/* Something that changed just now (H7: audio device lost / back): sent every time, not kept for later. */
+void Core_Send_Notice(const char *text) {
+    char line[CORE_MSG_LEN];
+
+    snprintf(line, sizeof (line), "SDRcore-trans: %s", text);
+    print_time();
+    fprintf(G_fp_logfile, "[%d] Core_Send_Notice. %s\n", line_number++, line);
+    fflush(G_fp_logfile);
+    pthread_mutex_lock(&core_msg_lock);
+    if (si_ms_sdr.sin_port != 0 && G_keep_alive > 0)
+        core_message_send(line);
+    pthread_mutex_unlock(&core_msg_lock);
+}
+
 void Core_Message_Flush(void) {
     int i;
 

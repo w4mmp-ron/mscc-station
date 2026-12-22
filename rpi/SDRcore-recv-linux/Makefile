@@ -70,6 +70,7 @@ RESAMPLER_SRCS = \
 
 SRCS = \
 	sources/platform_linux.c \
+	sources/audio_recover.c \
 	sources/blanker.c \
 	sources/dsputils.c \
 	sources/filter.c \

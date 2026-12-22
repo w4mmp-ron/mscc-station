@@ -193,6 +193,11 @@ static int want_stream(uint32_t now) {
     return (now - g_tx_off_ms) < CWC_TAIL_MS;
 }
 
+/* 1 = the I/Q stream may be stopped by this thread, so standing still is no lost device (H7) */
+int cw_carrier_stream_stopped(void) {
+    return g_cwc_enabled && !want_stream(now_ms());
+}
+
 /* Own thread, every 10 ms. */
 void *CW_Carrier_thread(void *arg) {
     int was_active = -1;
