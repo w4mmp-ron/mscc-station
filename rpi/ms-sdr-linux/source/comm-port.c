@@ -1,6 +1,7 @@
 ﻿#define _CRT_SECURE_NO_WARNINGS 1
 #define __USE_MISC 1
 #include "extern.h"
+#include "safe_file.h"
 #include "usbavrcmd.h"
 #include "version.h"
 
@@ -205,7 +206,7 @@ extern const char *homedir;
         fprintf(G_fp_logfile, "[%d] update_comm_port_ini -> Default Path: %s\n", line_number++, homedir);
         strcpy(file_name, homedir);
         strcat(file_name, "/comm-port.ini");
-        fp_Comm_port_ini = fopen(file_name, "w");
+        fp_Comm_port_ini = Safe_open(file_name);
         if (fp_Comm_port_ini != NULL) {
             fprintf(fp_Comm_port_ini, "COMM_PORT_NAME=%s,COMM_PORT_INDEX=%d,BAUD_RATE_INDEX=%d,PARITY_INDEX=%d,DATA_BITS_INDEX=%d,STOP_BITS_INDEX=%d,PIN=%d;\n",
                     G_comm_port, comm_name_index, baud_rate_index, parity_index, data_bit_index, stop_bit_index, G_pins);
@@ -216,7 +217,7 @@ extern const char *homedir;
         }
         print_time(0);
         fprintf(G_fp_logfile, "[%d] update_comm_port_ini -> Finished\n", line_number++);
-        fclose(fp_Comm_port_ini);
+        Safe_close(fp_Comm_port_ini, file_name);
     }
     return 1;
 }*/
@@ -1201,7 +1202,7 @@ create_default_ini:
             print_time(0);
             fprintf(G_fp_logfile, "[%d] Start_Serial_Port. No/invalid ini — writing default and opening\n",
                 line_number++);
-            fp_Comm_port_ini = fopen(file_name, "w");
+            fp_Comm_port_ini = Safe_open(file_name);
             if (fp_Comm_port_ini != NULL) {
 #if defined(__linux__) || defined(__APPLE__)
                 /* PTY Kenwood CAT — digital apps open $HOME/ms-sdr-cat */
@@ -1213,7 +1214,7 @@ create_default_ini:
                     "COMM_PORT_NAME=COM0,COMM_PORT_INDEX=0,BAUD_RATE_INDEX=3,PARITY_INDEX=0,DATA_BITS_INDEX=1,STOP_BITS_INDEX=0,PIN=0;\n");
                 strcpy(G_comm_port, "COM0");
 #endif
-                fclose(fp_Comm_port_ini);
+                Safe_close(fp_Comm_port_ini, file_name);
                 print_time(0);
                 fprintf(G_fp_logfile, "[%d] Start_Serial_Port. Created %s port=%s\n",
                     line_number++, file_name, G_comm_port);

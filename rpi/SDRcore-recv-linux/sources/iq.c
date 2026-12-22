@@ -1,4 +1,5 @@
 #include "extern.h"
+#include "safe_file.h"
 #include "iq.h"
 
 #define MAX_IMAGE_ELEMENT 50
@@ -148,14 +149,14 @@ int create_iq_ini_file(int force) {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] create_iq_ini_file. Creating %s \n",
                 line_number++, l_path);
-        IQ_update = fopen(l_path, "w");
+        IQ_update = Safe_open(l_path);
         if (IQ_update != NULL) {
             for (band = 0; band < 12; band++) {
                 fprintf(IQ_update, "RECORD=%d,BAND=%d,IQ_OFFSET=%d\n",
                         band, band, iq_defaults_PCB[band]);
             }
             fflush(IQ_update);
-            fclose(IQ_update);
+            Safe_close(IQ_update, l_path);
             status = 1;
         } else {
             print_time(0);
@@ -183,14 +184,14 @@ int IQ_Set_All_Band(int iq_value) {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] IQ_Set_All_Band. Creating %s \n",
             line_number++, l_path);
-        IQ_update = fopen(l_path, "w");
+        IQ_update = Safe_open(l_path);
         if (IQ_update != NULL) {
             for (band = 0; band < 12; band++) {
                 fprintf(IQ_update, "RECORD=%d,BAND=%d,IQ_OFFSET=%d\n",
                     band, band, iq_value);
             }
             fflush(IQ_update);
-            fclose(IQ_update);
+            Safe_close(IQ_update, l_path);
             status = 1;
         }
         else {
@@ -266,7 +267,7 @@ int update_iq_ini_file() {
         strcpy(l_path, homedir);
         //strcat(l_path, "/.local/share/mscc");
         strcat(l_path, "/recv-iq.ini");
-        IQ_update = fopen(l_path, "w");
+        IQ_update = Safe_open(l_path);
         if (IQ_update != NULL) {
             for (band = 0; band < 12; band++) {
                 fprintf(IQ_update, "RECORD=%d,BAND=%d,IQ_OFFSET=%d\n", G_iq_stack[band].record, G_iq_stack[band].band,
@@ -276,7 +277,7 @@ int update_iq_ini_file() {
                         G_iq_stack[band].record, G_iq_stack[band].band, G_iq_stack[band].iq_offset);
             }
             fflush(IQ_update);
-            fclose(IQ_update);
+            Safe_close(IQ_update, l_path);
             status = 1;
             print_time(0);
             fprintf(G_fp_logfile, "[%d] update_iq_ini_file. Finished \n", line_number++);

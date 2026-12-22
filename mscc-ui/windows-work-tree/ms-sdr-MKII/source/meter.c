@@ -41,6 +41,7 @@
 //#include "i2cbusses.h"
 #include "util.h"
 #include "extern.h"
+#include "safe_file.h"
 #include "usbavrcmd.h"
 #include "mcp3422.h"
 #include "typedefs.h"
@@ -481,11 +482,11 @@ int meter_update_init_file() {
         strcat(file_name, "/meter.ini");
         print_time(0);
         fprintf(G_fp_logfile, "[%d] meter_update_init_file. Filename: %s\n", line_number++, file_name);
-        meter_ini = fopen(file_name, "w");
+        meter_ini = Safe_open(file_name);
         if (meter_ini != NULL) {
             fprintf(meter_ini, "FORWARD=%f\n", F_Volts_Cal);
             fprintf(meter_ini, "REVERSE=%f\n", R_Volts_Cal);
-            fclose(meter_ini);
+            Safe_close(meter_ini, file_name);
         } else {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] meter_update_init_file . FAILED.\n", line_number++);

@@ -7,6 +7,7 @@
 #include "usbavrcmd.h"
 //#include "SRDLL.h"
 #include "extern.h"
+#include "safe_file.h"
 #include "startup.h"
 #include "version.h"
 
@@ -77,12 +78,12 @@ int Update_Startup(uint32_t freq, char mode) {
     if ((homedir = My_getenv("HOME")) != NULL) {
         strcpy(file_name, homedir);
         strcat(file_name,"/startup.ini");
-        Startup_ini = fopen(file_name, "w");
+        Startup_ini = Safe_open(file_name);
         if (Startup_ini != NULL) {
             fprintf(Startup_ini, "FREQUENCY=%d;\n", freq);
             fprintf(Startup_ini, "MODE=%c;\n", mode);
             fflush(Startup_ini);
-            fclose(Startup_ini);
+            Safe_close(Startup_ini, file_name);
         }
     }
     print_time(0);

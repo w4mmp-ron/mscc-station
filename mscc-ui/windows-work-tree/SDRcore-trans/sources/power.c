@@ -1,4 +1,5 @@
 #include "extern.h"
+#include "safe_file.h"
 
 
 //These routines manage the Transceiver User and Calibration values (power.ini and power_cal.ini)
@@ -269,10 +270,10 @@ int Update_Proficio_User_Power_ini() {
             fprintf(G_fp_logfile, "[%d] Update_Proficio_User_Power_ini. Unchanged, not written\n", line_number++);
             return 1;
         }
-        fp_Power_ini = fopen(l_path, "w");
+        fp_Power_ini = Safe_open(l_path);
         if (fp_Power_ini != NULL) {
             fputs(text, fp_Power_ini);
-            fclose(fp_Power_ini);
+            Safe_close(fp_Power_ini, l_path);
         } else {
             print_time();
             fprintf(G_fp_logfile, "[%d] Update_Proficio_User_Power_ini. Open file failed\n", line_number++);

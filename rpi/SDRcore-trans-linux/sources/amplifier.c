@@ -1,4 +1,5 @@
 #include "extern.h"
+#include "safe_file.h"
 #define VERSION 1
 
 int amplifier_calibration_PCB_0[] = {-99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99};
@@ -25,13 +26,13 @@ int Create_amplifier_calibration_file(int force) {
                 print_time();
                 fprintf(G_fp_logfile, "[%d] Create_amplifier_calibration_file. amplifier_cal.ini not found. Creating amplifier_cal.ini \n",
                         line_number++);
-                Amp_Calibration_create = fopen(l_path, "w");
+                Amp_Calibration_create = Safe_open(l_path);
                 if (Amp_Calibration_create != NULL) {
                     for (band = 0; band < 12; band++) {
                         fprintf(Amp_Calibration_create, "RECORD=%d,BAND=%d,POWER_LEVEL=%d\n", band, band,
                                 amplifier_calibration_PCB_0[band]);
                     }
-                    fclose(Amp_Calibration_create);
+                    Safe_close(Amp_Calibration_create, l_path);
                     status = 1;
                 } else {
                     print_time();
@@ -49,7 +50,7 @@ int Create_amplifier_calibration_file(int force) {
             print_time();
             fprintf(G_fp_logfile, "[%d] Create_amplifier_calibration_file. Force:%d. Creating amplifier_cal.ini\n",
                     line_number++, force);
-            Amp_Calibration_create = fopen(l_path, "w");
+            Amp_Calibration_create = Safe_open(l_path);
             if (Amp_Calibration_create != NULL) {
                 for (band = 0; band < 12; band++) {
                     fprintf(Amp_Calibration_create, "RECORD=%d,BAND=%d,POWER_LEVEL=%d\n", band, band,
@@ -58,7 +59,7 @@ int Create_amplifier_calibration_file(int force) {
                     fprintf(G_fp_logfile, "RECORD=%d,BAND=%d,POWER_LEVEL=%d\n", band, band,
                             amplifier_calibration_PCB_0[band]);
                 }
-                fclose(Amp_Calibration_create);
+                Safe_close(Amp_Calibration_create, l_path);
                 status = 1;
             } else {
                 print_time();

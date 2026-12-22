@@ -5,6 +5,7 @@
 #include "usbavrcmd.h"
 //#include "SRDLL.h"
 #include "extern.h"
+#include "safe_file.h"
 #include "factory_seed.h"
 #include "version.h"
 #ifdef _WIN32
@@ -2574,7 +2575,7 @@ int Update_CW_ini() {
 
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Update_CW_ini. File: %s\n", LINE_COUNT, file_name);
-        fp_cw_ini = fopen(file_name, "w");
+        fp_cw_ini = Safe_open(file_name);
         if (fp_cw_ini != NULL) {
             rewind(fp_cw_ini);
             fprintf(fp_cw_ini, "CW_Keyer_Installed=%d;\n", cw_record.keyer_Installed);
@@ -2593,7 +2594,7 @@ int Update_CW_ini() {
             fprintf(fp_cw_ini, "CW_Semi_Control=%d;\n", 0);
             fprintf(fp_cw_ini, "CW_Side_Tone_Volume=%d;\n", 0);
             fflush(fp_cw_ini);
-            fclose(fp_cw_ini);
+            Safe_close(fp_cw_ini, file_name);
             print_time(0);
             fprintf(G_fp_logfile, "[%d] Update_CW_ini. Updated Parameters\n", LINE_COUNT);
         } else {
@@ -2991,7 +2992,7 @@ int get_cw_params() {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] get_cw_params Open: FAILED - creating default (3.202, as Pi) %s\n",
                 line_number++, file_name);
-            cw_ini = fopen(file_name, "w");
+            cw_ini = Safe_open(file_name);
             if (cw_ini != NULL) {
                 fprintf(cw_ini,
                     "CW_Keyer_Installed=0;\n"
@@ -3007,7 +3008,7 @@ int get_cw_params() {
                     "CW_Semi_Break_In=0;\n"
                     "CW_Semi_Control=0;\n"
                     "CW_Side_Tone_Volume=0;\n");
-                fclose(cw_ini);
+                Safe_close(cw_ini, file_name);
                 cw_ini = fopen(file_name, "r");
             }
         }
@@ -3113,10 +3114,10 @@ static void Rewrite_keyer_keys(const char *file_name, int mkii)
         len += n;
         buf[len] = '\0';
     }
-    fp = fopen(file_name, "w");
+    fp = Safe_open(file_name);
     if (fp != NULL) {
         fwrite(buf, 1, len, fp);
-        fclose(fp);
+        Safe_close(fp, file_name);
     }
     free(buf);
 }
@@ -3264,7 +3265,7 @@ int initialize_mscc() {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] initialize_mscc Open: FAILED - creating default (3.202, as Pi) %s\n",
                 line_number++, file_name);
-            fp_mscc_ini = fopen(file_name, "w");
+            fp_mscc_ini = Safe_open(file_name);
             if (fp_mscc_ini != NULL) {
                 fprintf(fp_mscc_ini,
                     "MSCC_PORT=8889;\n"
@@ -3274,7 +3275,7 @@ int initialize_mscc() {
                     "KEYER_AUTO=1;\n"
                     "SWR_METER=1;\n"
                     "SWR_METER_PORT=6999;\n");
-                fclose(fp_mscc_ini);
+                Safe_close(fp_mscc_ini, file_name);
                 fp_mscc_ini = fopen(file_name, "r");
             }
         }

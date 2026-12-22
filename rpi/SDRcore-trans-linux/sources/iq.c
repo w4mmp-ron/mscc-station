@@ -1,4 +1,5 @@
 #include "extern.h"
+#include "safe_file.h"
 #include "sdrcore.h"
 #include "commands.h"
 #include "port_defines.h"
@@ -113,12 +114,12 @@ int Check_iq_ini_file() {
         if (IQ_create == NULL) {
             print_time();
             fprintf(G_fp_logfile, "[%d] Check_iq_ini_file. iq.ini not found. Creating iq.ini \n", line_number++);
-            IQ_create = fopen(l_path, "w");
+            IQ_create = Safe_open(l_path);
             if (IQ_create != NULL) {
                 for (band = 0; band < 12; band++) {
                     fprintf(IQ_create, "RECORD=%d,BAND=%d,IQ_OFFSET=%d\n", band, band, iq_defaults_PCB[band]);
                 }
-                fclose(IQ_create);
+                Safe_close(IQ_create, l_path);
             }
             else {
                 print_time();
@@ -156,7 +157,7 @@ int update_iq_ini_file() {
         strcpy(l_path, homedir);
         //strcat(l_path, "/.local/share/mscc");
         strcat(l_path, "/iq.ini");
-        IQ_update = fopen(l_path, "w");
+        IQ_update = Safe_open(l_path);
         if (IQ_update != NULL) {
             for (band = 0; band < 12; band++) {
                 fprintf(IQ_update, "RECORD=%d,BAND=%d,IQ_OFFSET=%d,IQ_PHASE=%d\n", G_iq_stack[band].record, G_iq_stack[band].band,
@@ -167,7 +168,7 @@ int update_iq_ini_file() {
                         G_iq_stack[band].iq_phase);
             }
             fflush(IQ_update);
-            fclose(IQ_update);
+            Safe_close(IQ_update, l_path);
             status = 1;
             print_time();
             fprintf(G_fp_logfile, "[%d] update_iq_ini_file. Finished \n", line_number++);
