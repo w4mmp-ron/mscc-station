@@ -106,7 +106,11 @@ int Init_amplifier_calibration() {
                 power_record.record_number = strstr(power_init_record, "RECORD=");
                 power_record.band = strstr(power_init_record, "BAND=");
                 power_record.power_value = strstr(power_init_record, "POWER_LEVEL=");
+                if (power_record.record_number == NULL || power_record.band == NULL || power_record.power_value == NULL)
+                    continue;   /* 2026-12-22: blank or damaged line (crashed the server at every start) */
                 mynumber = atoi((power_record.record_number + 7));
+                if (mynumber < 0 || mynumber > 11)
+                    continue;
                 record = mynumber;
                 G_amp_calibration_stack[record].record = mynumber;
                 mynumber = atoi((power_record.band + 5));

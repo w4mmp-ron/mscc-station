@@ -3176,8 +3176,11 @@ void Parse_mscc_record(char *record) {
     parameter = strstr(record, "MSCC_IP=");
     if (parameter != NULL) {
         field_start = strstr(record, "MSCC_IP=");
-        field_end = strstr(field_start, ";");
-        strncat(G_Client_Host_Name, &field_start[8], ((field_end - (field_start + 8))));
+        /* 2026-12-22: up to ';' or the end of the line, at most the size of the name. A missing ';'
+         * crashed the server, a second MSCC_IP line was added to the first. */
+        field_end = field_start + 8 + strcspn(field_start + 8, "; \t\r\n");
+        snprintf(G_Client_Host_Name, sizeof (G_Client_Host_Name), "%.*s",
+            (int) (field_end - (field_start + 8)), field_start + 8);
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. G_Client_Host_Name: %s\n", line_number++, G_Client_Host_Name);
     }

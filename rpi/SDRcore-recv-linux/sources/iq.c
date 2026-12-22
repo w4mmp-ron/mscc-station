@@ -308,8 +308,23 @@ void IQ_calc(int iq_int) {
             line_number++, iq_int, mystate.iMult, mystate.qMult);
 }
 
+/* 2026-12-22: table index for one line of the file, or -1 to skip the line (blank, cut off, rubbish,
+ * more than 12). A damaged file crashed the server at every start. Normally the lines are RECORD 0-11
+ * in order; a higher number than expected means a line was skipped, so the bands stay in place. Old
+ * files with a wrong lower number (0 on the last lines) are read by position, as always. */
+static int Line_index(const char *record_field, int next) {
+    int n = atoi(record_field + 7);
+
+    if (n < 0 || n > 11)
+        return -1;
+    if (n > next)
+        next = n;
+    return (next < 12) ? next : -1;
+}
+
 int Init_IQ_structure() {
     FILE *IQ_ini;
+    int line_index;
     int status = 1;
     char l_path[PATH_MAX] = {0};
     char iq_init_record[132];
@@ -335,6 +350,10 @@ int Init_IQ_structure() {
                 iq_record.record_number = strstr(iq_init_record, "RECORD=");
                 iq_record.band = strstr(iq_init_record, "BAND=");
                 iq_record.iq_offset = strstr(iq_init_record, "IQ_OFFSET");
+                if (iq_record.record_number == NULL || iq_record.band == NULL || iq_record.iq_offset == NULL ||
+                    strlen(iq_record.iq_offset) < 10 || (line_index = Line_index(iq_record.record_number, record)) < 0)
+                    continue;
+                record = line_index;
                 mynumber = atoi((iq_record.record_number + 7));
                 G_iq_stack[record].record = mynumber;
                 mynumber = atoi((iq_record.band + 5));

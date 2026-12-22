@@ -237,6 +237,7 @@ static void put_iq_ini(const char *text)
 static int read_in_child(int (*good)(void))
 { int r = fork(); if (!r) { Init_IQ_structure(); _exit(good() ? 0 : 3); } waitpid(r, &r, 0); return r; }
 static int broken_ok(void) { return G_iq_stack[0].iq_offset == 11 && G_iq_stack[2].iq_offset == 22; }
+static int old_ok(void) { return G_iq_stack[9].iq_offset == 109 && G_iq_stack[10].iq_offset == 110 && G_iq_stack[11].iq_offset == 111; }
 static int long_ok(void) { return G_iq_stack[11].iq_offset == 111 && G_iq_stack[12].iq_offset != 112; }
 static void ini(void)
 {
@@ -248,6 +249,10 @@ static void ini(void)
     put_iq_ini(good);
     r = read_in_child(long_ok);
     CHECK(r == 0, "recv-iq.ini with too many lines does not write past the table%s", WIFSIGNALED(r) ? " (CRASHED)" : "");
+    for (good[0] = 0, i = 0; i < 12; i++) sprintf(good + strlen(good), "RECORD=%d,BAND=%d,IQ_OFFSET=%d\n", i < 10 ? i : 0, i, 100 + i);
+    put_iq_ini(good);
+    r = read_in_child(old_ok);
+    CHECK(r == 0, "old recv-iq.ini with RECORD=0 on the last lines is read as before");
     put_iq_ini("OLD CONTENT\n"); snprintf(p, sizeof p, "%s/.local/mscc/recv-iq.ini", work);
     f = fopen(p, "r"); update_iq_ini_file(); fgets(b, sizeof b, f); fclose(f);
     CHECK(!strcmp(b, "OLD CONTENT\n"), "recv-iq.ini: replaced in one step");
