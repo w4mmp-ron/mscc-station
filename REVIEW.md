@@ -237,6 +237,14 @@ Suggested order: B1-B4 with their fixes, then B5 and B7, then the rest as they a
 
 ---
 
+## Found while testing
+
+### N1. FM is distorted when tuned exactly on frequency (both) - medium, open
+
+The FM filter starts at 50 Hz (`recv/dsputils.c`, `setFilterOffsets`, "real wsfirBP needs 0<fc1"), so it cuts a narrow gap at 0 Hz, exactly where the carrier of an on-frequency FM station is. In the receive-chain test a 1 kHz tone has -30 dB of distortion on frequency and -88 dB at 300 Hz off, and speech pauses have about 6 times more hiss. AM had the same problem and was fixed with a low-pass filter (`sdrcore.c`, `initDSP`); FM could use the same.
+
+---
+
 ## Checked and dropped
 
 - **Auto notch locking up after silence.** I suspected a divide-by-zero in `recv/dsputils.c`. A model with the real constants ran clean after 0-300 ms of silence.
