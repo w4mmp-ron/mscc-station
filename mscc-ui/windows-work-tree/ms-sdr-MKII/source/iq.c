@@ -40,6 +40,14 @@ void IQ_report_phase(int value) {         /* 0x2B from trans */
 int iq_calibration_freqs[] = {28350000, 24930000, 21225000, 18110000, 14175000, 10125000, 7150000, 5330500, 3750000,
     1900000, 475000, 136000};
 
+int IQ_is_cal_freq(uint32_t freq) {
+    int i;
+    for (i = 0; i < 12; i++)
+        if ((uint32_t) iq_calibration_freqs[i] == freq)
+            return TRUE;
+    return FALSE;
+}
+
 int IQ_tune_button(int on_off) {
     int key = 0;
     int ret;
@@ -171,6 +179,8 @@ int IQ_calibration(uint8_t command, char *buffer) {
 
         case IQ_CALIBRATION_RX_TX:
             rx_tx = t_opcode_data;
+            if (rx_tx == IQ_TX)
+                Calibration_started();
             G_calibration_mode = TRUE;
             G_iq_cal_active = TRUE;
             print_time(0);

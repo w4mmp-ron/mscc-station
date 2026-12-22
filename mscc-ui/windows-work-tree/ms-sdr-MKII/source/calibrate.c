@@ -671,6 +671,15 @@ int Manual_Calibration_Set(uint8_t status) {
     return status;
 }
 
+/* Client gone: a running frequency calibration is stopped, nothing is stored. */
+void Frequency_calibration_release(void) {
+    char buf[8] = {0};
+
+    if (auto_calibration_state == CALIBRATION_RUNNING || check_calibration_state == CALIBRATION_RUNNING ||
+            auto_calibration_state == CALIBRATION_COMPLETE || check_calibration_state == CALIBRATION_COMPLETE)
+        Process_Frequency_Calibration(CMD_SET_CAL_ABORT, buf);
+}
+
 int Process_Frequency_Calibration(uint8_t command, char *buf) {
     int status = 0;
     int reset_type = 0;

@@ -635,6 +635,78 @@ void Client_tx_tune(int on_off) {
     g_client_tune = on_off ? TRUE : FALSE;
 }
 
+/* 2026-12-22 (H4): a client lost during a calibration left the radio on the calibration frequency, the
+ * cores in TUNE and an unsaved calibration value in use. The frequency and mode from before are kept
+ * here and put back when the client goes (Calibration_release). When the client ends a calibration it
+ * restores them itself; that is seen as CMD_SET_VFO, or as tuning later than its band select.
+ * G_calibration_mode is no help: the client tunes right after the band select, which clears it. */
+static volatile int cal_session = FALSE;
+static uint32_t cal_freq_before = 0;
+static char cal_mode_before = 'U';
+static time_t cal_select_at = 0;
+static uint32_t cal_tuned_from = 0;     /* TX I/Q: the client tunes first, then says what it is for */
+static time_t cal_tuned_at = 0;
+
+/* Power calibration band (0xA1), TX I/Q (0x55): called before anything is changed. */
+void Calibration_started(void) {
+    time_t now = time(NULL);
+    if (!cal_session) {
+        cal_freq_before = (cal_tuned_from != 0 && now - cal_tuned_at <= 2) ? cal_tuned_from : G_tune_freq;
+        cal_mode_before = (G_mode == 0 || G_mode == 'T') ? 'U' : G_mode;
+        cal_session = TRUE;
+    }
+    cal_select_at = now;
+}
+
+/* CMD_SET_MAIN_FREQ, before G_tune_freq changes. */
+void Calibration_tuned(uint32_t from, uint32_t to) {
+    if (IQ_is_cal_freq(to)) {
+        if (!cal_session && from != to) {
+            cal_tuned_from = from;
+            cal_tuned_at = time(NULL);
+        }
+        return;
+    }
+    cal_tuned_from = 0;
+    if (cal_session && time(NULL) - cal_select_at > 2)
+        cal_session = FALSE;
+}
+
+void Calibration_ended(void) {
+    cal_session = FALSE;
+}
+
+/* Session_Release, after transmit is off. */
+void Calibration_release(void) {
+    int mode_number, iq = G_iq_cal_active;
+
+    Frequency_calibration_release();
+    if (!cal_session && !G_calibration_mode && !iq)
+        return;
+    G_calibration_mode = FALSE;
+    G_iq_cal_active = FALSE;
+    Power_calibration_release();
+    if (!cal_session)
+        return;
+    cal_session = FALSE;
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Calibration_release. Client gone during a calibration: back to %u, mode %c\n",
+            line_number++, cal_freq_before, cal_mode_before);
+    G_tune_freq = cal_freq_before;
+    ModeChanged(cal_mode_before);
+    mode_number = mode_to_number(cal_mode_before);
+    if (mode_number != 9) {
+        SDRcore_recv_send_param(CMD_SET_MAIN_MODE, mode_number);
+        SDRcore_trans_send_param(CMD_SET_MAIN_MODE, mode_number);
+    }
+    /* a band change makes the cores read their saved I/Q values again */
+    Set_band_normal(G_tune_freq, TRUE);
+    SDRcore_recv_send_param(CMD_SET_SDR_CORE_BAND, GENERAL_BAND);
+    SDRcore_trans_send_param(CMD_SET_SDR_CORE_BAND, GENERAL_BAND);
+    SDRcore_recv_send_param(CMD_SET_SDR_CORE_BAND, G_band_normal);
+    SDRcore_trans_send_param(CMD_SET_SDR_CORE_BAND, G_band_normal);
+}
+
 /* Session_Release: the client is gone. */
 void Client_tx_release(void) {
     int ptt = g_client_ptt, tune = g_client_tune;

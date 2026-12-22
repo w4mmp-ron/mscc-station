@@ -246,6 +246,7 @@ void Session_Release(void) {
     G_rade_mode = FALSE;   /* 3.233 (Pi 3.232): the next client says again */
     Vox_session_release(); /* VOX (2026-12-13): no VOX with no client */
     Client_tx_release();   /* 2026-12-22: and no transmit the client started */
+    Calibration_release();
     Tell_trans_client();
     /*
      * 3.219 (Pi 0e53e025, Stew 2026-11-28): a released server must stop talking to the last
@@ -1646,6 +1647,7 @@ void * Command_Processor(void *my_param) {
             break;
 
         case CMD_SET_VFO:
+            Calibration_ended();   /* the client leaves a calibration tab with this */
             G_vfo = t_opcode_data;
             G_current_vfo = t_opcode_data;
             print_time(0);
@@ -2256,6 +2258,7 @@ void * Command_Processor(void *my_param) {
             G_dll_active = TRUE;
             print_time(1);
             fprintf(G_fp_logfile, "[%d] Command_Interface. CMD_SET_MAIN_FREQ: %d\n", line_number++, i_opcode_data);
+            Calibration_tuned(G_tune_freq, (uint32_t) i_opcode_data);
             G_tune_freq = i_opcode_data;
             //E_freq = i_opcode_data;
             //Display_freq_queue_add(i_opcode_data);

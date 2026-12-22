@@ -13,6 +13,7 @@ extern volatile int fake_ptt, fake_footswitch;
 extern void *Flusher_thread(void *t);
 extern void Parse_mscc_record(char *record);
 extern int message_queue_dequeue(char *buffer);
+static void put_file(const char *name, const char *text);
 extern void *Manage_MKII_PTT_Switch(void *p);
 extern int G_client_session_active;
 extern uint8_t G_check_bias;
@@ -30,6 +31,7 @@ static void ms(int n) { usleep((useconds_t)n * 1000); }
 /* ---- fake cores ---- */
 static volatile int core_tx[2] = { -1, -1 }, core_packets[2];
 static volatile int core_alc[2];
+static volatile int core_mode[2], core_band[2], core_cal_power = -1, core_cal_done;
 static int udp(const char *ip, int port)
 {
     int s = socket(AF_INET, SOCK_DGRAM, 0);
@@ -49,6 +51,10 @@ static void *core_thread(void *arg)
         if (n < 2) continue;
         core_packets[i]++;
         if (b[0] == CMD_SET_TX_ON) core_tx[i] = b[1];
+        if (b[0] == CMD_SET_MAIN_MODE) core_mode[i] = b[1];
+        if (b[0] == CMD_SET_SDR_CORE_BAND) core_band[i] = b[1] | b[2] << 8;
+        if (b[0] == CMD_SET_BAND_POWER_POWER) core_cal_power = b[1] | b[2] << 8;
+        if (b[0] == CMD_SET_CALIBRATION_FINISHED) core_cal_done++;
     }
     return NULL;
 }
@@ -237,7 +243,8 @@ static void tx_limit(int c)
 
     Set_PTT(TRUE, FALSE); ms(1500); Set_PTT(TRUE, FALSE);
     CHECK(WAIT(all_rx(), 1800), "CAT that sends TX again does not get more time");
-    leave(c);
+    leave(c); ms(100);
+    while (message_queue_dequeue(text)) ;
     Set_PTT(TRUE, FALSE);
     CHECK(WAIT(all_rx(), 4000), "works with no client connected");
     ms(50); CHECK(!message_queue_dequeue(text), "no old message left for the next client");
@@ -249,6 +256,63 @@ static void tx_limit(int c)
     CHECK(WAIT(all_rx(), 1000), "limit from mscc.ini");
     leave(c); force_rx();
     strcpy(rec, "TX_TIME_LIMIT=10;\n"); Parse_mscc_record(rec);
+}
+
+/* ---- H4: a client lost during a calibration ---- */
+static void put4(int s, int op, int value)
+{
+    unsigned char b[5] = { (unsigned char)op };
+    struct sockaddr_in a = { 0 };
+    memcpy(b + 1, &value, 4);
+    a.sin_family = AF_INET; a.sin_port = htons(P_MS); a.sin_addr.s_addr = inet_addr("127.0.0.1");
+    sendto(s, b, 5, 0, (struct sockaddr *)&a, sizeof a);
+}
+static void operate(int c, int freq, int mode)
+{
+    connect_client(c);
+    put(c, CMD_SET_VFO, 0); put4(c, CMD_SET_MAIN_FREQ, freq); put(c, CMD_SET_MAIN_MODE, mode); ms(60);
+}
+#define BACK_TO(freq, letter, number, band) (G_tune_freq == (freq) && G_mode == (letter) && !G_calibration_mode && \
+    !G_iq_cal_active && core_mode[0] == (number) && core_mode[1] == (number) && core_band[0] == (band) && core_band[1] == (band))
+static void lost_in_calibration(int c)
+{
+    int i;
+    put_file("power_cal.ini", "RECORD=5,POWER_LEVEL=55;\n");
+    for (i = 0; i < 2; i++) {
+        operate(c, 7123000, MODE_LSB);
+        put(c, CMD_SET_BAND_POWER_BAND, 20); put4(c, CMD_SET_MAIN_FREQ, 14210000);
+        put(c, CMD_SET_MAIN_MODE, MODE_TUNE); put(c, CMD_CALIBRATION_TUNE, 1); put(c, CMD_SET_BAND_POWER_POWER, 7);
+        CHECK(WAIT(core_cal_power == 7 && fake_ptt == 1, 1000), "power calibration runs");
+        if (i) { alive = 0; WAIT(!G_client_session_active, 5000); ms(100); } else leave(c);
+        CHECK(WAIT(BACK_TO(7123000, 'L', MODE_LSB, 40), 1000), "client %s: back to 7.123 LSB (%u %c, cores %d %d)",
+              i ? "goes silent" : "leaves", G_tune_freq, G_mode, core_mode[0], core_mode[1]);
+        CHECK(core_cal_power == 55 && all_rx(), "saved power value in use again (%d), receive", core_cal_power);
+    }
+
+    operate(c, 7123000, MODE_CW);
+    for (i = 0; i < 2; i++) {       /* two bands, as the client sends it */
+        put4(c, CMD_SET_MAIN_FREQ, i ? 21225000 : 14175000);
+        put(c, IQ_CALIBRATION_RX_TX, 1); put(c, CMD_SET_IQ_BAND, i ? 15 : 20); ms(60);
+    }
+    put(c, IQ_CALIBRATION_RX_TX, 1); put(c, CMD_SET_MAIN_MODE, MODE_TUNE); put(c, IQ_CALIBRATION_TUNE, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "TX I/Q calibration runs");
+    leave(c);
+    CHECK(WAIT(BACK_TO(7123000, 'C', MODE_CW, 40), 1000) && all_rx(), "back to 7.123 CW (%u %c)", G_tune_freq, G_mode);
+
+    operate(c, 7123000, MODE_LSB);
+    put(c, CMD_SET_BAND_POWER_BAND, 20); put4(c, CMD_SET_MAIN_FREQ, 14210000); ms(60);
+    put(c, CMD_SET_VFO, 0); put4(c, CMD_SET_MAIN_FREQ, 7123000); put(c, CMD_SET_MAIN_MODE, MODE_LSB); ms(60);
+    put4(c, CMD_SET_MAIN_FREQ, 3777000); ms(60);
+    leave(c);
+    CHECK(G_tune_freq == 3777000, "calibration ended normally: later tuning is not undone (%u)", G_tune_freq);
+
+    operate(c, 10000000, MODE_AM);
+    put(c, CMD_START_CALIBRATE, 1); ms(200);
+    i = core_cal_done;
+    leave(c);
+    CHECK(WAIT(core_cal_done > i, 1000), "frequency calibration is stopped");
+    CHECK(WAIT(G_tune_freq == 10000000 && G_mode == 'A', 1000), "back to 10 MHz AM (%u %c)", G_tune_freq, G_mode);
+    force_rx();
 }
 
 /* ---- H2: reconnecting ---- */
@@ -390,6 +454,7 @@ int main(int argc, char **argv)
     if (GROUP("lost: client goes away while transmitting (C1)")) { lost_client(c); other_keys_kept(c); }
     if (GROUP("tune: TUN off (H5)")) tune_off(c);
     if (GROUP("limit: transmit time limit")) tx_limit(c);
+    if (GROUP("calibration: client lost (H4)")) lost_in_calibration(c);
     if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
     if (GROUP("access: who may operate (H1)")) who_may_operate(c);
     rc = check_result("ms-sdr");
