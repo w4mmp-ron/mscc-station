@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.16.1. Draft, 2026-12-16.
+Client version 12.22.4. Draft, 2026-12-22.
 
 <div style="page-break-after: always"></div>
 
@@ -896,6 +896,11 @@ While VOX transmits, the PTT button is lit. VOX only unkeys what it keyed: if yo
 
 **VOX in RADE** (release R12-13-0 or newer)  
 In RADE the servers only see the RADE signal, so VOX runs in the client instead: it listens to your mic going into the RADE encoder (after Mic vol) and uses the same VOX button, threshold and hang time. The Mic level bar then shows the client's own mic. VOX keys PTT when you talk; after the hang time it sends the RADE end of over and unkeys, so the other station's decoder drops cleanly. Each VOX drop ends the over, so set the hang time to about 1 to 1.5 s to keep talking through short pauses. The other station's decoder needs a moment to sync at the start of each over, so the first syllable may be lost. PTT works as above: pressing it during a VOX over keeps you on the air until you press it again.
+
+### Transmit time limit
+
+**Slider, 0 to 30 minutes**  
+The radio goes back to receive after this time in transmit without a break, whatever keyed it: PTT, TUN, VOX, foot switch or a CAT program. A message says so. It starts at 10 minutes; all the way left = off. It doesn't apply to CW sent with a key or the keyer. Needs ms-sdr 3.240 or newer.
 
 ![SETTINGS: COM port, temperatures and reset](images/settings-3.png)
 

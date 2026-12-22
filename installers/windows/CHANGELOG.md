@@ -2,6 +2,33 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-22-4 — 2026-12-22  (WPF 12.22.4; Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged from R12-20-1)
+
+Update the radio firmware only if you don't have R12-20-1's yet.
+
+### New
+- **Transmit time limit.** After 10 minutes in transmit without a break, the radio goes back to receive and MSCC says so, whatever keyed it: PTT, TUN, VOX, foot switch or a CAT program. Set it on the SETTINGS tab, 0 to 30 minutes, 0 = off. It doesn't apply to CW sent with a key or the keyer. **If you make longer transmissions, change it.**
+- **MSCC reconnects by itself** after a lost network connection and sends its settings again. Before, you had to Disconnect and Connect.
+
+### Fixed
+- **Radio left in transmit.** If MSCC was closed, crashed or lost the connection while transmitting, the radio could stay in transmit. The server now ends it. TUN off is never refused, and a client lost during a calibration no longer leaves the server in calibration.
+- **USB fault between server and radio.** One failed exchange used to end the server. Now transmit is switched off, MSCC says "RADIO NOT ANSWERING", and the server tries for at least 30 seconds to reach the radio again and sends its settings back.
+- **Only the connected client can operate the radio over the network.** Before, any device on the network could, transmit included. Programs on the server's own computer still work.
+- **RADE V2 callsigns** decode from the start, and stay in the FreeDV Reporter report until that station stops.
+- **CW filter off centre at 700 and 800 Hz pitch.** With the 200 Hz filter the signal was at the edge (700 Hz) or outside (800 Hz).
+- **FM distorted** when tuned exactly on frequency.
+- **Remote audio** no longer stops for about 2 seconds after a late or repeated packet.
+- **Settings files** are saved in one step, and a damaged file no longer crashes a server.
+- **Pi only: audio device lost.** If the radio's or operator's audio device goes away, the Pi servers open it again by themselves.
+
+### Tested
+- Proficio Legacy, Windows: receive in USB, LSB, AM and CW, RADE V2 with callsigns on the air, connection lost and back, USB unplugged and plugged in again, PTT, TUN, the time limit, closing MSCC while transmitting.
+- **Not yet tested on a radio:** the Pi servers (they pass the automated tests), and the other PSoC firmware.
+
+### Outstanding issues
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-21-0 — 2026-12-21  (WPF 12.21.0; everything else unchanged from R12-20-1: Windows ms-sdr 3.245, recv 3.164, trans 3.185; Pi mscc 1.0.128 with ms-sdr 3.238; PSoC firmware Proficio Legacy 1.246, MKII PTT 3.253, MKII ATU 4.254, Geminus MKII 2.163, Geminus Legacy 5.161, Ultimus Legacy 6.246, Ultimus MKII PTT 8.253, Ultimus MKII ATU 7.254; Black Pill 3.31 and keyer 20261216)
 
 Client only. No firmware update needed if you have R12-20-1's.

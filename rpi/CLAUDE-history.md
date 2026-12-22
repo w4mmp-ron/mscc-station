@@ -2758,3 +2758,9 @@ Reading / investigating is fine.
   CW SPEED + HOLD AUTO, keyer box greyed on Legacy). Windows servers, PSoC, Pi mscc 1.0.128 debs
   unchanged (reused from R12-20-1). Black Pill 3.32 got into the payload via stage.ps1 again:
   restored 3.31 + firmware-files.txt. Installer Defender clean (defs 12-21).
+- **R12-22-4 (2026-12-22, Ron "cut release"):** core-review fixes (REVIEW.md: C1, H1-H8, M1, M8, M9, N1) +
+  transmit time limit (0xD7) + RADE V2 callsign fix. WPF 12.22.4 and Windows ms-sdr 3.246 / recv 3.165 /
+  trans 3.186 = the exes tested on the radio that day. Pi mscc 1.0.129 (ms-sdr 3.242, recv 3.164, trans 3.176;
+  arm64 from proficio, armhf from mscc-zero2, both in /tmp/rel1222) + Zero both, UNTESTED on a Pi (Ron's
+  choice). PSoC, pill 3.31, keyer unchanged; Black Pill 3.32 via stage.ps1 again: restored 3.31. Debs
+  file-by-file clean, ClamAV clean (defs 12-15); installer Defender clean (defs 12-22).
