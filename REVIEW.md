@@ -21,6 +21,18 @@ Paths used below:
 | `trans` | `rpi/SDRcore-trans-linux/sources` (Win: `.../SDRcore-trans/sources`) |
 | `Core`, `WPF` | `mscc-ui/windows-work-tree/mscc-mscc/mscc-new/src/MSCC.Core`, `MSCC.Wpf` |
 
+## Status, 2026-12-22 (Phase 2, first batch)
+
+Fixed, one commit each, Pi and Windows: **C1, H1, H2, H5, H6, M1, M8, M9**. Everything else is open.
+Line numbers below are for the code before the fixes.
+
+Tested with `tests/run-tests.ps1` (simulated radio). The Windows servers are only compiled there, and nothing has been tried on a real radio or Pi yet.
+
+What changes in use:
+- **H1:** a script or remote-phones program on a PC works only while MSCC on that same PC is connected. On the radio's own machine scripts work as before. `set-audio-device.py --direct` works only there.
+- **H1:** if only sdrcore-trans restarts during a session, it takes remote mic audio from any sender until the next connect.
+- **H2:** the client reconnects by itself after a break. PTT and TUN are always off afterwards.
+
 ## Summary
 
 | ID | Severity | Problem | Where |
@@ -41,7 +53,7 @@ Paths used below:
 
 ## Critical
 
-### C1. The radio stays in transmit when the client disconnects or is lost (both)
+### C1. The radio stays in transmit when the client disconnects or is lost (both) - FIXED (ba6fdc30)
 
 The servers keep running after a client leaves, which is right. But nothing unkeys what that client had keyed with PTT or TUN.
 
@@ -56,7 +68,7 @@ The servers keep running after a client leaves, which is right. But nothing unke
 
 ## High
 
-### H1. Any device on the network can control the station (both)
+### H1. Any device on the network can control the station (both) - FIXED (6cb39068)
 
 - ms-sdr listens on all interfaces (`main-controller.c:1084`, Win `:1181`). Only the connect (0xFE) and keep-alive (0xF4) commands check who sent them. Everything else is accepted, including PTT (`:1587`), TUNE (`:1596`) and STOP (`:2056`). A second client that was refused with "SESSION IN USE" can still transmit.
 - recv (`udp_thread.c:168`, Win `:170`) and trans (`udp_thread.c:120`, Win `:110`) also listen on all interfaces and check nothing, though only ms-sdr on the same machine needs them.
@@ -64,7 +76,7 @@ The servers keep running after a client leaves, which is right. But nothing unke
 
 **Fix idea:** recv and trans command ports listen on 127.0.0.1 only; ms-sdr accepts operating commands only from the session owner or this machine; the mic accepts only the session client's address.
 
-### H2. After a connection drop the client never really reconnects
+### H2. After a connection drop the client never really reconnects - FIXED (30616e21)
 
 - When the link returns, ms-sdr counts the client's keep-alive (`main-controller.c:1867-1869`) but does not give it the session back. Spectrum, meters and server keep-alive stay off.
 - The client sends the connect command only at Start (`UdpRadioService.cs:355`). "Yes = Continue" in the warning just resets a timer (`:361`, `MainViewModel.cs:9221-9225`), so the same warning returns. Only Disconnect then Connect works.
@@ -85,13 +97,13 @@ After 4 failed tries (most commands) ms-sdr calls `Stop_all(0, STOP_PROFICIO_COM
 - The next client's mode changes then don't reach the radio (`main.c:950`), and the frequency is still the calibration frequency.
 - A frequency calibration keeps running with no client and still writes its result.
 
-### H5. Unkey from TUNE can be refused (both)
+### H5. Unkey from TUNE can be refused (both) - FIXED (39db1159)
 
 `Tune_button()` does nothing while `G_check_bias` is set, for off as well as on (`main.c:669-692`, Win `:708`). The client sets that flag through the amplifier bias check (`amplifier.c:140`). The SWR fault path uses the same function (`swr_wifi_meter.c:791`), so a fault during a bias check may not unkey a TUNE.
 
 **Fix idea:** only "on" may be refused, never "off".
 
-### H6. CW filter is off-centre at 700 and 800 Hz pitch (both)
+### H6. CW filter is off-centre at 700 and 800 Hz pitch (both) - FIXED (8a5d76da)
 
 The pitch choices changed to 400/600/700/800 Hz (`recv/udp_thread.c:1106-1121`), but the filter table still has the old 400/600/800/1000 Hz centres (`:476-524`, Win `:481-523`):
 
@@ -115,7 +127,7 @@ The pitch choices changed to 400/600/700/800 Hz (`recv/udp_thread.c:1106-1121`),
 
 ### Connection and audio
 
-**M1. Remote receive audio can stop for about 200 packets (WPF).**
+**M1. Remote receive audio can stop for about 200 packets (WPF).** - FIXED (be8fea99)
 `RemoteAudio/JitterBuffer.cs:64-91`. A packet that arrives late or twice stays in the list for good. The next lost packet then can't be skipped, and audio stops until 200 packets have piled up and are thrown away. An offline model of this code showed a stall of 201 packets for a late packet followed by a lost one, and for a duplicate followed by a lost one. A restarted sender does the same. Clean networks and single lost packets are fine.
 
 **M2. Remote audio delay can only grow (WPF).**
@@ -138,7 +150,7 @@ The pitch choices changed to 400/600/700/800 Hz (`recv/udp_thread.c:1106-1121`),
 
 ### Files and settings
 
-**M8. Settings files are rewritten in place (both).**
+**M8. Settings files are rewritten in place (both).** - FIXED (b8c1cfe2)
 A power cut or crash during the write leaves an empty or cut-off file.
 - ms-sdr: `startup.c:80`, `user_controls.c:700`, `main-controller.c:2390` and `:2961`, `calibrate.c:182`
 - recv: `iq.c:151`, `:186`, `:269`
@@ -146,7 +158,7 @@ A power cut or crash during the write leaves an empty or cut-off file.
 
 `power_cal.ini` and the normal `amplifier_cal.ini` save already do it safely (temp file, then rename); the rest can use the same method.
 
-**M9. A damaged settings file crashes the server at every start (Pi; same pattern seen in Win `iq.c`).**
+**M9. A damaged settings file crashes the server at every start (Pi; same pattern seen in Win `iq.c`).** - FIXED (347c3600)
 Fields are used without checking they were found, and record numbers are not limited to 12.
 - recv `iq.c:333-346`
 - trans `iq.c:74-81`, `:240-257`, `amplifier.c:104-114`, `power.c:190-208`

@@ -58,7 +58,7 @@ def main() -> int:
     ap.add_argument(
         "--direct",
         action="store_true",
-        help="Send to sdrcore-trans:9200 (bypass ms-sdr)",
+        help="Send to sdrcore-trans:9200 (bypass ms-sdr); only on the radio's own machine",
     )
     args = ap.parse_args()
 

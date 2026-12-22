@@ -12,6 +12,7 @@ server program or open a sound card.
 | `servers/test_recv_chain.c` | I/Q files played through the real receive chain: SSB, AM, FM, CW, AGC, S-meter, noise reduction, notch |
 | `servers/test_trans.c` | transmit core: settings files, command port, remote mic |
 | `MSCC.Tests` | MSCC.Core against a fake server, jitter buffer, RADE V1/V2 (direct, with noise, and as I/Q files through the receiver) |
+| `no-side-effects.targets` | lets the WPF client be compiled without raising its version or copying to `C:\mscc-net9` |
 | `check-windows-servers.ps1` | the Windows servers compile (they are not run) |
 
 The server tests use the Pi sources; the Windows servers are only compiled.
