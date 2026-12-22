@@ -8,8 +8,7 @@ namespace MSCC.Wpf.ViewModels;
 /// <summary>
 /// FreeDV Reporter (Ron 2026-12-07, minimal): while RADE (V1 or V2) is on and REPORT is ticked, tell
 /// qso.freedv.org our dial frequency, transmit on/off ("RADEV1" / "RADEV2") and, about every 10 s in sync,
-/// our receive SNR with a blank callsign (we don't decode callsigns yet, as freedv-gui does
-/// for RADE without one). The station window keeps a viewing connection while it is open.
+/// our receive SNR with the callsign decoded in this over, blank until there is one. The station window keeps a viewing connection while it is open.
 /// </summary>
 public partial class MainViewModel
 {
@@ -47,6 +46,7 @@ public partial class MainViewModel
 
     private string? _radeCallSent;
     private float _fdvrLastSnr;
+    private readonly OverCallsign _fdvrOverCall = new();
     private string? _radeLastLogged;
     private bool _radeSyncLostSinceLog = true;
 
@@ -59,18 +59,26 @@ public partial class MainViewModel
     /// </summary>
     private void RadeCallsignTick(bool report)
     {
-        if (RemoteAf?.RadeOn != true) return;
+        if (RemoteAf?.RadeOn != true)
+        {
+            _fdvrOverCall.Clear();
+            return;
+        }
         string call = SpectrumWaterfallSettings.FdvrCallsign ?? "";
         if (call != _radeCallSent)
         {
             _radeCallSent = call;
             RadeSession.SetCallsign(call);
         }
-        if (RemoteAf.RadeRxInSync(out float inSyncSnr))
+        while (RemoteAf.TryReadRadeOver(out string over))
+            MonitorTextBoxText($" {RemoteAf.RadeName}: {over}");
+        bool inSync = RemoteAf.RadeRxInSync(out float inSyncSnr);
+        if (inSync)
             _fdvrLastSnr = inSyncSnr;
         else
             _radeSyncLostSinceLog = true;
         string? heard = RadeSession.PollHeard();
+        _fdvrOverCall.Tick(inSync, PttLit, RadioState.ActiveVfo.FrequencyHz, RemoteAf.RadeV1, heard);
         if (heard == null) return;
         int snr = (int)Math.Round(_fdvrLastSnr);
         // "Last heard" line in the Remote window (2026-12-10): screen updated on every decode;
@@ -165,7 +173,7 @@ public partial class MainViewModel
         {
             _fdvrLastSnr = snr;
             if (_fdvrSyncTicks++ % FdvrRxEveryTicks == 0)
-                FreeDvReporter.SendReceive("", FdvrMode, (int)Math.Round(snr));
+                FreeDvReporter.SendReceive(_fdvrOverCall.Call, FdvrMode, (int)Math.Round(snr));
         }
         else
         {

@@ -722,7 +722,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ApplyRadeSsbPower();
         if (RemoteAf == null) return;
         bool want = RemoteAudio && RemoteDigitalAudio && RemoteRadeAudio;
-        if (!RemoteAf.SetRade(want, RemoteRadeV1) && want)
+        bool keyed = (PttOn || TxSetByServer) && !RadeEndOfOverActive;
+        if (!RemoteAf.SetRade(want, RemoteRadeV1, keyed) && want)
             MonitorTextBoxText($" {RadeVersionName} could not start (see the Remote window log)");
         SendRadeModeToServer();
     }
@@ -1697,7 +1698,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _radeEooCts = null;
         }
         if (!value)
+        {
             RadeEndOfOverActive = false;
+            if (!TxSetByServer) RemoteAf?.RadeStop();
+        }
 
         RadioState.IsTransmitting = value;
         if (!_suppressTransmitCommands && !TxSetByServer)
@@ -1765,7 +1769,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (value)
             RemoteAf?.RadeResume();    // foot switch down: new RADE over
         else if (!PttOn)
+        {
             RadeEndOfOverActive = false;   // ms-sdr unkeyed after the foot switch end of over
+            RemoteAf?.RadeStop();
+        }
         UpdateRemoteDigitalTxGuard();  // RADE: foot switch sends RADE and mutes receive
     }
 

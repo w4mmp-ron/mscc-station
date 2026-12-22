@@ -114,6 +114,9 @@ public sealed class RemoteAfEngine : IDisposable
     /// <summary>Key-down (or PTT again during the end-of-over hold): start a new RADE over.</summary>
     public void RadeResume() => _rade?.Tx.Resume();
 
+    /// <summary>Unkeyed: the RADE encoder rests until the next key-down.</summary>
+    public void RadeStop() => _rade?.Tx.Stop();
+
     /// <summary>RADE receive state for the window, or "" when RADE is off.</summary>
     public string RadeStatus => _rade != null ? RadeSession.Status() : "";
 
@@ -140,6 +143,13 @@ public sealed class RemoteAfEngine : IDisposable
     /// <summary>Clear the RADE sync counters (click on the counter line).</summary>
     public void ResetRadeSync() => _rade?.Rx.ResetSyncStats();
 
+    /// <summary>Next finished received RADE over, for the log. False if there is none.</summary>
+    public bool TryReadRadeOver(out string line)
+    {
+        line = "";
+        return _rade != null && _rade.Rx.TryReadOver(out line);
+    }
+
     /// <summary>RADE receive in sync, with SNR (dB). False when RADE is off or out of sync.</summary>
     public bool RadeRxInSync(out float snrDb)
     {
@@ -150,9 +160,10 @@ public sealed class RemoteAfEngine : IDisposable
     /// <summary>
     /// Turn RADE (V1 or V2) on or off for both directions. On: mic -> RADE modem audio, radio
     /// audio -> decoded speech. Changing V1 / V2 while on reopens RADE.
+    /// keyed = transmitting now: the new encoder starts at once.
     /// Returns false (and logs why) if the RADE DLLs can't open.
     /// </summary>
-    public bool SetRade(bool on, bool v1 = false)
+    public bool SetRade(bool on, bool v1 = false, bool keyed = false)
     {
         if (!on && _rade == null)
             return true;
@@ -176,6 +187,7 @@ public sealed class RemoteAfEngine : IDisposable
             Log?.Invoke(name + " NOT started: " + error);
             return false;
         }
+        if (keyed) session.Tx.Resume();
         _rade = session;
         _player.Rade = session.Rx;
         _mic.Rade = session.Tx;

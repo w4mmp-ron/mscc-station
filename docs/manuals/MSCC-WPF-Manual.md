@@ -1146,6 +1146,8 @@ The RADE window is the Remote Audio window with only what RADE needs. Phones / D
 - **V1** sends it in the end-of-over burst (up to 8 letters and numbers), so it arrives once, when the other station unkeys, even after a short over. A burst hit by fading is lost for that over.
 - **V2** sends it all through the over, about 4.5 seconds for a call of up to 8 characters (up to 32, with /, for example VE3/W4MMP/M; longer calls take longer). The other station needs about 5 seconds of steady reception to decode it, so an over shorter than that carries no callsign. Because the call repeats, it decodes on weak signals too.
 
+Some stations send no callsign (their program doesn't, or none is set). You then hear the voice, and the Last heard line keeps the station before, with its time. After each received over the Debug Log has a line that shows this: seconds in sync, sync drops, the longest part without a drop, SNR, and the call or "no call".
+
 ### FreeDV Reporter
 
 ![The FreeDV Reporter window](images/freedv-reporter-window.png)
@@ -1155,7 +1157,7 @@ The RADE window is the Remote Audio window with only what RADE needs. Phones / D
 Opened and closed with **REPORTER** in the Remote Audio window. A live list of FreeDV stations from qso.freedv.org (the FreeDV Reporter website), updated as they change.
 
 **Callsign, Grid, REPORT my station**  
-Type your callsign and grid square (for example FM19) and tick REPORT to show your own station on FreeDV Reporter. It is sent only while RADE voice is on: your frequency, transmit on and off (as mode RADEV1 or RADEV2, the version you picked) and, every 10 seconds while a RADE signal is in sync, the SNR you hear. With RADE off nothing is sent. When MSCC decodes the other station's callsign, it reports that call with the SNR, so the station sees you heard it; otherwise the report has a blank callsign. The Callsign box is also the callsign RADE sends on the air.
+Type your callsign and grid square (for example FM19) and tick REPORT to show your own station on FreeDV Reporter. It is sent only while RADE voice is on: your frequency, transmit on and off (as mode RADEV1 or RADEV2, the version you picked) and, every 10 seconds while a RADE signal is in sync, the SNR you hear. With RADE off nothing is sent. When MSCC decodes the other station's callsign, it reports that call with the SNR, so the station sees you heard it. With V2 the call stays in your reports until that station stops; before the first decode of an over the report has a blank callsign. The Callsign box is also the callsign RADE sends on the air.
 
 **This band only**  
 Ticked (the default): only stations on the band you are on; the list follows your band changes. Untick it to see every station.

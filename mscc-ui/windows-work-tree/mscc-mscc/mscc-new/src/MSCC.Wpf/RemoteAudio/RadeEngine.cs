@@ -228,7 +228,11 @@ public sealed class RadeTxStream
 
     private volatile bool _eooRequested;
     private volatile bool _resumeRequested;
-    private bool _ended;
+    private volatile bool _stopRequested;
+    // True = the encoder rests. It must rest in receive: every transmitted V2 frame restarts the
+    // receive side's callsign decode in mscc_rade.dll. Until 12.22.2 this started false, so no V2
+    // callsign was decoded from RADE on to the end of the first over (Ron 2026-12-22).
+    private bool _ended = true;
 
     /// <summary>End of over (UI thread): after the frame now queued, send the RADE end-of-over
     /// frame, then silence until <see cref="Resume"/>. The receiver drops sync at once.</summary>
@@ -238,8 +242,13 @@ public sealed class RadeTxStream
     public void Resume()
     {
         _eooRequested = false;
+        _stopRequested = false;
         _resumeRequested = true;
     }
+
+    /// <summary>Unkeyed (UI thread): rest the encoder, for unkeys without an end-of-over frame
+    /// (SWR fault, CAT). Does nothing after a normal end of over.</summary>
+    public void Stop() => _stopRequested = true;
 
     // ---- Mic check (Ron 2026-12-08, on-air report "a bit raspy"): peak and clipped samples of the
     // voice going into the encoder, per over, and a 16 kHz WAV of each over (the encoder's own input)
@@ -361,6 +370,16 @@ public sealed class RadeTxStream
             int n = RadeNative.mrade_tx_eoo(_modem, _modem.Length);  /* also drops the partial frame */
             AppendModem(n);
         }
+        if (_stopRequested)
+        {
+            _stopRequested = false;
+            if (!_ended)
+            {
+                _ended = true;
+                _speechCount = 0;
+                EndOverCheck();
+            }
+        }
 
         {
             int v = micSample < 0 ? -micSample : micSample;
@@ -453,9 +472,28 @@ public sealed class RadeRxStream
                 _totalSamples / (double)ModemRate, _inSync);
     }
 
+    // One log line per received over (2026-12-22). The count here is separate from PollHeard's.
+    private readonly RadeOverLog _overLog = new();
+    private readonly byte[] _callBuf = new byte[40];
+    private int _callCount = -1;
+
+    /// <summary>Next finished over for the log. False if there is none.</summary>
+    public bool TryReadOver(out string line) => _overLog.TryRead(out line);
+
+    private string? NewCall()
+    {
+        int count = RadeNative.mrade_heard(_callBuf, _callBuf.Length);
+        bool isNew = _callCount >= 0 && count != _callCount;
+        _callCount = count;
+        if (!isNew) return null;
+        int n = Array.IndexOf(_callBuf, (byte)0);
+        return System.Text.Encoding.ASCII.GetString(_callBuf, 0, n < 0 ? _callBuf.Length : n).Trim();
+    }
+
     private void CountSync(int modemSamples)
     {
-        RadeNative.mrade_status(out int sync, out _, out _, out _, out _);
+        RadeNative.mrade_status(out int sync, out float snr, out _, out _, out _);
+        _overLog.Push(sync != 0, snr, modemSamples, NewCall());
         lock (_statsLock)
         {
             if (_resetStats)
