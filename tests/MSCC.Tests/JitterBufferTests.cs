@@ -33,6 +33,20 @@ public class JitterBufferTests
     [Fact] public void One_lost_packet_is_skipped() =>
         Assert.InRange(LongestStall(Run(0, 100).Concat(Run(101, 500)), out _), 0, 1);
 
+    // Before 2026-12-22 each of these stopped the audio for about 200 packets (2 s).
+    [Fact] public void Late_packet_then_a_loss() =>
+        Assert.InRange(LongestStall(Run(0, 50).Concat(new[] { 51, 50 }).Concat(Run(52, 48)).Concat(Run(101, 500)), out _), 0, 2);
+    [Fact] public void Duplicate_then_a_loss() =>
+        Assert.InRange(LongestStall(Run(0, 50).Append(49).Concat(Run(50, 50)).Concat(Run(101, 500)), out _), 0, 2);
+    [Fact] public void Late_packet_then_a_loss_across_the_wrap() =>
+        Assert.InRange(LongestStall(Run(65500, 30).Concat(new[] { 65531, 65530 }).Concat(Run(65532, 6)).Concat(Run(65540, 500)), out _), 0, 2);
+    [Fact] public void Sender_restart_from_zero() =>
+        Assert.InRange(LongestStall(Run(5000, 200).Concat(Run(0, 500)), out _), 0, 5);
+    [Fact] public void Sender_restart_with_a_higher_number() =>
+        Assert.InRange(LongestStall(Run(0, 200).Concat(Run(20000, 500)), out _), 0, 1);
+    [Fact] public void Outage_of_half_a_second() =>
+        Assert.InRange(LongestStall(Run(0, 200).Concat(Run(250, 500)), out _), 0, 1);
+
     [Fact]
     public void Swapped_packets_come_out_in_order()
     {
