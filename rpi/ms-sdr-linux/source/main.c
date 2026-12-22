@@ -704,7 +704,8 @@ int Tune_button(int on_off, uint8_t allow_MKII_PTT_Switch) {
         fprintf(G_fp_logfile, "[%d] Tune_button . TX refused: SWR meter fault not reset\n", line_number++);
         return FALSE;
     }
-    if (G_TX_Inhibit == FALSE && G_check_bias == FALSE) {
+    /* 2026-12-22: only "on" can be refused. Off during a bias check was refused too (radio stayed keyed). */
+    if (!on_off || (G_TX_Inhibit == FALSE && G_check_bias == FALSE)) {
         G_dll_active = TRUE;
         if (on_off == TRUE && allow_MKII_PTT_Switch == FALSE) {
             G_PTT_Switch_Allow = FALSE;
