@@ -57,6 +57,13 @@ internal sealed class FakeServer : IDisposable
         _udp.Send(b, 5, _client!);
     }
 
+    /// <summary>A server message: [0x0B][0x30][text].</summary>
+    public void SendText(string text)
+    {
+        var b = new byte[] { 0x0B, 0x30 }.Concat(System.Text.Encoding.ASCII.GetBytes(text)).Append((byte)0).ToArray();
+        _udp.Send(b, b.Length, _client!);
+    }
+
     /// <summary>Commands received so far, keep-alives left out: "BA 1" = opcode BA, value 1.</summary>
     public List<string> Commands
     {

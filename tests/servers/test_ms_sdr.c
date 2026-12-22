@@ -213,8 +213,15 @@ static void reconnect(int c)
     put(c, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 800);
     CHECK(G_client_session_active && seen[CMD_SET_DISPLAY_FREQ], "\"are you there\" after a drop: session and full state back");
     c2 = udp("127.0.0.1", 0);
-    put(c2, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c2, 200);
-    CHECK(seen[CMD_SET_EXTENDED_COMMAND] && !seen[CMD_GET_SET_MSSDR_STATUS], "second client still refused");
+    put(c2, CMD_CHECK_GUI_STATUS, 1); listen_for(c2, 200);
+    CHECK(seen[CMD_SET_EXTENDED_COMMAND] && !seen[CMD_GET_SET_MSSDR_STATUS], "second client still refused, and told so");
+    listen_for(c, 100);
+    put(c2, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 200);
+    CHECK(!seen[CMD_SET_EXTENDED_COMMAND], "a refused client that keeps asking does not disturb the client in use");
+    leave(c);
+    put(c2, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c2, 800);
+    CHECK(seen[CMD_SET_DISPLAY_FREQ], "and gets the radio once it is free");
+    put(c2, CMD_CHECK_GUI_STATUS, 0); WAIT(!G_client_session_active, 2000);
     close(c2);
     leave(c);
 }

@@ -8950,6 +8950,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             FirmwarePersonalityFromRadio?.Invoke(v);
         };
 
+        svc.SessionRestored += OnSessionRestored;
+
         svc.ServerKeepAliveLost += () =>
         {
             var dispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -9201,6 +9203,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             _resetLogFile = false;
         }
+    }
+
+    /// <summary>
+    /// The server had dropped the session and gave it back (2026-12-22). Same as after Start: what this
+    /// client decides is sent again. Transmit was ended by the server, so PTT and TUN go off here too.
+    /// </summary>
+    private void OnSessionRestored()
+    {
+        // At once, before the frequency report that follows: it must not start AUTO TUN, and it
+        // triggers the filter, RIT and CW pitch pushes.
+        _autoTuneConnectedAt = DateTime.UtcNow;
+        _cutsPushedThisSession = false;
+        _ritPushedThisSession = false;
+        _cwPitchPushedThisSession = false;
+        RunOnUi(() =>
+        {
+            if (!IsRadioRunning) return;
+            MonitorTextBoxText(" Session restored after a connection loss: sending settings again");
+            if (PttOn) PttOn = false;
+            if (TuneMode) TuneMode = false;
+            ApplyPanResolution("session restored");
+            ApplySpectrumSmoothing("session restored");
+            PushAudioToRadio("session restored");
+            PushNbToRadio("session restored");
+            _ = SendFmToneSquelchAsync("session restored");
+            SendVoxSettingsToServer();
+            SendRadeModeToServer(force: true);
+        });
     }
 
     /// <summary>

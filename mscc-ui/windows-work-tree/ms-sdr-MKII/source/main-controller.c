@@ -1416,10 +1416,16 @@ void * Command_Processor(void *my_param) {
             if (t_opcode_data == 1) {
                 /* Single-session lock: only one client may complete the handshake. */
                 if (G_client_session_active) {
-                    if (Session_Is_Owner(&si_other)) {
-                        /* Owner re-poll (reconnect while session still held):
-                         * re-send packed FW (0xB2) + Core (0xB3) + status.
-                         * Do not Session_Claim again. */
+                    if (!Session_Is_Owner(&si_other)) {
+                        /* A client that keeps asking for its old session (0xFE 01 01) is refused
+                         * without a word: a message each time would also go to the client in use. */
+                        if ((uint8_t) G_receive_buf[2] != 1)
+                            Session_Reject(&si_other);
+                        break;
+                    }
+                    if ((uint8_t) G_receive_buf[2] == 1) {
+                        /* 0xFE 01 01 = "are you still there" (client heard nothing for some seconds):
+                         * the session was kept, so FW (0xB2) + Core (0xB3) + status are enough. */
                         print_time(0);
                         fprintf(G_fp_logfile,
                             "[%d] Command_Interface. CMD_CHECK_GUI_STATUS. Session owner re-ack\n",
@@ -1435,13 +1441,20 @@ void * Command_Processor(void *my_param) {
                         Gui_send_param(CMD_GET_SET_FIRMWARE_VERSION, G_firmware_version_packed);
                         Gui_send_param(CMD_GET_SET_MSSDR_VERSION, VERSION_MS_SDRCORE);
                         Gui_send_param(CMD_GET_SET_MSSDR_STATUS, 1);
-                    } else {
-                        Session_Reject(&si_other);
+                        break;
                     }
-                    break;
+                    /* 2026-12-22: 0xFE 01 from the owner = a client started again on the same address
+                     * and port. It knows nothing yet: send the full state, as at a first connect
+                     * (before: versions and status only). What the old one was transmitting ends. */
+                    print_time(0);
+                    fprintf(G_fp_logfile,
+                        "[%d] Command_Interface. CMD_CHECK_GUI_STATUS. Session owner connects again: full state\n",
+                        line_number++);
+                    Client_tx_release();
+                    Radio_cal_send_status();
+                } else {
+                    Session_Claim(&si_other);
                 }
-
-                Session_Claim(&si_other);
                 print_time(1);
                 fprintf(G_fp_logfile, "[%d] Command_Interface. CMD_CHECK_GUI_STATUS. Session claimed. data: %d\n",
                     line_number++, t_opcode_data);

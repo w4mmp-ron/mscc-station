@@ -82,6 +82,12 @@ public interface IRadioService : IDisposable
     /// </summary>
     event Action ServerKeepAliveLost;
 
+    /// <summary>
+    /// The server dropped this client's session (network drop, server restart) and has given it back.
+    /// Raised before the band and frequency reports; send again whatever is sent after Start.
+    /// </summary>
+    event Action SessionRestored;
+
     /// <summary>Reset keep-alive watchdog after user chooses Continue (clears timeout latch).</summary>
     void ResetKeepAliveWatch();
 
