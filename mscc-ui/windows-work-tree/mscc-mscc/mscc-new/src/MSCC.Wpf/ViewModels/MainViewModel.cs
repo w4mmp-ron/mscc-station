@@ -8952,7 +8952,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         };
 
         svc.SessionRestored += OnSessionRestored;
-        svc.TxTimeLimitReached += vox => RunOnUi(() => OnTxTimeLimitReached(vox));
+        svc.TransmitStoppedByServer += vox => RunOnUi(() => OnTransmitStoppedByServer(vox));
 
         svc.ServerKeepAliveLost += () =>
         {

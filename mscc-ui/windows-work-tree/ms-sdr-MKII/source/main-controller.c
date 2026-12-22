@@ -102,6 +102,20 @@ int Apply_Appliance_Startup(void)
     return 0;
 }
 
+
+/* The radio is back on USB (H3): everything it needs to know, in the order of a normal start. */
+void Radio_restore(void) {
+    Radio_send_parameters(SET_DLL_VERSION, SI5351_DLL, 1);
+    Sleep(10);
+    Cw_Pitch_Apply(User_Controls.CW_Pitch, "radio back");
+    Radio_send_parameters(CMD_SET_PA_BYPASS, G_QRP, 1);
+    Radio_send_parameters(SET_CW_MODE, G_mode, 1);
+    Sleep(50);
+    Radio_resend_lo();
+    Cw_carrier_startup();
+    initialize_keyer();
+}
+
 int G_Remote_GUI_Attached = FALSE;
 /* Single-client session: first successful CMD_CHECK_GUI_STATUS owns the radio. */
 int G_client_session_active = FALSE;
@@ -820,6 +834,8 @@ int Radio_send_parameters(int command, int cmd_value, int print) {
     static int keyer_mem_seq = 0;
     unsigned char keyer_mem_pkt[4];
 
+    if (Radio_lost())           /* Radio_restore sends the settings when the radio is back */
+        return -1;
     G_Transceiver_Busy = TRUE;
     size = sizeof (cmd_value);
 
@@ -870,7 +886,7 @@ int Radio_send_parameters(int command, int cmd_value, int print) {
     if (failed) {
         /* SET_PADDLE_FARNSWORTH: older radio firmware (pill < 3.13, PSoC) rejects it; log only */
         if (command != CMD_SET_KEYER_MEMORY && command != SET_PADDLE_FARNSWORTH)
-            Stop_all(0, STOP_PROFICIO_COMMS);
+            Radio_comms_failed("a command", FALSE);
     } else if (print == 0) {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Radio_send_parameters. Status: %d, Size: %d FINISHED\n",

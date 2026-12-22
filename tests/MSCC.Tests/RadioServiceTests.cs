@@ -93,13 +93,14 @@ public class TxTimeLimitTests
 
     [Theory]
     [InlineData("TRANSMIT TIME LIMIT\nTransmit stopped after 10 minutes.", false)]
+    [InlineData("RADIO NOT ANSWERING\nTransmit is off.", false)]
     [InlineData("TRANSMIT TIME LIMIT\nTransmit stopped after 10 minutes.\nVOX was switched off.", true)]
     public async Task Client_is_told_when_the_server_stopped_transmit(string text, bool vox)
     {
         using var s = new FakeServer();
         var r = await RadioServiceTests.Connect(s);
         bool? told = null; string? shown = null;
-        r.TxTimeLimitReached += v => told = v;
+        r.TransmitStoppedByServer += v => told = v;
         r.ServerErrorReported += t => shown = t;
         s.SendText(text);
         Assert.True(FakeServer.Wait(() => shown != null));

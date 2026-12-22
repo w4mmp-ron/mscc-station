@@ -28,6 +28,10 @@ static srUsbInfo_t srUsbInfo;
 #define USB_LIB_WIN32  2
 static int s_usb_lib = USB_LIB_NONE;
 static int s_winusb_marker;
+/* srReopen: no transfer may use a handle that is being closed. Transfers don't wait for each other. */
+static SRWLOCK s_usb_lock = SRWLOCK_INIT;
+static int s_usb_reopening = FALSE;
+static int s_open_attempts = 5;
 
 //double floor(double x);
 
@@ -36,7 +40,10 @@ int usbControlMsgIN(int cmd, int value, int index, char* buffer, int buflen) {
     G_Transceiver_Busy = TRUE;
     //print_time(0);
     //fprintf(G_fp_logfile, "[%d] usbControlMsgIN called \n", line_number++);
-    if (s_usb_lib == USB_LIB_WINUSB) {
+    AcquireSRWLockShared(&s_usb_lock);
+    if (s_usb_reopening) {
+        r = -1;
+    } else if (s_usb_lib == USB_LIB_WINUSB) {
         r = wusb_vendor(1, cmd, value, index, buffer, buflen, srUsbTimeout);
     } else if (usbHandle != NULL) {
         r = usb_control_msg(usbHandle,
@@ -44,6 +51,7 @@ int usbControlMsgIN(int cmd, int value, int index, char* buffer, int buflen) {
                 cmd,
                 value, index, buffer, buflen, srUsbTimeout);
     }
+    ReleaseSRWLockShared(&s_usb_lock);
     //print_time(0);
     //fprintf(G_fp_logfile, "[%d] usbControlMsgIN Finished . return status %d \n", line_number++,r);
     G_Transceiver_Busy = FALSE;
@@ -54,7 +62,10 @@ int usbControlMsgOUT(int cmd, int value, int index, char* buffer, int buflen) {
     int r = -1;
     //print_time(0);
     //fprintf(G_fp_logfile, "[%d] usbControlMsgOUT called \n", line_number++);
-    if (s_usb_lib == USB_LIB_WINUSB) {
+    AcquireSRWLockShared(&s_usb_lock);
+    if (s_usb_reopening) {
+        r = -1;
+    } else if (s_usb_lib == USB_LIB_WINUSB) {
         r = wusb_vendor(0, cmd, value, index, buffer, buflen, srUsbTimeout);
     } else if (usbHandle != NULL) {
         r = usb_control_msg(usbHandle,
@@ -62,6 +73,7 @@ int usbControlMsgOUT(int cmd, int value, int index, char* buffer, int buflen) {
                 cmd,
                 value, index, buffer, buflen, srUsbTimeout);
     }
+    ReleaseSRWLockShared(&s_usb_lock);
     //print_time(0);
     //fprintf(G_fp_logfile, "[%d] usbControlMsgOUT Finished . return status %d \n", line_number++,r);
     return r;
@@ -753,7 +765,7 @@ void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct
         fprintf(G_fp_logfile, "[%d] srOpen . no libusb0.dll (Zadig never run): WinUSB only\n", line_number++);
     }
 
-    for (int attempt = 1; attempt <= 5; attempt++) {   /* 3.235 (2026-12-11): retry, a busy radio can fail once */
+    for (int attempt = 1; attempt <= s_open_attempts; attempt++) {   /* 3.235 (2026-12-11): retry, a busy radio can fail once */
         srClose();
         h = srOpenWinUsb(vid, pid, pManufacturer, pProduct, pSerialNumber, iDevNum, status);
         if (h != NULL) {
@@ -767,4 +779,20 @@ void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct
     fprintf(G_fp_logfile, "[%d] srOpen . radio not found on Zadig or WinUSB\n", line_number++);
     *status = 0;
     return NULL;
+}
+
+/* Close and open again (H3); one try, the caller repeats it. */
+BOOL srReopen(void) {
+    int status = 0;
+    BOOL ok;
+
+    AcquireSRWLockExclusive(&s_usb_lock);
+    s_usb_reopening = TRUE;
+    ReleaseSRWLockExclusive(&s_usb_lock);
+    s_open_attempts = 1;
+    ok = srOpen(srUsbInfo.VID, srUsbInfo.PID, NULL, NULL, NULL, -1, &status) != NULL;
+    AcquireSRWLockExclusive(&s_usb_lock);
+    s_usb_reopening = FALSE;
+    ReleaseSRWLockExclusive(&s_usb_lock);
+    return ok;
 }

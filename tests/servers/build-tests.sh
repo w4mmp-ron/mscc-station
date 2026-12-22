@@ -6,7 +6,7 @@ bash "$HERE/build-server-objects.sh"
 objs() { ls "$OUT/$1"/*.o | grep -v -E "/($2)\.o$"; }
 F="-O1 -g -w -std=gnu17 -D__linux__ -iquote $HERE"
 objcopy --redefine-sym main=ms_sdr_main "$OUT/ms/main.o" "$OUT/ms/main_nomain.obj"
-gcc $F -iquote "$ROOT/rpi/ms-sdr-linux/source" -Wl,--wrap=Sleep -o "$OUT/test_ms_sdr" \
+gcc $F -iquote "$ROOT/rpi/ms-sdr-linux/source" -Wl,--wrap=Sleep,--wrap=Stop_all -o "$OUT/test_ms_sdr" \
     "$HERE/test_ms_sdr.c" "$HERE/fake_radio.c" "$OUT/ms/main_nomain.obj" $(objs ms "main|usbcmd") -lpthread -lm -lutil
 # The freestanding resampler (C++) is needed to link; built once.
 cpp() { # tag dir

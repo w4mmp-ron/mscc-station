@@ -8,10 +8,11 @@ $here = $PSScriptRoot
 $linux = '/mnt/' + $here.Substring(0, 1).ToLower() + $here.Substring(2).Replace('\', '/')
 $fail = 0
 $win = if (-not $NoWindows) { Start-Job { param($f) powershell -NoProfile -ExecutionPolicy Bypass -File $f; "EXIT $LASTEXITCODE" } -ArgumentList "$here\check-windows-servers.ps1" }
-wsl.exe -d Debian -- bash "$linux/servers/run-server-tests.sh"; if ($LASTEXITCODE) { $fail++ }
+$srv = Start-Job { param($l) wsl.exe -d Debian -- bash "$l/servers/run-server-tests.sh"; "EXIT $LASTEXITCODE" } -ArgumentList $linux
 dotnet build "$here\..\mscc-ui\windows-work-tree\mscc-mscc\mscc-new\src\MSCC.Wpf\MSCC.Wpf.csproj" --nologo -v q -clp:ErrorsOnly "-p:CustomAfterMicrosoftCommonTargets=$here\no-side-effects.targets"
 if ($LASTEXITCODE) { $fail++; '  FAIL  client does not compile' } else { '  ok  client (WPF) compiles' }
 dotnet test "$here\MSCC.Tests" --nologo -v q -clp:ErrorsOnly; if ($LASTEXITCODE) { $fail++ }
+$r = @(Receive-Job $srv -Wait -AutoRemoveJob); $r | Where-Object { $_ -notlike 'EXIT *' }; if ($r[-1] -ne 'EXIT 0') { $fail++ }
 if ($win) { $r = Receive-Job $win -Wait -AutoRemoveJob; $r | Where-Object { $_ -notlike 'EXIT *' }; if ($r[-1] -ne 'EXIT 0') { $fail++ } }
 if ($fail) { "`nFAILED: $fail part(s)" } else { "`nALL PASSED" }
 exit $fail

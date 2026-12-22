@@ -728,6 +728,102 @@ void Client_tx_release(void) {
         Set_PTT(FALSE, FALSE);
 }
 
+/* 2026-12-22 (H3): the radio stopped answering on USB. One failed exchange used to end ms-sdr, without
+ * PTT off, so the radio could stay keyed. Now: transmit off everywhere and refused, USB opened again
+ * once a second; when the radio is back it gets PTT off first, then its settings (it may have been
+ * switched off and on). Not back after RADIO_LOST_TRIES: ms-sdr stops, as before. */
+#define RADIO_LOST_TRIES 30
+static volatile int g_radio_lost = FALSE;
+static pthread_mutex_t radio_lost_lock = PTHREAD_MUTEX_INITIALIZER;
+
+int Radio_lost(void) {
+    return g_radio_lost;
+}
+
+int Radio_answers(void) {
+    uint16_t version = 0;
+    return usbControlMsgIN(CMD_GET_VERSION, 0xA55A, 0, (char*) &version, sizeof (version)) == 2;
+}
+
+/* PTT to the radio; tried 3 times. */
+static BOOL radio_ptt(int transmit, int *key) {
+    int i;
+
+    if (g_radio_lost)
+        return TRUE;            /* Radio_recover_thread sends PTT off */
+    for (i = 0; i < 3; i++) {
+        if (srSetPTTGetCWInp(transmit, key))
+            return TRUE;
+        Sleep(20);
+    }
+    return FALSE;
+}
+
+static void *Radio_recover_thread(void *t) {
+    int i, key = 0;
+
+    (void)t;
+    if (G_Tune)
+        Tune_button(FALSE, FALSE);
+    if (G_PTT)
+        Set_PTT(FALSE, FALSE);
+    SetModeRxTx(FALSE, 0);
+    SDRcore_recv_send_param(CMD_SET_TX_ON, FALSE);
+    SDRcore_trans_send_param(CMD_SET_TX_ON, FALSE);
+    if (G_client_session_active) {
+        Gui_send_param(CMD_SET_TX_SET_BY_SERVER, 0);
+        Gui_Add_Message("RADIO NOT ANSWERING\nTransmit is off. MSCC is trying to reach the radio again.\nCheck its power and the USB cable.");
+    }
+    for (i = 1; i <= RADIO_LOST_TRIES && G_all_threads_run; i++) {
+        if (srReopen() && Radio_answers() && srSetPTTGetCWInp(0, &key)) {
+            g_radio_lost = FALSE;
+            print_time(0);
+            fprintf(G_fp_logfile, "[%d] Radio_recover. radio answers again (try %d), PTT off sent\n", line_number++, i);
+            Radio_restore();
+            if (G_client_session_active)
+                Gui_Add_Message("The radio answers again.");
+            return NULL;
+        }
+        Sleep(1000);
+    }
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Radio_recover. radio did not come back. Calling Stop_all\n", line_number++);
+    Stop_all(0, STOP_PROFICIO_COMMS);
+    return NULL;
+}
+
+/* A command to the radio failed (all its tries). sure = the caller knows it is not just this command
+ * that the radio refuses. */
+void Radio_comms_failed(const char *what, int sure) {
+    pthread_t t;
+    int first;
+
+    if (g_radio_lost)
+        return;
+    if (!G_network_initialized) {       /* still starting */
+        Stop_all(0, STOP_PROFICIO_COMMS);
+        return;
+    }
+    if (!sure && Radio_answers()) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Radio_comms_failed. %s failed, but the radio answers: going on\n", line_number++, what);
+        return;
+    }
+    pthread_mutex_lock(&radio_lost_lock);
+    first = !g_radio_lost;
+    g_radio_lost = TRUE;
+    pthread_mutex_unlock(&radio_lost_lock);
+    if (!first)
+        return;
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Radio_comms_failed. %s failed: transmit off, opening USB again (PTT %d, tune %d)\n",
+            line_number++, what, G_PTT, G_Tune);
+    if (pthread_create(&t, NULL, Radio_recover_thread, NULL) == 0)
+        pthread_detach(t);
+    else
+        Stop_all(0, STOP_PROFICIO_COMMS);
+}
+
 void Set_PTT(int on_off, uint8_t allow_MKII_PTT_Switch) {
     static uint8_t ptt_switch_inhibited = FALSE;
 
@@ -736,6 +832,11 @@ void Set_PTT(int on_off, uint8_t allow_MKII_PTT_Switch) {
     if (on_off && G_swr_fault_tx_block) {   /* 2026-11-19: SWR meter fault (swr_wifi_meter.c) */
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Set_PTT . TX refused: SWR meter fault not reset\n", line_number++);
+        return;
+    }
+    if (on_off && g_radio_lost) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Set_PTT . TX refused: the radio does not answer\n", line_number++);
         return;
     }
 
@@ -776,6 +877,11 @@ int Tune_button(int on_off, uint8_t allow_MKII_PTT_Switch) {
     if (on_off && G_swr_fault_tx_block) {   /* 2026-11-19: SWR meter fault (swr_wifi_meter.c) */
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Tune_button . TX refused: SWR meter fault not reset\n", line_number++);
+        return FALSE;
+    }
+    if (on_off && g_radio_lost) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Tune_button . TX refused: the radio does not answer\n", line_number++);
         return FALSE;
     }
     /* 2026-12-22: only "on" can be refused. Off during a bias check was refused too (radio stayed keyed). */
@@ -1002,9 +1108,9 @@ int SetModeRxTx(int transmit, int tx_delay) {
                 uint32_t tx_freq = (G_Split == FALSE) ? G_tune_freq : (uint32_t)G_Split_TX_FREQ;
                 SDRcore_trans_send_param(CMD_SET_TX_HICUT, (tx_freq < 29000000) ? 0x83 : 0x82);
             }
-            ret = srSetPTTGetCWInp(transmit, &key);
+            ret = radio_ptt(transmit, &key);
         } else {
-            ret = srSetPTTGetCWInp(transmit, &key);
+            ret = radio_ptt(transmit, &key);
             G_TX = FALSE;
         }
         if (!G_gui_running) {
@@ -1021,9 +1127,9 @@ int SetModeRxTx(int transmit, int tx_delay) {
     }
     if (ret == FALSE) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] SetModeRxTx . FAILED key: %d, ret: %d. Calling Stop_all\n",
+        fprintf(G_fp_logfile, "[%d] SetModeRxTx . FAILED key: %d, ret: %d\n",
                 line_number++, key, ret);
-        Stop_all(0, STOP_PROFICIO_COMMS);
+        Radio_comms_failed("PTT", TRUE);
     }
     print_time(0);
     fprintf(G_fp_logfile, "[%d] SetModeRxTx. FINISHED. wait_count: %d\n", line_number++, wait_count);
@@ -1036,6 +1142,12 @@ int SetModeRxTx(int transmit, int tx_delay) {
  * raw_freq = the same frequency before RIT. Transmit = raw_freq, or VFO B (G_Split_TX_FREQ) in split.
  * Receive LO -> CMD_SET_FREQ, transmit LO -> CMD_SET_RADIO_TX_FREQ (sent when it changes). The radio
  * switches between them itself at key down / PTT / TUN; CW: the radio adds the pitch to the TX LO. */
+static volatile int g_resend_tx_lo = FALSE;
+void Radio_resend_lo(void) {
+    g_resend_tx_lo = TRUE;
+    freq_queue_add(G_tune_freq);
+}
+
 static double lo_for(long freq, int transmit) {
     switch (G_mode) {
         case 'A':
@@ -1058,6 +1170,11 @@ int SetHWLO_queue(long rx_freq, long raw_freq) {
     byte mute_active = FALSE;
     static uint16_t previous_band = FREQ_OUT_OF_RANGE;
 
+    if (g_radio_lost) {         /* Radio_restore sends the frequency when the radio is back */
+        previous_tx_lo = -1.0;
+        return FALSE;
+    }
+
     delta_freq = (labs) ((previous_freq - tune_freq));
     if (delta_freq != 0)
         Audio_stats_busy("frequency change");   // 3.195 (TX on / off re-sends the same frequency)
@@ -1065,7 +1182,8 @@ int SetHWLO_queue(long rx_freq, long raw_freq) {
     previous_freq = tune_freq;
     offset_lo = lo_for(tune_freq, FALSE);
     tx_lo = lo_for((G_Split && G_Split_TX_FREQ > 0) ? (long) G_Split_TX_FREQ : raw_freq, TRUE);
-    if (tx_lo != previous_tx_lo) {
+    if (tx_lo != previous_tx_lo || g_resend_tx_lo) {
+        g_resend_tx_lo = FALSE;
         if (srSetTxFreq(tx_lo))
             previous_tx_lo = tx_lo;
     }
@@ -1087,9 +1205,10 @@ int SetHWLO_queue(long rx_freq, long raw_freq) {
     status = srSetFreq(offset_lo, 27);
     if (status == FALSE) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] SetHWLO_queue. srSetFreq . FAILED.  status: %d. Calling Stop_all\n",
+        fprintf(G_fp_logfile, "[%d] SetHWLO_queue. srSetFreq . FAILED.  status: %d\n",
                 line_number++, status);
-        Stop_all(0, STOP_PROFICIO_COMMS);
+        previous_tx_lo = -1.0;
+        Radio_comms_failed("frequency", FALSE);
     }
     if (mute_active) {
         mute_active = FALSE;

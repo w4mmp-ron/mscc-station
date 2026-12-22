@@ -42,9 +42,9 @@ public partial class MainViewModel
         }
     }
 
-    private void OnTxTimeLimitReached(bool voxSwitchedOff)
+    private void OnTransmitStoppedByServer(bool voxSwitchedOff)
     {
-        MonitorTextBoxText(" Transmit time limit reached: the server stopped transmit");
+        MonitorTextBoxText(" The server stopped transmit (time limit, or the radio does not answer)");
         if (voxSwitchedOff || _radeVoxKeyed) VoxOn = false;   // noise at the mic would key it again
         if (PttOn) PttOn = false;
         if (TuneMode) TuneMode = false;

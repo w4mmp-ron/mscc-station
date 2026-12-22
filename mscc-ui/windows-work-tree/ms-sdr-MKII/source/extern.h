@@ -311,6 +311,12 @@ extern void Vox_session_release(void);
 extern void Client_tx_ptt(int on_off);           /* main.c (2026-12-22): transmit the client started */
 extern void Client_tx_tune(int on_off);
 extern void Client_tx_release(void);
+extern int Radio_lost(void);
+extern int Radio_answers(void);
+extern void Radio_comms_failed(const char *what, int sure);
+extern void Radio_resend_lo(void);
+extern void Radio_restore(void);
+extern BOOL srReopen(void);
 extern void Calibration_started(void);
 extern void Calibration_tuned(uint32_t from, uint32_t to);
 extern void Calibration_ended(void);

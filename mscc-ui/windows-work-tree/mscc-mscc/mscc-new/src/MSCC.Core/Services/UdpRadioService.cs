@@ -168,7 +168,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<double>? ProficioTempReported;
     public event Action<int>? HeatSinkTempReported;
     public event Action<string>? ServerErrorReported;
-    public event Action<bool>? TxTimeLimitReached;
+    public event Action<bool>? TransmitStoppedByServer;
     public event Action<double>? AmpTempReported;
     public event Action<int>? AmpCurrentReported;
     public event Action<string>? FirmwareVersionReported;
@@ -2506,8 +2506,9 @@ public class UdpRadioService : IRadioService, IDisposable
                         string text = System.Text.Encoding.ASCII.GetString(e.Payload, 1, e.Payload.Length - 1)
                             .TrimEnd('\0').Trim();
                         DebugMonitor.MonitorTextBoxText($" Server message (0x0B/0x30): {text.Replace("\n", " | ")}");
-                        if (text.StartsWith("TRANSMIT TIME LIMIT", StringComparison.Ordinal))
-                            TxTimeLimitReached?.Invoke(text.Contains("VOX"));
+                        if (text.StartsWith("TRANSMIT TIME LIMIT", StringComparison.Ordinal) ||
+                            text.StartsWith("RADIO NOT ANSWERING", StringComparison.Ordinal))
+                            TransmitStoppedByServer?.Invoke(text.Contains("VOX"));
                         if (text.StartsWith("SESSION IN USE", StringComparison.Ordinal))
                             _refusedUntilUtc = DateTime.UtcNow.AddSeconds(10);
                         if (text.Length > 0)

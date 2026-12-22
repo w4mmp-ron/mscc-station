@@ -305,9 +305,9 @@ public interface IRadioService : IDisposable
     Task SetTxTimeLimitAsync(int minutes, CancellationToken cancellationToken = default);
     const int MaxTxTimeLimitMinutes = 60;
 
-    /// <summary>The server stopped a transmit that reached the limit: switch PTT / TUN off in the client.
+    /// <summary>The server stopped transmit (time limit reached, or the radio does not answer): switch PTT / TUN off in the client.
     /// True = VOX held it and the server switched VOX off. The text comes as ServerErrorReported.</summary>
-    event Action<bool> TxTimeLimitReached;
+    event Action<bool> TransmitStoppedByServer;
 
     /// <summary>Tell ms-sdr (3.232+) RADE V2 voice is on / off (0xBC 1 / 0 from the client).</summary>
     Task SetRadeModeAsync(bool on, CancellationToken cancellationToken = default);

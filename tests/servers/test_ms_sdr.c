@@ -11,6 +11,9 @@
 
 extern volatile int fake_ptt, fake_footswitch;
 extern void *Flusher_thread(void *t);
+extern void *Freq_Dequeue_thread(void *t);
+extern volatile int fake_usb_down, fake_radio_off, fake_refuse, fake_reopens, fake_sent[256];
+extern int Radio_lost(void);
 extern void Parse_mscc_record(char *record);
 extern int message_queue_dequeue(char *buffer);
 static void put_file(const char *name, const char *text);
@@ -26,6 +29,8 @@ extern uint8_t G_PTT_Switch_Allow;
 /* ---- time: Sleep(n) runs 25 x faster ---- */
 void __real_Sleep(unsigned long ms);
 void __wrap_Sleep(unsigned long ms) { usleep(ms * 1000 / 25 + 1); }
+static volatile int stopped;
+void __wrap_Stop_all(uint8_t a, uint8_t b) { (void)a; stopped = 100 + b; }
 static void ms(int n) { usleep((useconds_t)n * 1000); }
 
 /* ---- fake cores ---- */
@@ -315,6 +320,47 @@ static void lost_in_calibration(int c)
     force_rx();
 }
 
+/* ---- H3: USB to the radio fails ---- */
+static void radio_lost(int c)
+{
+    char text[4200]; pthread_t t; int i;
+    pthread_create(&t, NULL, Freq_Dequeue_thread, NULL);
+    for (i = 0; i < 2; i++) {
+        operate(c, 7123000, MODE_LSB); ms(50);
+        while (message_queue_dequeue(text)) ;
+        put(c, i ? CMD_SET_RIG_TUNE : CMD_SET_TX_ON, 1); WAIT(fake_ptt == 1, 1000);
+        fake_radio_off = 1; fake_usb_down = 1; fake_reopens = 0;
+        put(c, i ? CMD_SET_RIG_TUNE : CMD_SET_TX_ON, 0);
+        CHECK(WAIT(Radio_lost() && fake_reopens > 0, 2000), "%s off fails: USB is opened again", i ? "TUN" : "PTT");
+        CHECK(!G_PTT && !G_Tune && core_tx[0] == 0 && core_tx[1] == 0, "ms-sdr and both cores in receive meanwhile");
+        CHECK(message_queue_dequeue(text) && !strncmp(text, "RADIO NOT ANSWERING", 19), "the client is told");
+        put(c, CMD_SET_TX_ON, 1); ms(60);
+        CHECK(!G_PTT && core_tx[1] == 0, "transmit is refused meanwhile");
+        put(c, CMD_SET_TX_ON, 0); ms(30);
+        put4(c, CMD_SET_MAIN_FREQ, 3777000); put(c, CMD_SET_MAIN_MODE, MODE_AM); ms(60);
+        memset((void *)fake_sent, 0, sizeof fake_sent);
+        fake_radio_off = 0;
+        CHECK(WAIT(!Radio_lost() && fake_ptt == 0, 1000), "radio back: PTT off reaches it");
+        CHECK(WAIT(fake_sent[CMD_SET_FREQ] && fake_sent[CMD_SET_RADIO_TX_FREQ] && fake_sent[SET_CW_MODE] &&
+                   fake_sent[CMD_SET_TRANSCEIVER_CW_PITCH] && fake_sent[CMD_SET_PA_BYPASS] && fake_sent[SET_TX_HOLD], 1000),
+              "and its settings (frequency, mode, pitch, AMP, keyer)");
+        CHECK(G_mode == 'A' && G_tune_freq == 3777000, "tuning and mode changed meanwhile are kept");
+        put(c, CMD_SET_TX_ON, 1);
+        CHECK(WAIT(fake_ptt == 1, 1000), "transmit works again");
+        put(c, CMD_SET_TX_ON, 0); WAIT(all_rx(), 1000);
+    }
+    fake_usb_down = 1; put4(c, CMD_SET_MAIN_FREQ, 7124000);
+    CHECK(WAIT(!fake_usb_down && !Radio_lost(), 2000), "a failed tuning step recovers too"); ms(100);
+
+    fake_reopens = 0; fake_refuse = CMD_SET_PA_BYPASS; put(c, CMD_SET_PA_BYPASS, 1); ms(100);
+    CHECK(!Radio_lost() && !fake_reopens && !stopped, "a command the radio refuses changes nothing else");
+    fake_refuse = -1;
+
+    fake_radio_off = 1; fake_usb_down = 1; put4(c, CMD_SET_MAIN_FREQ, 7125000);
+    CHECK(WAIT(stopped == 100 + STOP_PROFICIO_COMMS, 4000), "radio gone for good: ms-sdr stops, as before (%d)", stopped);
+    leave(c);
+}
+
 /* ---- H2: reconnecting ---- */
 static void reconnect(int c)
 {
@@ -457,6 +503,7 @@ int main(int argc, char **argv)
     if (GROUP("calibration: client lost (H4)")) lost_in_calibration(c);
     if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
     if (GROUP("access: who may operate (H1)")) who_may_operate(c);
+    if (GROUP("radio: USB fails (H3)")) radio_lost(c);   /* last: ends with the radio gone */
     rc = check_result("ms-sdr");
     snprintf(cmd, sizeof cmd, "rm -rf %s", home); system(cmd);
     fflush(NULL); _exit(rc);
