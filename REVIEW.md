@@ -23,7 +23,7 @@ Paths used below:
 
 ## Status, 2026-12-22 (Phase 2, first batch)
 
-Fixed, one commit each, Pi and Windows: **C1, H1, H2, H5, H6, M1, M8, M9, N1**. Everything else is open.
+Fixed, one commit each, Pi and Windows: **C1, H1, H2, H5, H6, M1, M8, M9, N1**. Second batch: **H3, H4** (Pi and Windows) and **H7** (Pi). Everything else is open.
 Line numbers below are for the code before the fixes.
 
 Tested with `tests/run-tests.ps1` (simulated radio). The Windows servers are only compiled there, and nothing has been tried on a real radio or Pi yet.
@@ -32,6 +32,9 @@ What changes in use:
 - **H1:** a script or remote-phones program on a PC works only while MSCC on that same PC is connected. On the radio's own machine scripts work as before. `set-audio-device.py --direct` works only there.
 - **H1:** if only sdrcore-trans restarts during a session, it takes remote mic audio from any sender until the next connect.
 - **H2:** the client reconnects by itself after a break. PTT and TUN are always off afterwards.
+- **H3:** radio off or USB out: transmit goes off, the client gets a message, and ms-sdr tries for at least 30 s to reach the radio. When it is back it gets PTT off first, then its settings. If it stays away ms-sdr stops, as before.
+- **H4:** client lost during a calibration: the server ends it, goes back to the frequency and mode from before and stores nothing.
+- **H7:** speaker or mic unplugged: the radio audio goes on without it, and the device is used again when it is back (not during transmit). A server started without its radio or speaker still stops, as before.
 
 ## Summary
 
@@ -85,13 +88,13 @@ The servers keep running after a client leaves, which is right. But nothing unke
 
 **Fix idea:** the client repeats the connect command while the server is silent; the server sends the full state again when the owner reconnects.
 
-### H3. One failed USB exchange with the radio ends the server (both)
+### H3. One failed USB exchange with the radio ends the server (both) - FIXED (2e08be15)
 
 After 4 failed tries (most commands) ms-sdr calls `Stop_all(0, STOP_PROFICIO_COMMS)`, which ends in `abort()` (`main-controller.c:799-802`, `:341-345`; `main.c:854`, `:920`; Win `:836`, `:352`, `main.c:936`, `:1002`). The USB device is never reopened, and PTT off is skipped on this path. A loose cable or RF on USB therefore ends the session, possibly with the radio keyed.
 
 **Fix idea:** close and reopen the USB device for some seconds, send PTT off first when it returns, and tell the client meanwhile.
 
-### H4. Client lost during calibration leaves the server in calibration (both)
+### H4. Client lost during calibration leaves the server in calibration (both) - FIXED (2ff6d54f)
 
 - Power and I/Q calibration set `G_calibration_mode` (`power_calibration.c:762`, `iq.c:173`). It is cleared only by commands from the client (`power_calibration.c:839`, `main-controller.c:2088`; Win `power_calibration.c:761`, `iq.c:174`). `Session_Release()` does not touch it.
 - The next client's mode changes then don't reach the radio (`main.c:950`), and the frequency is still the calibration frequency.
@@ -116,7 +119,7 @@ The pitch choices changed to 400/600/700/800 Hz (`recv/udp_thread.c:1106-1121`),
 
 400 and 600 Hz are right. This is an easy one to prove with a test.
 
-### H7. An unplugged audio device is never noticed or recovered (Pi)
+### H7. An unplugged audio device is never noticed or recovered (Pi) - FIXED (7b8294a8)
 
 - recv has no check that its audio stream is still running. If opening a new speaker fails, there is no fallback (`udp_thread.c:784-791`). Radio input and speaker share one stream (`main.c:532-786`), so a bad speaker also stops receive and spectrum.
 - trans opens with fallbacks (`main.c:800-854`), but also never notices a stream that stops later.
