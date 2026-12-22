@@ -422,8 +422,8 @@ void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh)
 
         if (mystate.opmode == MODE_FM) {
                 /*
-                 * Real wsfirBP needs 0<fc1<fc2 (negative fc1 breaks genSinc).
-                 * Real FIR has even |H(f)| → (50…half) passes both ± sidebands.
+                 * initDSP uses a low-pass 0..half (lastHRFiltHigh); lastHRFiltLow is not used in FM.
+                 * Real FIR has even |H(f)| → it passes both ± sidebands and the carrier.
                  */
                 sp_float half;
                 if (filterSetLow < 0.0f) {

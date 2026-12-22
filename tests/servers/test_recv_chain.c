@@ -174,13 +174,19 @@ static void fm_test(void)
 {
     double a, b;
     cmd(CMD_SET_MAIN_MODE, W_FM); cmd(CMD_SET_BW_HICUT, 0);
-    /* Exactly on frequency the filter's 0-50 Hz gap removes the FM carrier (REVIEW.md, N1: open). */
-    par1 = 0.1; par2 = 3000; par3 = 0; play("FM-on-frequency", fm);
-    printf("  open  FM exactly on frequency: distortion %.0f dB (REVIEW.md N1, not fixed)\n", rest_db(1000));
-    par2 = 0; noise_rms = 0.01; play("FM-pause-on-frequency", fm); a = rms();
-    off_tune = 300;     /* as stations normally are */
-    play("FM-pause", fm); b = rms(); noise_rms = 0; par2 = 3000;
-    printf("  open  FM speech pause: hiss %.4f exactly on frequency, %.4f at 300 Hz off (0 = squelch closed)\n", a, b);
+    /* N1: the filter once had a 0-50 Hz gap that removed the carrier of a station on frequency */
+    static const int off[] = { 0, 20, 50, -50, 150, -300, 300 };
+    unsigned k;
+    double loud[7];
+    for (k = 0; k < 7; k++) {
+        char name[40]; snprintf(name, sizeof name, "FM-off%+d", off[k]);
+        off_tune = off[k]; noise_rms = 0; par1 = 0.1; par2 = 3000; par3 = 0; play(name, fm); loud[k] = level(1000);
+        CHECK(rest_db(1000) < -60 && fabs(db(loud[k] / loud[0])) < 0.2,
+              "FM: station %+d Hz off frequency: distortion %.0f dB, level %+.1f dB", off[k], rest_db(1000), db(loud[k] / loud[0]));
+    }
+    off_tune = 0; par2 = 0; noise_rms = 0.01; play("FM-pause-on-frequency", fm); a = rms();
+    off_tune = 300; play("FM-pause", fm); b = rms(); noise_rms = 0; par2 = 3000;
+    CHECK(a < 1.3 * b, "FM speech pause: hiss on frequency %.4f, 300 Hz off %.4f", a, b);
     play("FM-3k", fm); a = level(1000);
     CHECK(!audio_bad && a > 0.005 && rest_db(1000) < -30, "FM: 1 kHz tone, 3 kHz deviation, level %.3f, everything else %.0f dB", a, rest_db(1000));
     par1 = 0.001; play("FM-weak", fm); b = level(1000);
