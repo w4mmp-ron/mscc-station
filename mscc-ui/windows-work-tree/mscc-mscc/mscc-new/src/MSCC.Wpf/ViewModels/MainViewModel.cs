@@ -2629,6 +2629,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             _ = SendFmToneSquelchAsync("connect");   // servers start with tone off, squelch from their ini
             SendVoxSettingsToServer();               // VOX (12.13): servers start with VOX off
+            SendTxTimeLimitToServer();
         }
         SendRadeModeToServer(force: true);           // ms-sdr 3.232: forgets RADE at session release
         RefreshVfoRow();
@@ -8951,6 +8952,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         };
 
         svc.SessionRestored += OnSessionRestored;
+        svc.TxTimeLimitReached += vox => RunOnUi(() => OnTxTimeLimitReached(vox));
 
         svc.ServerKeepAliveLost += () =>
         {
@@ -9229,6 +9231,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             PushNbToRadio("session restored");
             _ = SendFmToneSquelchAsync("session restored");
             SendVoxSettingsToServer();
+            SendTxTimeLimitToServer();
             SendRadeModeToServer(force: true);
         });
     }

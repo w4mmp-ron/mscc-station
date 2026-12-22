@@ -446,6 +446,8 @@ void* Flusher_thread(void* t) {
         /* CAT tune (AC111;): ends after 10 s or when something else ended it. */
         Cat_tune_tick();
 
+        Tx_limit_tick();
+
         /* cw-carrier: radio still has its CW block? (a radio reset clears it) */
         Cw_carrier_tick();
 
@@ -838,6 +840,58 @@ void *Manage_MKII_PTT_Switch(void *my_parm) {
     return (NULL);
 }
 
+/* Transmit time limit (2026-12-22): a stuck PTT, foot switch or CAT program can't hold the radio in
+ * transmit for ever. Covers everything keyed through SetModeRxTx: client PTT, TUN, CAT, foot switch,
+ * VOX, calibration tunes. CW from the key or keyer is keyed inside the radio: not seen here.
+ * Minutes, 0 = off. mscc.ini TX_TIME_LIMIT=10; is the start value, the client's (0xD7) replaces it. */
+#define TX_LIMIT_MAX_MINUTES 60
+static volatile int g_tx_limit_minutes = 10;
+static volatile int g_tx_limit_keyed = FALSE;
+static volatile int g_tx_limit_seconds = 0;
+
+void Tx_limit_set(int minutes, const char *from) {
+    if (minutes < 0 || minutes > TX_LIMIT_MAX_MINUTES)
+        return;
+    g_tx_limit_minutes = minutes;
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Tx_limit. %d minutes%s (%s)\n", line_number++, minutes,
+            minutes ? "" : " = off", from);
+}
+
+/* Flusher_thread, once a second. */
+void Tx_limit_tick(void) {
+    char message[160];
+    int minutes = g_tx_limit_minutes;
+    int was_ptt, was_tune, vox;
+
+    if (!g_tx_limit_keyed)
+        return;
+    g_tx_limit_seconds++;
+    if (minutes == 0 || g_tx_limit_seconds < minutes * 60)
+        return;
+    was_ptt = G_PTT;
+    was_tune = G_Tune;
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Tx_limit. %d minutes reached (PTT %d, tune %d): TX off\n",
+            line_number++, minutes, was_ptt, was_tune);
+    vox = Vox_tx_limit();       /* VOX off, or noise at the mic keys it again */
+    if (was_tune) {
+        Tune_button(FALSE, FALSE);
+        SDRcore_recv_send_param(CMD_SET_TX_ON, FALSE);
+        SDRcore_trans_send_param(CMD_SET_TX_ON, FALSE);
+    }
+    if (G_PTT)
+        Set_PTT(FALSE, FALSE);
+    if (g_tx_limit_keyed)
+        SetModeRxTx(FALSE, 0);
+    Gui_send_param(CMD_SET_TX_SET_BY_SERVER, 0);
+    if (!G_client_session_active)
+        return;                 /* a queued message would reach the next client, hours later */
+    snprintf(message, sizeof (message), "TRANSMIT TIME LIMIT\nTransmit stopped after %d minute%s.%s",
+             minutes, minutes == 1 ? "" : "s", vox ? "\nVOX was switched off." : "");
+    Gui_Add_Message(message);
+}
+
 int SetModeRxTx(int transmit, int tx_delay) {
     (void)tx_delay;
     int key = 0;
@@ -850,6 +904,12 @@ int SetModeRxTx(int transmit, int tx_delay) {
         line_number++, transmit, (int)G_gui_running, G_transceiver_initialization_status);
     delay_time = delay_time * 1000;
     G_SetModeRxTX = transmit;
+    if (!transmit)
+        g_tx_limit_keyed = FALSE;
+    else if (!g_tx_limit_keyed) {   /* keyed again while keyed (CAT TX; twice): the time goes on */
+        g_tx_limit_seconds = 0;
+        g_tx_limit_keyed = TRUE;
+    }
     G_dll_active = TRUE;
     /*
      * Key Proficio over USB whenever the radio is available.

@@ -1884,6 +1884,10 @@ void * Command_Processor(void *my_param) {
             Cw_carrier_block(G_receive_buf, recv_len);
             break;
 
+        case CMD_TX_TIME_LIMIT:   /* minutes, 0 = off (main.c Tx_limit_tick) */
+            Tx_limit_set(s_opcode_data, "client");
+            break;
+
         case CMD_VOX:   /* VOX (3.233): from the client (settings) or trans (key / unkey / level) */
             Vox_command((uint16_t) s_opcode_data);
             break;
@@ -3122,6 +3126,10 @@ void Parse_mscc_record(char *record) {
 
     /* 3.195: PILL_STATS=1 -> pill audio counters to this log every 10 min of normal
      * running (proficio-temperature.c). Default 0 (off) when the key is missing. */
+    parameter = strstr(record, "TX_TIME_LIMIT=");   /* 2026-12-22: minutes, 0 = off; default 10 */
+    if (parameter != NULL)
+        Tx_limit_set(atoi(&parameter[strlen("TX_TIME_LIMIT=")]), "mscc.ini");
+
     parameter = strstr(record, "PILL_STATS=");
     if (parameter != NULL) {
         cmd_value = atoi(&parameter[strlen("PILL_STATS=")]);

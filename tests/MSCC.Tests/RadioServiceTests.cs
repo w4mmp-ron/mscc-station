@@ -75,3 +75,35 @@ public class StopWhileTransmittingTests
         Assert.Equal(new[] { "FE 0" }, s.Commands);
     }
 }
+
+public class TxTimeLimitTests
+{
+    [Fact]
+    public async Task Limit_is_sent_and_kept_in_range()
+    {
+        using var s = new FakeServer();
+        var r = await RadioServiceTests.Connect(s);
+        await r.SetTxTimeLimitAsync(10);
+        await r.SetTxTimeLimitAsync(0);
+        await r.SetTxTimeLimitAsync(500);
+        Assert.True(FakeServer.Wait(() => s.Commands.Contains("D7 60")));
+        Assert.Equal(new[] { "D7 10", "D7 0", "D7 60" }, s.Commands.Where(c => c.StartsWith("D7")));
+        r.Stop();
+    }
+
+    [Theory]
+    [InlineData("TRANSMIT TIME LIMIT\nTransmit stopped after 10 minutes.", false)]
+    [InlineData("TRANSMIT TIME LIMIT\nTransmit stopped after 10 minutes.\nVOX was switched off.", true)]
+    public async Task Client_is_told_when_the_server_stopped_transmit(string text, bool vox)
+    {
+        using var s = new FakeServer();
+        var r = await RadioServiceTests.Connect(s);
+        bool? told = null; string? shown = null;
+        r.TxTimeLimitReached += v => told = v;
+        r.ServerErrorReported += t => shown = t;
+        s.SendText(text);
+        Assert.True(FakeServer.Wait(() => shown != null));
+        Assert.Equal(vox, told);
+        r.Stop();
+    }
+}

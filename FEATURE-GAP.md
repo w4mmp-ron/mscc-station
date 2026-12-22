@@ -22,7 +22,7 @@
 
 | # | Feature | Who has it | Size | Why, and what goes in Core |
 |---|---|---|---|---|
-| 1 | **Transmit time limit.** Unkeys after a set number of minutes | Quisk | Medium | Safety. C1 covers a lost client, but nothing stops a stuck PTT, foot switch or CAT program. The timer must be in ms-sdr so it works whatever the client does. Core: the setting |
+| 1 | **Transmit time limit. BUILT 2026-12-22** (ms-sdr 3.240 Pi, Windows the same; opcode 0xD7; default 10 minutes; not tried on a radio; CW from a key or keyer is not covered, the radio keys that itself). Unkeys after a set number of minutes | Quisk | Medium | Safety. C1 covers a lost client, but nothing stops a stuck PTT, foot switch or CAT program. The timer must be in ms-sdr so it works whatever the client does. Core: the setting |
 | 2 | **Type a frequency** | Both | Small | Today it is wheel, click, band buttons and favorites only. Core: reading "7.074", "7074" or "7074000" and checking the range |
 | 3 | **DX cluster spots on the spectrum**, click to tune | Quisk | Medium | The most useful everyday addition for a DXer. No server change. Core: cluster connection, spot list, ageing out old spots |
 | 4 | **Record receive audio** to a file | Both | Medium | Good for contacts, and for fault reports from testers. Best done in recv, because with local audio the client never sees the sound. Core: start / stop and file name |

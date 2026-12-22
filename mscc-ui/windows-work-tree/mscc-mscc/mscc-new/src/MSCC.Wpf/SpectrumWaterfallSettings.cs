@@ -644,6 +644,8 @@ public static class SpectrumWaterfallSettings
     public static bool VoxOn { get; set; }
     public static int VoxThresholdDb { get; set; } = -30;
     public static int VoxHangMs { get; set; } = 500;
+    /// <summary>Transmit time limit, minutes, 0 = off (TX_TIME_LIMIT_MIN).</summary>
+    public static int TxTimeLimitMinutes { get; set; } = 10;
 
     /// <summary>
     /// cmd-068: spectrum resolution is fixed at Max (3200 bins across 72 kHz). Index kept only
@@ -1022,6 +1024,7 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "VOX_ON")) VoxOn = ParseIniBool(line, VoxOn);
                     if (LineMatchesKey(line, "VOX_THRESHOLD_DB")) VoxThresholdDb = Math.Clamp(ParseIniInt(line, VoxThresholdDb), -60, 0);
                     if (LineMatchesKey(line, "VOX_HANG_MS")) VoxHangMs = Math.Clamp(ParseIniInt(line, VoxHangMs), 200, 2000);
+                    if (LineMatchesKey(line, "TX_TIME_LIMIT_MIN")) TxTimeLimitMinutes = Math.Clamp(ParseIniInt(line, TxTimeLimitMinutes), 0, 30);
                     if (LineMatchesKey(line, "STEP_INDEX")) StepIndex = ParseIniInt(line, StepIndex);
                     if (LineMatchesKey(line, "PAN_RESOLUTION"))
                     {
@@ -1434,6 +1437,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "VOX_ON", VoxOn ? "1" : "0");
         UpdateOrAdd(lines, "VOX_THRESHOLD_DB", Math.Clamp(VoxThresholdDb, -60, 0).ToString());
         UpdateOrAdd(lines, "VOX_HANG_MS", Math.Clamp(VoxHangMs, 200, 2000).ToString());
+        UpdateOrAdd(lines, "TX_TIME_LIMIT_MIN", Math.Clamp(TxTimeLimitMinutes, 0, 30).ToString());
         UpdateOrAdd(lines, "STEP_INDEX", StepIndex.ToString());
         UpdateOrAdd(lines, "PAN_RESOLUTION", Math.Clamp(PanResolutionIndex, 0, 2).ToString());
 

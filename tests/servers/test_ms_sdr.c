@@ -11,6 +11,8 @@
 
 extern volatile int fake_ptt, fake_footswitch;
 extern void *Flusher_thread(void *t);
+extern void Parse_mscc_record(char *record);
+extern int message_queue_dequeue(char *buffer);
 extern void *Manage_MKII_PTT_Switch(void *p);
 extern int G_client_session_active;
 extern uint8_t G_check_bias;
@@ -194,6 +196,61 @@ static void tune_off(int c)
     leave(c); force_rx();
 }
 
+/* ---- transmit time limit: 1 minute = 60 ticks = about 2.5 s here ---- */
+static void tx_limit(int c)
+{
+    char rec[40], text[4200];
+    connect_client(c); put(c, CMD_TX_TIME_LIMIT, 1); ms(50);
+    while (message_queue_dequeue(text)) ;
+    put(c, CMD_SET_TX_ON, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "client PTT keys"); ms(1500);
+    CHECK(fake_ptt == 1, "still transmitting before the limit");
+    put(c, CMD_SET_TX_ON, 0); WAIT(fake_ptt == 0, 1000); put(c, CMD_SET_TX_ON, 1); ms(1500);
+    CHECK(fake_ptt == 1, "a break starts the time again");
+    listen_for(c, 1);
+    CHECK(WAIT(all_rx(), 2500), "PTT: back in receive at the limit (ptt %d, cores %d %d)", fake_ptt, core_tx[0], core_tx[1]);
+    listen_for(c, 200);
+    CHECK(seen[CMD_SET_TX_SET_BY_SERVER], "client is told: transmit off");
+    CHECK(message_queue_dequeue(text) && !strcmp(text, "TRANSMIT TIME LIMIT\nTransmit stopped after 1 minute."), "and gets the message");
+    put(c, CMD_SET_TX_ON, 0); ms(30); put(c, CMD_SET_TX_ON, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "PTT works again afterwards");
+    put(c, CMD_SET_TX_ON, 0); WAIT(all_rx(), 1000);
+
+    put(c, CMD_SET_RIG_TUNE, 1); WAIT(fake_ptt == 1, 1000);
+    CHECK(WAIT(all_rx(), 4000), "TUN: back in receive at the limit");
+    force_rx();
+
+    fake_footswitch = 1; WAIT(fake_ptt == 1, 1000);
+    CHECK(WAIT(all_rx(), 4000), "stuck foot switch: back in receive at the limit"); ms(500);
+    CHECK(all_rx(), "and it stays in receive while the switch is stuck");
+    fake_footswitch = 0; ms(50); fake_footswitch = 1;
+    CHECK(WAIT(fake_ptt == 1, 1000), "released and pressed again: keys");
+    force_rx();
+
+    put(c, CMD_VOX, 0x0101); ms(30); put(c, CMD_VOX, 0x1000);
+    CHECK(WAIT(fake_ptt == 1, 1000), "VOX keys");
+    CHECK(WAIT(all_rx(), 4000), "VOX: back in receive at the limit");
+    put(c, CMD_VOX, 0x1000); ms(100);
+    CHECK(all_rx(), "VOX is off then: noise does not key it again");
+    while (message_queue_dequeue(text) && !strstr(text, "VOX was")) ;
+    CHECK(strstr(text, "VOX was switched off") != NULL, "and the message says so");
+
+    Set_PTT(TRUE, FALSE); ms(1500); Set_PTT(TRUE, FALSE);
+    CHECK(WAIT(all_rx(), 1800), "CAT that sends TX again does not get more time");
+    leave(c);
+    Set_PTT(TRUE, FALSE);
+    CHECK(WAIT(all_rx(), 4000), "works with no client connected");
+    ms(50); CHECK(!message_queue_dequeue(text), "no old message left for the next client");
+
+    connect_client(c); put(c, CMD_TX_TIME_LIMIT, 0); ms(50);
+    put(c, CMD_SET_TX_ON, 1); ms(4000);
+    CHECK(fake_ptt == 1, "0 = no limit");
+    strcpy(rec, "TX_TIME_LIMIT=1;\n"); Parse_mscc_record(rec);
+    CHECK(WAIT(all_rx(), 1000), "limit from mscc.ini");
+    leave(c); force_rx();
+    strcpy(rec, "TX_TIME_LIMIT=10;\n"); Parse_mscc_record(rec);
+}
+
 /* ---- H2: reconnecting ---- */
 static void reconnect(int c)
 {
@@ -260,7 +317,6 @@ static void who_may_operate(int c)
 
 /* ---- M8 / M9: settings files ---- */
 extern int Update_PPM_ini();
-extern void Parse_mscc_record(char *record);
 extern char G_Client_Host_Name[80];
 static char dir[256];
 static size_t __attribute__((noipa)) len_of(const char *s) { return strlen(s); }
@@ -333,6 +389,7 @@ int main(int argc, char **argv)
     ms(50);
     if (GROUP("lost: client goes away while transmitting (C1)")) { lost_client(c); other_keys_kept(c); }
     if (GROUP("tune: TUN off (H5)")) tune_off(c);
+    if (GROUP("limit: transmit time limit")) tx_limit(c);
     if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
     if (GROUP("access: who may operate (H1)")) who_may_operate(c);
     rc = check_result("ms-sdr");

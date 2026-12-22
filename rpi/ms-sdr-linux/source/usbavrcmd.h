@@ -467,7 +467,7 @@
 #define CMD_GET_SET_PANADAPTER 0xD5
 
 
-//#define CMD_GET_SET_LAST_USED_FREQ 0xD7   reclaimed 2026-11-10
+#define CMD_TX_TIME_LIMIT 0xD7    /* client -> ms-sdr, 2026-12-22: minutes, 0 = off */
 //#define CMD_GET_SET_LAST_USED_MODE 0xD8   reclaimed 2026-11-10
 //#define CMD_GET_SET_LAST_USED_BAND 0xD9   reclaimed 2026-11-10
 #define CMD_GET_SET_PANADAPTER_SMOOTHING 0xDA

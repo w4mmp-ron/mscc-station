@@ -77,6 +77,9 @@ public static class Opcodes
     /// 0x01 on/off, 0x02 threshold (-dBFS 0..60), 0x03 hang (10 ms units); server sends 0x12 mic level
     /// (-dBFS, 60 = floor) and 0x13 VOX transmit 1/0.</summary>
     public const byte CMD_VOX                      = 0xD6;
+    /// <summary>Transmit time limit (ms-sdr 3.240): short = minutes, 0 = off. The server unkeys whatever
+    /// keyed it and sends the message "TRANSMIT TIME LIMIT ...".</summary>
+    public const byte CMD_TX_TIME_LIMIT            = 0xD7;
     public const byte VOX_SUB_ON                   = 0x01;
     public const byte VOX_SUB_THRESHOLD            = 0x02;
     public const byte VOX_SUB_HANG                 = 0x03;

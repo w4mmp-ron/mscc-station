@@ -311,6 +311,9 @@ extern void Vox_session_release(void);
 extern void Client_tx_ptt(int on_off);           /* main.c (2026-12-22): transmit the client started */
 extern void Client_tx_tune(int on_off);
 extern void Client_tx_release(void);
+extern void Tx_limit_set(int minutes, const char *from);
+extern void Tx_limit_tick(void);
+extern int Vox_tx_limit(void);
 extern int message_queue_add(int command,char *message,int size);
 extern int message_queue_dequeue(char *buffer);
 extern void *Gui_send_message(void *t);
