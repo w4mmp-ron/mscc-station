@@ -61,6 +61,28 @@ public class StopWhileTransmittingTests
             Assert.InRange(c.IndexOf(off), 0, c.IndexOf("FE 0") - 1);
     }
 
+    /// <summary>
+    /// ms-sdr takes CMD_SET_STOP only from the connected client. Leaving first made it refuse the stop, and
+    /// the client asked for its session again while it waited: the servers never stopped (radio test 2026-12-22).
+    /// </summary>
+    [Fact]
+    public async Task Stop_stops_the_servers_it_launched_before_leaving_and_does_not_come_back()
+    {
+        using var s = new FakeServer();
+        var r = await RadioServiceTests.Connect(s);
+        typeof(MSCC.Core.Services.UdpRadioService)
+            .GetField("_launchedSubsystemsThisSession", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(r, true);                 // as if launched here; there are no processes to wait for
+        s.Forget();
+        s.Alive = false;                        // a stopping server is silent
+        r.ReconnectAfterMs = 50;
+        r.ReconnectIntervalMs = 50;
+        r.Stop();                               // waits 0.5 s after the stop command
+        Assert.True(FakeServer.Wait(() => s.Commands.Contains("FE 0") && s.Commands.Contains("FF 0")));
+        var c = s.Commands;
+        Assert.Equal(new[] { "FF 0", "FE 0" }, c.Skip(c.FindIndex(x => x is "FF 0" or "FE 0")));
+    }
+
     [Fact]
     public async Task Stop_does_not_touch_transmit_it_did_not_start()
     {
