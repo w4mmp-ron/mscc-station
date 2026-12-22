@@ -52,6 +52,7 @@ public class RadeThroughReceiverTests
         Assert.True(rade != null, error);
         int n = 48000 * 8;
         var modem = new double[n];
+        rade!.Tx.Resume();   // key-down: the encoder rests until then
         for (int i = 0; i < n; i++) modem[i] = rade!.Tx.Process(RadeTests.Voice(i)) / 32768.0;
         WriteIq(iq, modem);
 

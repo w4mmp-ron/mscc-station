@@ -19,6 +19,7 @@
     <ProjectReference Include="$(New)\src\MSCC.Core\MSCC.Core.csproj" />
     <Compile Include="$(New)\src\MSCC.Wpf\RemoteAudio\JitterBuffer.cs" Link="Client\JitterBuffer.cs" />
     <Compile Include="$(New)\src\MSCC.Wpf\RemoteAudio\RadeEngine.cs" Link="Client\RadeEngine.cs" />
+    <Compile Include="$(New)\src\MSCC.Wpf\RemoteAudio\RadeOverLog.cs" Link="Client\RadeOverLog.cs" />
     <Compile Include="$(New)\src\MSCC.Wpf\RemoteAudio\PlaybackEq.cs" Link="Client\PlaybackEq.cs" />
     <Compile Include="$(New)\src\MSCC.Wpf\RemoteAudio\Biquad.cs" Link="Client\Biquad.cs" />
     <Content Include="$(New)\native\rade\bin\*.dll" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />

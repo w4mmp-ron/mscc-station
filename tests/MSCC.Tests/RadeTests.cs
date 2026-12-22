@@ -6,7 +6,7 @@ namespace MSCC.Tests;
 /// <summary>
 /// RADE V1 and V2 through the client's own code: speech-like audio -> encoder -> modem audio -> I/Q ->
 /// (noise) -> USB demodulated -> decoder. Nothing is keyed; no sound device is used.
-/// RequestEndOfOver / Resume are not called: they save recordings in the user's folder.
+/// RequestEndOfOver / Stop are not called after Resume: they save a recording in the user's folder.
 /// </summary>
 public class RadeTests
 {
@@ -31,6 +31,7 @@ public class RadeTests
     {
         using var rade = RadeSession.Open(v1, out string error);
         Assert.True(rade != null, error);
+        if (signal) rade!.Tx.Resume();   // key-down: the encoder rests until then
         var rnd = new Random(1);
         int n = Rate * 8;
         double speech = 0; int count = 0; float snr = 0;
@@ -43,6 +44,20 @@ public class RadeTests
             if (i == n - 1) RadeSession.TryGetRx(out _, out snr);
         }
         return (rade!.Rx.GetSyncStats().TotalSec, Math.Sqrt(speech / count), snr);
+    }
+
+    /// <summary>12.22.2: an encoder that ran while receiving stopped the V2 callsign decode.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Encoder_rests_until_keyed(bool v1)
+    {
+        using var rade = RadeSession.Open(v1, out string error);
+        Assert.True(rade != null, error);
+        int Sent() { int n = 0; for (int i = 0; i < Rate; i++) if (rade!.Tx.Process(Voice(i)) != 0) n++; return n; }
+        Assert.Equal(0, Sent());
+        rade!.Tx.Resume();
+        Assert.True(Sent() > Rate / 2);
     }
 
     [Theory]
