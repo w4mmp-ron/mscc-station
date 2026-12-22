@@ -5,6 +5,7 @@
 #include "usbavrcmd.h"
 //#include "SRDLL.h"
 #include "extern.h"
+#include "safe_file.h"
 #include "version.h"
 #include "factory_seed.h"
 
@@ -95,6 +96,20 @@ int Apply_Appliance_Startup(void)
     fprintf(G_fp_logfile, "[%d] Apply_Appliance_Startup. Finished\n", line_number++);
     return 0;
 }
+
+/* The radio is back on USB (H3): everything it needs to know, in the order of a normal start. */
+void Radio_restore(void) {
+    Radio_send_parameters(SET_DLL_VERSION, SI5351_DLL, 1);
+    Sleep(10);
+    Cw_Pitch_Apply(User_Controls.CW_Pitch, "radio back");
+    Radio_send_parameters(CMD_SET_PA_BYPASS, G_QRP, 1);
+    Radio_send_parameters(SET_CW_MODE, G_mode, 1);
+    Sleep(50);
+    Radio_resend_lo();
+    Cw_carrier_startup();
+    initialize_keyer();
+}
+
 int G_Remote_GUI_Attached = FALSE;
 /* Single-client session: first successful CMD_CHECK_GUI_STATUS owns the radio. */
 int G_client_session_active = FALSE;
@@ -170,6 +185,38 @@ static int Session_Is_Owner(const struct sockaddr_in *peer) {
     return TRUE;
 }
 
+/* 2026-12-22: who may operate the radio. Port 8888 is open to the network and every command was
+ * carried out no matter who sent it, transmit included. Now: this machine (the cores, scripts), and
+ * the address of the connected client (any port: helper programs on the same PC). Connect (0xFE) and
+ * the client's keep-alive have their own checks. */
+static int Sender_allowed(const struct sockaddr_in *peer, uint8_t opcode, uint8_t data) {
+    static uint32_t last_refused = 0;
+
+    if ((ntohl(peer->sin_addr.s_addr) >> 24) == 127)
+        return TRUE;
+    if (opcode == CMD_CHECK_GUI_STATUS)
+        return TRUE;
+    if (opcode == CMD_SET_KEEP_ALIVE && data != KEEP_ALIVE_FROM_RECV && data != KEEP_ALIVE_FROM_TRANS)
+        return TRUE;
+    if (G_client_session_active && G_session_client_valid &&
+        peer->sin_addr.s_addr == G_session_client.sin_addr.s_addr)
+        return TRUE;
+    if (last_refused != peer->sin_addr.s_addr) {    /* once per address: SD card wear */
+        last_refused = peer->sin_addr.s_addr;
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Command_Interface. Command 0x%02X from %s refused: not the connected client\n",
+            line_number++, opcode, inet_ntoa(peer->sin_addr));
+    }
+    return FALSE;
+}
+
+/* trans takes remote mic audio only from this address (0 = no client: this machine only). */
+static void Tell_trans_client(void) {
+    if (G_network_initialized)
+        SDRcore_trans_send_param(CMD_SET_REMOTE_RX_HOST,
+            (G_client_session_active && G_session_client_valid) ? (int) G_session_client.sin_addr.s_addr : 0);
+}
+
 static void Session_Claim(const struct sockaddr_in *peer) {
     Audio_stats_busy("client connect");   // 3.195
     if (peer != NULL) {
@@ -189,6 +236,7 @@ static void Session_Claim(const struct sockaddr_in *peer) {
         line_number++,
         peer ? inet_ntoa(peer->sin_addr) : "(none)",
         peer ? (unsigned)ntohs(peer->sin_port) : 0);
+    Tell_trans_client();
     /* Immediate I'm-Alive so client watchdog (~10s) does not fire during long handshake. */
     Gui_send_param(CMD_SET_KEEP_ALIVE, 1);
     Gui_send_param(CMD_SET_KEEP_ALIVE, 1);
@@ -205,6 +253,9 @@ void Session_Release(void) {
     G_gui_running = 0;
     G_rade_mode = FALSE;   /* 3.232: the next client says again */
     Vox_session_release(); /* VOX (3.233): no VOX with no client */
+    Client_tx_release();   /* 2026-12-22: and no transmit the client started */
+    Calibration_release();
+    Tell_trans_client();
     /*
      * 3.219 (Stew's NOTE-FOR-RON-server-session-release, 2026-11-28): a released server must stop
      * talking to the last client. Before, si_gui kept the last peer and G_Remote_GUI_Attached stayed
@@ -748,6 +799,8 @@ int Radio_send_parameters(int command, int cmd_value, int print) {
     static int keyer_mem_seq = 0;
     unsigned char keyer_mem_pkt[4];
 
+    if (Radio_lost())           /* Radio_restore sends the settings when the radio is back */
+        return -1;
     G_Transceiver_Busy = TRUE;
     size = sizeof (cmd_value);
 
@@ -799,7 +852,7 @@ int Radio_send_parameters(int command, int cmd_value, int print) {
     if (failed) {
         /* SET_PADDLE_FARNSWORTH: older radio firmware (pill < 3.13, PSoC) rejects it; log only */
         if (command != CMD_SET_KEYER_MEMORY && command != SET_PADDLE_FARNSWORTH)
-            Stop_all(0, STOP_PROFICIO_COMMS);
+            Radio_comms_failed("a command", FALSE);
     } else if (print == 0) {
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Radio_send_parameters. Status: %d, Size: %d FINISHED\n",
@@ -1282,15 +1335,23 @@ void * Command_Processor(void *my_param) {
         memcpy(&s_opcode_data, opcode_data, 2);
         op_code_data_32 = (int *) &G_receive_buf[1];
         memcpy(&i_opcode_data, op_code_data_32, 4);
+        if (!Sender_allowed(&si_other, opcode, t_opcode_data))
+            continue;
         switch (opcode) {
         case CMD_CHECK_GUI_STATUS:
             if (t_opcode_data == 1) {
                 /* Single-session lock: only one client may complete the handshake. */
                 if (G_client_session_active) {
-                    if (Session_Is_Owner(&si_other)) {
-                        /* Owner re-poll (reconnect while session still held):
-                         * re-send packed FW (0xB2) + Core (0xB3) + status.
-                         * Do not Session_Claim again. */
+                    if (!Session_Is_Owner(&si_other)) {
+                        /* A client that keeps asking for its old session (0xFE 01 01) is refused
+                         * without a word: a message each time would also go to the client in use. */
+                        if ((uint8_t) G_receive_buf[2] != 1)
+                            Session_Reject(&si_other);
+                        break;
+                    }
+                    if ((uint8_t) G_receive_buf[2] == 1) {
+                        /* 0xFE 01 01 = "are you still there" (client heard nothing for some seconds):
+                         * the session was kept, so FW (0xB2) + Core (0xB3) + status are enough. */
                         print_time(0);
                         fprintf(G_fp_logfile,
                             "[%d] Command_Interface. CMD_CHECK_GUI_STATUS. Session owner re-ack\n",
@@ -1306,13 +1367,20 @@ void * Command_Processor(void *my_param) {
                         Gui_send_param(CMD_GET_SET_FIRMWARE_VERSION, G_firmware_version_packed);
                         Gui_send_param(CMD_GET_SET_MSSDR_VERSION, VERSION_MS_SDRCORE);
                         Gui_send_param(CMD_GET_SET_MSSDR_STATUS, 1);
-                    } else {
-                        Session_Reject(&si_other);
+                        break;
                     }
-                    break;
+                    /* 2026-12-22: 0xFE 01 from the owner = a client started again on the same address
+                     * and port. It knows nothing yet: send the full state, as at a first connect
+                     * (before: versions and status only). What the old one was transmitting ends. */
+                    print_time(0);
+                    fprintf(G_fp_logfile,
+                        "[%d] Command_Interface. CMD_CHECK_GUI_STATUS. Session owner connects again: full state\n",
+                        line_number++);
+                    Client_tx_release();
+                    Radio_cal_send_status();
+                } else {
+                    Session_Claim(&si_other);
                 }
-
-                Session_Claim(&si_other);
                 print_time(1);
                 fprintf(G_fp_logfile, "[%d] Command_Interface. CMD_CHECK_GUI_STATUS. Session claimed. data: %d\n",
                     line_number++, t_opcode_data);
@@ -1469,6 +1537,7 @@ void * Command_Processor(void *my_param) {
             break;
 
         case CMD_SET_VFO:
+            Calibration_ended();   /* the client leaves a calibration tab with this */
             G_vfo = t_opcode_data;
             G_current_vfo = t_opcode_data;
             print_time(0);
@@ -1588,6 +1657,8 @@ void * Command_Processor(void *my_param) {
             //SDRcore_trans_send_param(CMD_SET_TX_ON, t_opcode_data);
             //SDRcore_recv_send_param(CMD_SET_TX_ON, t_opcode_data);
             Set_PTT(t_opcode_data, FALSE);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_ptt(t_opcode_data);
             print_time(0);
             fprintf(G_fp_logfile, "[%d] CMD_SET_TX_ON. Set_PTT CALLED. t_opcode_data: %d FINISHED\n",
                 line_number++, t_opcode_data);
@@ -1595,6 +1666,8 @@ void * Command_Processor(void *my_param) {
 
         case CMD_SET_RIG_TUNE:
             Tune_button(t_opcode_data, FALSE);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_tune(t_opcode_data);
             SDRcore_trans_send_param(CMD_SET_TX_ON, t_opcode_data);
             SDRcore_recv_send_param(CMD_SET_TX_ON, t_opcode_data);
             if (G_QRP == 1) {//QRO mode
@@ -1829,6 +1902,10 @@ void * Command_Processor(void *my_param) {
             Cw_carrier_block(G_receive_buf, recv_len);
             break;
 
+        case CMD_TX_TIME_LIMIT:   /* minutes, 0 = off (main.c Tx_limit_tick) */
+            Tx_limit_set(s_opcode_data, "client");
+            break;
+
         case CMD_VOX:   /* VOX (3.233): from the client (settings) or trans (key / unkey / level) */
             Vox_command((uint16_t) s_opcode_data);
             break;
@@ -1855,6 +1932,8 @@ void * Command_Processor(void *my_param) {
             } else if (t_opcode_data == KEEP_ALIVE_FROM_TRANS ||
                        i_opcode_data == KEEP_ALIVE_FROM_TRANS) {
                 G_sdrcore_trans_keep_alive++;
+                if (G_sdrcore_trans_keep_alive == 1)
+                    Tell_trans_client();
                 if (G_sdrcore_trans_keep_alive == 1) {    /* first only: SD card wear */
                     print_time(0);
                     fprintf(G_fp_logfile,
@@ -1950,6 +2029,8 @@ void * Command_Processor(void *my_param) {
         case IQ_CALIBRATION_TUNE:
             G_dll_active = TRUE;
             IQ_calibration(opcode, G_receive_buf);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_tune(t_opcode_data);
             print_time(0);
             fprintf(G_fp_logfile, "[%d] IQ_CALIBRATION_TUNE . Calling IQ_Calibration \n", line_number++);
             G_dll_active = FALSE;
@@ -2066,6 +2147,7 @@ void * Command_Processor(void *my_param) {
             G_dll_active = TRUE;
             print_time(1);
             fprintf(G_fp_logfile, "[%d] Command_Interface. CMD_SET_MAIN_FREQ: %d\n", line_number++, i_opcode_data);
+            Calibration_tuned(G_tune_freq, (uint32_t) i_opcode_data);
             G_tune_freq = i_opcode_data;
             //E_freq = i_opcode_data;
             //Display_freq_queue_add(i_opcode_data);
@@ -2208,6 +2290,8 @@ void * Command_Processor(void *my_param) {
         case CMD_CALIBRATION_TUNE:
             G_dll_active = TRUE;
             Power_calibration(opcode, G_receive_buf);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_tune(t_opcode_data);
             G_dll_active = FALSE;
             break;
 
@@ -2387,7 +2471,7 @@ int Update_CW_ini() {
 
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Update_CW_ini. File: %s\n", LINE_COUNT, file_name);
-        fp_cw_ini = fopen(file_name, "w");
+        fp_cw_ini = Safe_open(file_name);
         if (fp_cw_ini != NULL) {
             rewind(fp_cw_ini);
             fprintf(fp_cw_ini, "CW_Keyer_Installed=%d;\n", cw_record.keyer_Installed);
@@ -2406,7 +2490,7 @@ int Update_CW_ini() {
             fprintf(fp_cw_ini, "CW_Semi_Control=%d;\n", 0);
             fprintf(fp_cw_ini, "CW_Side_Tone_Volume=%d;\n", 0);
             fflush(fp_cw_ini);
-            fclose(fp_cw_ini);
+            Safe_close(fp_cw_ini, file_name);
             print_time(0);
             fprintf(G_fp_logfile, "[%d] Update_CW_ini. Updated Parameters\n", LINE_COUNT);
         } else {
@@ -2835,7 +2919,7 @@ int get_cw_params() {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] get_cw_params Open: FAILED — creating default %s\n",
                 line_number++, file_name);
-            cw_ini = fopen(file_name, "w");
+            cw_ini = Safe_open(file_name);
             if (cw_ini != NULL) {
                 fprintf(cw_ini,
                     "CW_Keyer_Installed=0;\n"
@@ -2851,7 +2935,7 @@ int get_cw_params() {
                     "CW_Semi_Break_In=0;\n"
                     "CW_Semi_Control=0;\n"
                     "CW_Side_Tone_Volume=0;\n");
-                fclose(cw_ini);
+                Safe_close(cw_ini, file_name);
                 cw_ini = fopen(file_name, "r");
             }
         }
@@ -2958,10 +3042,10 @@ static void Rewrite_keyer_keys(const char *file_name, int mkii)
         len += n;
         buf[len] = '\0';
     }
-    fp = fopen(file_name, "w");
+    fp = Safe_open(file_name);
     if (fp != NULL) {
         fwrite(buf, 1, len, fp);
-        fclose(fp);
+        Safe_close(fp, file_name);
     }
     free(buf);
 }
@@ -3017,8 +3101,11 @@ void Parse_mscc_record(char *record) {
     parameter = strstr(record, "MSCC_IP=");
     if (parameter != NULL) {
         field_start = strstr(record, "MSCC_IP=");
-        field_end = strstr(field_start, ";");
-        strncat(G_Client_Host_Name, &field_start[8], ((field_end - (field_start + 8))));
+        /* 2026-12-22: up to ';' or the end of the line, at most the size of the name. A missing ';'
+         * crashed the server, a second MSCC_IP line was added to the first. */
+        field_end = field_start + 8 + strcspn(field_start + 8, "; \t\r\n");
+        snprintf(G_Client_Host_Name, sizeof (G_Client_Host_Name), "%.*s",
+            (int) (field_end - (field_start + 8)), field_start + 8);
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Parse_mscc_record. G_Client_Host_Name: %s\n", line_number++, G_Client_Host_Name);
     }
@@ -3058,6 +3145,10 @@ void Parse_mscc_record(char *record) {
 
     /* 3.195: PILL_STATS=1 -> pill audio counters to this log every 10 min of normal
      * running (proficio-temperature.c). Default 0 (off) when the key is missing. */
+    parameter = strstr(record, "TX_TIME_LIMIT=");   /* 2026-12-22: minutes, 0 = off; default 10 */
+    if (parameter != NULL)
+        Tx_limit_set(atoi(&parameter[strlen("TX_TIME_LIMIT=")]), "mscc.ini");
+
     parameter = strstr(record, "PILL_STATS=");
     if (parameter != NULL) {
         cmd_value = atoi(&parameter[strlen("PILL_STATS=")]);
@@ -3101,7 +3192,7 @@ int initialize_mscc() {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] initialize_mscc Open: FAILED — creating default %s\n",
                 line_number++, file_name);
-            fp_mscc_ini = fopen(file_name, "w");
+            fp_mscc_ini = Safe_open(file_name);
             if (fp_mscc_ini != NULL) {
                 fprintf(fp_mscc_ini,
                     "MSCC_PORT=8889;\n"
@@ -3111,7 +3202,7 @@ int initialize_mscc() {
                     "KEYER_AUTO=1;\n"
                     "SWR_METER=1;\n"
                     "SWR_METER_PORT=6999;\n");
-                fclose(fp_mscc_ini);
+                Safe_close(fp_mscc_ini, file_name);
                 fp_mscc_ini = fopen(file_name, "r");
             }
         }

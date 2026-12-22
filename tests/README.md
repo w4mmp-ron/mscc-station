@@ -1,0 +1,24 @@
+# MSCC tests
+
+    powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1
+
+Runs in about a minute and cannot reach a radio: the tests link the real server sources with a fake
+radio in place of the USB code, use their own ports and a temporary settings folder, and never start a
+server program or open a sound card.
+
+| Part | What it covers |
+|---|---|
+| `servers/test_ms_sdr.c` | the real command loop and client watchdog: keying, losing the client, reconnecting, who may operate, settings files |
+| `servers/test_recv_chain.c` | I/Q files played through the real receive chain: SSB, AM, FM, CW, AGC, S-meter, noise reduction, notch |
+| `servers/test_trans.c` | transmit core: settings files, command port, remote mic |
+| `MSCC.Tests` | MSCC.Core against a fake server, jitter buffer, RADE V1/V2 (direct, with noise, and as I/Q files through the receiver) |
+| `no-side-effects.targets` | lets the WPF client be compiled without raising its version or copying to `C:\mscc-net9` |
+| `check-windows-servers.ps1` | the Windows servers compile (they are not run) |
+
+The server tests use the Pi sources; the Windows servers are only compiled.
+
+**Your own recordings:** a stereo 96 kHz WAV of the radio's I/Q can be played through the receiver:
+
+    wsl -d Debian -- /tmp/mscc-core-tests/test_recv_chain play /mnt/c/path/iq.wav USB /mnt/c/path/audio.wav
+
+(modes AM LSB USB CW FM). `run-server-tests.sh -v` lists every check.

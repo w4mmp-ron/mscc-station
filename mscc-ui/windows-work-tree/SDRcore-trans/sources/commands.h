@@ -183,6 +183,7 @@
 #define CMD_GET_SET_SPEAKER_DEVICE 0xEA
 #define CMD_GET_SET_MIC_DEVICE 0xEB
 #define CMD_DELETE_SDRCORE_INIT 0xEC
+#define CMD_CLIENT_ADDRESS 0x25   /* from ms-sdr (CMD_SET_REMOTE_RX_HOST there): client IPv4, network order, 0 = none */
 #define CMD_SET_AUDIO_DEVICE 0x9B
 
 #define CMD_SET_HDSDR_STATUS 0xF0

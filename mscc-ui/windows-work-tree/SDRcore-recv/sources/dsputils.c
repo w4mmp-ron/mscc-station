@@ -444,9 +444,9 @@ void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh)
 
         if (mystate.opmode == MODE_FM) {
                 /*
-                 * NFM around DC after the LO shift. Real wsfirBP() needs 0<fc1<fc2
-                 * (negative fc1 breaks genSinc). A real FIR has even |H(f)|, so
-                 * bandpass (Flo…Fhi) already passes both ± sidebands — same trick AM uses.
+                 * NFM around DC after the LO shift. initDSP uses a low-pass 0..half
+                 * (lastHRFiltHigh), as for AM; lastHRFiltLow is not used in FM. A real FIR has
+                 * even |H(f)|, so it passes both ± sidebands and the carrier.
                  * Do NOT store negative lastHRFiltLow.
                  */
                 sp_float half;

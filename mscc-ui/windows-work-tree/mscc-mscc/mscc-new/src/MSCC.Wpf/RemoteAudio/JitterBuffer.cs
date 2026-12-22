@@ -12,6 +12,9 @@ public sealed class JitterBuffer
     private readonly SortedDictionary<ushort, short[]> _ordered = new();
     private readonly Queue<short> _sampleQ = new(); // interleaved stream after reordering
     private ushort? _nextSeq;
+    private const int MaxGap = 16;        // more missing packets than this: go straight on
+    private const int RestartAfter = 5;   // this many old numbers in a row = a new stream
+    private int _behindInARow;
     private bool _started;
     private int _channels = 1;
 
@@ -30,6 +33,7 @@ public sealed class JitterBuffer
             _ordered.Clear();
             _sampleQ.Clear();
             _nextSeq = null;
+            _behindInARow = 0;
             _started = false;
             DroppedPackets = 0;
             ReceivedPackets = 0;
@@ -48,12 +52,27 @@ public sealed class JitterBuffer
         {
             _channels = hdr.Channels is 1 or 2 ? hdr.Channels : 1;
 
-            if (_ordered.Count > 200)
+            /* 2026-12-22: everything is measured as distance from the packet expected next (sequence
+             * numbers wrap). Late packets and duplicates used to stay in the list for good; after the
+             * next lost packet they looked like the first one waiting, and the audio stopped for up
+             * to 200 packets (about 2 s). A sender restart or a longer outage did the same. */
+            if (_nextSeq is not null)
             {
-                _ordered.Clear();
-                _sampleQ.Clear();
-                _nextSeq = hdr.Sequence;
-                _started = false;
+                int ahead = (short)(hdr.Sequence - _nextSeq.Value);
+                if (ahead < 0)
+                {
+                    if (++_behindInARow < RestartAfter)
+                        return;                     // late or duplicate: its place has been played
+                    _ordered.Clear();               // several in a row: the sender started again
+                    _nextSeq = hdr.Sequence;
+                }
+                else if (ahead >= MaxGap)
+                {
+                    DroppedPackets += ahead;        // long outage or restart: go on from here
+                    _ordered.Clear();
+                    _nextSeq = hdr.Sequence;
+                }
+                _behindInARow = 0;
             }
 
             _ordered[hdr.Sequence] = pcm;
@@ -74,16 +93,13 @@ public sealed class JitterBuffer
         }
 
         // skip small gaps if next packets are waiting
-        if (_nextSeq is not null && _ordered.Count > 0 && !_ordered.ContainsKey(_nextSeq.Value))
+        if (_nextSeq is not null && _ordered.Count > 0)
         {
-            var first = _ordered.Keys.First();
-            var gap = (ushort)(first - _nextSeq.Value);
-            if (gap is > 0 and < 16)
-            {
-                DroppedPackets += gap;
-                _nextSeq = first;
-                DrainOrderedToQueue();
-            }
+            ushort next = _nextSeq.Value;
+            ushort first = _ordered.Keys.MinBy(k => (ushort)(k - next));
+            DroppedPackets += (ushort)(first - next);
+            _nextSeq = first;
+            DrainOrderedToQueue();
         }
 
         if (!_started && _sampleQ.Count >= PrebufferSamples)

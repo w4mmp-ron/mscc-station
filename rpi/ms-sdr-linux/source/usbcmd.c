@@ -49,6 +49,7 @@ BOOL srSetFreq(double MHz, int i2cAddr) { (void)MHz; (void)i2cAddr; return TRUE;
 BOOL srSetTxFreq(double Hz) { (void)Hz; return TRUE; }
 BOOL srGetFreq(double* pMHz) { if (pMHz) *pMHz = 14.0; return TRUE; }
 void srClose(void) {}
+BOOL srReopen(void) { return TRUE; }
 #else
 /* Real USB implementation below */
 
@@ -59,29 +60,36 @@ static srUsbInfo_t srUsbInfo;
 #if defined(__linux__) || defined(__APPLE__)
 /* ---------- libusb-1.0 backend (Debian/WSL) ---------- */
 static libusb_context *g_lusb_ctx = NULL;
+/* srReopen: no transfer may use a handle that is being closed. Transfers don't wait for each other. */
+static pthread_rwlock_t g_usb_lock = PTHREAD_RWLOCK_INITIALIZER;
+static int g_usb_reopening = FALSE;
 #define usbHandle  ((libusb_device_handle*)srUsbHandle)
 
 int usbControlMsgIN(int cmd, int value, int index, char* buffer, int buflen) {
     int r = -1;
     G_Transceiver_Busy = TRUE;
-    if (usbHandle != NULL) {
+    pthread_rwlock_rdlock(&g_usb_lock);
+    if (usbHandle != NULL && !g_usb_reopening) {
         r = libusb_control_transfer(usbHandle,
                 LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
                 (uint8_t)cmd, (uint16_t)value, (uint16_t)index,
                 (unsigned char*)buffer, (uint16_t)buflen, (unsigned)srUsbTimeout);
     }
+    pthread_rwlock_unlock(&g_usb_lock);
     G_Transceiver_Busy = FALSE;
     return r;
 }
 
 int usbControlMsgOUT(int cmd, int value, int index, char* buffer, int buflen) {
     int r = -1;
-    if (usbHandle != NULL) {
+    pthread_rwlock_rdlock(&g_usb_lock);
+    if (usbHandle != NULL && !g_usb_reopening) {
         r = libusb_control_transfer(usbHandle,
                 LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
                 (uint8_t)cmd, (uint16_t)value, (uint16_t)index,
                 (unsigned char*)buffer, (uint16_t)buflen, (unsigned)srUsbTimeout);
     }
+    pthread_rwlock_unlock(&g_usb_lock);
     return r;
 }
 
@@ -156,6 +164,26 @@ void* srOpen(int vid, int pid, const TCHAR* pManufacturer, const TCHAR* pProduct
     print_time(0);
     fprintf(G_fp_logfile, "[%d] srOpen . OK (no serial string)\n", line_number++);
     return h;
+}
+
+/* Close and open again (H3). */
+BOOL srReopen(void) {
+    int status = 0;
+    BOOL ok;
+
+    pthread_rwlock_wrlock(&g_usb_lock);
+    g_usb_reopening = TRUE;
+    pthread_rwlock_unlock(&g_usb_lock);
+    if (srUsbHandle != NULL) {
+        libusb_release_interface(usbHandle, 0);
+        libusb_close(usbHandle);
+        srUsbHandle = NULL;
+    }
+    ok = srOpen(srUsbInfo.VID, srUsbInfo.PID, NULL, NULL, NULL, -1, &status) != NULL;
+    pthread_rwlock_wrlock(&g_usb_lock);
+    g_usb_reopening = FALSE;
+    pthread_rwlock_unlock(&g_usb_lock);
+    return ok;
 }
 
 #else

@@ -308,6 +308,25 @@ extern void Set_PTT(int on_off,uint8_t allow_MKII_PTT);
 extern void Vox_command(uint16_t value);        /* vox.c (2026-12-13) */
 extern void Vox_ptt_seen(int on_off);
 extern void Vox_session_release(void);
+extern void Client_tx_ptt(int on_off);           /* main.c (2026-12-22): transmit the client started */
+extern void Client_tx_tune(int on_off);
+extern void Client_tx_release(void);
+extern int Radio_lost(void);
+extern int Radio_answers(void);
+extern void Radio_comms_failed(const char *what, int sure);
+extern void Radio_resend_lo(void);
+extern void Radio_restore(void);
+extern BOOL srReopen(void);
+extern void Calibration_started(void);
+extern void Calibration_tuned(uint32_t from, uint32_t to);
+extern void Calibration_ended(void);
+extern void Calibration_release(void);
+extern void Frequency_calibration_release(void);
+extern void Power_calibration_release(void);
+extern int IQ_is_cal_freq(uint32_t freq);
+extern void Tx_limit_set(int minutes, const char *from);
+extern void Tx_limit_tick(void);
+extern int Vox_tx_limit(void);
 extern int message_queue_add(int command,char *message,int size);
 extern int message_queue_dequeue(char *buffer);
 extern void *Gui_send_message(void *t);

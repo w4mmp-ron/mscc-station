@@ -1,0 +1,510 @@
+/*
+ * ms-sdr: the real command loop and log-flusher (client watchdog) over UDP on test ports, with a
+ * fake radio and fake cores. Sleep() is shortened, so the ~15-30 s client timeout takes < 1 s.
+ */
+#include "extern.h"
+#include "usbavrcmd.h"
+#include "check.h"
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <sys/stat.h>
+
+extern volatile int fake_ptt, fake_footswitch;
+extern void *Flusher_thread(void *t);
+extern void *Freq_Dequeue_thread(void *t);
+extern volatile int fake_usb_down, fake_radio_off, fake_refuse, fake_reopens, fake_sent[256];
+extern int Radio_lost(void);
+extern void Parse_mscc_record(char *record);
+extern int message_queue_dequeue(char *buffer);
+static void put_file(const char *name, const char *text);
+extern void *Manage_MKII_PTT_Switch(void *p);
+extern int G_client_session_active;
+extern uint8_t G_check_bias;
+extern uint8_t G_PTT_Switch_Allow;
+#define P_MS 28888
+#define P_RX 29000
+#define P_TX 29200
+#define P_GUI 28889
+
+/* ---- time: Sleep(n) runs 25 x faster ---- */
+void __real_Sleep(unsigned long ms);
+void __wrap_Sleep(unsigned long ms) { usleep(ms * 1000 / 25 + 1); }
+static volatile int stopped;
+void __wrap_Stop_all(uint8_t a, uint8_t b) { (void)a; stopped = 100 + b; }
+static void ms(int n) { usleep((useconds_t)n * 1000); }
+
+/* ---- fake cores ---- */
+static volatile int core_tx[2] = { -1, -1 }, core_packets[2];
+static volatile int core_alc[2];
+static volatile int core_mode[2], core_band[2], core_cal_power = -1, core_cal_done;
+static int udp(const char *ip, int port)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    struct sockaddr_in a = { 0 };
+    struct timeval tv = { 0, 100000 };
+    a.sin_family = AF_INET; a.sin_port = htons(port); a.sin_addr.s_addr = inet_addr(ip);
+    if (bind(s, (struct sockaddr *)&a, sizeof a)) { perror("bind"); exit(2); }
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+    return s;
+}
+static void *core_thread(void *arg)
+{
+    int i = (int)(long)arg, s = udp("127.0.0.1", i ? P_TX : P_RX);
+    unsigned char b[2048];
+    for (;;) {
+        int n = recv(s, b, sizeof b, 0);
+        if (n < 2) continue;
+        core_packets[i]++;
+        if (b[0] == CMD_SET_TX_ON) core_tx[i] = b[1];
+        if (b[0] == CMD_SET_MAIN_MODE) core_mode[i] = b[1];
+        if (b[0] == CMD_SET_SDR_CORE_BAND) core_band[i] = b[1] | b[2] << 8;
+        if (b[0] == CMD_SET_BAND_POWER_POWER) core_cal_power = b[1] | b[2] << 8;
+        if (b[0] == CMD_SET_CALIBRATION_FINISHED) core_cal_done++;
+    }
+    return NULL;
+}
+
+/* ---- client ---- */
+static void put(int s, int op, int value)
+{
+    unsigned char b[3] = { (unsigned char)op, value & 0xff, (value >> 8) & 0xff };
+    struct sockaddr_in a = { 0 };
+    a.sin_family = AF_INET; a.sin_port = htons(P_MS); a.sin_addr.s_addr = inet_addr("127.0.0.1");
+    sendto(s, b, 3, 0, (struct sockaddr *)&a, sizeof a);
+}
+static void put_to(int s, const char *ip, int op, int value)
+{
+    unsigned char b[3] = { (unsigned char)op, value & 0xff, (value >> 8) & 0xff };
+    struct sockaddr_in a = { 0 };
+    a.sin_family = AF_INET; a.sin_port = htons(P_MS); a.sin_addr.s_addr = inet_addr(ip);
+    sendto(s, b, 3, 0, (struct sockaddr *)&a, sizeof a);
+}
+static int seen[256];
+static int listen_for(int s, int millis)      /* counts opcodes; returns packets */
+{
+    unsigned char b[4096]; int n, total = 0;
+    struct timespec t0, t;
+    memset(seen, 0, sizeof seen);
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    do {
+        n = recv(s, b, sizeof b, 0);
+        if (n > 0) { seen[b[0]]++; total++; }
+        clock_gettime(CLOCK_MONOTONIC, &t);
+    } while ((t.tv_sec - t0.tv_sec) * 1000 + (t.tv_nsec - t0.tv_nsec) / 1000000 < millis);
+    return total;
+}
+#define WAIT(cond, millis) ({ int w_ = (millis); while (!(cond) && w_ > 0) { ms(5); w_ -= 5; } !!(cond); })
+static volatile int alive;          /* the client's 4 x per second keep-alive */
+static void *alive_thread(void *arg)
+{ for (;;) { if (alive) put((int)(long)arg, CMD_SET_KEEP_ALIVE, 1); ms(10); } return NULL; }
+static void connect_client(int s)
+{
+    alive = 1;
+    put(s, CMD_CHECK_GUI_STATUS, 1);
+    if (!WAIT(G_client_session_active, 2000)) { printf("no session\n"); exit(2); }
+    listen_for(s, 300);
+}
+static void leave(int s)
+{
+    alive = 0;
+    put(s, CMD_CHECK_GUI_STATUS, 0);
+    WAIT(!G_client_session_active, 2000);
+    ms(60);
+}
+static int all_rx(void)
+{ return fake_ptt == 0 && !G_PTT && !G_Tune && core_tx[0] == 0 && core_tx[1] == 0; }
+static void force_rx(void)
+{
+    G_check_bias = FALSE;
+    fake_footswitch = 0;
+    ms(30);
+    if (G_Tune) Tune_button(FALSE, FALSE);
+    Set_PTT(FALSE, FALSE);
+    ms(30);
+}
+static char lan_ip[64];
+static void find_lan_ip(void)
+{
+    struct ifaddrs *l, *i;
+    if (getifaddrs(&l)) return;
+    for (i = l; i; i = i->ifa_next)
+        if (i->ifa_addr && i->ifa_addr->sa_family == AF_INET && !(i->ifa_flags & IFF_LOOPBACK) && !lan_ip[0])
+            strcpy(lan_ip, inet_ntoa(((struct sockaddr_in *)i->ifa_addr)->sin_addr));
+    freeifaddrs(l);
+}
+
+/* ---- C1: a client that goes away must not leave the radio in transmit ---- */
+static void lost_client(int c)
+{
+    static const struct { const char *name; int op; } key[] = {
+        { "PTT", CMD_SET_TX_ON }, { "TUN", CMD_SET_RIG_TUNE }, { "power cal tune", CMD_CALIBRATION_TUNE },
+    };
+    unsigned i; int silent;
+    for (i = 0; i < 3; i++)
+        for (silent = 0; silent < 2; silent++) {
+            connect_client(c);
+            put(c, key[i].op, 1);
+            CHECK(WAIT(fake_ptt == 1, 1000), "client %s keys the radio", key[i].name);
+            if (silent) {
+                alive = 0;
+                CHECK(WAIT(!G_client_session_active, 5000), "silent client: session released");
+            } else
+                leave(c);
+            CHECK(WAIT(all_rx(), 500), "%s, client %s: radio and both cores back in receive (ptt %d, cores %d %d)",
+                  key[i].name, silent ? "goes silent" : "leaves", fake_ptt, core_tx[0], core_tx[1]);
+            force_rx();
+        }
+    connect_client(c);
+    put(c, IQ_CALIBRATION_RX_TX, 1); put(c, IQ_CALIBRATION_TUNE, 1);
+    if (WAIT(fake_ptt == 1, 500)) {
+        leave(c);
+        CHECK(WAIT(all_rx(), 500), "I/Q cal tune, client leaves: back in receive");
+    } else { leave(c); CHECK(0, "I/Q cal tune did not key"); }
+    force_rx();
+}
+static void other_keys_kept(int c)
+{
+    connect_client(c);
+    Set_PTT(TRUE, FALSE);                       /* what CAT TX; does (comm-port.c) */
+    leave(c);
+    CHECK(fake_ptt == 1 && G_PTT, "CAT transmit goes on when the client leaves");
+    force_rx();
+
+    connect_client(c);
+    fake_footswitch = 1;
+    CHECK(WAIT(fake_ptt == 1, 1000), "foot switch keys");
+    leave(c);
+    CHECK(fake_ptt == 1 && G_PTT, "foot switch transmit goes on when the client leaves");
+    force_rx();
+
+    connect_client(c);
+    put(c, CMD_SET_TX_ON, 1); WAIT(fake_ptt == 1, 1000); ms(40);
+    Set_PTT(TRUE, FALSE);
+    leave(c);
+    CHECK(fake_ptt == 1, "client PTT taken over by CAT: goes on when the client leaves");
+    force_rx();
+
+    connect_client(c);
+    put(c, CMD_SET_TX_ON, 1); WAIT(fake_ptt == 1, 1000);
+    put(c, CMD_SET_TX_ON, 0);
+    CHECK(WAIT(all_rx(), 1000), "client PTT off works");
+    leave(c);
+    CHECK(all_rx() && G_PTT_Switch_Allow == TRUE, "foot switch allowed again after the client left");
+}
+
+/* ---- H5: TUNE off is never refused ---- */
+static void tune_off(int c)
+{
+    connect_client(c);
+    put(c, CMD_SET_RIG_TUNE, 1); WAIT(fake_ptt == 1, 1000);
+    put(c, CMD_GET_POTENTIA_BIAS, 1); WAIT(G_check_bias, 1000);
+    put(c, CMD_SET_RIG_TUNE, 0);
+    CHECK(WAIT(all_rx(), 1000), "TUN off during a bias check unkeys (ptt %d)", fake_ptt);
+    put(c, CMD_SET_RIG_TUNE, 1); ms(100);
+    CHECK(fake_ptt == 0, "TUN on during a bias check is still refused");
+    put(c, CMD_SET_RIG_TUNE, 0);
+    put(c, CMD_GET_POTENTIA_BIAS, 0); ms(50);
+    leave(c); force_rx();
+}
+
+/* ---- transmit time limit: 1 minute = 60 ticks = about 2.5 s here ---- */
+static void tx_limit(int c)
+{
+    char rec[40], text[4200];
+    connect_client(c); put(c, CMD_TX_TIME_LIMIT, 1); ms(50);
+    while (message_queue_dequeue(text)) ;
+    put(c, CMD_SET_TX_ON, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "client PTT keys"); ms(1500);
+    CHECK(fake_ptt == 1, "still transmitting before the limit");
+    put(c, CMD_SET_TX_ON, 0); WAIT(fake_ptt == 0, 1000); put(c, CMD_SET_TX_ON, 1); ms(1500);
+    CHECK(fake_ptt == 1, "a break starts the time again");
+    listen_for(c, 1);
+    CHECK(WAIT(all_rx(), 2500), "PTT: back in receive at the limit (ptt %d, cores %d %d)", fake_ptt, core_tx[0], core_tx[1]);
+    listen_for(c, 200);
+    CHECK(seen[CMD_SET_TX_SET_BY_SERVER], "client is told: transmit off");
+    CHECK(message_queue_dequeue(text) && !strcmp(text, "TRANSMIT TIME LIMIT\nTransmit stopped after 1 minute."), "and gets the message");
+    put(c, CMD_SET_TX_ON, 0); ms(30); put(c, CMD_SET_TX_ON, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "PTT works again afterwards");
+    put(c, CMD_SET_TX_ON, 0); WAIT(all_rx(), 1000);
+
+    put(c, CMD_SET_RIG_TUNE, 1); WAIT(fake_ptt == 1, 1000);
+    CHECK(WAIT(all_rx(), 4000), "TUN: back in receive at the limit");
+    force_rx();
+
+    fake_footswitch = 1; WAIT(fake_ptt == 1, 1000);
+    CHECK(WAIT(all_rx(), 4000), "stuck foot switch: back in receive at the limit"); ms(500);
+    CHECK(all_rx(), "and it stays in receive while the switch is stuck");
+    fake_footswitch = 0; ms(50); fake_footswitch = 1;
+    CHECK(WAIT(fake_ptt == 1, 1000), "released and pressed again: keys");
+    force_rx();
+
+    put(c, CMD_VOX, 0x0101); ms(30); put(c, CMD_VOX, 0x1000);
+    CHECK(WAIT(fake_ptt == 1, 1000), "VOX keys");
+    CHECK(WAIT(all_rx(), 4000), "VOX: back in receive at the limit");
+    put(c, CMD_VOX, 0x1000); ms(100);
+    CHECK(all_rx(), "VOX is off then: noise does not key it again");
+    while (message_queue_dequeue(text) && !strstr(text, "VOX was")) ;
+    CHECK(strstr(text, "VOX was switched off") != NULL, "and the message says so");
+
+    Set_PTT(TRUE, FALSE); ms(1500); Set_PTT(TRUE, FALSE);
+    CHECK(WAIT(all_rx(), 1800), "CAT that sends TX again does not get more time");
+    leave(c); ms(100);
+    while (message_queue_dequeue(text)) ;
+    Set_PTT(TRUE, FALSE);
+    CHECK(WAIT(all_rx(), 4000), "works with no client connected");
+    ms(50); CHECK(!message_queue_dequeue(text), "no old message left for the next client");
+
+    connect_client(c); put(c, CMD_TX_TIME_LIMIT, 0); ms(50);
+    put(c, CMD_SET_TX_ON, 1); ms(4000);
+    CHECK(fake_ptt == 1, "0 = no limit");
+    strcpy(rec, "TX_TIME_LIMIT=1;\n"); Parse_mscc_record(rec);
+    CHECK(WAIT(all_rx(), 1000), "limit from mscc.ini");
+    leave(c); force_rx();
+    strcpy(rec, "TX_TIME_LIMIT=10;\n"); Parse_mscc_record(rec);
+}
+
+/* ---- H4: a client lost during a calibration ---- */
+static void put4(int s, int op, int value)
+{
+    unsigned char b[5] = { (unsigned char)op };
+    struct sockaddr_in a = { 0 };
+    memcpy(b + 1, &value, 4);
+    a.sin_family = AF_INET; a.sin_port = htons(P_MS); a.sin_addr.s_addr = inet_addr("127.0.0.1");
+    sendto(s, b, 5, 0, (struct sockaddr *)&a, sizeof a);
+}
+static void operate(int c, int freq, int mode)
+{
+    connect_client(c);
+    put(c, CMD_SET_VFO, 0); put4(c, CMD_SET_MAIN_FREQ, freq); put(c, CMD_SET_MAIN_MODE, mode); ms(60);
+}
+#define BACK_TO(freq, letter, number, band) (G_tune_freq == (freq) && G_mode == (letter) && !G_calibration_mode && \
+    !G_iq_cal_active && core_mode[0] == (number) && core_mode[1] == (number) && core_band[0] == (band) && core_band[1] == (band))
+static void lost_in_calibration(int c)
+{
+    int i;
+    put_file("power_cal.ini", "RECORD=5,POWER_LEVEL=55;\n");
+    for (i = 0; i < 2; i++) {
+        operate(c, 7123000, MODE_LSB);
+        put(c, CMD_SET_BAND_POWER_BAND, 20); put4(c, CMD_SET_MAIN_FREQ, 14210000);
+        put(c, CMD_SET_MAIN_MODE, MODE_TUNE); put(c, CMD_CALIBRATION_TUNE, 1); put(c, CMD_SET_BAND_POWER_POWER, 7);
+        CHECK(WAIT(core_cal_power == 7 && fake_ptt == 1, 1000), "power calibration runs");
+        if (i) { alive = 0; WAIT(!G_client_session_active, 5000); ms(100); } else leave(c);
+        CHECK(WAIT(BACK_TO(7123000, 'L', MODE_LSB, 40), 1000), "client %s: back to 7.123 LSB (%u %c, cores %d %d)",
+              i ? "goes silent" : "leaves", G_tune_freq, G_mode, core_mode[0], core_mode[1]);
+        CHECK(core_cal_power == 55 && all_rx(), "saved power value in use again (%d), receive", core_cal_power);
+    }
+
+    operate(c, 7123000, MODE_CW);
+    for (i = 0; i < 2; i++) {       /* two bands, as the client sends it */
+        put4(c, CMD_SET_MAIN_FREQ, i ? 21225000 : 14175000);
+        put(c, IQ_CALIBRATION_RX_TX, 1); put(c, CMD_SET_IQ_BAND, i ? 15 : 20); ms(60);
+    }
+    put(c, IQ_CALIBRATION_RX_TX, 1); put(c, CMD_SET_MAIN_MODE, MODE_TUNE); put(c, IQ_CALIBRATION_TUNE, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "TX I/Q calibration runs");
+    leave(c);
+    CHECK(WAIT(BACK_TO(7123000, 'C', MODE_CW, 40), 1000) && all_rx(), "back to 7.123 CW (%u %c)", G_tune_freq, G_mode);
+
+    operate(c, 7123000, MODE_LSB);
+    put(c, CMD_SET_BAND_POWER_BAND, 20); put4(c, CMD_SET_MAIN_FREQ, 14210000); ms(60);
+    put(c, CMD_SET_VFO, 0); put4(c, CMD_SET_MAIN_FREQ, 7123000); put(c, CMD_SET_MAIN_MODE, MODE_LSB); ms(60);
+    put4(c, CMD_SET_MAIN_FREQ, 3777000); ms(60);
+    leave(c);
+    CHECK(G_tune_freq == 3777000, "calibration ended normally: later tuning is not undone (%u)", G_tune_freq);
+
+    operate(c, 10000000, MODE_AM);
+    put(c, CMD_START_CALIBRATE, 1); ms(200);
+    i = core_cal_done;
+    leave(c);
+    CHECK(WAIT(core_cal_done > i, 1000), "frequency calibration is stopped");
+    CHECK(WAIT(G_tune_freq == 10000000 && G_mode == 'A', 1000), "back to 10 MHz AM (%u %c)", G_tune_freq, G_mode);
+    force_rx();
+}
+
+/* ---- H3: USB to the radio fails ---- */
+static void radio_lost(int c)
+{
+    char text[4200]; pthread_t t; int i;
+    pthread_create(&t, NULL, Freq_Dequeue_thread, NULL);
+    for (i = 0; i < 2; i++) {
+        operate(c, 7123000, MODE_LSB); ms(50);
+        while (message_queue_dequeue(text)) ;
+        put(c, i ? CMD_SET_RIG_TUNE : CMD_SET_TX_ON, 1); WAIT(fake_ptt == 1, 1000);
+        fake_radio_off = 1; fake_usb_down = 1; fake_reopens = 0;
+        put(c, i ? CMD_SET_RIG_TUNE : CMD_SET_TX_ON, 0);
+        CHECK(WAIT(Radio_lost() && fake_reopens > 0, 2000), "%s off fails: USB is opened again", i ? "TUN" : "PTT");
+        CHECK(!G_PTT && !G_Tune && core_tx[0] == 0 && core_tx[1] == 0, "ms-sdr and both cores in receive meanwhile");
+        CHECK(message_queue_dequeue(text) && !strncmp(text, "RADIO NOT ANSWERING", 19), "the client is told");
+        put(c, CMD_SET_TX_ON, 1); ms(60);
+        CHECK(!G_PTT && core_tx[1] == 0, "transmit is refused meanwhile");
+        put(c, CMD_SET_TX_ON, 0); ms(30);
+        put4(c, CMD_SET_MAIN_FREQ, 3777000); put(c, CMD_SET_MAIN_MODE, MODE_AM); ms(60);
+        memset((void *)fake_sent, 0, sizeof fake_sent);
+        fake_radio_off = 0;
+        CHECK(WAIT(!Radio_lost() && fake_ptt == 0, 1000), "radio back: PTT off reaches it");
+        CHECK(WAIT(fake_sent[CMD_SET_FREQ] && fake_sent[CMD_SET_RADIO_TX_FREQ] && fake_sent[SET_CW_MODE] &&
+                   fake_sent[CMD_SET_TRANSCEIVER_CW_PITCH] && fake_sent[CMD_SET_PA_BYPASS] && fake_sent[SET_TX_HOLD], 1000),
+              "and its settings (frequency, mode, pitch, AMP, keyer)");
+        CHECK(G_mode == 'A' && G_tune_freq == 3777000, "tuning and mode changed meanwhile are kept");
+        put(c, CMD_SET_TX_ON, 1);
+        CHECK(WAIT(fake_ptt == 1, 1000), "transmit works again");
+        put(c, CMD_SET_TX_ON, 0); WAIT(all_rx(), 1000);
+    }
+    fake_usb_down = 1; put4(c, CMD_SET_MAIN_FREQ, 7124000);
+    CHECK(WAIT(!fake_usb_down && !Radio_lost(), 2000), "a failed tuning step recovers too"); ms(100);
+
+    fake_reopens = 0; fake_refuse = CMD_SET_PA_BYPASS; put(c, CMD_SET_PA_BYPASS, 1); ms(100);
+    CHECK(!Radio_lost() && !fake_reopens && !stopped, "a command the radio refuses changes nothing else");
+    fake_refuse = -1;
+
+    fake_radio_off = 1; fake_usb_down = 1; put4(c, CMD_SET_MAIN_FREQ, 7125000);
+    CHECK(WAIT(stopped == 100 + STOP_PROFICIO_COMMS, 4000), "radio gone for good: ms-sdr stops, as before (%d)", stopped);
+    leave(c);
+}
+
+/* ---- H2: reconnecting ---- */
+static void reconnect(int c)
+{
+    int c2;
+    alive = 1;
+    put(c, CMD_CHECK_GUI_STATUS, 1); listen_for(c, 800);
+    CHECK(seen[CMD_SET_DISPLAY_FREQ] && seen[CMD_SET_BAND], "connect: frequency and band sent");
+    put(c, CMD_CHECK_GUI_STATUS, 1); listen_for(c, 800);
+    CHECK(seen[CMD_SET_DISPLAY_FREQ] && seen[CMD_SET_BAND] && seen[CMD_GET_SET_MSSDR_STATUS],
+          "same client restarted while its session is held: full state sent again");
+    put(c, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 300);
+    CHECK(seen[CMD_GET_SET_MSSDR_STATUS] && !seen[CMD_SET_DISPLAY_FREQ],
+          "\"are you there\" (0xFE 01 01) with the session still held: short answer only");
+    alive = 0;
+    CHECK(WAIT(!G_client_session_active, 5000), "silent client: session released");
+    alive = 1;
+    put(c, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 800);
+    CHECK(G_client_session_active && seen[CMD_SET_DISPLAY_FREQ], "\"are you there\" after a drop: session and full state back");
+    c2 = udp("127.0.0.1", 0);
+    put(c2, CMD_CHECK_GUI_STATUS, 1); listen_for(c2, 200);
+    CHECK(seen[CMD_SET_EXTENDED_COMMAND] && !seen[CMD_GET_SET_MSSDR_STATUS], "second client still refused, and told so");
+    listen_for(c, 100);
+    put(c2, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 200);
+    CHECK(!seen[CMD_SET_EXTENDED_COMMAND], "a refused client that keeps asking does not disturb the client in use");
+    leave(c);
+    put(c2, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c2, 800);
+    CHECK(seen[CMD_SET_DISPLAY_FREQ], "and gets the radio once it is free");
+    put(c2, CMD_CHECK_GUI_STATUS, 0); WAIT(!G_client_session_active, 2000);
+    close(c2);
+    leave(c);
+}
+
+/* ---- H1: who may operate the radio ---- */
+static void who_may_operate(int c)
+{
+    int far1, far2;
+    if (!lan_ip[0]) { printf("  skip  no network address on this machine\n"); return; }
+    far1 = udp(lan_ip, 0); far2 = udp(lan_ip, 0);
+    connect_client(c);
+    put_to(far1, lan_ip, CMD_SET_TX_ON, 1); ms(150);
+    CHECK(fake_ptt == 0, "another machine cannot key the radio during a session");
+    put_to(far1, lan_ip, CMD_SET_RIG_TUNE, 1); ms(150);
+    CHECK(fake_ptt == 0, "another machine cannot start TUN");
+    force_rx();
+    leave(c);
+    put_to(far1, lan_ip, CMD_SET_TX_ON, 1); ms(150);
+    CHECK(fake_ptt == 0, "another machine cannot key the radio with no session");
+    force_rx();
+    put_to(far1, lan_ip, CMD_CHECK_GUI_STATUS, 1);
+    CHECK(WAIT(G_client_session_active, 2000), "a remote client can connect");
+    ms(200);
+    put_to(far1, lan_ip, CMD_SET_TX_ON, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "the connected remote client can key");
+    put_to(far1, lan_ip, CMD_SET_TX_ON, 0); WAIT(fake_ptt == 0, 1000);
+    put_to(far2, lan_ip, CMD_SET_TX_ON, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "a helper program on the client's PC still works");
+    put_to(far2, lan_ip, CMD_SET_TX_ON, 0); WAIT(fake_ptt == 0, 1000);
+    put(c, CMD_SET_TX_ON, 1);
+    CHECK(WAIT(fake_ptt == 1, 1000), "programs on the radio's own machine still work");
+    put(c, CMD_SET_TX_ON, 0); WAIT(fake_ptt == 0, 1000);
+    put_to(far1, lan_ip, CMD_CHECK_GUI_STATUS, 0); WAIT(!G_client_session_active, 1000);
+    close(far1); close(far2); force_rx();
+}
+
+/* ---- M8 / M9: settings files ---- */
+extern int Update_PPM_ini();
+extern char G_Client_Host_Name[80];
+static char dir[256];
+static size_t __attribute__((noipa)) len_of(const char *s) { return strlen(s); }
+static ino_t inode(const char *name)
+{ char p[400]; struct stat st; snprintf(p, sizeof p, "%s/%s", dir, name); return stat(p, &st) ? 0 : st.st_ino; }
+static void put_file(const char *name, const char *text)
+{ char p[400]; FILE *f; snprintf(p, sizeof p, "%s/%s", dir, name); f = fopen(p, "w"); fputs(text, f); fclose(f); }
+static int file_has(const char *name, const char *text)
+{ char p[400], b[8192]; FILE *f; size_t n; snprintf(p, sizeof p, "%s/%s", dir, name);
+  if (!(f = fopen(p, "r"))) return 0; n = fread(b, 1, sizeof b - 1, f); b[n] = 0; fclose(f); return strstr(b, text) != NULL; }
+/* A program holding the old file open must still see all of it: true only if the save
+ * went to a new file that then took the name. */
+#define SAVED_SAFELY(name, call) ({ char p_[400]; char b_[64] = {0}; FILE *f_; put_file(name, "OLD CONTENT\n"); \
+    snprintf(p_, sizeof p_, "%s/%s", dir, name); f_ = fopen(p_, "r"); call; \
+    if (!fgets(b_, sizeof b_, f_)) b_[0] = 0; fclose(f_); !strcmp(b_, "OLD CONTENT\n"); })
+static void files(void)
+{
+    char tmp[400];
+    CHECK(SAVED_SAFELY("startup.ini", Update_Startup(7074000, 'U')) && file_has("startup.ini", "FREQUENCY=7074000;"),
+          "startup.ini: replaced in one step");
+    CHECK(SAVED_SAFELY("user_controls.ini", User_Controls_Update_Init_File()) && file_has("user_controls.ini", "CMD_SET_ALC_MULTIPLIER="),
+          "user_controls.ini: replaced in one step");
+    CHECK(SAVED_SAFELY("cw.ini", Update_CW_ini()) && file_has("cw.ini", "CW_Side_Tone_Volume="), "cw.ini: replaced in one step");
+    CHECK(SAVED_SAFELY("freq_cal.ini", Update_PPM_ini(3, 4, 5)) && file_has("freq_cal.ini", "PPM_INT=3,PPM_DEC=4"),
+          "freq_cal.ini: replaced in one step");
+    snprintf(tmp, sizeof tmp, "ls %s/*.tmp 2>/dev/null | grep -q .", dir);
+    CHECK(system(tmp) != 0, "no temporary files left behind");
+}
+static void broken_mscc_ini(void)
+{
+    char rec[132];
+    G_Client_Host_Name[0] = 0;
+    strcpy(rec, "MSCC_IP=192.168.1.20\n"); Parse_mscc_record(rec);
+    CHECK(!strcmp(G_Client_Host_Name, "192.168.1.20"), "MSCC_IP without ';' is read (got \"%s\")", G_Client_Host_Name);
+    strcpy(rec, "MSCC_IP=192.168.1.21;\n"); Parse_mscc_record(rec);
+    CHECK(!strcmp(G_Client_Host_Name, "192.168.1.21"), "a second MSCC_IP line replaces the first (got \"%s\")", G_Client_Host_Name);
+    memset(rec, 'x', sizeof rec); memcpy(rec, "MSCC_IP=", 8); strcpy(rec + 120, ";\n");
+    Parse_mscc_record(rec);
+    CHECK(len_of(G_Client_Host_Name) < 80, "an over-long MSCC_IP does not overrun (length %zu)", len_of(G_Client_Host_Name));
+}
+
+int main(int argc, char **argv)
+{
+    char home[] = "/tmp/mscc-test-home-XXXXXX", cmd[400];
+    pthread_t t; int c, rc;
+    only_group = argc > 1 ? argv[1] : NULL;
+    setenv("HOME", mkdtemp(home), 1);
+    snprintf(dir, sizeof dir, "%s/.local/mscc", home);
+    snprintf(cmd, sizeof cmd, "mkdir -p %s", dir); system(cmd);
+    put_file("startup.ini", "FREQUENCY=14074000;\nMODE=U;\n");
+    snprintf(cmd, sizeof cmd, "/tmp/mscc-test-ms-sdr-%s.log", only_group ? only_group : "all");
+    G_fp_logfile = fopen(cmd, "w"); setvbuf(G_fp_logfile, NULL, _IOLBF, 0);
+    if (GROUP("files: replaced in one step (M8)")) files();
+    if (GROUP("parse: broken mscc.ini (M9)")) broken_mscc_ini();
+    strcpy(G_Client_Host_Name, "127.0.0.1");
+    G_ms_sdr_port = P_MS; G_sdrcore_recv_port = P_RX; G_sdrcore_trans_port = P_TX; G_gui_port = P_GUI;
+    G_transceiver_initialization_status = TRUE;
+    G_major_version = 3; G_minor_version = 99;
+    G_PTT_Switch_Allow = TRUE;
+    G_all_threads_run = TRUE;
+    find_lan_ip();
+    pthread_create(&t, NULL, core_thread, (void *)0);
+    pthread_create(&t, NULL, core_thread, (void *)1);
+    c = udp("127.0.0.1", 0);
+    pthread_create(&t, NULL, Command_Processor, NULL);
+    if (!WAIT(G_network_initialized, 3000)) { printf("command loop did not start\n"); return 2; }
+    pthread_create(&t, NULL, Manage_MKII_PTT_Switch, NULL);
+    pthread_create(&t, NULL, Flusher_thread, NULL);
+    pthread_create(&t, NULL, alive_thread, (void *)(long)c);
+    ms(50);
+    if (GROUP("lost: client goes away while transmitting (C1)")) { lost_client(c); other_keys_kept(c); }
+    if (GROUP("tune: TUN off (H5)")) tune_off(c);
+    if (GROUP("limit: transmit time limit")) tx_limit(c);
+    if (GROUP("calibration: client lost (H4)")) lost_in_calibration(c);
+    if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
+    if (GROUP("access: who may operate (H1)")) who_may_operate(c);
+    if (GROUP("radio: USB fails (H3)")) radio_lost(c);   /* last: ends with the radio gone */
+    rc = check_result("ms-sdr");
+    snprintf(cmd, sizeof cmd, "rm -rf %s", home); system(cmd);
+    fflush(NULL); _exit(rc);
+}

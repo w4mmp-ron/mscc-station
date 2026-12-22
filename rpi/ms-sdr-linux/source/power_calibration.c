@@ -692,6 +692,19 @@ int Initialize_power_calibration() {
     return status;
 }
 
+/* Client gone during a power calibration: trans back to the saved value (slider steps are live only). */
+void Power_calibration_release(void) {
+    int record;
+
+    if (Tranceiver_band == 0)
+        return;
+    record = Band_to_record(Tranceiver_band);
+    if (record >= 0 && record < 12 && Initialize_power_calibration()) {
+        SDRcore_trans_send_param(CMD_SET_BAND_POWER_BAND, Tranceiver_band);
+        SDRcore_trans_send_param(CMD_SET_BAND_POWER_POWER, G_power_stack[record].power_level);
+    }
+}
+
 int Cal_tune_button(int on_off) {
     static int tuning_mode = 0;
     //int ret;
@@ -759,6 +772,7 @@ int Power_calibration(uint32_t command, char *buf) {
         case CMD_SET_BAND_POWER_BAND:
             print_time(1);
             fprintf(G_fp_logfile, "[%d] CMD_SET_BAND_POWER_BAND . Called\n", line_number++);
+            Calibration_started();
             G_calibration_mode = 1;
             G_iq_cal_active = 0;        /* 3.185: power calibration controls the radio mode */
             Tranceiver_band = s_opcode_data;

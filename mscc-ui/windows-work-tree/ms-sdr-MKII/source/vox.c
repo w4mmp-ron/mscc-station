@@ -121,6 +121,16 @@ void Vox_command(uint16_t value) {
     }
 }
 
+/* Transmit time limit (main.c): VOX held transmit, so switch it off. 1 = it did. */
+int Vox_tx_limit(void) {
+    if (!g_vox_keyed)
+        return 0;
+    vox_unkey("transmit time limit");
+    g_vox_on = FALSE;
+    SDRcore_trans_send_param(CMD_VOX, (VOX_SUB_ON << 8) | 0);
+    return 1;
+}
+
 /* Session_Release: the client is gone. */
 void Vox_session_release(void) {
     vox_unkey("client gone");

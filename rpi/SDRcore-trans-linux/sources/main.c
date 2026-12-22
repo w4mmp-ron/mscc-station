@@ -147,6 +147,8 @@ static void tx_audio_lowpass(sp_cplx *samps, int n) {
 static float g_mic_ring[MIC_RING_FRAMES * 2];
 static volatile unsigned g_mic_w = 0;
 static volatile unsigned g_mic_r = 0;
+#include "audio_recover.h"      /* H7 */
+int cw_carrier_stream_stopped(void);
 static int g_split_streams = 0;
 static PaStream *stream_mic = NULL; /* capture-only when split; stream = I/Q play */
 static MsccResampler *g_mic_resampler = NULL; /* NULL = identity (mic @ 96k) */
@@ -448,6 +450,7 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
     SAMPLE *out = (SAMPLE*) outputBuffer;
     static SAMPLE remote_buf[4096 * 2];
     unsigned int i;
+    audio_ticks++;
     (void) timeInfo;
     (void) statusFlags;
     (void) userData;
@@ -518,6 +521,7 @@ static int sdrIqPlayOnlyCallback(const void *inputBuffer, void *outputBuffer,
         PaStreamCallbackFlags statusFlags,
         void *userData) {
     static SAMPLE micbuf[4096 * 2];
+    audio_ticks++;
     (void)inputBuffer;
     (void)timeInfo;
     (void)statusFlags;
@@ -545,15 +549,19 @@ static int sdrIqPlayOnlyCallback(const void *inputBuffer, void *outputBuffer,
     return paContinue;
 }
 
+static int g_stream_dead = FALSE;       /* H7: the device may be gone, do not wait for it */
+
 static void manage_stream_close_all(void)
 {
+    PaError (*stop)(PaStream *) = g_stream_dead ? Pa_AbortStream : Pa_StopStream;
+
     if (stream != NULL) {
-        Pa_StopStream(stream);
+        stop(stream);
         Pa_CloseStream(stream);
         stream = NULL;
     }
     if (stream_mic != NULL) {
-        Pa_StopStream(stream_mic);
+        stop(stream_mic);
         Pa_CloseStream(stream_mic);
         stream_mic = NULL;
     }
@@ -857,6 +865,7 @@ static int manage_stream_locked(int start_stop, int device, int channels);
 
 /* 3.170 (as Windows 3.174 / 3.177, Ron 2026-12-13): the mic now open, -1 = none. */
 static int g_open_dev = -1, g_open_ch = 0;
+static int g_stream_running = FALSE;
 
 /* 1 when the I/Q stream also carries the mic (full duplex). The CW carrier thread never
  * stops such a stream: on Windows, stopping and starting it jammed a USB mic at full scale. */
@@ -883,12 +892,62 @@ int trans_null_flush_done(void) {
     return (G_mode == 'T') || (G_null_count > MAX_NULL);
 }
 
+static int audio_open(int device, int channels) {
+    return manage_stream_locked(TRUE, device, channels);
+}
+static void audio_close(void) {
+    g_stream_dead = TRUE;
+    manage_stream_close_all();
+    g_stream_dead = FALSE;
+    g_stream_running = FALSE;
+    g_open_dev = -1;
+    g_open_ch = 0;
+}
+static int audio_active(void) {
+    return Pa_IsStreamActive(stream) == 1 && (stream_mic == NULL || Pa_IsStreamActive(stream_mic) == 1);
+}
+static int audio_is_open(void) {
+    return stream != NULL;
+}
+static int audio_transmitting(void) {
+    return G_tx_mode != 0;
+}
+static const audio_core g_audio_core = {
+    "MICROPHONE", audio_open, audio_close, audio_active, audio_is_open, cw_carrier_stream_stopped, audio_transmitting, 1
+};
+
+void Audio_watchdog(void) {
+    static int tracked = FALSE;
+    int i;
+
+    pthread_mutex_lock(&g_stream_lock);
+    if (!tracked) {
+        tracked = TRUE;
+        audio_track(&outputParameters.device);
+        for (i = 0; i < MAX_INPUT_DEVICES && i < num_input_devices_found; i++)
+            audio_track(&G_input_devices[i].device_index);
+        for (i = 0; i < MAX_INPUT_DEVICES && i < num_digital_input_devices_found; i++)
+            audio_track(&G_digital_input_devices[i].device_index);
+    }
+    audio_watch(&g_audio_core);
+    pthread_mutex_unlock(&g_stream_lock);
+}
+
 /* cw-carrier 3.190: every stream open / close holds g_stream_lock (CW_Carrier_thread
  * starts / stops the same stream). */
 int manage_stream(int start_stop, int device, int channels) {
     int status;
+    int rescans = audio_rescans;
     pthread_mutex_lock(&g_stream_lock);
-    status = manage_stream_locked(start_stop, device, channels);
+    if (rescans != audio_rescans)
+        device = audio_remap(device);
+    if (start_stop == TRUE && g_stream_running == FALSE) {
+        status = audio_start(&g_audio_core, device, channels);
+    } else {
+        status = manage_stream_locked(start_stop, device, channels);
+        if (start_stop != TRUE)
+            audio_stopped();
+    }
     pthread_mutex_unlock(&g_stream_lock);
     return status;
 }
@@ -896,7 +955,6 @@ int manage_stream(int start_stop, int device, int channels) {
 static int manage_stream_locked(int start_stop, int device, int channels) {
     PaError err = 0;
     int status = 0;
-    static int stream_running = FALSE;
 
     if (device >= 0) {
         if (channels < 1)
@@ -911,7 +969,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
         }
     }
     if (start_stop == TRUE) {
-        if (stream_running == FALSE) {
+        if (g_stream_running == FALSE) {
             print_time();
             if (G_fp_logfile) {
                 if (device < 0)
@@ -934,7 +992,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
             }
 
             if (err == paNoError) {
-                stream_running = TRUE;
+                g_stream_running = TRUE;
                 g_open_dev = (device < 0) ? -1 : device;   /* 3.170 */
                 g_open_ch = (device < 0) ? 0 : channels;
                 if (stream != NULL && !Pa_IsStreamActive(stream)) {
@@ -948,14 +1006,14 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
         }
     }
     else {
-        if (stream_running == TRUE) {
+        if (g_stream_running == TRUE) {
             print_time();
             if (G_fp_logfile)
                 fprintf(G_fp_logfile,
                     "[%d] Main Thread. manage_stream. Stopping Stream. device: %d, channels %d (split=%d)\n",
                     line_number++, device, channels, g_split_streams);
             manage_stream_close_all();
-            stream_running = FALSE;
+            g_stream_running = FALSE;
             g_open_dev = -1;   /* 3.170 */
             g_open_ch = 0;
             Sleep(80);
@@ -973,7 +1031,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
     if (G_fp_logfile) {
         fprintf(G_fp_logfile,
             "[%d] Main Thread. manage_stream.  FINISHED. stream_running: %d, status: %d\n",
-            line_number++, stream_running, status);
+            line_number++, g_stream_running, status);
         fflush(G_fp_logfile);
     }
     return status;
@@ -1378,8 +1436,10 @@ int main(int argc, char **argv) {
      * table only until that reload. */
     Init_Power_All();
     remote_mic_init();
-    while (G_all_threads_run) {
+    for (j = 0; G_all_threads_run; j++) {
         Sleep(100);
+        if (j % 5 == 4)
+            Audio_watchdog();
     }
     remote_mic_shutdown();
     /* trans 3.158 (Ron 2026-11-10, same on Windows): a normal stop just closes the stream and

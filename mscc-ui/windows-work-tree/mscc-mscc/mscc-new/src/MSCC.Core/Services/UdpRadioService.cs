@@ -73,6 +73,33 @@ public class UdpRadioService : IRadioService, IDisposable
     /// </summary>
     private const int KeepAliveReceiveTimeoutMs = 20000;
 
+    /// <summary>
+    /// No server I'm-Alive for this long: ask for the session again (0xFE 01 01) every
+    /// <see cref="ReconnectIntervalMs"/> until the server answers. Before 2026-12-22 the connect command
+    /// was sent only at Start, so after a network drop nothing came back until Disconnect / Connect.
+    /// </summary>
+    public int ReconnectAfterMs { get; set; } = 5000;
+    public int ReconnectIntervalMs { get; set; } = 2000;
+
+    /// <summary>
+    /// Low byte 1 = connect, high byte 1 = "I was connected". A server that kept the session answers
+    /// briefly; one that dropped it (or was restarted) sends everything. Older servers see only the 1.
+    /// </summary>
+    private const short GuiStatusReconnect = 0x0101;
+
+    private volatile bool _reconnecting;
+    private DateTime _lastReconnectSentUtc;
+
+    /// <summary>Another client has the radio: ask only every 10 s (servers before 3.239 tell that client each time).</summary>
+    private DateTime _refusedUntilUtc;
+
+    /// <summary>
+    /// The server had dropped this client's session and has just given it back. Raised on the receive
+    /// thread before the band and frequency reports, so a handler can prepare for them. The server
+    /// starts from its own settings again: whatever is sent after Start must be sent again.
+    /// </summary>
+    public event Action? SessionRestored;
+
     /// <summary>After Process.Start of backends, wait before opening UDP / sending 0xFE (was 600ms — racey).</summary>
     private const int SubsystemLaunchSettleMs = 2000;
 
@@ -141,6 +168,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<double>? ProficioTempReported;
     public event Action<int>? HeatSinkTempReported;
     public event Action<string>? ServerErrorReported;
+    public event Action<bool>? TransmitStoppedByServer;
     public event Action<double>? AmpTempReported;
     public event Action<int>? AmpCurrentReported;
     public event Action<string>? FirmwareVersionReported;
@@ -335,6 +363,8 @@ public class UdpRadioService : IRadioService, IDisposable
         // Grace: don't declare keep-alive lost until timeout after Start (server may take a moment)
         _lastKeepAliveReceivedUtc = DateTime.UtcNow;
         _keepAliveLostLatched = false;
+        _reconnecting = false;
+        _refusedUntilUtc = default;
         // Cold start (we spawned backends): arm watchdog later so slow ms-sdr/USB init is not a false alarm.
         // Connect-only: normal 10s window from now.
         _keepAliveWatchdogArmedUtc = launchSubsystems
@@ -379,6 +409,19 @@ public class UdpRadioService : IRadioService, IDisposable
             _launchedSubsystemsThisSession &&
             (_started || (_transport?.IsConnected ?? false));
         bool stopSent = false;
+
+        // Transmit this client started ends first (2026-12-22): older servers keep the radio keyed when
+        // the client goes. Only what this client keyed: CAT or the foot switch may be transmitting.
+        if (_started && (_transport?.IsConnected ?? false))
+        {
+            foreach (byte op in _keyedOpcodes.Keys)
+            {
+                try { _transport.SendAsync(op, (short)0).Wait(500); }
+                catch (Exception ex) { DebugMonitor.MonitorTextBoxText($" TX off at Stop: {ex.Message}"); }
+                DebugMonitor.MonitorTextBoxText($" Stop: still transmitting, sent {Opcodes.GetName(op)} off");
+            }
+        }
+        _keyedOpcodes.Clear();
 
         // "I'm leaving" (2026-11-28, Ron): CMD_CHECK_GUI_STATUS (0xFE) with 0 tells ms-sdr to free the
         // session now instead of ~15 s later when the keep-alives stop (Pi 840b648; Windows + Ubuntu
@@ -456,6 +499,15 @@ public class UdpRadioService : IRadioService, IDisposable
                 : " UdpRadioService stopped (no STOP; connect-only or not connected)");
     }
 
+    /// <summary>Transmit commands (PTT, TUN, calibration tunes) this client switched on and not yet off.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<byte, bool> _keyedOpcodes = new();
+
+    private void NoteKeyed(byte opcode, bool on)
+    {
+        if (on) _keyedOpcodes[opcode] = true;
+        else _keyedOpcodes.TryRemove(opcode, out _);
+    }
+
     private void WaitForLaunchedProcessToExit(Process? p, string name, int timeoutMs)
     {
         if (p == null) return;
@@ -498,6 +550,8 @@ public class UdpRadioService : IRadioService, IDisposable
                 DebugMonitor.MonitorTextBoxText($" KeepAlive send error: {ex.Message}");
             }
 
+            await ReconnectIfSilentAsync();
+
             // Watchdog: server must answer with 0xF4 within KeepAliveReceiveTimeoutMs
             CheckKeepAliveReceiveTimeout();
         };
@@ -505,6 +559,23 @@ public class UdpRadioService : IRadioService, IDisposable
         _keepAliveTimer.Start();
 
         // Keep-alive timer started (no per-message logging to avoid "I'm Alive" spam)
+    }
+
+    private async Task ReconnectIfSilentAsync()
+    {
+        var now = DateTime.UtcNow;
+        if (!_reconnecting && (now - _lastKeepAliveReceivedUtc).TotalMilliseconds < ReconnectAfterMs)
+            return;
+        if (_reconnecting && (now - _lastReconnectSentUtc).TotalMilliseconds < ReconnectIntervalMs)
+            return;
+        if (now < _refusedUntilUtc)
+            return;
+        if (!_reconnecting)
+            DebugMonitor.MonitorTextBoxText(" Server silent: asking for the session again until it answers");
+        _reconnecting = true;
+        _lastReconnectSentUtc = now;
+        try { await _transport.SendAsync(Opcodes.CMD_CHECK_GUI_STATUS, GuiStatusReconnect); }
+        catch (Exception ex) { DebugMonitor.MonitorTextBoxText($" Reconnect send error: {ex.Message}"); }
     }
 
     private void CheckKeepAliveReceiveTimeout()
@@ -594,6 +665,7 @@ public class UdpRadioService : IRadioService, IDisposable
         // Original powertunebutton1: CMD_CALIBRATION_TUNE 1 = TX on, 0 = TX off
         short v = (short)(on ? 1 : 0);
         DebugMonitor.MonitorTextBoxText($" Send CMD_CALIBRATION_TUNE (0xAC): {(on ? "ON" : "OFF")} ({v})");
+        NoteKeyed(Opcodes.CMD_CALIBRATION_TUNE, on);
         await _transport.SendAsync(Opcodes.CMD_CALIBRATION_TUNE, v, cancellationToken);
     }
 
@@ -645,6 +717,7 @@ public class UdpRadioService : IRadioService, IDisposable
         if (!_started) return;
         short v = (short)(on ? 1 : 0);
         DebugMonitor.MonitorTextBoxText($" Send IQ_CALIBRATION_TUNE (0x54): {(on ? "ON" : "OFF")}");
+        NoteKeyed(Opcodes.IQ_CALIBRATION_TUNE, on);
         await _transport.SendAsync(Opcodes.IQ_CALIBRATION_TUNE, v, cancellationToken);
     }
 
@@ -1118,7 +1191,7 @@ public class UdpRadioService : IRadioService, IDisposable
         DebugMonitor.MonitorTextBoxText(" Request identity: 0xB2 FW, 0xB3 Core, 0xFE GUI ready");
         await _transport.SendAsync(Opcodes.CMD_GET_SET_FIRMWARE_VERSION, (short)0, cancellationToken);
         await _transport.SendAsync(Opcodes.CMD_GET_SET_MSSDR_VERSION, (short)0, cancellationToken);
-        await _transport.SendAsync(Opcodes.CMD_CHECK_GUI_STATUS, (short)1, cancellationToken);
+        await _transport.SendAsync(Opcodes.CMD_CHECK_GUI_STATUS, GuiStatusReconnect, cancellationToken);
     }
 
     public async Task SetCalibrationFinishedAsync(bool accept, CancellationToken cancellationToken = default)
@@ -1196,6 +1269,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public async Task SetAutoTuneAsync(bool on, CancellationToken cancellationToken = default)
     {
         if (!_started) return;
+        NoteKeyed(Opcodes.CMD_SET_RIG_TUNE, on);
         await _transport.SendAsync(Opcodes.CMD_SET_RIG_TUNE, on ? (byte)1 : (byte)0, cancellationToken);
     }
 
@@ -1231,6 +1305,14 @@ public class UdpRadioService : IRadioService, IDisposable
         await _transport.SendAsync(Opcodes.CMD_VOX, v, cancellationToken);
     }
 
+    public async Task SetTxTimeLimitAsync(int minutes, CancellationToken cancellationToken = default)
+    {
+        if (!_started) return;
+        minutes = Math.Clamp(minutes, 0, IRadioService.MaxTxTimeLimitMinutes);
+        DebugMonitor.MonitorTextBoxText($" Send CMD_TX_TIME_LIMIT (0xD7) {minutes} min{(minutes == 0 ? " = off" : "")}");
+        await _transport.SendAsync(Opcodes.CMD_TX_TIME_LIMIT, (short)minutes, cancellationToken);
+    }
+
     public async Task SetTransmitAsync(bool on, CancellationToken cancellationToken = default)
     {
         if (!_started) return;
@@ -1238,6 +1320,7 @@ public class UdpRadioService : IRadioService, IDisposable
         // Note: Proficio only applies TX_Request via TX_Main when host mode is NOT CW; in CW, PA is keyed by the keyer line.
         short v = (short)(on ? 1 : 0);
         DebugMonitor.MonitorTextBoxText($" Send CMD_SET_TX_ON (0xBA) PTT={(on ? "ON" : "OFF")} ({v})");
+        NoteKeyed(Opcodes.CMD_SET_TX_ON, on);
         await _transport.SendAsync(Opcodes.CMD_SET_TX_ON, v, cancellationToken);
     }
 
@@ -1818,6 +1901,13 @@ public class UdpRadioService : IRadioService, IDisposable
                 // active band in the UI (per current wind-back scope: only this band opcode).
                 if (e.Payload.Length >= 4)
                 {
+                    if (_reconnecting)
+                    {
+                        // Only a server that starts the session anew sends its start-up band
+                        _reconnecting = false;
+                        DebugMonitor.MonitorTextBoxText(" Session restored: server sent its full state");
+                        SessionRestored?.Invoke();
+                    }
                     int bandNum = BitConverter.ToInt32(e.Payload, 0);
                     string bandName = GetBandName(bandNum);
                     BandReported?.Invoke(bandName);
@@ -1826,10 +1916,16 @@ public class UdpRadioService : IRadioService, IDisposable
                 }
                 break;
 
+            case Opcodes.CMD_GET_SET_MSSDR_STATUS:
+                // End of the server's answer to a connect. Still reconnecting here = session was kept.
+                _reconnecting = false;
+                _lastKeepAliveReceivedUtc = DateTime.UtcNow;
+                break;
+
             case Opcodes.CMD_SET_KEEP_ALIVE:
                 // Server I'm Alive (or echo). Original: Master_Controls.Keep_Alive = true.
                 _lastKeepAliveReceivedUtc = DateTime.UtcNow;
-                // Do not clear _keepAliveLostLatched here — user must Continue after a warning.
+                _keepAliveLostLatched = false;   // it is back: warn again if it is lost again
                 // Logging suppressed (1 Hz would flood the log).
                 break;
 
@@ -2410,6 +2506,11 @@ public class UdpRadioService : IRadioService, IDisposable
                         string text = System.Text.Encoding.ASCII.GetString(e.Payload, 1, e.Payload.Length - 1)
                             .TrimEnd('\0').Trim();
                         DebugMonitor.MonitorTextBoxText($" Server message (0x0B/0x30): {text.Replace("\n", " | ")}");
+                        if (text.StartsWith("TRANSMIT TIME LIMIT", StringComparison.Ordinal) ||
+                            text.StartsWith("RADIO NOT ANSWERING", StringComparison.Ordinal))
+                            TransmitStoppedByServer?.Invoke(text.Contains("VOX"));
+                        if (text.StartsWith("SESSION IN USE", StringComparison.Ordinal))
+                            _refusedUntilUtc = DateTime.UtcNow.AddSeconds(10);
                         if (text.Length > 0)
                             ServerErrorReported?.Invoke(text);
                         break;

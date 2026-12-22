@@ -10,6 +10,7 @@
 
 #include "usbavrcmd.h"
 #include "extern.h"
+#include "safe_file.h"
 #include "version.h"
 #include "factory_seed.h"
 
@@ -179,11 +180,11 @@ int Update_PPM_ini(int int_part, int dec_part, int delta) {
         strcat(file_name, "/freq_cal.ini");
         print_time(0);
         fprintf(G_fp_logfile, "[%d] Update_PPM_ini. freq_cal.ini Path: %s\n", line_number++, file_name);
-        fp_User_ini = fopen(file_name, "w");
+        fp_User_ini = Safe_open(file_name);
         if (fp_User_ini != NULL) {
             fprintf(fp_User_ini, "PPM_INT=%d,PPM_DEC=%d,DELTA=%d;\n", int_part, dec_part, delta);
             fprintf(fp_User_ini, "CALIBRATION_TEMPERATURE=%d;\n", G_Calibration_temperature);
-            fclose(fp_User_ini);
+            Safe_close(fp_User_ini, file_name);
         } else {
             print_time(0);
             fprintf(G_fp_logfile, "[%d] Update_PPM_ini. Update Failed . File Open FAILED\n", line_number++);
@@ -281,11 +282,11 @@ int Create_PPM_ini() {
         }
         fp_freq_cal_ini = fopen(file_name, "r");
         if (fp_freq_cal_ini == NULL) {
-            fp_freq_cal_ini = fopen(file_name, "w");
+            fp_freq_cal_ini = Safe_open(file_name);
             if (fp_freq_cal_ini != NULL) {
                 fprintf(fp_freq_cal_ini, "PPM_INT=%d,PPM_DEC=%d,DELTA=%d;\n", int_part, dec_part, 0);
                 fprintf(fp_freq_cal_ini, "CALIBRATION_TEMPERATURE=%d;", calibration_temperature);
-                fclose(fp_freq_cal_ini);
+                Safe_close(fp_freq_cal_ini, file_name);
                 G_int = int_part;
                 G_dec = dec_part;
                 print_time(0);
@@ -672,6 +673,15 @@ int Manual_Calibration_Set(uint8_t status) {
     fprintf(G_fp_logfile, "[%d] Manual_Calibration_Set. G_int: %d,G_dec: %d. FINISHED \n",
             line_number++, G_int, G_dec);
     return status;
+}
+
+/* Client gone: a running frequency calibration is stopped, nothing is stored. */
+void Frequency_calibration_release(void) {
+    char buf[8] = {0};
+
+    if (auto_calibration_state == CALIBRATION_RUNNING || check_calibration_state == CALIBRATION_RUNNING ||
+            auto_calibration_state == CALIBRATION_COMPLETE || check_calibration_state == CALIBRATION_COMPLETE)
+        Process_Frequency_Calibration(CMD_SET_CAL_ABORT, buf);
 }
 
 int Process_Frequency_Calibration(uint8_t command, char *buf) {

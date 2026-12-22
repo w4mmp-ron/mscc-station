@@ -1,0 +1,6 @@
+<Project>
+  <!-- Read after MSCC.Wpf.csproj, so these replace its targets of the same name: a compile check must
+       not raise the client version or touch C:\mscc-net9. Used by run-tests.ps1. -->
+  <Target Name="IncrementClientVersion" />
+  <Target Name="CopyToMsccNet9" />
+</Project>

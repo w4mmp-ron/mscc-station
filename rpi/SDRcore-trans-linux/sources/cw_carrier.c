@@ -106,7 +106,7 @@ void cw_carrier_capture(const float *out, unsigned long frames) {
 void cw_carrier_command_seen(uint8_t opcode) {
     if (!g_cwc_enabled)
         return;
-    if (opcode == CMD_SET_KEEP_ALIVE || opcode == CMD_SET_TX_ON || opcode == CMD_SET_CW_CARRIER ||
+    if (opcode == CMD_SET_KEEP_ALIVE || opcode == CMD_SET_TX_ON || opcode == CMD_SET_CW_CARRIER || opcode == CMD_CLIENT_ADDRESS ||
         opcode == CMD_SET_FOWARD_POWER_VALUE || opcode == CMD_VOX)
         return;
     g_cwc_frames_at_stale = g_cwc_frames;
@@ -191,6 +191,11 @@ static int want_stream(uint32_t now) {
     if (!trans_null_flush_done())
         return 1;
     return (now - g_tx_off_ms) < CWC_TAIL_MS;
+}
+
+/* 1 = the I/Q stream may be stopped by this thread, so standing still is no lost device (H7) */
+int cw_carrier_stream_stopped(void) {
+    return g_cwc_enabled && !want_stream(now_ms());
 }
 
 /* Own thread, every 10 ms. */

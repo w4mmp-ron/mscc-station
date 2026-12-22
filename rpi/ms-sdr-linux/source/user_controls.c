@@ -4,6 +4,7 @@
 #include<stdlib.h> //exit(0);
 #include <stdio.h>
 #include "extern.h"
+#include "safe_file.h"
 #include "usbavrcmd.h"
 #include "version.h"
 
@@ -697,7 +698,7 @@ int User_Controls_Update_Init_File() {
         strcat(file_name, "/user_controls.ini");
         print_time(0);
         fprintf(G_fp_logfile, "[%d] User_Controls_Update_Init_File . user_controls.ini Path: %s\n", line_number++, file_name);
-        fp_User_ini = fopen(file_name, "w");
+        fp_User_ini = Safe_open(file_name);
         if (fp_User_ini != NULL) {
             fprintf(fp_User_ini,
                 "VERSION=%d;\n"
@@ -795,7 +796,7 @@ int User_Controls_Update_Init_File() {
                 User_Controls.Waterfall_zero,
                 User_Controls.Waterfall_speed,
                 User_Controls.Alc_Multiplier),
-                fclose(fp_User_ini);
+                Safe_close(fp_User_ini, file_name);
         }
         else {
             print_time(0);

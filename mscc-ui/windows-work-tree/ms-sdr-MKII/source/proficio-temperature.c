@@ -396,6 +396,8 @@ void *Check_temperature(void *t) {
     Initialize_band_data();
     while (G_all_threads_run) {
         r = usbControlMsgIN(CMD_GET_TRANSCEIVER_TEMP, 0xA55A, 0, (char*) &iTemperature, sizeof (iTemperature));
+        if (r < 0 && !Radio_lost() && !Radio_answers())
+            Radio_comms_failed("temperature reading", TRUE);
         transceiver_read = TRUE;
         G_Proficio_temperature = TRUE;
         E_temp = iTemperature;

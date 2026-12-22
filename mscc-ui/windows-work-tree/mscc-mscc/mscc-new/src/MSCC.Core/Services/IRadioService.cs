@@ -82,6 +82,12 @@ public interface IRadioService : IDisposable
     /// </summary>
     event Action ServerKeepAliveLost;
 
+    /// <summary>
+    /// The server dropped this client's session (network drop, server restart) and has given it back.
+    /// Raised before the band and frequency reports; send again whatever is sent after Start.
+    /// </summary>
+    event Action SessionRestored;
+
     /// <summary>Reset keep-alive watchdog after user chooses Continue (clears timeout latch).</summary>
     void ResetKeepAliveWatch();
 
@@ -293,6 +299,15 @@ public interface IRadioService : IDisposable
 
     /// <summary>VOX setting to ms-sdr (CMD_VOX 0xD6 sub 0x01 / 0x02 / 0x03), passed on to sdrcore-trans.</summary>
     Task SendVoxAsync(byte sub, byte value, CancellationToken cancellationToken = default);
+
+    /// <summary>Transmit time limit in minutes, 0 = off (at most <see cref="MaxTxTimeLimitMinutes"/>).
+    /// The server starts with its own value (10), so send it at every connect.</summary>
+    Task SetTxTimeLimitAsync(int minutes, CancellationToken cancellationToken = default);
+    const int MaxTxTimeLimitMinutes = 60;
+
+    /// <summary>The server stopped transmit (time limit reached, or the radio does not answer): switch PTT / TUN off in the client.
+    /// True = VOX held it and the server switched VOX off. The text comes as ServerErrorReported.</summary>
+    event Action<bool> TransmitStoppedByServer;
 
     /// <summary>Tell ms-sdr (3.232+) RADE V2 voice is on / off (0xBC 1 / 0 from the client).</summary>
     Task SetRadeModeAsync(bool on, CancellationToken cancellationToken = default);

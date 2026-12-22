@@ -107,7 +107,7 @@ int Setup_UDP(void) {
         fprintf(G_fp_logfile, "[%d] Setup_UDP Thread -> Socket Created\n", line_number++);
     }
 
-    // Set up the SDRcore port for receiving UDP packets from any IP address
+    // Set up the SDRcore port for receiving UDP packets from ms-sdr
     // Initialize structures
     if (G_SDRcore_port == 0) {
         print_time();
@@ -117,7 +117,7 @@ int Setup_UDP(void) {
     memset((char*)&si_me, 0, sizeof(si_me));
     si_me.sin_family = AF_INET;
     si_me.sin_port = htons(G_SDRcore_port);
-    si_me.sin_addr.s_addr = htonl(INADDR_ANY);
+    si_me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);   // 2026-12-22: only ms-sdr on this machine
     //bind socket to port
     if (bind(sdrcore_s, (struct sockaddr*)&si_me, sizeof(si_me)) != 0) {
         print_time();
@@ -511,6 +511,10 @@ void *UDP_Thread(void *my_param) {
         cw_carrier_command_seen(opcode);   /* cw-carrier 3.190: CW block stale */
 
         switch (opcode) {
+        case CMD_CLIENT_ADDRESS:   /* 2026-12-22: remote mic audio only from the connected client */
+            remote_mic_set_client((uint32_t) i_opcode_data);
+            break;
+
         case CMD_VOX:   /* VOX (3.170): settings from ms-sdr, and VOX_SUB_TX */
             vox_set((uint16_t) s_opcode_data);
             break;
@@ -1639,6 +1643,20 @@ void Core_Send_Message(const char *text, int now) {
         core_message_send(line);
         core_msg_sent[i] = 1;
     }
+    pthread_mutex_unlock(&core_msg_lock);
+}
+
+/* Something that changed just now (H7: audio device lost / back): sent every time, not kept for later. */
+void Core_Send_Notice(const char *text) {
+    char line[CORE_MSG_LEN];
+
+    snprintf(line, sizeof (line), "SDRcore-trans: %s", text);
+    print_time();
+    fprintf(G_fp_logfile, "[%d] Core_Send_Notice. %s\n", line_number++, line);
+    fflush(G_fp_logfile);
+    pthread_mutex_lock(&core_msg_lock);
+    if (si_ms_sdr.sin_port != 0 && G_keep_alive > 0)
+        core_message_send(line);
     pthread_mutex_unlock(&core_msg_lock);
 }
 

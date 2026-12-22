@@ -1,4 +1,5 @@
 #include "extern.h"
+#include "safe_file.h"
 #include "sdrcore.h"
 #include "commands.h"
 #include "port_defines.h"
@@ -73,6 +74,8 @@ int Load_Defaults() {
             fprintf(G_fp_logfile, "[%d] Load_Defaults. %s OPENED \n ", line_number++, l_path);
             while (fgets(iq_init_record, sizeof (iq_init_record), IQ_load) != NULL) {
                 iq_record.iq_offset = strstr(iq_init_record, "IQ_OFFSET");
+                if (iq_record.iq_offset == NULL || strlen(iq_record.iq_offset) < 10 || record >= 12)
+                    continue;
                 mynumber = atoi((iq_record.iq_offset + 10));
                 iq_defaults_PCB[record] = mynumber;
                 print_time();
@@ -113,12 +116,12 @@ int Check_iq_ini_file() {
         if (IQ_create == NULL) {
             print_time();
             fprintf(G_fp_logfile, "[%d] Check_iq_ini_file. iq.ini not found. Creating iq.ini \n", line_number++);
-            IQ_create = fopen(l_path, "w");
+            IQ_create = Safe_open(l_path);
             if (IQ_create != NULL) {
                 for (band = 0; band < 12; band++) {
                     fprintf(IQ_create, "RECORD=%d,BAND=%d,IQ_OFFSET=%d\n", band, band, iq_defaults_PCB[band]);
                 }
-                fclose(IQ_create);
+                Safe_close(IQ_create, l_path);
             }
             else {
                 print_time();
@@ -156,7 +159,7 @@ int update_iq_ini_file() {
         strcpy(l_path, homedir);
         //strcat(l_path, "/.local/share/mscc");
         strcat(l_path, "/iq.ini");
-        IQ_update = fopen(l_path, "w");
+        IQ_update = Safe_open(l_path);
         if (IQ_update != NULL) {
             for (band = 0; band < 12; band++) {
                 fprintf(IQ_update, "RECORD=%d,BAND=%d,IQ_OFFSET=%d,IQ_PHASE=%d\n", G_iq_stack[band].record, G_iq_stack[band].band,
@@ -167,7 +170,7 @@ int update_iq_ini_file() {
                         G_iq_stack[band].iq_phase);
             }
             fflush(IQ_update);
-            fclose(IQ_update);
+            Safe_close(IQ_update, l_path);
             status = 1;
             print_time();
             fprintf(G_fp_logfile, "[%d] update_iq_ini_file. Finished \n", line_number++);
@@ -213,8 +216,23 @@ int IQ_phase_calc(int phase_steps) {
     return phase_steps;
 }
 
+/* 2026-12-22: table index for one line of the file, or -1 to skip the line (blank, cut off, rubbish,
+ * more than 12). A damaged file crashed the server at every start. Normally the lines are RECORD 0-11
+ * in order; a higher number than expected means a line was skipped, so the bands stay in place. Old
+ * files with a wrong lower number (0 on the last lines) are read by position, as always. */
+static int Line_index(const char *record_field, int next) {
+    int n = atoi(record_field + 7);
+
+    if (n < 0 || n > 11)
+        return -1;
+    if (n > next)
+        next = n;
+    return (next < 12) ? next : -1;
+}
+
 int init_IQ_structure() {
     FILE *IQ_ini = NULL;
+    int line_index;
     int status = 1;
     char l_path[PATH_MAX] = {0};
     char iq_init_record[132];
@@ -241,6 +259,10 @@ int init_IQ_structure() {
                 iq_record.record_number = strstr(iq_init_record, "RECORD=");
                 iq_record.band = strstr(iq_init_record, "BAND=");
                 iq_record.iq_offset = strstr(iq_init_record, "IQ_OFFSET");
+                if (iq_record.record_number == NULL || iq_record.band == NULL || iq_record.iq_offset == NULL ||
+                    strlen(iq_record.iq_offset) < 10 || (line_index = Line_index(iq_record.record_number, record)) < 0)
+                    continue;
+                record = line_index;
                 mynumber = atoi((iq_record.record_number + 7));
                 G_iq_stack[record].record = mynumber;
                 mynumber = atoi((iq_record.band + 5));

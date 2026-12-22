@@ -96,7 +96,7 @@ int i_opcode_data;
         fprintf(G_fp_logfile, "[%d] UDP Thread . SDRcore-recv Socket Created\n", line_number++);
     }
 
-    // Set up the SDRcore port for receiving UDP packets from any IP address
+    // Set up the SDRcore port for receiving UDP packets from ms-sdr
     // Initialize structures
     if (G_SDRcore_port == 0) {
         print_time();
@@ -106,7 +106,7 @@ int i_opcode_data;
     memset((char *) &si_me, 0, sizeof (si_me));
     si_me.sin_family = AF_INET;
     si_me.sin_port = htons(G_SDRcore_port);
-    si_me.sin_addr.s_addr = htonl(INADDR_ANY);
+    si_me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);   // 2026-12-22: only ms-sdr on this machine
     //bind socket to port
     if (bind(sdrcore_s, (struct sockaddr*) &si_me, sizeof (si_me)) != 0) {
         print_time();
@@ -157,7 +157,7 @@ int Setup_UDP(void) {
         fprintf(G_fp_logfile, "[%d] Setup_UDP Thread -> Socket Created\n", line_number++);
     }
 
-    // Set up the SDRcore port for receiving UDP packets from any IP address
+    // Set up the SDRcore port for receiving UDP packets from ms-sdr
     // Initialize structures
     if (G_SDRcore_port == 0) {
         print_time();
@@ -167,7 +167,7 @@ int Setup_UDP(void) {
     memset((char*)&si_me, 0, sizeof(si_me));
     si_me.sin_family = AF_INET;
     si_me.sin_port = htons(G_SDRcore_port);
-    si_me.sin_addr.s_addr = htonl(INADDR_ANY);
+    si_me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);   // 2026-12-22: only ms-sdr on this machine
     //bind socket to port
     if (bind(sdrcore_s, (struct sockaddr*)&si_me, sizeof(si_me)) != 0) {
         print_time();
@@ -476,6 +476,8 @@ void *Send_smeter_thread(void *param) {
     return (NULL);
 }
 
+/* 2026-12-22: centres are the client's pitches, 400 / 600 / 700 / 800 Hz (CMD_SET_CW_PITCH). The table
+ * still had 800 and 1000 Hz for the last two, so the filter sat 100-200 Hz above the station. */
 void set_cw_bandwidth(int cw_size, int cw_center) {
     switch (cw_size) { //Width of the CW filter index. 0. 200Hz. 1 . 400Hz. 2. 1.8KHz
         case 0: //200Hz filter width
@@ -488,13 +490,13 @@ void set_cw_bandwidth(int cw_size, int cw_center) {
                     G_cw_low_cut = 500.0f;
                     G_cw_high_cut = 700.0f;
                     break;
-                case 2: //800Hz
+                case 2: //700Hz
+                    G_cw_low_cut = 600.0f;
+                    G_cw_high_cut = 800.0f;
+                    break;
+                case 3: //800Hz
                     G_cw_low_cut = 700.0f;
                     G_cw_high_cut = 900.0f;
-                    break;
-                case 3: //1000Hz
-                    G_cw_low_cut = 900.0f;
-                    G_cw_high_cut = 1100.0f;
                     break;
             }
             break;
@@ -508,13 +510,13 @@ void set_cw_bandwidth(int cw_size, int cw_center) {
                     G_cw_low_cut = 400.0f;
                     G_cw_high_cut = 800.0f;
                     break;
-                case 2: //800Hz
+                case 2: //700Hz
+                    G_cw_low_cut = 500.0f;
+                    G_cw_high_cut = 900.0f;
+                    break;
+                case 3: //800Hz
                     G_cw_low_cut = 600.0f;
                     G_cw_high_cut = 1000.0f;
-                    break;
-                case 3: //1000Hz
-                    G_cw_low_cut = 800.0f;
-                    G_cw_high_cut = 1200.0f;
                     break;
             }
             break;

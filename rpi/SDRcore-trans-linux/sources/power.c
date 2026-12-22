@@ -1,4 +1,5 @@
 #include "extern.h"
+#include "safe_file.h"
 
 
 //These routines manage the Transceiver User and Calibration values (power.ini and power_cal.ini)
@@ -188,28 +189,29 @@ void Init_Proficio_User_power() {
         fp_Power_ini = fopen(l_path, "r");
         if (fp_Power_ini != NULL) {
             while (fgets(init_record, sizeof (init_record), fp_Power_ini) != NULL) {
+                /* 2026-12-22: a missing field keeps its value (before: crash at every start) */
                 device_record.usb_power = strstr(init_record, "USB_POWER");
                 device_record.lsb_power = strstr(init_record, "LSB_POWER");
                 device_record.am_power = strstr(init_record, "AM_POWER");
                 device_record.cw_power = strstr(init_record, "CW_POWER");
                 device_record.tune_power = strstr(init_record, "TUNE_POWER");
                 device_record.fm_power = strstr(init_record, "FM_POWER");
-                mynumber = atoi((device_record.usb_power + sizeof ("USB_POWER")));
-                G_power_levels.usb_power = mynumber;
+                if (device_record.usb_power != NULL)
+                    G_power_levels.usb_power = atoi(device_record.usb_power + strlen("USB_POWER="));
                 if (device_record.lsb_power != NULL) {
                     mynumber = atoi((device_record.lsb_power + sizeof ("LSB_POWER")));
                     G_power_levels.lsb_power = mynumber;
                 }
-                mynumber = atoi((device_record.am_power + sizeof ("AM_POWER")));
-                G_power_levels.am_power = mynumber;
-                mynumber = atoi((device_record.cw_power + sizeof ("CW_POWER")));
-                G_power_levels.cw_power = mynumber;
-                mynumber = atoi((device_record.tune_power + sizeof ("TUNE_POWER")));
-                G_power_levels.tune_power = mynumber;
+                if (device_record.am_power != NULL)
+                    G_power_levels.am_power = atoi(device_record.am_power + strlen("AM_POWER="));
+                if (device_record.cw_power != NULL)
+                    G_power_levels.cw_power = atoi(device_record.cw_power + strlen("CW_POWER="));
+                if (device_record.tune_power != NULL)
+                    G_power_levels.tune_power = atoi(device_record.tune_power + strlen("TUNE_POWER="));
                 if (device_record.fm_power != NULL) {
                     mynumber = atoi((device_record.fm_power + sizeof ("FM_POWER")));
                     G_power_levels.fm_power = mynumber;
-                } else {
+                } else if (device_record.usb_power != NULL) {
                     G_power_levels.fm_power = 50;
                 }
                 //print_time();
@@ -266,10 +268,10 @@ int Update_Proficio_User_Power_ini() {
             fprintf(G_fp_logfile, "[%d] Update_Proficio_User_Power_ini. Unchanged, not written\n", line_number++);
             return 1;
         }
-        fp_Power_ini = fopen(l_path, "w");
+        fp_Power_ini = Safe_open(l_path);
         if (fp_Power_ini != NULL) {
             fputs(text, fp_Power_ini);
-            fclose(fp_Power_ini);
+            Safe_close(fp_Power_ini, l_path);
         } else {
             print_time();
             fprintf(G_fp_logfile, "[%d] Update_Proficio_User_Power_ini. Open file failed\n", line_number++);

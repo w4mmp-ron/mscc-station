@@ -161,7 +161,9 @@ void initDSP()
         /* recv 3.150 (Ron, Pi c9850ca): AM: lowpass 0..high cut. The bandpass (low..high)
          * blocks 0 Hz, where the AM carrier is; without it the envelope detector rectifies
          * the sidebands. */
-        if (mystate.opmode == MODE_AM)
+        /* 2026-12-22: FM too. The bandpass (50 Hz up) cut the carrier of a station exactly on
+         * frequency: distorted audio, more hiss in the pauses. */
+        if (mystate.opmode == MODE_AM || mystate.opmode == MODE_FM)
                 wsfirLP(hfilt, mystate.filtertaps, W_HANNING, mystate.lastHRFiltHigh / mystate.samplerate);
         else
                 wsfirBP(hfilt, mystate.filtertaps, W_HANNING, mystate.lastHRFiltLow / mystate.samplerate,

@@ -1,5 +1,6 @@
 #define _CRT_SECURE_NO_WARNINGS 1
 #include "extern.h"
+#include "safe_file.h"
 #include "factory_seed.h"
 #include "usbavrcmd.h"
 #include <stdio.h>
@@ -178,11 +179,11 @@ static void write_last_line(const char *live, const char *line)
     snprintf(caldir, sizeof caldir, "%s\\cal", live);
     ensure_dir(caldir);
     last_line_path(path, sizeof path, live);
-    fp = fopen(path, "w");
+    fp = Safe_open(path);
     if (!fp)
         return;
     fprintf(fp, "%s\n", line);
-    fclose(fp);
+    Safe_close(fp, path);
 }
 
 static void ensure_cal_line_dir(const char *live, const char *line)
@@ -220,12 +221,12 @@ static int write_amp_default_file(const char *path)
 {
     FILE *fp;
     int band;
-    fp = fopen(path, "w");
+    fp = Safe_open(path);
     if (!fp)
         return 0;
     for (band = 0; band < 12; band++)
         fprintf(fp, "RECORD=%d,BAND=%d,POWER_LEVEL=-99\n", band, band);
-    fclose(fp);
+    Safe_close(fp, path);
     return 1;
 }
 

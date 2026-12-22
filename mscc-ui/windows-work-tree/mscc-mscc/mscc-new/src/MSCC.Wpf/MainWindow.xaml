@@ -2335,6 +2335,21 @@
                             <!-- Audio (active — operator + digital pairs → Multus audio INIs) -->
                             <controls:AudioSettingsPanel Margin="0,0,0,8"/>
 
+                            <!-- Transmit time limit (ms-sdr 3.240, CMD_TX_TIME_LIMIT 0xD7) -->
+                            <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Transmit time limit" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="13" Margin="0,0,0,4"/>
+                                    <TextBlock Text="The radio goes back to receive after this time in transmit without a break, whatever keyed it: PTT, TUN, VOX, foot switch or a CAT program. Not for CW sent with a key or the keyer. Needs ms-sdr 3.240 or newer."
+                                               Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="260" Minimum="0" Maximum="30" SmallChange="1" LargeChange="5"
+                                                IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding TxTimeLimitMinutes, Mode=TwoWay}"
+                                                ToolTip="Minutes. All the way left = off."/>
+                                        <TextBlock Text="{Binding TxTimeLimitText}" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
                             <!-- COM port (active — writes comm-port.ini for ms-sdr) -->
                             <controls:CommPortSettingsPanel Margin="0,0,0,8"/>
 

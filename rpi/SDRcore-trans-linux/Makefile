@@ -69,6 +69,7 @@ SRCS = \
 	sources/input-devices.c \
 	sources/iq.c \
 	sources/main.c \
+	sources/audio_recover.c \
 	sources/overdriven.c \
 	sources/print-utils.c \
 	sources/sdrcoretx.c \

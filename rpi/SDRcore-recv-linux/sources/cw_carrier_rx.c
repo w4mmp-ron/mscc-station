@@ -26,6 +26,12 @@ pthread_mutex_t g_stream_lock = PTHREAD_MUTEX_INITIALIZER;
 #define RX_RESTART_MS 300u
 
 static volatile int g_cwc_rx = 0;
+static volatile int we_stopped = 0;
+
+/* 1 = the receive stream is stopped by this thread, not by a lost device (H7) */
+int cw_carrier_rx_stopped(void) {
+    return we_stopped;
+}
 
 static uint32_t now_ms(void) {
     struct timespec ts;
@@ -43,7 +49,6 @@ void cw_carrier_rx_set(uint8_t value) {
 /* Own thread, every 10 ms. */
 void *CW_Carrier_RX_thread(void *arg) {
     uint32_t hold_until = 0;
-    int we_stopped = 0;
     (void)arg;
 
     while (G_all_threads_run) {
