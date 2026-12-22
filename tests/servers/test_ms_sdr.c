@@ -81,14 +81,19 @@ static int listen_for(int s, int millis)      /* counts opcodes; returns packets
     return total;
 }
 #define WAIT(cond, millis) ({ int w_ = (millis); while (!(cond) && w_ > 0) { ms(5); w_ -= 5; } !!(cond); })
+static volatile int alive;          /* the client's 4 x per second keep-alive */
+static void *alive_thread(void *arg)
+{ for (;;) { if (alive) put((int)(long)arg, CMD_SET_KEEP_ALIVE, 1); ms(10); } return NULL; }
 static void connect_client(int s)
 {
+    alive = 1;
     put(s, CMD_CHECK_GUI_STATUS, 1);
     if (!WAIT(G_client_session_active, 2000)) { printf("no session\n"); exit(2); }
     listen_for(s, 300);
 }
 static void leave(int s)
 {
+    alive = 0;
     put(s, CMD_CHECK_GUI_STATUS, 0);
     WAIT(!G_client_session_active, 2000);
     ms(60);
@@ -127,9 +132,10 @@ static void lost_client(int c)
             connect_client(c);
             put(c, key[i].op, 1);
             CHECK(WAIT(fake_ptt == 1, 1000), "client %s keys the radio", key[i].name);
-            if (silent)
+            if (silent) {
+                alive = 0;
                 CHECK(WAIT(!G_client_session_active, 5000), "silent client: session released");
-            else
+            } else
                 leave(c);
             CHECK(WAIT(all_rx(), 500), "%s, client %s: radio and both cores back in receive (ptt %d, cores %d %d)",
                   key[i].name, silent ? "goes silent" : "leaves", fake_ptt, core_tx[0], core_tx[1]);
@@ -192,16 +198,19 @@ static void tune_off(int c)
 static void reconnect(int c)
 {
     int c2;
-    put(c, CMD_CHECK_GUI_STATUS, 1); listen_for(c, 500);
+    alive = 1;
+    put(c, CMD_CHECK_GUI_STATUS, 1); listen_for(c, 800);
     CHECK(seen[CMD_SET_DISPLAY_FREQ] && seen[CMD_SET_BAND], "connect: frequency and band sent");
-    put(c, CMD_CHECK_GUI_STATUS, 1); listen_for(c, 500);
+    put(c, CMD_CHECK_GUI_STATUS, 1); listen_for(c, 800);
     CHECK(seen[CMD_SET_DISPLAY_FREQ] && seen[CMD_SET_BAND] && seen[CMD_GET_SET_MSSDR_STATUS],
           "same client restarted while its session is held: full state sent again");
     put(c, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 300);
     CHECK(seen[CMD_GET_SET_MSSDR_STATUS] && !seen[CMD_SET_DISPLAY_FREQ],
           "\"are you there\" (0xFE 01 01) with the session still held: short answer only");
+    alive = 0;
     CHECK(WAIT(!G_client_session_active, 5000), "silent client: session released");
-    put(c, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 500);
+    alive = 1;
+    put(c, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c, 800);
     CHECK(G_client_session_active && seen[CMD_SET_DISPLAY_FREQ], "\"are you there\" after a drop: session and full state back");
     c2 = udp("127.0.0.1", 0);
     put(c2, CMD_CHECK_GUI_STATUS, 0x0101); listen_for(c2, 200);
@@ -313,6 +322,7 @@ int main(int argc, char **argv)
     if (!WAIT(G_network_initialized, 3000)) { printf("command loop did not start\n"); return 2; }
     pthread_create(&t, NULL, Manage_MKII_PTT_Switch, NULL);
     pthread_create(&t, NULL, Flusher_thread, NULL);
+    pthread_create(&t, NULL, alive_thread, (void *)(long)c);
     ms(50);
     if (GROUP("lost: client goes away while transmitting (C1)")) { lost_client(c); other_keys_kept(c); }
     if (GROUP("tune: TUN off (H5)")) tune_off(c);

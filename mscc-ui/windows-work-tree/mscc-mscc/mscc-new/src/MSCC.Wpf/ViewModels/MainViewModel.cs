@@ -8160,6 +8160,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             CancelIdentityAsk();
             _deferUsbModeReport = false;
+            if (PttOn) PttOn = false;         // never leave the radio keyed (2026-12-22)
+            if (TuneMode) TuneMode = false;
             StopCalTabsBeforeDisconnect();
             if (RemoteAudio && _radioService.IsConnected)
             {

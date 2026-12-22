@@ -341,6 +341,9 @@ extern void Set_PTT(int on_off,uint8_t allow_MKII_PTT);
 extern void Vox_command(uint16_t value);        /* vox.c (2026-12-13) */
 extern void Vox_ptt_seen(int on_off);
 extern void Vox_session_release(void);
+extern void Client_tx_ptt(int on_off);           /* main.c (2026-12-22): transmit the client started */
+extern void Client_tx_tune(int on_off);
+extern void Client_tx_release(void);
 extern int message_queue_add(int command,char *message,int size);
 extern int message_queue_dequeue(char *buffer);
 extern void *Gui_send_message(void *t);

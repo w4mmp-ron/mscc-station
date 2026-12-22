@@ -617,6 +617,43 @@ void Set_band_normal(uint32_t freq, uint8_t apply_offset) {
     G_dll_active = 0;
 }
 
+/* 2026-12-22: transmit started by the client (PTT, TUN, calibration tune). It ends when the client
+ * leaves or its keep-alives stop (Session_Release); before, only VOX did, and the radio stayed in
+ * transmit. CAT, the foot switch and the SWR meter go through Set_PTT / Tune_button too, which take
+ * the client's mark off, so transmit started or taken over by them is left alone. */
+static volatile uint8_t g_client_ptt = FALSE;
+static volatile uint8_t g_client_tune = FALSE;
+
+/* Command loop, after the client's own command was carried out. */
+void Client_tx_ptt(int on_off) {
+    g_client_ptt = (on_off && G_PTT) ? TRUE : FALSE;
+}
+
+void Client_tx_tune(int on_off) {
+    g_client_tune = on_off ? TRUE : FALSE;
+}
+
+/* Session_Release: the client is gone. */
+void Client_tx_release(void) {
+    int ptt = g_client_ptt, tune = g_client_tune;
+
+    if (!ptt && !tune)
+        return;
+    g_client_ptt = FALSE;
+    g_client_tune = FALSE;
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Client_tx_release. Client gone while transmitting (PTT %d, tune %d): TX off\n",
+            line_number++, ptt, tune);
+    if (tune) {
+        if (G_Tune)
+            Tune_button(FALSE, FALSE);
+        SDRcore_recv_send_param(CMD_SET_TX_ON, FALSE);
+        SDRcore_trans_send_param(CMD_SET_TX_ON, FALSE);
+    }
+    if (G_PTT && (ptt || tune))
+        Set_PTT(FALSE, FALSE);
+}
+
 void Set_PTT(int on_off, uint8_t allow_MKII_PTT_Switch) {
     static uint8_t ptt_switch_inhibited = FALSE;
 
@@ -630,6 +667,7 @@ void Set_PTT(int on_off, uint8_t allow_MKII_PTT_Switch) {
 
     if (G_TX_Inhibit == FALSE) {
         G_dll_active = TRUE;
+        g_client_ptt = FALSE;   /* Client_tx_ptt sets it again when this is the client's */
         if (on_off == TRUE && allow_MKII_PTT_Switch == FALSE) {
             G_PTT_Switch_Allow = FALSE;
             ptt_switch_inhibited = TRUE;
@@ -672,6 +710,7 @@ int Tune_button(int on_off, uint8_t allow_MKII_PTT_Switch) {
             G_PTT_Switch_Allow = FALSE;
             ptt_switch_inhibited = TRUE;
         }
+        g_client_tune = FALSE;  /* Client_tx_tune sets it again when this is the client's */
         G_Tune = on_off;
         /* 3.190: tell the WiFi SWR meter a tune starts BEFORE RF (its tune allowance lets the
          * tuner search without a fault; waits <= 300 ms for the meter), and that it ended after

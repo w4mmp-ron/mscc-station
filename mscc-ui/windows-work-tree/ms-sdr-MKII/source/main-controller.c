@@ -211,6 +211,7 @@ void Session_Release(void) {
     G_gui_running = 0;
     G_rade_mode = FALSE;   /* 3.233 (Pi 3.232): the next client says again */
     Vox_session_release(); /* VOX (2026-12-13): no VOX with no client */
+    Client_tx_release();   /* 2026-12-22: and no transmit the client started */
     /*
      * 3.219 (Pi 0e53e025, Stew 2026-11-28): a released server must stop talking to the last
      * client. Before, si_gui kept the last peer and G_Remote_GUI_Attached stayed TRUE, so
@@ -1715,6 +1716,8 @@ void * Command_Processor(void *my_param) {
             //SDRcore_trans_send_param(CMD_SET_TX_ON, t_opcode_data);
             //SDRcore_recv_send_param(CMD_SET_TX_ON, t_opcode_data);
             Set_PTT(t_opcode_data, FALSE);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_ptt(t_opcode_data);
             print_time(0);
             fprintf(G_fp_logfile, "[%d] CMD_SET_TX_ON. Set_PTT CALLED. t_opcode_data: %d FINISHED\n",
                 line_number++, t_opcode_data);
@@ -1722,6 +1725,8 @@ void * Command_Processor(void *my_param) {
 
         case CMD_SET_RIG_TUNE:
             Tune_button(t_opcode_data, FALSE);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_tune(t_opcode_data);
             SDRcore_trans_send_param(CMD_SET_TX_ON, t_opcode_data);
             SDRcore_recv_send_param(CMD_SET_TX_ON, t_opcode_data);
             if (G_QRP == 1) {//QRO mode
@@ -2070,6 +2075,8 @@ void * Command_Processor(void *my_param) {
         case IQ_CALIBRATION_TUNE:
             G_dll_active = TRUE;
             IQ_calibration(opcode, G_receive_buf);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_tune(t_opcode_data);
             print_time(0);
             fprintf(G_fp_logfile, "[%d] IQ_CALIBRATION_TUNE . Calling IQ_Calibration \n", line_number++);
             G_dll_active = FALSE;
@@ -2335,6 +2342,8 @@ void * Command_Processor(void *my_param) {
         case CMD_CALIBRATION_TUNE:
             G_dll_active = TRUE;
             Power_calibration(opcode, G_receive_buf);
+            if (Session_Is_Owner(&si_other))
+                Client_tx_tune(t_opcode_data);
             G_dll_active = FALSE;
             break;
 

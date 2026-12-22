@@ -40,3 +40,38 @@ public class RadioServiceTests
         r.Stop();
     }
 }
+
+public class StopWhileTransmittingTests
+{
+    [Fact]
+    public async Task Stop_ends_the_transmit_this_client_started_before_leaving()
+    {
+        using var s = new FakeServer();
+        var r = await RadioServiceTests.Connect(s);
+        await r.SetTransmitAsync(true);
+        await r.SetAutoTuneAsync(true);
+        await r.SetCalibrationTuneAsync(true);
+        await r.SetIqCalibrationTuneAsync(true);
+        Assert.True(FakeServer.Wait(() => s.Commands.Contains("54 1")));
+        s.Forget();
+        r.Stop();
+        Assert.True(FakeServer.Wait(() => s.Commands.Contains("FE 0")));
+        var c = s.Commands;
+        foreach (string off in new[] { "BA 0", "A6 0", "AC 0", "54 0" })
+            Assert.InRange(c.IndexOf(off), 0, c.IndexOf("FE 0") - 1);
+    }
+
+    [Fact]
+    public async Task Stop_does_not_touch_transmit_it_did_not_start()
+    {
+        using var s = new FakeServer();
+        var r = await RadioServiceTests.Connect(s);
+        await r.SetTransmitAsync(true);
+        await r.SetTransmitAsync(false);
+        Assert.True(FakeServer.Wait(() => s.Commands.Contains("BA 0")));
+        s.Forget();
+        r.Stop();
+        Assert.True(FakeServer.Wait(() => s.Commands.Contains("FE 0")));
+        Assert.Equal(new[] { "FE 0" }, s.Commands);
+    }
+}

@@ -380,6 +380,19 @@ public class UdpRadioService : IRadioService, IDisposable
             (_started || (_transport?.IsConnected ?? false));
         bool stopSent = false;
 
+        // Transmit this client started ends first (2026-12-22): older servers keep the radio keyed when
+        // the client goes. Only what this client keyed: CAT or the foot switch may be transmitting.
+        if (_started && (_transport?.IsConnected ?? false))
+        {
+            foreach (byte op in _keyedOpcodes.Keys)
+            {
+                try { _transport.SendAsync(op, (short)0).Wait(500); }
+                catch (Exception ex) { DebugMonitor.MonitorTextBoxText($" TX off at Stop: {ex.Message}"); }
+                DebugMonitor.MonitorTextBoxText($" Stop: still transmitting, sent {Opcodes.GetName(op)} off");
+            }
+        }
+        _keyedOpcodes.Clear();
+
         // "I'm leaving" (2026-11-28, Ron): CMD_CHECK_GUI_STATUS (0xFE) with 0 tells ms-sdr to free the
         // session now instead of ~15 s later when the keep-alives stop (Pi 840b648; Windows + Ubuntu
         // ms-sdr have it too). Only the session owner is obeyed; older servers ignore it.
@@ -454,6 +467,15 @@ public class UdpRadioService : IRadioService, IDisposable
             stopSent
                 ? " UdpRadioService stopped (STOP sent; waited for children if any, no force kill)"
                 : " UdpRadioService stopped (no STOP; connect-only or not connected)");
+    }
+
+    /// <summary>Transmit commands (PTT, TUN, calibration tunes) this client switched on and not yet off.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<byte, bool> _keyedOpcodes = new();
+
+    private void NoteKeyed(byte opcode, bool on)
+    {
+        if (on) _keyedOpcodes[opcode] = true;
+        else _keyedOpcodes.TryRemove(opcode, out _);
     }
 
     private void WaitForLaunchedProcessToExit(Process? p, string name, int timeoutMs)
@@ -594,6 +616,7 @@ public class UdpRadioService : IRadioService, IDisposable
         // Original powertunebutton1: CMD_CALIBRATION_TUNE 1 = TX on, 0 = TX off
         short v = (short)(on ? 1 : 0);
         DebugMonitor.MonitorTextBoxText($" Send CMD_CALIBRATION_TUNE (0xAC): {(on ? "ON" : "OFF")} ({v})");
+        NoteKeyed(Opcodes.CMD_CALIBRATION_TUNE, on);
         await _transport.SendAsync(Opcodes.CMD_CALIBRATION_TUNE, v, cancellationToken);
     }
 
@@ -645,6 +668,7 @@ public class UdpRadioService : IRadioService, IDisposable
         if (!_started) return;
         short v = (short)(on ? 1 : 0);
         DebugMonitor.MonitorTextBoxText($" Send IQ_CALIBRATION_TUNE (0x54): {(on ? "ON" : "OFF")}");
+        NoteKeyed(Opcodes.IQ_CALIBRATION_TUNE, on);
         await _transport.SendAsync(Opcodes.IQ_CALIBRATION_TUNE, v, cancellationToken);
     }
 
@@ -1196,6 +1220,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public async Task SetAutoTuneAsync(bool on, CancellationToken cancellationToken = default)
     {
         if (!_started) return;
+        NoteKeyed(Opcodes.CMD_SET_RIG_TUNE, on);
         await _transport.SendAsync(Opcodes.CMD_SET_RIG_TUNE, on ? (byte)1 : (byte)0, cancellationToken);
     }
 
@@ -1238,6 +1263,7 @@ public class UdpRadioService : IRadioService, IDisposable
         // Note: Proficio only applies TX_Request via TX_Main when host mode is NOT CW; in CW, PA is keyed by the keyer line.
         short v = (short)(on ? 1 : 0);
         DebugMonitor.MonitorTextBoxText($" Send CMD_SET_TX_ON (0xBA) PTT={(on ? "ON" : "OFF")} ({v})");
+        NoteKeyed(Opcodes.CMD_SET_TX_ON, on);
         await _transport.SendAsync(Opcodes.CMD_SET_TX_ON, v, cancellationToken);
     }
 
