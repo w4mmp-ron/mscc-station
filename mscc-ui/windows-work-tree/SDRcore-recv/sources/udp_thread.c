@@ -96,7 +96,7 @@ int i_opcode_data;
         fprintf(G_fp_logfile, "[%d] UDP Thread . SDRcore-recv Socket Created\n", line_number++);
     }
 
-    // Set up the SDRcore port for receiving UDP packets from any IP address
+    // Set up the SDRcore port for receiving UDP packets from ms-sdr
     // Initialize structures
     if (G_SDRcore_port == 0) {
         print_time();
@@ -106,7 +106,7 @@ int i_opcode_data;
     memset((char *) &si_me, 0, sizeof (si_me));
     si_me.sin_family = AF_INET;
     si_me.sin_port = htons(G_SDRcore_port);
-    si_me.sin_addr.s_addr = htonl(INADDR_ANY);
+    si_me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);   // 2026-12-22: only ms-sdr on this machine
     //bind socket to port
     if (bind(sdrcore_s, (struct sockaddr*) &si_me, sizeof (si_me)) != 0) {
         print_time();
@@ -157,7 +157,7 @@ int Setup_UDP(void) {
         fprintf(G_fp_logfile, "[%d] Setup_UDP Thread -> Socket Created\n", line_number++);
     }
 
-    // Set up the SDRcore port for receiving UDP packets from any IP address
+    // Set up the SDRcore port for receiving UDP packets from ms-sdr
     // Initialize structures
     if (G_SDRcore_port == 0) {
         print_time();
@@ -167,7 +167,7 @@ int Setup_UDP(void) {
     memset((char*)&si_me, 0, sizeof(si_me));
     si_me.sin_family = AF_INET;
     si_me.sin_port = htons(G_SDRcore_port);
-    si_me.sin_addr.s_addr = htonl(INADDR_ANY);
+    si_me.sin_addr.s_addr = htonl(INADDR_LOOPBACK);   // 2026-12-22: only ms-sdr on this machine
     //bind socket to port
     if (bind(sdrcore_s, (struct sockaddr*)&si_me, sizeof(si_me)) != 0) {
         print_time();

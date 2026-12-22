@@ -7,6 +7,8 @@
 #ifndef REMOTE_MIC_H
 #define REMOTE_MIC_H
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -21,6 +23,10 @@ int remote_mic_ready(void);
 
 /* Clear ring + interpolator (g_w/g_r, hist, g_frac, g_under). Socket/thread stay up. */
 void remote_mic_reset_stream(void);
+
+/* 2026-12-22: take audio only from this IPv4 address (network order) and from this machine; 0 = this
+ * machine only. Until ms-sdr says so the first time (older ms-sdr: never) any sender is taken. */
+void remote_mic_set_client(uint32_t ipv4);
 
 /*
  * Fill stereo float @ I/Q rate (96 kHz) from 48 kHz mono MSA ring.

@@ -106,7 +106,7 @@ void cw_carrier_capture(const float *out, unsigned long frames) {
 void cw_carrier_command_seen(uint8_t opcode) {
     if (!g_cwc_enabled)
         return;
-    if (opcode == CMD_SET_KEEP_ALIVE || opcode == CMD_SET_TX_ON || opcode == CMD_SET_CW_CARRIER ||
+    if (opcode == CMD_SET_KEEP_ALIVE || opcode == CMD_SET_TX_ON || opcode == CMD_SET_CW_CARRIER || opcode == CMD_CLIENT_ADDRESS ||
         opcode == CMD_SET_FOWARD_POWER_VALUE || opcode == CMD_VOX)
         return;
     g_cwc_frames_at_stale = g_cwc_frames;

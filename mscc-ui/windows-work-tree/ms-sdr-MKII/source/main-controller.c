@@ -176,6 +176,38 @@ static int Session_Is_Owner(const struct sockaddr_in *peer) {
     return TRUE;
 }
 
+/* 2026-12-22: who may operate the radio. Port 8888 is open to the network and every command was
+ * carried out no matter who sent it, transmit included. Now: this machine (the cores, scripts), and
+ * the address of the connected client (any port: helper programs on the same PC). Connect (0xFE) and
+ * the client's keep-alive have their own checks. */
+static int Sender_allowed(const struct sockaddr_in *peer, uint8_t opcode, uint8_t data) {
+    static uint32_t last_refused = 0;
+
+    if ((ntohl(peer->sin_addr.s_addr) >> 24) == 127)
+        return TRUE;
+    if (opcode == CMD_CHECK_GUI_STATUS)
+        return TRUE;
+    if (opcode == CMD_SET_KEEP_ALIVE && data != KEEP_ALIVE_FROM_RECV && data != KEEP_ALIVE_FROM_TRANS)
+        return TRUE;
+    if (G_client_session_active && G_session_client_valid &&
+        peer->sin_addr.s_addr == G_session_client.sin_addr.s_addr)
+        return TRUE;
+    if (last_refused != peer->sin_addr.s_addr) {    /* once per address: SD card wear */
+        last_refused = peer->sin_addr.s_addr;
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Command_Interface. Command 0x%02X from %s refused: not the connected client\n",
+            line_number++, opcode, inet_ntoa(peer->sin_addr));
+    }
+    return FALSE;
+}
+
+/* trans takes remote mic audio only from this address (0 = no client: this machine only). */
+static void Tell_trans_client(void) {
+    if (G_network_initialized)
+        SDRcore_trans_send_param(CMD_SET_REMOTE_RX_HOST,
+            (G_client_session_active && G_session_client_valid) ? (int) G_session_client.sin_addr.s_addr : 0);
+}
+
 static void Session_Claim(const struct sockaddr_in *peer) {
     Audio_stats_busy("client connect");   // Pi 3.195 port (pill stats window restarts)
     if (peer != NULL) {
@@ -195,6 +227,7 @@ static void Session_Claim(const struct sockaddr_in *peer) {
         line_number++,
         peer ? inet_ntoa(peer->sin_addr) : "(none)",
         peer ? (unsigned)ntohs(peer->sin_port) : 0);
+    Tell_trans_client();
     /* Immediate I'm-Alive so client watchdog does not fire during long handshake. */
     Gui_send_param(CMD_SET_KEEP_ALIVE, 1);
     Gui_send_param(CMD_SET_KEEP_ALIVE, 1);
@@ -212,6 +245,7 @@ void Session_Release(void) {
     G_rade_mode = FALSE;   /* 3.233 (Pi 3.232): the next client says again */
     Vox_session_release(); /* VOX (2026-12-13): no VOX with no client */
     Client_tx_release();   /* 2026-12-22: and no transmit the client started */
+    Tell_trans_client();
     /*
      * 3.219 (Pi 0e53e025, Stew 2026-11-28): a released server must stop talking to the last
      * client. Before, si_gui kept the last peer and G_Remote_GUI_Attached stayed TRUE, so
@@ -1411,6 +1445,8 @@ void * Command_Processor(void *my_param) {
         memcpy(&s_opcode_data, opcode_data, 2);
         op_code_data_32 = (int *) &G_receive_buf[1];
         memcpy(&i_opcode_data, op_code_data_32, 4);
+        if (!Sender_allowed(&si_other, opcode, t_opcode_data))
+            continue;
         switch (opcode) {
         case CMD_CHECK_GUI_STATUS:
             if (t_opcode_data == 1) {
@@ -2001,6 +2037,8 @@ void * Command_Processor(void *my_param) {
             } else if (t_opcode_data == KEEP_ALIVE_FROM_TRANS ||
                        i_opcode_data == KEEP_ALIVE_FROM_TRANS) {
                 G_sdrcore_trans_keep_alive++;
+                if (G_sdrcore_trans_keep_alive == 1)
+                    Tell_trans_client();
                 if ((G_sdrcore_trans_keep_alive % 10) == 1) {
                     print_time(0);
                     fprintf(G_fp_logfile,

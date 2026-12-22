@@ -337,6 +337,29 @@ static int parse_msa1(const uint8_t *pkt, int len,
     return need;
 }
 
+static volatile uint32_t g_client_ip;       /* network order; 0 = none */
+static volatile int g_client_known;         /* ms-sdr has told us */
+
+void remote_mic_set_client(uint32_t ipv4)
+{
+    if (g_client_known && g_client_ip == ipv4)
+        return;
+    g_client_ip = ipv4;
+    g_client_known = 1;
+    if (G_fp_logfile) {
+        const uint8_t *b = (const uint8_t *)&ipv4;
+        print_time();
+        fprintf(G_fp_logfile, "[%d] remote_mic: audio accepted from %u.%u.%u.%u and this machine\n",
+            line_number++, b[0], b[1], b[2], b[3]);
+    }
+}
+
+/* Two senders at once were mixed into the transmitted audio. */
+static int sender_ok(uint32_t from)
+{
+    return !g_client_known || (ntohl(from) >> 24) == 127 || (g_client_ip != 0 && from == g_client_ip);
+}
+
 static void *receiver_thread(void *arg)
 {
     uint8_t buf[MSA1_HEADER_SIZE + MAX_PKT_FRAMES * 2 * 2];
@@ -367,6 +390,8 @@ static void *receiver_thread(void *arg)
             Sleep(2);
             continue;
         }
+        if (!sender_ok(from.sin_addr.s_addr))
+            continue;
         need = parse_msa1(buf, n, &seq, &frames, &ch, &rate);
         if (need < 0) {
             g_pkt_bad++;
