@@ -214,13 +214,29 @@ Click a band to go there. You return to your last frequency, mode and filters on
 
 Bands your radio can't use are grayed: Proficio and Ultimus are HF (160 to 10 m); Geminus is 2200 and 630 m.
 
-**Band stack.** Each band keeps up to three spots (registers), each with a frequency and mode.
+**Band stack.** Each band keeps up to three spots (registers), each with a frequency, mode and filters. VFO A and VFO B each have their own.
 
-- When you leave a band, the spot you were on goes into register 1.
-- Clicking the band you are already on steps to its next register.
-- When a band has more than one register, its button shows which one you're on, for example "20²".
+There is no save button. When you leave a band with a band button, the spot you were on goes into register 1 and the older ones move down to 2 and 3.
 
-**Band button right-click: band stack menu.** It lists the band's three registers with frequency and mode. Click one to go straight there, even from another band. **Clear (keep register 1)** empties registers 2 and 3. The menu heading shows whether it is VFO A's or VFO B's band stack.
+To fill the three registers (20 m as the example):
+
+1. Click **20**, then set the first frequency, mode and filter.
+2. Right-click **20** and choose **Clear (keep register 1)**. Your current spot is now register 1 and the other two are empty.
+3. Set the second frequency, mode and filter. Click another band, then click **20** again.
+4. Set the third frequency, mode and filter. Click another band, then click **20** again.
+
+All three are now filled, with the newest in register 1.
+
+To use them, click the band you are already on to step to its next register, or right-click the button and pick one. When a band has more than one register filled, its button shows which one you're on, for example "20²".
+
+Good to know:
+
+- If you tune somewhere new and click the same band button, the new spot replaces the register you are on. It does not fill another one.
+- If you tune somewhere new and change bands, the new spot goes into register 1 and the oldest one drops off.
+- Spots within 100 Hz of each other in the same mode count as the same spot.
+- The registers hold your most recent spots. For a frequency you want to keep, use the FAVORITES tab.
+
+**Band button right-click: band stack menu.** It lists the band's three registers with frequency and mode. Click one to go straight there, even from another band. **Clear (keep register 1)** empties registers 2 and 3; if you are on that band, your current spot becomes register 1. The menu heading shows whether it is VFO A's or VFO B's band stack.
 
 If AUTO TUN is set (see TUN), changing band starts a 10-second tune.
 
