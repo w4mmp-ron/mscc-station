@@ -2769,4 +2769,4 @@ Reading / investigating is fine.
   5 s after start (ms-sdr start-up set device 0 after the client: no RF in RADE), FreeDV Reporter Msg column +
   own message (message_update). Windows servers, PSoC, pill 3.31, keyer and the Pi mscc 1.0.129 debs reused;
   the Pi servers still not tested on a Pi. Black Pill 3.32 via stage.ps1 again: restored 3.31. Installer Defender clean
-  (defs 12-22). R12-21-0 kept as a third release: last Pi package tested on a Pi (1.0.128).
+  (defs 12-22). R12-21-0 deleted (tag kept).
