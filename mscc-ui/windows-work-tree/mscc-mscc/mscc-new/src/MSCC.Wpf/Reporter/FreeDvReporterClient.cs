@@ -28,6 +28,8 @@ public partial class FreeDvStation : ObservableObject
     [ObservableProperty] private string _heard = "";
     [ObservableProperty] private string _heardSnr = "";
     [ObservableProperty] private string _lastUpdate = "";
+    /// <summary>The station's own status text ("Msg" in freedv-gui), one line (2026-12-23).</summary>
+    [ObservableProperty] private string _message = "";
 
     /// <summary>Our own callsign (upper case, from the Callsign box): our row is highlighted (2026-12-10).</summary>
     public static string MyCall { get; set; } = "";
@@ -49,7 +51,7 @@ public partial class FreeDvStation : ObservableObject
 /// (freedv-backend src/reporting/FreeDVReporter.cpp, protocol 2): socket.io v4 over a plain
 /// WebSocket to qso.freedv.org. Reports our frequency, transmit on/off and receive SNR when
 /// <see cref="Report"/> is on; always keeps the station list for the viewer window.
-/// No chat, QSY requests or status messages.
+/// Also our own status text ("Msg", 2026-12-23). No chat or QSY requests.
 /// </summary>
 public sealed class FreeDvReporterClient : IDisposable
 {
@@ -77,6 +79,7 @@ public sealed class FreeDvReporterClient : IDisposable
     private long _freqHz;
     private string _txMode = "RADEV2";
     private bool _tx;
+    private string _message = "";
 
     /// <summary>Stations by socket id; UI thread only.</summary>
     private readonly Dictionary<string, FreeDvStation> _bySid = new();
@@ -135,6 +138,25 @@ public sealed class FreeDvReporterClient : IDisposable
         if (mode == _txMode && tx == _tx) return;
         _txMode = mode; _tx = tx;
         if (Reporting) _ = EmitAsync("tx_report", new { mode, transmitting = tx });
+    }
+
+    /// <summary>Our status text ("Msg" column at the other stations). Sent at once if it changed;
+    /// "" clears it. Kept and sent again after a reconnect, as freedv-gui does.</summary>
+    public void SetMessage(string message)
+    {
+        message = CleanMessage(message);
+        if (message == _message) return;
+        _message = message;
+        if (Reporting) _ = EmitAsync("message_update", new { message });
+    }
+
+    /// <summary>One line, no control characters.</summary>
+    public static string CleanMessage(string? s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return "";
+        var sb = new StringBuilder(s.Length);
+        foreach (char c in s) sb.Append(char.IsControl(c) ? ' ' : c);
+        return sb.ToString().Trim();
     }
 
     /// <summary>Receive report. RADE: callsign "" = "receiving something" (as freedv-gui).</summary>
@@ -315,6 +337,8 @@ public sealed class FreeDvReporterClient : IDisposable
                     {
                         _ = EmitAsync("freq_change", new { freq = _freqHz });
                         _ = EmitAsync("tx_report", new { mode = _txMode, transmitting = _tx });
+                        if (_message.Length > 0)
+                            _ = EmitAsync("message_update", new { message = _message });
                     }
                 }
                 var wsNow = _ws;
@@ -366,7 +390,7 @@ public sealed class FreeDvReporterClient : IDisposable
             if (_bySid.Remove(sid, out var gone)) Stations.Remove(gone);
             return;
         }
-        if (name is not ("new_connection" or "freq_change" or "tx_report" or "rx_report")) return;
+        if (name is not ("new_connection" or "freq_change" or "tx_report" or "rx_report" or "message_update")) return;
 
         if (!_bySid.TryGetValue(sid, out var st))
         {
@@ -394,6 +418,9 @@ public sealed class FreeDvReporterClient : IDisposable
                 st.Transmitting = a.TryGetProperty("transmitting", out var t) && t.ValueKind == JsonValueKind.True;
                 string lastTx = TimeText(Str(a, "last_tx"));
                 if (lastTx.Length > 0) st.LastTx = lastTx;
+                break;
+            case "message_update":
+                st.Message = CleanMessage(Str(a, "message"));
                 break;
             case "rx_report":
                 string heard = Str(a, "callsign");

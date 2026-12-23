@@ -1,6 +1,7 @@
 <Window x:Class="MSCC.Wpf.FreeDvReporterWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wpf="clr-namespace:MSCC.Wpf"
         Title="FreeDV Reporter"
         Width="860" Height="420" MinWidth="520" MinHeight="240"
         WindowStartupLocation="Manual"
@@ -11,6 +12,7 @@
          (qso.freedv.org). Double-click a station to tune to it. REPORT sends our station while RADE (V1 or V2) is on. -->
     <Grid Margin="10">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -41,10 +43,27 @@
                       ToolTip="Ticked: only stations on the band you are on (follows band changes).&#x0a;Unticked: every station on FreeDV Reporter."/>
         </StackPanel>
 
-        <TextBlock Grid.Row="1" x:Name="StatusText" Margin="0,0,0,6" FontSize="11" FontWeight="SemiBold"
+        <!-- Our own message (Ron 2026-12-23): shown in the Msg column at the other stations. -->
+        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+            <TextBlock Text="Message" DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="SemiBold"
+                       Foreground="{DynamicResource UiAccentTextBrush}"/>
+            <Button wpf:LightBar.NoBar="True" Content="CLEAR" Style="{StaticResource MsccGoldButtonStyle}"
+                    DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,2" Click="MessageClear_Click"
+                    ToolTip="Remove your message from FreeDV Reporter."/>
+            <Button wpf:LightBar.NoBar="True" Content="SEND" Style="{StaticResource MsccGoldButtonStyle}"
+                    DockPanel.Dock="Right" Padding="8,2" Click="MessageSend_Click"
+                    ToolTip="Show this message to the other stations (same as Enter)."/>
+            <TextBox x:Name="MyMessageBox" Margin="6,0,8,0" MaxLength="200"
+                     Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}"
+                     Foreground="{DynamicResource UiInputTextBrush}" VerticalContentAlignment="Center"
+                     KeyDown="Message_KeyDown"
+                     ToolTip="Your message on FreeDV Reporter, seen by everyone in the Msg column.&#x0a;Press Enter or SEND. Needs REPORT ticked and RADE on. MSCC remembers it."/>
+        </DockPanel>
+
+        <TextBlock Grid.Row="2" x:Name="StatusText" Margin="0,0,0,6" FontSize="11" FontWeight="SemiBold"
                    Foreground="{DynamicResource UiAccentTextBrush}" Text="Off"/>
 
-        <DataGrid Grid.Row="2" x:Name="StationGrid"
+        <DataGrid Grid.Row="3" x:Name="StationGrid"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
                   SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                   Background="#FF111111" AlternationCount="2"
@@ -129,7 +148,21 @@
                 <DataGridTextColumn Header="Heard" Binding="{Binding Heard}" Width="90"/>
                 <DataGridTextColumn Header="SNR" Binding="{Binding HeardSnr}" Width="45"/>
                 <DataGridTextColumn Header="Updated" Binding="{Binding LastUpdate}" Width="65"/>
-                <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
+                <DataGridTextColumn Header="Msg" Binding="{Binding Message}" Width="*" MinWidth="120">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding Message}"/>
+                            <Style.Triggers>
+                                <!-- No message: the grid's own tip shows instead. -->
+                                <DataTrigger Binding="{Binding Message}" Value="">
+                                    <Setter Property="ToolTip" Value="{x:Null}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="125"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

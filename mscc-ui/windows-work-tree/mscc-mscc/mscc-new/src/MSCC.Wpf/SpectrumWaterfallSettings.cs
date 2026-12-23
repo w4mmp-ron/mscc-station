@@ -167,6 +167,8 @@ public static class SpectrumWaterfallSettings
     public static bool FdvrBandOnly { get; set; } = true;
     public static string FdvrCallsign { get; set; } = "";
     public static string FdvrGrid { get; set; } = "";
+    /// <summary>Our status text on FreeDV Reporter (FDVR_MSG, 2026-12-23). "" = none.</summary>
+    public static string FdvrMessage { get; set; } = "";
     public static double FdvrLeft { get; set; } = double.NaN;
     public static double FdvrTop { get; set; } = double.NaN;
     public static double FdvrWidth { get; set; } = double.NaN;
@@ -229,6 +231,10 @@ public static class SpectrumWaterfallSettings
     public static float RemoteRadeTxEqLowDb { get; set; }
     public static float RemoteRadeTxEqMidDb { get; set; }
     public static float RemoteRadeTxEqHighDb { get; set; }
+
+    /// <summary>RADE mic AGC (Ron 2026-12-23), off by default: REMOTE_RADE_AGC. Its last gain is kept
+    /// in RadeMicAgc and saved as REMOTE_RADE_AGC_GAIN / _SUM.</summary>
+    public static bool RemoteRadeAgcEnabled { get; set; }
 
     // Ship / Reset defaults (cmd-017). HF: field-tuned 20m. LF: not-washed first boot.
     public const float ShipHfHighDb = -40f;   // cmd-070 centre −83.6 (was −30)
@@ -1101,6 +1107,7 @@ public static class SpectrumWaterfallSettings
                     if (LineMatchesKey(line, "FDVR_BAND_ONLY")) FdvrBandOnly = ParseIniBool(line, FdvrBandOnly);
                     if (LineMatchesKey(line, "FDVR_CALLSIGN")) FdvrCallsign = ParseIniString(line, "");
                     if (LineMatchesKey(line, "FDVR_GRID")) FdvrGrid = ParseIniString(line, "");
+                    if (LineMatchesKey(line, "FDVR_MSG")) FdvrMessage = ParseIniString(line, "");
                     if (LineMatchesKey(line, "FDVR_LEFT")) FdvrLeft = ParseIniDouble(line, FdvrLeft);
                     if (LineMatchesKey(line, "FDVR_TOP")) FdvrTop = ParseIniDouble(line, FdvrTop);
                     if (LineMatchesKey(line, "FDVR_WIDTH")) FdvrWidth = ParseIniDouble(line, FdvrWidth);
@@ -1159,6 +1166,12 @@ public static class SpectrumWaterfallSettings
                         RemoteRadeTxEqMidDb = ParseIniFloat(line, RemoteRadeTxEqMidDb);
                     if (LineMatchesKey(line, "REMOTE_RADE_TX_EQ_HIGH"))
                         RemoteRadeTxEqHighDb = ParseIniFloat(line, RemoteRadeTxEqHighDb);
+                    if (LineMatchesKey(line, "REMOTE_RADE_AGC"))
+                        RemoteRadeAgcEnabled = ParseIniBool(line, RemoteRadeAgcEnabled);
+                    if (LineMatchesKey(line, "REMOTE_RADE_AGC_GAIN"))
+                        MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedGainDb = ParseIniFloat(line, 0f);
+                    if (LineMatchesKey(line, "REMOTE_RADE_AGC_SUM"))
+                        MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedIntegral = ParseIniFloat(line, 0f);
                     if (LineMatchesKey(line, "HOST_RECENT"))
                     {
                         string raw = ParseIniString(line, "");
@@ -1485,6 +1498,7 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "FDVR_BAND_ONLY", FdvrBandOnly ? "1" : "0");
         UpdateOrAdd(lines, "FDVR_CALLSIGN", (FdvrCallsign ?? "").Replace(";", "").Trim());
         UpdateOrAdd(lines, "FDVR_GRID", (FdvrGrid ?? "").Replace(";", "").Trim());
+        UpdateOrAdd(lines, "FDVR_MSG", (FdvrMessage ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim());
         UpdateOrAdd(lines, "FDVR_SORT", (FdvrSort ?? "").Replace(";", "").Trim());
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         if (!double.IsNaN(FdvrLeft)) UpdateOrAdd(lines, "FDVR_LEFT", FdvrLeft.ToString(inv));
@@ -1518,6 +1532,9 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_LOW", RemoteRadeTxEqLowDb.ToString("0.0"));
         UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_MID", RemoteRadeTxEqMidDb.ToString("0.0"));
         UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_HIGH", RemoteRadeTxEqHighDb.ToString("0.0"));
+        UpdateOrAdd(lines, "REMOTE_RADE_AGC", RemoteRadeAgcEnabled ? "1" : "0");
+        UpdateOrAdd(lines, "REMOTE_RADE_AGC_GAIN", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedGainDb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+        UpdateOrAdd(lines, "REMOTE_RADE_AGC_SUM", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedIntegral.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
         HostRecent = NormalizeHostRecent(null, HostRecent);
         UpdateOrAdd(lines, "HOST_RECENT", string.Join(",", HostRecent));
 

@@ -211,6 +211,10 @@ public sealed class RadeTxStream
         MicEq.ApplySettings(on, lowDb, midDb, highDb);
     }
 
+    /// <summary>Mic AGC (Ron 2026-12-23), 16 kHz, last step before the encoder; the MIC bar and VOX stay before it.</summary>
+    private readonly RadeMicAgc _agc = new(16000);
+    private bool _agcWasOn;
+
     private readonly FirDecimator _down = new(3, 7200f / 48000f);
     private readonly FirInterpolator _up = new(6, 3600f / 48000f);
     private readonly short[] _speech;
@@ -350,15 +354,16 @@ public sealed class RadeTxStream
 
     public short Process(short micSample)
     {
-        {
-            float e = MicEq.Process(micSample / 32768f) * 32768f;   /* bypassed when off or flat */
-            micSample = (short)Math.Clamp(MathF.Round(e), -32768f, 32767f);
-        }
+        float voice = MicEq.Process(micSample / 32768f);   /* bypassed when off or flat */
+        micSample = (short)Math.Clamp(MathF.Round(voice * 32768f), -32768f, 32767f);
+        bool agc = RadeMicAgc.Enabled;
+        if (!agc) voice = micSample / 32768f;   /* AGC on: a Mic EQ boost reaches the limiter uncut */
         if (_resumeRequested)
         {
             _resumeRequested = false;
             _ended = false;
             _speechCount = 0;
+            _agcWasOn = false;   /* new over: fresh limiter, same gain */
             StartOverCheck();
         }
         if (_eooRequested && !_ended)
@@ -397,8 +402,14 @@ public sealed class RadeTxStream
             if (a >= ClipLevel) Interlocked.Increment(ref _liveClips);
         }
 
-        if (_down.Push(micSample / 32768f, out float s16k) && !_ended)
+        if (_down.Push(voice, out float s16k) && !_ended)
         {
+            if (agc)
+            {
+                if (!_agcWasOn) _agc.Reset();
+                s16k = _agc.Process(s16k);
+            }
+            _agcWasOn = agc;
             short enc = ToShort(s16k);
             _speech[_speechCount++] = enc;
             if (_inOver && _recCount < _rec.Length) _rec[_recCount++] = enc;

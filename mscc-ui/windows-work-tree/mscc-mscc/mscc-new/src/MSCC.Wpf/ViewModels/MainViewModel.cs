@@ -2151,6 +2151,41 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static bool IsUnsetVersion(string? v) =>
         string.IsNullOrWhiteSpace(v) || v.Trim() == "--";
 
+    // 12.23.1 (Ron 2026-12-23, no RF in RADE after start): servers just launched finish their own
+    // start-up about a second after we connect and then set their saved audio device (0 / 1) again,
+    // over the Remote / RADE one (2 / 3) we already sent. So send it once more when they are done.
+    private const double RemoteAudioResendSeconds = 5;
+    private DispatcherTimer? _remoteAudioResendTimer;
+
+    private void ScheduleRemoteAudioResend()
+    {
+        CancelRemoteAudioResend();
+        if (!RemoteAudio) return;
+        _remoteAudioResendTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(RemoteAudioResendSeconds) };
+        _remoteAudioResendTimer.Tick += OnRemoteAudioResendTick;
+        _remoteAudioResendTimer.Start();
+    }
+
+    private void CancelRemoteAudioResend()
+    {
+        if (_remoteAudioResendTimer == null) return;
+        _remoteAudioResendTimer.Stop();
+        _remoteAudioResendTimer.Tick -= OnRemoteAudioResendTick;
+        _remoteAudioResendTimer = null;
+    }
+
+    private void OnRemoteAudioResendTick(object? sender, EventArgs e)
+    {
+        if (RemoteAudio && _radioService.IsConnected && (PttLit || TuneMode))
+        {
+            _remoteAudioResendTimer!.Interval = TimeSpan.FromSeconds(1);   // transmitting: wait for the unkey
+            return;
+        }
+        CancelRemoteAudioResend();
+        if (RemoteAudio && _radioService.IsConnected)
+            PushAudioToRadio("again after start");
+    }
+
     private void ScheduleIdentityAskIfMissing()
     {
         CancelIdentityAsk();
@@ -3245,6 +3280,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 SpectrumWaterfallSettings.RemoteRadeTxEqLowDb,
                 SpectrumWaterfallSettings.RemoteRadeTxEqMidDb,
                 SpectrumWaterfallSettings.RemoteRadeTxEqHighDb);
+            MSCC.Wpf.RemoteAudio.RadeMicAgc.Enabled = SpectrumWaterfallSettings.RemoteRadeAgcEnabled;
             ApplyRadeSsbPower();   /* Remote starts off: gives back SSB power if MSCC closed in RADE */
             RemoteMonitorAtRadio = SpectrumWaterfallSettings.RemoteMonitorAtRadio;
         }
@@ -8074,6 +8110,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     StartRemoteAf("start");
                 else
                     ResumeRadeIfOnAtClose();
+                ScheduleRemoteAudioResend();
                 ScheduleIdentityAskIfMissing();
             }
             RefreshSetupStatus();
@@ -8167,6 +8204,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             CancelIdentityAsk();
+            CancelRemoteAudioResend();
             _deferUsbModeReport = false;
             if (PttOn) PttOn = false;         // never leave the radio keyed (2026-12-22)
             if (TuneMode) TuneMode = false;

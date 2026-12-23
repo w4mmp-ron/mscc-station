@@ -225,9 +225,14 @@
                 </Grid>
                 <!-- RADE mic TX EQ (Ron 2026-12-15): below Mic vol, RADE only -->
                 <StackPanel x:Name="TxEqPanel" Margin="0,6,0,0" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <CheckBox x:Name="TxEqEnableCheck" Content="Mic EQ (TX)" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Margin="0,0,0,4" Checked="TxEq_Changed" Unchecked="TxEq_Changed"
+                          Margin="0,0,24,0" Checked="TxEq_Changed" Unchecked="TxEq_Changed"
                           ToolTip="Shapes your voice before the RADE encoder: Low 120 Hz, Mid 2 kHz, High 5 kHz, -12 to +12 dB.&#x0a;A boost raises the mic peaks: watch the MIC bar (about 0.4) and lower Mic vol if needed."/>
+                <CheckBox x:Name="TxAgcCheck" Content="AGC" Foreground="{DynamicResource UiPrimaryTextBrush}"
+                          Checked="TxAgc_Changed" Unchecked="TxAgc_Changed"
+                          ToolTip="Keeps your voice at a steady level into the RADE encoder (up to 12 dB up or down) and holds back peaks.&#x0a;It cannot repair a mic that is already clipping. The MIC bar shows the level before the AGC."/>
+                </StackPanel>
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>

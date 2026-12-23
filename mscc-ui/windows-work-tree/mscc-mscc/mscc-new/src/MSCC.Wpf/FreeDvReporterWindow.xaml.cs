@@ -89,6 +89,7 @@ public partial class FreeDvReporterWindow : Window
         _loading = true;
         CallsignBox.Text = SpectrumWaterfallSettings.FdvrCallsign;
         GridBox.Text = SpectrumWaterfallSettings.FdvrGrid;
+        MyMessageBox.Text = SpectrumWaterfallSettings.FdvrMessage;
         ReportCheck.IsChecked = SpectrumWaterfallSettings.FdvrReport;
         BandOnlyCheck.IsChecked = SpectrumWaterfallSettings.FdvrBandOnly;
         _loading = false;
@@ -180,8 +181,11 @@ public partial class FreeDvReporterWindow : Window
             else if (!_vm.FreeDvRadeActive)
                 report = "   ·   REPORT waits for RADE voice (Remote window)";
         }
+        string msg = "";
+        if (SpectrumWaterfallSettings.FdvrMessage.Length > 0 && !rep.Reporting)
+            msg = SpectrumWaterfallSettings.FdvrReport ? "   ·   Message waits for reporting" : "   ·   Message needs REPORT ticked";
         if (!SpectrumWaterfallSettings.FdvrBandOnly) bandText = "all bands";
-        StatusText.Text = $"{rep.Status}   ·   {bandText}: {_view.Count} station{(_view.Count == 1 ? "" : "s")}{report}";
+        StatusText.Text = $"{rep.Status}   ·   {bandText}: {_view.Count} station{(_view.Count == 1 ? "" : "s")}{report}{msg}";
         Title = $"FreeDV Reporter - {bandText}";
     }
 
@@ -206,6 +210,30 @@ public partial class FreeDvReporterWindow : Window
         SaveSettings();
         SpectrumWaterfallSettings.Save();
         UpdateStatus();
+    }
+
+    // ---- Our message (Ron 2026-12-23): goes out on SEND or Enter only, not while typing.
+    // The 250 ms reporter tick passes it on; kept in FDVR_MSG and sent again at the next connect.
+
+    private void SetMyMessage(string text)
+    {
+        text = FreeDvReporterClient.CleanMessage(text).TrimEnd(';', ' ');
+        MyMessageBox.Text = text;
+        MyMessageBox.CaretIndex = text.Length;
+        SpectrumWaterfallSettings.FdvrMessage = text;
+        SpectrumWaterfallSettings.Save();
+        UpdateStatus();
+    }
+
+    private void MessageSend_Click(object sender, RoutedEventArgs e) => SetMyMessage(MyMessageBox.Text);
+
+    private void MessageClear_Click(object sender, RoutedEventArgs e) => SetMyMessage("");
+
+    private void Message_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        SetMyMessage(MyMessageBox.Text);
     }
 
     private void BandOnly_Changed(object sender, RoutedEventArgs e)

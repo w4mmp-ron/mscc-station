@@ -2,6 +2,25 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-23-2 — 2026-12-23  (WPF 12.23.2; everything else unchanged from R12-22-4: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
+
+Client only. No firmware update needed if you have R12-20-1's.
+
+### New
+- **FreeDV Reporter: Msg column.** The station list shows each station's own message (name, town, antenna, "looking for DX"). Point at a long one to read all of it.
+- **FreeDV Reporter: your own message.** Type it in the Message box and press Enter or SEND; CLEAR removes it. It is sent only while you report (REPORT ticked and RADE on). MSCC remembers it and sends it again each time you connect.
+- **RADE microphone AGC.** An "AGC" box beside Mic EQ (TX) in the Remote Audio window. It evens out your microphone level by up to 12 dB either way and holds back the peaks, the same way as the AGC in FreeDV 3.0. It is **off** until you tick it, and MSCC remembers the box and the last gain.
+
+### Fixed
+- **No power in RADE after starting MSCC.** With RADE on when MSCC was last closed, and the servers on the same computer, the next start could leave the transmit audio on the wrong source: PTT gave no RF until RADE was turned off and on again. MSCC now sets it again 5 seconds after start. A PTT in those first 5 seconds can still give no power.
+
+### Tested
+- Proficio Legacy, Windows: RADE V2 on 20 m with AGC off and on, start with RADE on, own message on FreeDV Reporter.
+
+### Outstanding issues
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-22-4 — 2026-12-22  (WPF 12.22.4; Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged from R12-20-1)
 
 Update the radio firmware only if you don't have R12-20-1's yet.

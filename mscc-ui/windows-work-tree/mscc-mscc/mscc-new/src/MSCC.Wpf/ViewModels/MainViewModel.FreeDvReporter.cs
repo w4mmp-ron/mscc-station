@@ -143,6 +143,7 @@ public partial class MainViewModel
         RestoreReporterIfSticky();
         bool report = SpectrumWaterfallSettings.FdvrReport && FreeDvRadeActive;
         bool connect = report || FreeDvReporterWindow.IsOpen;
+        FreeDvReporter.SetMessage(SpectrumWaterfallSettings.FdvrMessage);
         FreeDvReporter.Configure(connect, report,
             SpectrumWaterfallSettings.FdvrCallsign, SpectrumWaterfallSettings.FdvrGrid,
             $"MSCC WPF {DisplayVersion}");

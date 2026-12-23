@@ -380,6 +380,7 @@ public partial class RemoteAfWindow : Window
             EqHighSlider.Value = SpectrumWaterfallSettings.RemoteEqHighDb;
         }
         TxEqEnableCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeTxEqEnabled;
+        TxAgcCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeAgcEnabled;
         TxEqLowSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqLowDb;
         TxEqMidSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqMidDb;
         TxEqHighSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqHighDb;
@@ -600,6 +601,34 @@ public partial class RemoteAfWindow : Window
         KeepTxEqInCurrentSetup(on, lo, mid, hi);
     }
 
+    /// <summary>RADE mic AGC (Ron 2026-12-23): checkbox beside Mic EQ, saved as REMOTE_RADE_AGC and in RADE setups.</summary>
+    private void TxAgc_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || _vm == null) return;
+        bool on = TxAgcCheck.IsChecked == true;
+        RemoteAudio.RadeMicAgc.Enabled = on;
+        if (SpectrumWaterfallSettings.RemoteRadeAgcEnabled != on)
+        {
+            SpectrumWaterfallSettings.RemoteRadeAgcEnabled = on;
+            SaveSettings();
+            AppendLog("RADE mic AGC " + (on ? "on" : "off"));
+        }
+        if (_applyingSetup || string.IsNullOrWhiteSpace(_lastSetup)) return;
+        var s = _setups.Find(x => string.Equals(x.Name, _lastSetup, StringComparison.OrdinalIgnoreCase));
+        if (s == null || !(s.Digital && s.Rade) || (s.HasTxAgc && s.TxAgcOn == on)) return;
+        s.HasTxAgc = true;
+        s.TxAgcOn = on;
+        if (!s.HasTxEq)   /* the AGC field comes after the Mic EQ fields in the file */
+        {
+            s.HasTxEq = true;
+            s.TxEqOn = TxEqEnableCheck.IsChecked == true;
+            s.TxEqLow = (float)TxEqLowSlider.Value;
+            s.TxEqMid = (float)TxEqMidSlider.Value;
+            s.TxEqHigh = (float)TxEqHighSlider.Value;
+        }
+        PersistSetups();
+    }
+
     private static string DbText(double v) => v > 0.05 ? $"+{v:0}" : v.ToString("0");
 
     /// <summary>Like the receive EQ: the RADE setup in use follows the Mic EQ controls.</summary>
@@ -734,6 +763,8 @@ public partial class RemoteAfWindow : Window
             TxEqHighSlider.Value = s.TxEqHigh;
             ApplyTxEq();
         }
+        if (s.Digital && s.Rade && s.HasTxAgc)   /* setups saved before the AGC keep the current choice */
+            TxAgcCheck.IsChecked = s.TxAgcOn;
         if (_vm.RemoteAf != null)
         {
             _vm.RemoteAf.PlayVolume = s.PlayVolume / 100f;
@@ -782,6 +813,8 @@ public partial class RemoteAfWindow : Window
             TxEqLow = (float)TxEqLowSlider.Value,
             TxEqMid = (float)TxEqMidSlider.Value,
             TxEqHigh = (float)TxEqHighSlider.Value,
+            HasTxAgc = digi && _vm?.RemoteRadeAudio == true,
+            TxAgcOn = TxAgcCheck.IsChecked == true,
         };
     }
 

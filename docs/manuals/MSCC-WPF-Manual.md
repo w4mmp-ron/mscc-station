@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.22.4. Draft, 2026-12-22.
+Client version 12.23.2. Draft, 2026-12-23.
 
 <div style="page-break-after: always"></div>
 
@@ -1103,6 +1103,9 @@ The microphone (or, in Digital, the cable output from your program) sent to the 
 **Mic EQ (TX): Low, Mid, High** (±12 dB, RADE only)  
 Tone control for your voice going into the RADE encoder, under Mic vol. Low acts below about 300 Hz, Mid around 2 kHz, High from about 5 kHz. Off and at 0 when you start. A boost raises your mic peaks: watch the MIC bar and turn Mic vol down if needed. RADE setups save it.
 
+**AGC** (beside Mic EQ, RADE only)  
+Keeps your voice at a steady level into the RADE encoder. Off when you start. See "AGC" under RADE voice in Part 7. RADE setups save it.
+
 **Statistics box**  
 A running count of audio packets. drops, underruns and late should stay at or near 0; if they climb, the network is struggling.
 
@@ -1114,7 +1117,7 @@ RX and TX on or off, and the audio buffer (in ms).
 RADE is FreeDV's newest digital voice. MSCC turns your voice into the RADE signal on this PC and decodes the RADE signal it receives back into speech, so you need only a headset. It does both versions:
 
 - **V1**: what most FreeDV stations send today (FreeDV 2.x, mode RADEV1 on FreeDV Reporter).
-- **V2**: FreeDV 3.0, still beta at FreeDV (mode RADEV2).
+- **V2**: FreeDV 3.0 and later (mode RADEV2).
 
 V1 and V2 cannot hear each other, and neither works with the older FreeDV modes (700D, 1600 and so on). Pick the version the other station uses: FreeDV Reporter's Mode column shows it.
 
@@ -1137,7 +1140,11 @@ You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new
 
 **Mic EQ (TX).** Under Mic vol, to shape your voice before the encoder, for example less Low for a boomy mic or a little High or Mid for more clarity. Ask the other station how it sounds, and listen to your recordings.
 
-MSCC saves each over as a recording (what the RADE encoder heard, after the Mic EQ) in the folder rade-tx under %LOCALAPPDATA%\MSCC-NET9, newest 10 kept. Click the MIC line to open it and listen to yourself.
+**AGC.** Tick **AGC**, beside Mic EQ (TX), to keep your voice at a steady level into the encoder. It slowly turns your voice up or down, by up to 12 dB, over a few seconds, and holds still while you pause. It also holds back sudden loud peaks. It remembers its setting for the next over and the next start. It is the same method FreeDV 3.0 uses.
+
+Set Mic vol first, as above: the MIC bar shows your voice before the AGC, and the AGC cannot repair a mic that is already clipping. A very quiet voice counts as a pause and is not turned up. AGC changes only the voice, not your transmit power.
+
+MSCC saves each over as a recording (what the RADE encoder heard, after the Mic EQ and AGC) in the folder rade-tx under %LOCALAPPDATA%\MSCC-NET9, newest 10 kept. Click the MIC line to open it and listen to yourself.
 
 **End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. The radio's foot switch does the same, with the Pi servers and with the Windows servers (ms-sdr 3.233 or later): press it again in that half second to stay on the air.
 
@@ -1180,6 +1187,9 @@ Opened and closed with **REPORTER** in the Remote Audio window. A live list of F
 **Callsign, Grid, REPORT my station**  
 Type your callsign and grid square (for example FM19) and tick REPORT to show your own station on FreeDV Reporter. It is sent only while RADE voice is on: your frequency, transmit on and off (as mode RADEV1 or RADEV2, the version you picked) and, every 10 seconds while a RADE signal is in sync, the SNR you hear. With RADE off nothing is sent. When MSCC decodes the other station's callsign, it reports that call with the SNR, so the station sees you heard it. With V2 the call stays in your reports until that station stops; before the first decode of an over the report has a blank callsign. The Callsign box is also the callsign RADE sends on the air.
 
+**Message**  
+A short text about yourself that every station sees in the Msg column, for example your name, town or antenna. Type it and press Enter or **SEND**; nothing goes out while you type. **CLEAR** removes it. It is sent only while you report (REPORT ticked and RADE on). MSCC remembers the message and sends it again each time you connect.
+
 **This band only**  
 Ticked (the default): only stations on the band you are on; the list follows your band changes. Untick it to see every station.
 
@@ -1187,7 +1197,7 @@ Ticked (the default): only stations on the band you are on; the list follows you
 Connected (reporting or viewing only), the band and how many stations are shown. It also says when REPORT is waiting for a callsign, a grid or RADE.
 
 **The list**  
-Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time) and the program they run. Sorted by frequency; click a column heading to sort by it, again to reverse. MSCC remembers the sort the next time the window opens. **Stations transmitting right now are red.** Your own station (the call in the Callsign box) is dark gold with bold white text.
+Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time), Msg (the station's own message; point at a long one to read all of it) and the program they run. Sorted by frequency; click a column heading to sort by it, again to reverse. MSCC remembers the sort the next time the window opens. **Stations transmitting right now are red.** Your own station (the call in the Callsign box) is dark gold with bold white text.
 
 **Double-click a station** to tune your radio to its frequency.
 

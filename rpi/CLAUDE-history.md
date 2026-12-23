@@ -2764,3 +2764,9 @@ Reading / investigating is fine.
   arm64 from proficio, armhf from mscc-zero2, both in /tmp/rel1222) + Zero both, UNTESTED on a Pi (Ron's
   choice). PSoC, pill 3.31, keyer unchanged; Black Pill 3.32 via stage.ps1 again: restored 3.31. Debs
   file-by-file clean, ClamAV clean (defs 12-15); installer Defender clean (defs 12-22).
+- **R12-23-2 (2026-12-23, Ron "cut release"):** WPF 12.23.2 only, = the build tested on the radio. RADE mic AGC
+  (RemoteAudio/RadeMicAgc.cs, C# port of freedv-backend v2.0.0 AgcStep, starts off), audio device 3 sent again
+  5 s after start (ms-sdr start-up set device 0 after the client: no RF in RADE), FreeDV Reporter Msg column +
+  own message (message_update). Windows servers, PSoC, pill 3.31, keyer and the Pi mscc 1.0.129 debs reused;
+  the Pi servers still not tested on a Pi. Black Pill 3.32 via stage.ps1 again: restored 3.31. Installer Defender clean
+  (defs 12-22). R12-21-0 kept as a third release: last Pi package tested on a Pi (1.0.128).

@@ -33,13 +33,16 @@ public sealed class RemoteAudioSetup
     public float TxEqLow { get; set; }
     public float TxEqMid { get; set; }
     public float TxEqHigh { get; set; }
+    /// <summary>RADE mic AGC (2026-12-23), RADE setups only; false = setup saved before it (keep the current choice).</summary>
+    public bool HasTxAgc { get; set; }
+    public bool TxAgcOn { get; set; }
 
     public override string ToString() => Name;
 }
 
 /// <summary>
 /// %LocalAppData%\MSCC-NET9\MSCC_RemoteSetups.ini, one setup per line:
-/// NAME|PATH(P/D)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH[|TXEQ|TXEQLOW|TXEQMID|TXEQHIGH], plus LAST=name.
+/// NAME|PATH(P/D)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH[|TXEQ|TXEQLOW|TXEQMID|TXEQHIGH[|TXAGC]], plus LAST=name.
 /// No file yet: today's Phones and Digital devices become the first two setups.
 /// </summary>
 public static class RemoteAudioSetupStore
@@ -97,6 +100,8 @@ public static class RemoteAudioSetupStore
                 TxEqLow = p.Length >= 15 ? Flt(p[12]) : 0f,
                 TxEqMid = p.Length >= 15 ? Flt(p[13]) : 0f,
                 TxEqHigh = p.Length >= 15 ? Flt(p[14]) : 0f,
+                HasTxAgc = p.Length >= 16,
+                TxAgcOn = p.Length >= 16 && p[15].Trim() == "1",
             });
         }
         return list;
@@ -110,7 +115,7 @@ public static class RemoteAudioSetupStore
         var lines = new List<string>
         {
             "# MSCC Remote window audio setups (client only)",
-            "# NAME|PATH(P/D/R/R1 = Phones / Digital / Digital + RADE V2 / Digital + RADE V1)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH|TXEQ|TXEQLOW|TXEQMID|TXEQHIGH (TXEQ* = RADE mic EQ, RADE setups only)",
+            "# NAME|PATH(P/D/R/R1 = Phones / Digital / Digital + RADE V2 / Digital + RADE V1)|PLAY|MIC|PLAYVOL|MICVOL|MUTE|EQ|EQLOW|EQMID|EQHIGH|TXEQ|TXEQLOW|TXEQMID|TXEQHIGH|TXAGC (TXEQ* = RADE mic EQ, TXAGC = RADE mic AGC, RADE setups only)",
             "LAST=" + Clean(last),
         };
         foreach (var s in setups)
@@ -122,6 +127,7 @@ public static class RemoteAudioSetupStore
                     s.TxEqLow.ToString(CultureInfo.InvariantCulture),
                     s.TxEqMid.ToString(CultureInfo.InvariantCulture),
                     s.TxEqHigh.ToString(CultureInfo.InvariantCulture))
+                  + (s.HasTxAgc ? Sep + (s.TxAgcOn ? "1" : "0") : "")
                 : "";
             lines.Add(string.Join(Sep,
                 Clean(s.Name), s.Digital ? (s.Rade ? (s.RadeV1 ? "R1" : "R") : "D") : "P", Clean(s.PlayDevice), Clean(s.MicDevice),
