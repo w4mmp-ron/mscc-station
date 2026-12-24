@@ -69,8 +69,9 @@
                   Background="#FF111111" AlternationCount="2"
                   Foreground="White" BorderBrush="#FF555555" HorizontalGridLinesBrush="#FF333333"
                   MouseDoubleClick="StationGrid_MouseDoubleClick"
+                  MouseRightButtonUp="StationGrid_MouseRightButtonUp"
                   Sorting="StationGrid_Sorting"
-                  ToolTip="Double-click a station to tune to its frequency.">
+                  ToolTip="Double-click a station to tune to its frequency.&#x0a;Right-click a station to open its QRZ.com page.">
             <DataGrid.ColumnHeaderStyle>
                 <Style TargetType="DataGridColumnHeader">
                     <Setter Property="Background" Value="#FF2A2A2A"/>

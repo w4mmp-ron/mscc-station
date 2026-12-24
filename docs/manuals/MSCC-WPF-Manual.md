@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.23.2. Draft, 2026-12-23.
+Client version 12.24.0. Draft, 2026-12-24.
 
 <div style="page-break-after: always"></div>
 
@@ -1203,6 +1203,8 @@ Connected (reporting or viewing only), the band and how many stations are shown.
 Callsign, Locator, frequency (MHz), Mode, Last TX (local time), who they last heard and with what SNR ("?" = no callsign decoded), Updated (local time), Msg (the station's own message; point at a long one to read all of it) and the program they run. Sorted by frequency; click a column heading to sort by it, again to reverse. MSCC remembers the sort the next time the window opens. **Stations transmitting right now are red.** Your own station (the call in the Callsign box) is dark gold with bold white text.
 
 **Double-click a station** to tune your radio to its frequency.
+
+**Right-click a station** to open its QRZ.com page in your web browser. The radio does not tune. QRZ shows all of the station's details only when you are logged in there.
 
 The window follows RADE. When RADE voice turns off, the window closes; when RADE turns on again, it comes back. If you close it yourself (REPORTER or its X), it stays closed until you press REPORTER again.
 

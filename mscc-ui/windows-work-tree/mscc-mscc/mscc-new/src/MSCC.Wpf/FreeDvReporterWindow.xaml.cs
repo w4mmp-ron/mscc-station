@@ -13,7 +13,7 @@ namespace MSCC.Wpf;
 /// <summary>
 /// FreeDV Reporter station list (Ron 2026-12-07). Shows only stations on the band the client
 /// is on (follows band changes, no band picker), sorted by the column last clicked (sticky, FDVR_SORT), transmitting rows red.
-/// Double-click tunes the active VFO to the station's frequency. Callsign / grid / REPORT are
+/// Double-click tunes the active VFO to the station's frequency; right-click opens its QRZ.com page. Callsign / grid / REPORT are
 /// saved in MSCC_Client.ini (FDVR_*).
 /// </summary>
 public partial class FreeDvReporterWindow : Window
@@ -293,13 +293,41 @@ public partial class FreeDvReporterWindow : Window
         SpectrumWaterfallSettings.Save();
     }
 
-    private void StationGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    /// <summary>The station whose row was clicked; null for the header, scroll bar or empty space.</summary>
+    private static FreeDvStation? StationAt(MouseButtonEventArgs e)
     {
-        // Only a double-click on a row (not the header or scroll bar).
         var dep = e.OriginalSource as DependencyObject;
         while (dep != null && dep is not DataGridRow)
             dep = dep is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(dep) : LogicalTreeHelper.GetParent(dep);
-        if (dep is not DataGridRow row || row.Item is not FreeDvStation st) return;
+        return (dep as DataGridRow)?.Item as FreeDvStation;
+    }
+
+    /// <summary>Right-click a station: its QRZ.com page in the web browser (Ron 2026-12-24). Does not tune.</summary>
+    private void StationGrid_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (StationAt(e) is not { } st) return;
+        e.Handled = true;
+        string? url = QrzLink.For(st.Callsign);
+        if (url == null)
+        {
+            StatusText.Text = "No QRZ page: not a callsign.";
+            return;
+        }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Can't open the web browser.";
+            _vm.MonitorTextBoxText($" FreeDV Reporter: can't open {url}: {ex.Message}");
+        }
+    }
+
+    private void StationGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Left button only: a right double-click opens QRZ and must not tune.
+        if (e.ChangedButton != MouseButton.Left || StationAt(e) is not { } st) return;
         if (st.FreqHz <= 0) return;
         if (!_vm.IsRadioRunning)
         {
