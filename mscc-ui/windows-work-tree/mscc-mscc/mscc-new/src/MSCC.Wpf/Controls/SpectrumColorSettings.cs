@@ -133,6 +133,32 @@ public static class SpectrumColorSettings
     /// </summary>
     public static void GetDisplayGridWindow(out float minDb, out float maxDb)
     {
+        if (BaselineAuto && NoiseFloor.FloorDb is float floorDb)
+        {
+            SpectrumNoiseFloor.Window(floorDb, BaselineAutoHeight, SpectrumGridMax, out minDb, out maxDb);
+            return;
+        }
+        GetManualGridWindow(out minDb, out maxDb);
+    }
+
+    /// <summary>S/W BASELINE AUTO: keep the noise floor at <see cref="BaselineAutoHeight"/> on every band.</summary>
+    public static bool BaselineAuto { get; private set; }
+
+    /// <summary>AUTO height on the BASELINE slider scale, one value for all bands (100 = at the bottom).</summary>
+    public static int BaselineAutoHeight { get; private set; } = 90;
+
+    /// <summary>Noise floor of the live spectrum; fed by MainViewModel, also with AUTO off.</summary>
+    public static SpectrumNoiseFloor NoiseFloor { get; } = new();
+
+    public static void SetBaselineAuto(bool on, int height)
+    {
+        BaselineAutoHeight = Math.Clamp(height, 0, 100);
+        BaselineAuto = on;
+    }
+
+    /// <summary>The window from GRID MAX / MIN and the band's own BASELINE (AUTO off).</summary>
+    public static void GetManualGridWindow(out float minDb, out float maxDb)
+    {
         maxDb = SpectrumGridMax;
         minDb = SpectrumGridMin;
         int delta = SpectrumBaseline - 50;

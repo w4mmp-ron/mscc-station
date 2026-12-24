@@ -90,6 +90,11 @@
                                     PreviewMouseWheel="OnSliderPreviewMouseWheel"
                                     ToolTip="Raises or lowers the noise floor on the display. 50 = neutral."/>
                             <Button wpf:LightBar.NoBar="True" Style="{StaticResource MsccGoldButtonStyle}" Content="&gt;" Width="20" Height="18" Click="BaselineRight_Click" FontSize="8"/>
+                            <!-- Click, not Checked: setting it from the INI must not run the handler. -->
+                            <CheckBox x:Name="BaselineAutoCheckBox" Content="AUTO" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiWellTextBrush}"
+                                      Click="OnBaselineAutoClick"
+                                      ToolTip="Keeps the noise floor at the same height on every band. BASELINE then sets that height for all bands; GRID MIN is not used."/>
                         </StackPanel>
                         <!-- Phase-1 spectrum dB cal: one global offset for HF+LF (inject known level, align label) -->
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0"

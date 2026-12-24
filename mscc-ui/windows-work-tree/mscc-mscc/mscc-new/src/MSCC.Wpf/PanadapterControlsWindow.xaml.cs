@@ -88,7 +88,9 @@ public partial class PanadapterControlsWindow : Window
         // InitializeComponent and was writing SPECTRUM_DB_OFFSET=-20 / GRID_MIN=-100 to INI
         // on every S/W open (wiping cal and dropping the −120 tick).
         if (BaselineSlider != null)
-            BaselineSlider.Value = SpectrumWaterfallSettings.SpectrumBaseline;
+            BaselineSlider.Value = BaselineSliderSetting;
+        if (BaselineAutoCheckBox != null)
+            BaselineAutoCheckBox.IsChecked = SpectrumColorSettings.BaselineAuto; // Click handler: not raised here
 
         if (DbCalSlider != null)
         {
@@ -493,27 +495,60 @@ public partial class PanadapterControlsWindow : Window
         }
     }
 
-    private void BaselineLeft_Click(object sender, RoutedEventArgs e)
+    /// <summary>What the BASELINE slider shows: the AUTO height (all bands), or this band's own BASELINE.</summary>
+    private static int BaselineSliderSetting =>
+        SpectrumColorSettings.BaselineAuto
+            ? SpectrumColorSettings.BaselineAutoHeight
+            : SpectrumWaterfallSettings.SpectrumBaseline;
+
+    private void BaselineLeft_Click(object sender, RoutedEventArgs e) => StepBaseline(-5);
+
+    private void BaselineRight_Click(object sender, RoutedEventArgs e) => StepBaseline(5);
+
+    private void StepBaseline(int step)
     {
-        int val = SpectrumColorSettings.SpectrumBaseline - 5;
-        SpectrumColorSettings.SetBaseline(val);
-        SpectrumWaterfallSettings.SpectrumBaseline = val;
-        SpectrumWaterfallSettings.SaveLiveWaterfallAndActiveBank();
+        int val = Math.Clamp(BaselineSliderSetting + step, 0, 100);
+        ApplyBaseline(val);
         if (BaselineSlider != null) BaselineSlider.Value = val;
     }
 
-    private void BaselineRight_Click(object sender, RoutedEventArgs e)
+    private void OnBaselineChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        ApplyBaseline((int)e.NewValue);
+
+    private void OnBaselineAutoClick(object sender, RoutedEventArgs e)
     {
-        int val = SpectrumColorSettings.SpectrumBaseline + 5;
-        SpectrumColorSettings.SetBaseline(val);
-        SpectrumWaterfallSettings.SpectrumBaseline = val;
-        SpectrumWaterfallSettings.SaveLiveWaterfallAndActiveBank();
-        if (BaselineSlider != null) BaselineSlider.Value = val;
+        bool on = BaselineAutoCheckBox.IsChecked == true;
+        int height = SpectrumWaterfallSettings.SpectrumBaselineAutoHeight;
+        if (on && height < 0)
+        {
+            // First time: keep the noise floor where it is on the screen now.
+            SpectrumColorSettings.GetManualGridWindow(out float minDb, out float maxDb);
+            height = SpectrumColorSettings.NoiseFloor.FloorDb is float floorDb
+                ? SpectrumNoiseFloor.HeightFor(floorDb, minDb, maxDb)
+                : SpectrumColorSettings.BaselineAutoHeight;
+        }
+        SpectrumColorSettings.SetBaselineAuto(on, height);
+        SpectrumWaterfallSettings.SpectrumBaselineAuto = on;
+        SpectrumWaterfallSettings.SpectrumBaselineAutoHeight = height;
+        SpectrumWaterfallSettings.Save();
+
+        if (BaselineSlider != null)
+        {
+            BaselineSlider.ValueChanged -= OnBaselineChanged;
+            BaselineSlider.Value = BaselineSliderSetting;
+            BaselineSlider.ValueChanged += OnBaselineChanged;
+        }
     }
 
-    private void OnBaselineChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void ApplyBaseline(int val)
     {
-        int val = (int)e.NewValue;
+        if (SpectrumColorSettings.BaselineAuto)
+        {
+            SpectrumColorSettings.SetBaselineAuto(true, val);
+            SpectrumWaterfallSettings.SpectrumBaselineAutoHeight = val;
+            SpectrumWaterfallSettings.Save();
+            return;
+        }
         SpectrumColorSettings.SetBaseline(val);
         SpectrumWaterfallSettings.SpectrumBaseline = val;
         SpectrumWaterfallSettings.SaveLiveWaterfallAndActiveBank();
@@ -622,7 +657,7 @@ public partial class PanadapterControlsWindow : Window
         if (WaterfallZeroSlider != null) WaterfallZeroSlider.ValueChanged -= OnWaterfallZeroChanged;
         try
         {
-            if (BaselineSlider != null) BaselineSlider.Value = SpectrumWaterfallSettings.SpectrumBaseline;
+            if (BaselineSlider != null) BaselineSlider.Value = BaselineSliderSetting;
             if (WaterfallHighSlider != null) WaterfallHighSlider.Value = SpectrumColorSettings.WaterfallHighDb;
             if (WaterfallLowSlider != null) WaterfallLowSlider.Value = SpectrumColorSettings.WaterfallLowDb;
             UpdateWaterfallRangeValueText();

@@ -977,7 +977,10 @@ Opened and closed with S/W on the right rail. The window scrolls. Changes show a
 Colors of the spectrum: the fill under the trace, the background, the VFO cursor and the trace line. SCOPE means no fill: just the trace line, like an oscilloscope. CUSTOM (background) opens a color chart.
 
 **BASELINE** (0-100, < and > step one)  
-Raises or lowers the noise floor on the display. 50 is neutral.
+Raises or lowers the noise floor on the display. 50 is neutral. MSCC keeps one setting per band.
+
+**AUTO** (beside BASELINE, starts off)  
+Keeps the noise floor at the same height on every band. The first time you tick it, the noise floor stays where it is on the screen. BASELINE then sets that height for all bands. The dB scale moves with it, so the levels stay right. It settles about a second after a band change and holds still while you transmit. GRID MIN is not used while AUTO is on. The waterfall does not change.
 
 **dB CAL** (-20 to +20, RST = 0)  
 Trims the level the spectrum shows, so a known signal reads right. 0 is the factory setting; − lowers the display, + raises it.

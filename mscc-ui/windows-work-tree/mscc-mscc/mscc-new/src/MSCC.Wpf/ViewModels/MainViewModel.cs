@@ -3417,6 +3417,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 dispatcher.BeginInvoke(() =>
                 {
+                    FollowNoiseFloor(enriched);
                     CurrentSpectrum = enriched;
                     PowerOut = (int)(RadioState.RfPowerPercent * 0.85 + (Db_to_Smeter(SMeterDbm) > 8 ? 12 : 0));
                     ForwardPower = PowerOut;
@@ -3426,6 +3427,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             else
             {
+                FollowNoiseFloor(enriched);
                 CurrentSpectrum = enriched;
                 PowerOut = (int)(RadioState.RfPowerPercent * 0.85 + (Db_to_Smeter(SMeterDbm) > 8 ? 12 : 0));
                 ForwardPower = PowerOut;
@@ -9207,6 +9209,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             MinDb = gridMin,
             MaxDb = gridMax
         };
+    }
+
+    private long _noiseFloorTicks;
+
+    /// <summary>S/W BASELINE AUTO: measure each received spectrum frame (UI thread); held in transmit.</summary>
+    private void FollowNoiseFloor(SpectrumUpdate update)
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        double sec = _noiseFloorTicks == 0 ? 0 : (now - _noiseFloorTicks) / (double)System.Diagnostics.Stopwatch.Frequency;
+        _noiseFloorTicks = now;
+        bool tx = PttOn || TuneMode || AutoTune || RadioState.IsTransmitting || TxSetByServer;
+        SpectrumColorSettings.NoiseFloor.Add(update.Data, SpectrumColorSettings.SpectrumDbOffset, sec, tx);
     }
 
     private void StartClockTimer()

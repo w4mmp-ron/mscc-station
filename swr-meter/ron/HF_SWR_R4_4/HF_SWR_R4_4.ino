@@ -6,6 +6,9 @@
 //      carrier drop, scale range kept through the hold / fall (no jump to full scale) 
 // R4.3 (W4MMP 2026-12-01): UDP every 100 ms while a fault is latched, even with no RF,
 //      so a missed WiFi broadcast can't hide the fault for long; 1 s again after RESET
+// R4.4 (W4MMP 2026-12-23): SCAN puts WiFi / Web Server / UDP back as they were (they were saved as
+//      OFF with the new password); joins the new network at once; no page change inside the
+//      keyboard's OK key, bigger loop stack (reboot after the password); System Info: last start
 // ========================================================
 
 // ---   LF/HF VERSION TOGGLE   ---
@@ -44,9 +47,9 @@ float fwdVisualMax = 10;   //default to the 10 watt scale
 float refVisualMax = 2;
 
 #ifdef VERSION_HF
-  String codeVersion = "HF R4.3 "__DATE__ " " __TIME__;
+  String codeVersion = "HF R4.4 "__DATE__ " " __TIME__;
 #else
-  String codeVersion = "LF R4.3 "__DATE__ " " __TIME__;
+  String codeVersion = "LF R4.4 "__DATE__ " " __TIME__;
 #endif
 
 // LVGL calibration values - we can tweak these if touch is off
@@ -153,6 +156,17 @@ bool webServerEnabled = false;  // Track if HTTP server is on/off
 bool udpEnabled = false;       // Track if UDP unicast is on/off
 bool useStaticIP = false;      // Toggle between DHCP and Static
 bool wasConnected = false;
+/* W4MMP 2026-12-23 (R4.4): the scan page needs WiFi, web server and UDP off. The user's own settings
+ * are kept here meanwhile: saveSettings() stores these, and endScanHold() puts them back when the
+ * scan / password pages are left, whichever way. */
+bool scanHold = false;
+bool heldWifi = false, heldWeb = false, heldUdp = false;
+String heldSsid = "", heldPassword = "";
+/* Keyboard key to act on in loop(), after LVGL is done with the key (page change + flash write
+ * inside the key event = deep stack). */
+enum KbAction { KB_NONE, KB_OK, KB_CANCEL };
+volatile KbAction kbAction = KB_NONE;
+const char * lastStartReason = "?";
 String ssid     = "";
 String password = "";
 
@@ -525,15 +539,15 @@ void saveSettings() {
   preferences.putFloat("alarmThresh", swrAlarmThreshold);
   preferences.putUInt("voltMode", voltageFormatMode);
   preferences.putUChar("backlight", backLightLevel);
-  preferences.putBool("wifiEnabled", wifiEnabled);
-  preferences.putBool("webServerEn", webServerEnabled);
+  preferences.putBool("wifiEnabled", scanHold ? heldWifi : wifiEnabled);
+  preferences.putBool("webServerEn", scanHold ? heldWeb : webServerEnabled);
   preferences.putBool("useStaticIP", useStaticIP);
   preferences.putUInt("ipAddr", (uint32_t)local_IP);
   preferences.putUInt("gateway", (uint32_t)gateway);
   preferences.putUInt("subnet", (uint32_t)subnet);
-  preferences.putString("ssid", ssid);
-  preferences.putString("password", password);
-  preferences.putBool("udpEn", udpEnabled);
+  preferences.putString("ssid", scanHold ? heldSsid : ssid);
+  preferences.putString("password", scanHold ? heldPassword : password);
+  preferences.putBool("udpEn", scanHold ? heldUdp : udpEnabled);
   preferences.putUInt("udpAddr", (uint32_t)udpAddress);
   preferences.putInt("udpPort", udpPort);
   preferences.putBool("ssEnabled", screensaverEnabled);
@@ -551,8 +565,28 @@ void saveSettings() {
 
 // ==================== SETUP =========================================
 
+// W4MMP 2026-12-23: here, not at the top: it is a function, and the Arduino prototypes go before the first one
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);    // was the 8 KB default
+
+// W4MMP 2026-12-23: why the meter started, for System Info
+const char * startReasonText() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  return "power on";
+    case ESP_RST_EXT:      return "reset pin";
+    case ESP_RST_SW:       return "restart (update)";
+    case ESP_RST_PANIC:    return "CRASH";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "HUNG (watchdog)";
+    case ESP_RST_BROWNOUT: return "LOW VOLTAGE";
+    default:               return "other";
+  }
+}
+
 void setup() {
   Serial.begin(115200);
+  lastStartReason = startReasonText();
+  Serial.printf("Last start: %s\n", lastStartReason);
   SPI.begin();
   checkSDCard();  
   tft.begin();
@@ -673,6 +707,8 @@ void loop() {
     if (now - last_lvgl_run > 10) {
         lv_timer_handler(); 
         last_lvgl_run = now;
+        handleKeyboardAction();     // W4MMP 2026-12-23
+        if (scanHold && currentPage != PAGE_WIFI_SCAN && currentPage != PAGE_KEYBOARD) endScanHold();
     }
 
     static uint32_t frame_count = 0;
@@ -2062,11 +2098,12 @@ void handleWiFiBackground() {
     if (!isConnected && wasConnected) {
         Serial.println("WiFi Lost");
         strcpy(ipBuf, "RECONNECTING...");
-        if (lbl_net_ip != NULL) lv_label_set_text(lbl_net_ip, ipBuf);
+        // W4MMP 2026-12-23: only while the network page is up (the label is gone with the page)
+        if (screen_network != NULL && lv_obj_is_valid(lbl_net_ip)) lv_label_set_text(lbl_net_ip, ipBuf);
 
         // Turn WiFi Bars RED or GREY
         for(int i = 0; i < 5; i++) {
-            if(wifi_bars[i]) lv_obj_set_style_bg_color(wifi_bars[i], lv_palette_main(LV_PALETTE_RED), 0);
+            if(wifi_bars[i] && lv_obj_is_valid(wifi_bars[i])) lv_obj_set_style_bg_color(wifi_bars[i], lv_palette_main(LV_PALETTE_RED), 0);
         }
         wasConnected = false;
     }
@@ -3484,6 +3521,60 @@ void updateNetworkPageValues() {
 }
 
 
+// W4MMP 2026-12-23: see scanHold
+void beginScanHold() {
+    if (scanHold) return;       // scanning again: keep the first ones
+    heldWifi = wifiEnabled;
+    heldWeb = webServerEnabled;
+    heldUdp = udpEnabled;
+    heldSsid = ssid;
+    heldPassword = password;
+    scanHold = true;
+    wasConnected = false;       // so the web server and the .local name start again after the join
+    isAttemptingConnection = false;
+    wifiRetryWaiting = false;
+}
+
+void endScanHold() {
+    wifiEnabled = heldWifi;
+    webServerEnabled = heldWeb;
+    udpEnabled = heldUdp;
+    ssid = heldSsid;            // the new network after OK, else the old one
+    password = heldPassword;
+    scanHold = false;
+    WiFi.scanDelete();
+    setupWiFi();                // joins, or turns the radio off when WiFi is off
+    if (screen_network != NULL) {
+        lv_label_set_text(lbl_net_ssid, ssid.c_str());
+        updateNetworkPageValues();
+    }
+}
+
+// Keyboard OK / cancel, called from loop() after LVGL has finished with the key
+void handleKeyboardAction() {
+    KbAction action = kbAction;
+    if (action == KB_NONE) return;
+    kbAction = KB_NONE;
+    if (currentPage != PAGE_KEYBOARD) return;
+
+    if (action == KB_OK && keyboardStep == 1) {
+        drawKeyboardPage("ENTER PASSWORD", &password, 2);   // deletes the SSID keyboard itself
+        return;
+    }
+    if (action == KB_OK) {      // password entered: use the new network, with WiFi on
+        heldSsid = ssid;
+        heldPassword = password;
+        heldWifi = true;
+        saveSettings();
+    }
+    lv_obj_t * old_kb = screen_keyboard;
+    drawNetworkPage();
+    lv_screen_load(screen_network);
+    currentPage = PAGE_NETWORK;     // loop() then calls endScanHold()
+    screen_keyboard = NULL;
+    if (old_kb != NULL) lv_obj_del(old_kb);
+}
+
 void drawWiFiScannerPage() {
     //  Pre-cleanup: If the scanner screen already exists, kill it now
     if (screen_wifi_scan != NULL) {
@@ -3491,6 +3582,7 @@ void drawWiFiScannerPage() {
         screen_wifi_scan = NULL;
     }
     // Shut down background noise
+    beginScanHold();    // W4MMP 2026-12-23: remember the user's settings first
     server.stop();
     webServerEnabled=false;
     udpEnabled=false;
@@ -3608,21 +3700,9 @@ void drawKeyboardPage(const char* title, String* targetVar, int step) {
             if (keyboardStep == 1) ssid = lv_textarea_get_text(ta_ptr);
             else password = lv_textarea_get_text(ta_ptr);
 
-            if (keyboardStep == 1) {
-                // Sequence: Move to password
-                lv_obj_t * old_kb_screen = screen_keyboard; 
-                drawKeyboardPage("ENTER PASSWORD", &password, 2); 
-                if(old_kb_screen) lv_obj_del_async(old_kb_screen);
-            } else {
-                saveSettings();
-                drawNetworkPage(); 
-                lv_screen_load(screen_network);
-            }
+            kbAction = KB_OK;       // W4MMP 2026-12-23: the rest in handleKeyboardAction()
         }
-        if(code == LV_EVENT_CANCEL) {
-            drawNetworkPage();
-            lv_screen_load(screen_network);
-        }
+        if(code == LV_EVENT_CANCEL) kbAction = KB_CANCEL;
     }, LV_EVENT_ALL, NULL);
 
     setupBackButton(screen_keyboard, PAGE_NETWORK);
@@ -3787,6 +3867,9 @@ void drawSystemInfo() {
     char uptimeBuf[16];
     sprintf(uptimeBuf, "%luh %lum", millis()/3600000, (millis()%3600000)/60000);
     add_row(screen_system_info, "UPTIME:", uptimeBuf, y, col2, lv_color_hex(0xFFFFFF));
+
+    y += 25;    // W4MMP 2026-12-23
+    add_row(screen_system_info, "LAST START:", lastStartReason, y, col2, lv_color_hex(0xFFFFFF));
 
     // Update Firmware Button 
     lv_obj_t * btn_update = lv_btn_create(screen_system_info);

@@ -2,6 +2,20 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-23-3 — 2026-12-23  (WPF 12.23.3; everything else unchanged from R12-23-2: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
+
+Client only. No firmware update needed if you have R12-20-1's.
+
+### New
+- **BASELINE AUTO: the noise floor stays at the same height on every band.** Tick AUTO beside BASELINE in the S/W window. The first time, the noise floor stays where it is on the screen; after that every band goes to that height, about a second after a band change. BASELINE then sets the height for all bands. The dB scale moves with it, and it holds still while you transmit. AUTO is **off** until you tick it, and MSCC remembers it. Untick it and each band has its own BASELINE again.
+
+### Tested
+- Proficio Legacy, Windows: AUTO on the air. Quiet and noisy bands, a crowded band, static crashes and transmit were also tested with simulated signals.
+
+### Outstanding issues
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-23-2 — 2026-12-23  (WPF 12.23.2; everything else unchanged from R12-22-4: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
 
 Client only. No firmware update needed if you have R12-20-1's.

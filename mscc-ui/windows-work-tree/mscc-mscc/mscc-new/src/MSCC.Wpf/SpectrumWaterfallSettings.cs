@@ -40,6 +40,10 @@ public static class SpectrumWaterfallSettings
     public static bool SpectrumViewDbLabels { get; set; } = false;
     /// <summary>Peak marker on spectrum (click places marker 1 + freq/level readout).</summary>
     public static bool SpectrumPeakMarker { get; set; } = false;
+    /// <summary>S/W BASELINE AUTO: noise floor kept at one height on every band. Starts off.</summary>
+    public static bool SpectrumBaselineAuto { get; set; } = false;
+    /// <summary>AUTO height 0-100, all bands. -1 = never used: the first AUTO takes the height on the screen.</summary>
+    public static int SpectrumBaselineAutoHeight { get; set; } = -1;
 
     // Waterfall (live = active radio model bank: Proficio/HF or Geminus/LF)
     /// <summary>0–100; 50 = neutral sensitivity. Higher = hotter waterfall.</summary>
@@ -897,6 +901,8 @@ public static class SpectrumWaterfallSettings
                     if (line.Contains("SPECTRUM_VIEW_GRID")) SpectrumViewGrid = ParseIniBool(line, SpectrumViewGrid);
                     if (LineMatchesKey(line, "SPECTRUM_VIEW_DB_LABELS")) SpectrumViewDbLabels = ParseIniBool(line, SpectrumViewDbLabels);
                     if (LineMatchesKey(line, "SPECTRUM_PEAK_MARKER")) SpectrumPeakMarker = ParseIniBool(line, SpectrumPeakMarker);
+                    if (LineMatchesKey(line, "SPECTRUM_BASELINE_AUTO")) SpectrumBaselineAuto = ParseIniBool(line, SpectrumBaselineAuto);
+                    if (LineMatchesKey(line, "SPECTRUM_BASELINE_AUTO_HEIGHT")) SpectrumBaselineAutoHeight = ParseIniInt(line, SpectrumBaselineAutoHeight);
 
                     // Live waterfall (legacy single keys) — also seed banks if bank keys missing
                     if (LineMatchesKey(line, "WATERFALL_GAIN"))
@@ -1297,6 +1303,8 @@ public static class SpectrumWaterfallSettings
         SpectrumColorSettings.SetViewGrid(SpectrumViewGrid);
         SpectrumColorSettings.SetViewDbLabels(SpectrumViewDbLabels);
         SpectrumColorSettings.SetPeakMarker(SpectrumPeakMarker);
+        if (SpectrumBaselineAutoHeight >= 0)
+            SpectrumColorSettings.SetBaselineAuto(SpectrumBaselineAuto, SpectrumBaselineAutoHeight);
         WaterfallTimeMarker = SpectrumColorSettings.WaterfallTimeMarker;
     }
 
@@ -1349,6 +1357,8 @@ public static class SpectrumWaterfallSettings
         UpdateOrAdd(lines, "SPECTRUM_VIEW_GRID", SpectrumViewGrid ? "1" : "0");
         UpdateOrAdd(lines, "SPECTRUM_VIEW_DB_LABELS", SpectrumViewDbLabels ? "1" : "0");
         UpdateOrAdd(lines, "SPECTRUM_PEAK_MARKER", SpectrumPeakMarker ? "1" : "0");
+        UpdateOrAdd(lines, "SPECTRUM_BASELINE_AUTO", SpectrumBaselineAuto ? "1" : "0");
+        UpdateOrAdd(lines, "SPECTRUM_BASELINE_AUTO_HEIGHT", SpectrumBaselineAutoHeight.ToString());
 
         // Live (active bank mirror) + dual HF/LF banks
         UpdateOrAdd(lines, "WATERFALL_GAIN", WaterfallGain.ToString());
