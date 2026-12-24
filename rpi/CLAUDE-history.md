@@ -2770,6 +2770,8 @@ Reading / investigating is fine.
   own message (message_update). Windows servers, PSoC, pill 3.31, keyer and the Pi mscc 1.0.129 debs reused;
   the Pi servers still not tested on a Pi. Black Pill 3.32 via stage.ps1 again: restored 3.31. Installer Defender clean
   (defs 12-22). R12-21-0 deleted (tag kept).
+- **R12-24-0 (2026-12-24, Ron "cut release"):** WPF 12.24.0 only, = the build tested (271ad6f5): right-click a
+  FreeDV Reporter station opens its QRZ.com page (Reporter/QrzLink.cs). Everything else reused from R12-23-3.
 - **R12-23-3 (2026-12-23, Ron "commit push cut-release"):** WPF 12.23.3 only, = the build tested on the radio. S/W
   BASELINE AUTO (Controls/SpectrumNoiseFloor.cs: 30th percentile of each frame, slow 4 s, jump > 4 dB after
   0.4 s, held in transmit + 1 s; one height for all bands, per-band BASELINE kept). Everything else reused from

@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-23-3** · 2026-12-23
+**Release R12-24-0** · 2026-12-24
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-23-3-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R12-24-0-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.129_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.129+zero1_arm64.deb` instead of `mscc_1.0.129_arm64.deb` |
 | Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.129_armhf.deb` (Zero 2 W: `mscc_1.0.129+zero1_armhf.deb`) |
@@ -20,12 +20,12 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.23.3 | — | — |
+| MSCC client | WPF 12.24.0 | — | — |
 | ms-sdr (server) | 3.246 | 3.242 | 3.215 |
 | recv (receive server) | 3.165 | 3.164 | 3.157 |
 | trans (transmit server) | 3.186 | 3.176 | 3.163 |
 
-WPF 12.23.3: BASELINE AUTO (noise floor at one height on every band, off until ticked). Still in it: FreeDV Reporter messages, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), CW controls at start, NR level and CW bandwidth kept, RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
+WPF 12.24.0: right-click a station in FreeDV Reporter to open its QRZ.com page. Still in it: BASELINE AUTO (off until ticked), FreeDV Reporter messages, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), CW controls at start, NR level and CW bandwidth kept, RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
 
 Servers: a client that leaves or is lost no longer leaves the radio in transmit; only the connected client can operate the radio over the network; the radio is found again after a USB fault; CW filter centred at 700 / 800 Hz; clean FM on frequency. Windows tested on a radio; **the Pi servers are not yet tested on a Pi.** **Needs the R12-20-1 radio firmware.** Pi MSCC Init 1.0.19: keyer type Automatic / MKII built-in / External.
 

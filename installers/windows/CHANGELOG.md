@@ -2,6 +2,20 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-24-0 — 2026-12-24  (WPF 12.24.0; everything else unchanged from R12-23-3: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
+
+Client only. No firmware update needed if you have R12-20-1's.
+
+### New
+- **FreeDV Reporter: right-click a station to open its QRZ.com page** in your web browser. The radio does not tune. For a portable call such as W4MMP/P or VE3/W4MMP the home callsign's page opens. QRZ shows all of the station's details only when you are logged in there. Double-click still tunes, now with the left button only.
+
+### Tested
+- Windows: the QRZ page opens from the station list.
+
+### Outstanding issues
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-23-3 — 2026-12-23  (WPF 12.23.3; everything else unchanged from R12-23-2: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
 
 Client only. No firmware update needed if you have R12-20-1's.
