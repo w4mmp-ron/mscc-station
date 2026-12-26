@@ -164,7 +164,7 @@ int Amplifier_Set_Power_Level(uint8_t command, char *buf) {
                     line_number++, i_opcode_data);
             G_amp_calibration_stack[record].power_level = i_opcode_data;
             SDRcore_trans_send_param(CMD_SET_POTENTIA_CALIBRATION, i_opcode_data);
-            Radio_cal_store_qro(record, i_opcode_data);   /* 2026-11-19: pill 3.24+ only */
+            Radio_cal_store_qro(record, i_opcode_data);   /* 2026-11-19: Radio_has_qro_store() only */
             break;
 
         case CMD_SET_AMPLIFIER_POWER:

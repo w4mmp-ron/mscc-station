@@ -2789,3 +2789,8 @@ Reading / investigating is fine.
   (SpectrumDisplayControl.xaml.cs, BasicSpectrumRenderer.Render: time markers skipped without room, under 60 px only the
   background). First-install Phones volume 30 (was 100) in the Windows payload and both Pi template folders. Pi mscc 1.0.131
   arm64 + armhf + Zero both: only control + user_controls.ini differ. Clean install of R12-26-0 passed on Ron's PC the same day.
+- **R12-26-2 (2026-12-26, Ron "cut release"):** AMP CAL (QRO) stored in the Legacy radio: firmware 1.249 / 6.249, value in
+  spare byte 14 of the band's EEPROM row + valid bit 8 in byte 3 (row version still 2); vendor request 0xC8 type 8 (value) and
+  9 (valid mask, read only). ms-sdr Windows 3.247 / Pi 3.243: Radio_has_qro_store() = pill 3.24+ or Legacy minor 249+; the
+  radio's value wins, a file value is copied into a radio that has none. WPF 12.26.2: tips only. Pi mscc 1.0.132 arm64 + armhf
+  + Zero both. Tested on Windows + Proficio Legacy; not on a Pi, not on an Ultimus. MKII / Geminus firmware don't have it yet.

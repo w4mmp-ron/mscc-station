@@ -266,7 +266,7 @@ working copy of the control file (Architecture armhf, the 32-bit wording, 32-bit
 headers); `packaging/DEBIAN/control` stays as the 64-bit one.
 
 **When a server changes, rebuild its 32-bit copy too.** The 32-bit files are built on
-squireoaks (Pi 4, 32-bit Bookworm) in `~/mscc-32b`:
+mscc-zero2 (Pi Zero 2 W, 32-bit Trixie) in `~/mscc-32b`, since 2026-12-04:
 
 ```bash
 cd ~/mscc-32b
@@ -283,7 +283,7 @@ PortAudio only needs rebuilding if its source changes: it is built with
 `./configure --prefix=/usr/local --with-alsa --with-pulseaudio --without-jack`, then
 `make install DESTDIR=$HOME/mscc-32b/pa-stage`.
 
-Build packages on squireoaks: `libusb-1.0-0-dev libasound2-dev libpulse-dev libhidapi-dev`.
+Build packages on mscc-zero2: `libusb-1.0-0-dev libasound2-dev libpulse-dev libhidapi-dev`.
 
 The Trixie PortAudio was built on mscc-zero2 (Pi Zero 2 W, 32-bit Trixie) in `~/pa-trixie`
 with the same source and options.

@@ -274,6 +274,9 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 } else if (l_cal_type == CAL_TYPE_VALID) {
                     USBFS_currentTD.pData = (void *)&E_cal.valid[0][0];
                     USBFS_currentTD.count = 6;
+                } else if (l_cal_type == CAL_TYPE_QRO_VALID) {      // 1.249
+                    USBFS_currentTD.pData = (void *)&E_cal_qro_valid[0];
+                    USBFS_currentTD.count = 2;
                 } else if (l_cal_band < CAL_BANDS) {
                     if (l_cal_type == CAL_TYPE_RX_IQ) {
                         USBFS_currentTD.pData = (void *)&E_cal.rx_iq[l_cal_band][0];
@@ -283,6 +286,9 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                         USBFS_currentTD.count = 4;
                     } else if (l_cal_type == CAL_TYPE_POWER) {
                         USBFS_currentTD.pData = (void *)&E_cal.power[l_cal_band][0];
+                        USBFS_currentTD.count = 2;
+                    } else if (l_cal_type == CAL_TYPE_QRO) {        // 1.249
+                        USBFS_currentTD.pData = (void *)&E_cal_qro[l_cal_band][0];
                         USBFS_currentTD.count = 2;
                     }
                 }
@@ -468,10 +474,17 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 } else if (l_cal_type == CAL_TYPE_POWER && l_cal_len == 2) {
                     USBFS_currentTD.pData = (void *)&E_cal.power[l_cal_band][0];
                     USBFS_currentTD.count = 2;
+                } else if (l_cal_type == CAL_TYPE_QRO && l_cal_len == 2) {      // 1.249
+                    USBFS_currentTD.pData = (void *)&E_cal_qro[l_cal_band][0];
+                    USBFS_currentTD.count = 2;
                 }
                 if (USBFS_currentTD.count != 0) {
                     // valid mask = uint16 little endian: band 0-7 in byte 0, 8-11 in byte 1
-                    E_cal.valid[l_cal_type - CAL_TYPE_RX_IQ][l_cal_band >> 3] |= (uint8)(1u << (l_cal_band & 7u));
+                    if (l_cal_type == CAL_TYPE_QRO) {
+                        E_cal_qro_valid[l_cal_band >> 3] |= (uint8)(1u << (l_cal_band & 7u));
+                    } else {
+                        E_cal.valid[l_cal_type - CAL_TYPE_RX_IQ][l_cal_band >> 3] |= (uint8)(1u << (l_cal_band & 7u));
+                    }
                     E_cal_dirty[l_cal_band] = 1;
                     E_cal_quiet = CAL_QUIET_SET;
                     requestHandled = USBFS_InitControlWrite();

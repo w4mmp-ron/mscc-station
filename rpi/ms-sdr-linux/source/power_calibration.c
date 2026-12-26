@@ -272,13 +272,18 @@ extern int Init_amplifier_calibration();
 #define RADIO_CAL_TYPE_QRO        8
 #define RADIO_CAL_TYPE_QRO_VALID  9
 #define PILL_QRO_CAL_MINOR_MIN    24
+#define LEGACY_QRO_CAL_MINOR_MIN  249   /* 2026-12-26: PSoC Proficio Legacy (major 1) / Ultimus Legacy (6) */
 #define QRO_CAL_MIN              -99
 #define QRO_CAL_MAX               100
 static volatile int radio_qro_pending[12];
 static volatile int radio_qro_value[12];
 
 int Radio_has_qro_store(void) {
-    return G_firmware_type == FIRMWARE_TYPE_STM32 && G_minor_version >= PILL_QRO_CAL_MINOR_MIN;
+    if (G_firmware_type == FIRMWARE_TYPE_STM32)
+        return G_minor_version >= PILL_QRO_CAL_MINOR_MIN;
+    if (G_firmware_type == FIRMWARE_TYPE_PSOC && (G_major_version == 1 || G_major_version == 6))
+        return G_minor_version >= LEGACY_QRO_CAL_MINOR_MIN;
+    return 0;
 }
 
 /* record = amplifier record (0 = 160 m ... 9 = 10 m, 10 = 630 m, 11 = 2200 m) */
@@ -323,10 +328,10 @@ void Radio_cal_load_qro(void) {
 
     print_time(0);
     if (!Radio_has_qro_store()) {
-        fprintf(G_fp_logfile, "[%d] Radio_cal_load_qro . Radio is not a Black Pill 3.%d+ (%s, minor %d): amplifier_cal.ini only\n",
-                line_number++, PILL_QRO_CAL_MINOR_MIN,
+        fprintf(G_fp_logfile, "[%d] Radio_cal_load_qro . Radio firmware does not store the amplifier calibration (%s, %d.%d): amplifier_cal.ini only\n",
+                line_number++,
                 G_firmware_type == FIRMWARE_TYPE_STM32 ? "pill" : (G_firmware_type == FIRMWARE_TYPE_PSOC ? "PSoC" : "unknown"),
-                G_minor_version);
+                G_major_version, G_minor_version);
         return;
     }
     status = usbControlMsgIN(RADIO_CMD_CALIBRATION, RADIO_CAL_TYPE_QRO_VALID << 8, 0, (char *) masks, 2);
@@ -547,7 +552,7 @@ void Radio_cal_startup_load(const char *who) {
         Factory_seed_reload_servers();
         Radio_cal_load_power();
         Radio_cal_load_iq();
-        Radio_cal_load_qro();       /* 2026-11-19: pill 3.24+ only */
+        Radio_cal_load_qro();       /* 2026-11-19: Radio_has_qro_store() only */
         radio_cal_startup_done = 1;
     }
     pthread_mutex_unlock(&radio_cal_startup_lock);
@@ -581,7 +586,7 @@ void Radio_cal_save_tick(void) {
             Radio_cal_send_iq(1, record);
             sent++;
         }
-        if (radio_qro_pending[record]) {    /* 2026-11-19: pill 3.24+ only (queued only then) */
+        if (radio_qro_pending[record]) {    /* 2026-11-19: Radio_has_qro_store() only (queued only then) */
             radio_qro_pending[record] = 0;
             Radio_cal_send_qro(record, radio_qro_value[record]);
             sent++;

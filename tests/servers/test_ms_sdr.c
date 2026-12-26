@@ -468,6 +468,38 @@ static void broken_mscc_ini(void)
     CHECK(len_of(G_Client_Host_Name) < 80, "an over-long MSCC_IP does not overrun (length %zu)", len_of(G_Client_Host_Name));
 }
 
+/* ---- amplifier calibration kept in the radio (Black Pill 3.24+, Proficio / Ultimus Legacy .249+) ---- */
+extern volatile int fake_qro, fake_qro_mask, fake_qro_value[12], fake_qro_asked;
+extern int Radio_has_qro_store(void), Amplifier_cal_value(int), Init_amplifier_calibration();
+extern void Radio_cal_load_qro(void), Radio_cal_store_qro(int, int);
+static int accepts(int type, int major, int minor)
+{ G_firmware_type = type; G_major_version = major; G_minor_version = minor; return Radio_has_qro_store(); }
+static void amplifier_in_radio(void)
+{
+    int type = G_firmware_type, major = G_major_version, minor = G_minor_version, i;
+    CHECK(accepts(FIRMWARE_TYPE_PSOC, 1, 249) && accepts(FIRMWARE_TYPE_PSOC, 6, 249), "Legacy 1.249 and 6.249 store it");
+    CHECK(!accepts(FIRMWARE_TYPE_PSOC, 1, 248) && !accepts(FIRMWARE_TYPE_PSOC, 6, 246), "older Legacy firmware does not");
+    CHECK(!accepts(FIRMWARE_TYPE_PSOC, 4, 254) && !accepts(FIRMWARE_TYPE_PSOC, 3, 253) && !accepts(FIRMWARE_TYPE_PSOC, 8, 253) &&
+          !accepts(FIRMWARE_TYPE_PSOC, 7, 254) && !accepts(FIRMWARE_TYPE_PSOC, 2, 163) && !accepts(FIRMWARE_TYPE_PSOC, 5, 161),
+          "MKII and Geminus PSoC do not");
+    CHECK(accepts(FIRMWARE_TYPE_STM32, 3, 24) && accepts(FIRMWARE_TYPE_STM32, 1, 31) && !accepts(FIRMWARE_TYPE_STM32, 3, 23),
+          "Black Pill as before: from 24");
+    put_file("amplifier_cal.ini", "RECORD=4,BAND=4,POWER_LEVEL=-22;\nRECORD=5,BAND=5,POWER_LEVEL=-37;\nRECORD=6,BAND=6,POWER_LEVEL=-99;\n");
+    fake_qro_asked = 0; accepts(FIRMWARE_TYPE_PSOC, 1, 248); Init_amplifier_calibration();
+    Radio_cal_load_qro();
+    CHECK(fake_qro_asked == 0 && Amplifier_cal_value(4) == -22, "1.248: radio not asked, file used");
+    fake_qro = 1; fake_qro_mask = 1 << 5; fake_qro_value[5] = -40;         /* radio band 5 = record 4 = 30 m */
+    accepts(FIRMWARE_TYPE_PSOC, 1, 249); Radio_cal_load_qro();
+    CHECK(Amplifier_cal_value(4) == -40, "1.249: the radio's 30 m value wins (%d)", Amplifier_cal_value(4));
+    G_Radio_Cal_Save_Pending = 1; Radio_cal_save_tick();
+    CHECK(fake_qro_value[4] == -37 && (fake_qro_mask & 1 << 4), "20 m from the file is copied into the radio (%d)", fake_qro_value[4]);
+    CHECK(!(fake_qro_mask & 1 << 3), "17 m, not calibrated, is not copied");
+    for (i = 0; i < 12; i++) Radio_cal_store_qro(i, -99);
+    G_Radio_Cal_Save_Pending = 1; Radio_cal_save_tick();
+    CHECK(fake_qro_mask == 0xfff && fake_qro_value[5] == -99 && fake_qro_value[11] == -99, "reset: -99 on all bands in the radio");
+    fake_qro = 0; G_firmware_type = type; G_major_version = major; G_minor_version = minor;
+}
+
 int main(int argc, char **argv)
 {
     char home[] = "/tmp/mscc-test-home-XXXXXX", cmd[400];
@@ -501,6 +533,7 @@ int main(int argc, char **argv)
     if (GROUP("tune: TUN off (H5)")) tune_off(c);
     if (GROUP("limit: transmit time limit")) tx_limit(c);
     if (GROUP("calibration: client lost (H4)")) lost_in_calibration(c);
+    if (GROUP("calibration: amplifier values in the radio")) amplifier_in_radio();
     if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
     if (GROUP("access: who may operate (H1)")) who_may_operate(c);
     if (GROUP("radio: USB fails (H3)")) radio_lost(c);   /* last: ends with the radio gone */

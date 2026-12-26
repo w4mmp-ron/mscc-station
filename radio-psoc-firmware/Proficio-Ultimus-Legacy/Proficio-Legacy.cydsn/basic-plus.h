@@ -45,7 +45,8 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 1
 #endif
-#define FIRMWARE_VERSION_MINOR 246   // 1.246 / Ultimus 6.246 (2026-12-19, AF5Z): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
+#define FIRMWARE_VERSION_MINOR 249   // 1.249 / Ultimus 6.249 (2026-12-26): amplifier (QRO) calibration per band in the radio, CMD_CALIBRATION types 8 / 9 as Black Pill 3.24 (calibration.c, usbvend01.c). 247 / 248 = cw-carrier test versions, not in here
+//was: FIRMWARE_VERSION_MINOR 246   // 1.246 / Ultimus 6.246 (2026-12-19, AF5Z): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
 //was: FIRMWARE_VERSION_MINOR 245   // 1.245 / Ultimus 6.245 (2026-12-18, AF5Z): = 1.244 without the stored CW carrier change (separate project, Ron)
 //was: FIRMWARE_VERSION_MINOR 244   // 1.244 / Ultimus 6.244 (2026-12-18, AF5Z): receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split)
 //was: FIRMWARE_VERSION_MINOR 243   // 1.243 / Ultimus 6.243 (2026-12-18, AF5Z): DAC mute write checked + retried (pcm3060.c, cw.c)
@@ -171,6 +172,8 @@ extern volatile uint8_t E_keyer_mem_q_count;
 #define CAL_TYPE_POWER  3u
 #define CAL_TYPE_SAVE   4u
 #define CAL_TYPE_VALID  5u
+#define CAL_TYPE_QRO        8u  /* 1.249: amplifier calibration, int16 little endian, -99 (not calibrated) .. 100 */
+#define CAL_TYPE_QRO_VALID  9u  /* 1.249: its valid mask, uint16 little endian, read only (type 5 stays 6 bytes) */
 #define CAL_SAVE_IDLE    0u  /* no row written since boot */
 #define CAL_SAVE_BUSY    1u  /* row being written */
 #define CAL_SAVE_OK      2u
@@ -189,6 +192,8 @@ typedef struct {            /* RAM only since 3.238 (EEPROM = one row per band, 
     uint8 crc[2];           /* CRC-16 of everything before it, little endian */
 } cal_record_t;
 extern cal_record_t E_cal;
+extern uint8 E_cal_qro[CAL_BANDS][2];          /* 1.249 */
+extern uint8 E_cal_qro_valid[2];               /* 1.249 */
 extern uint8 E_cal_status[2];
 extern volatile uint8 E_cal_dirty[CAL_BANDS];  /* ISR: band set, its row to write */
 extern volatile uint8 E_cal_quiet;             /* ISR: passes to wait before writing */

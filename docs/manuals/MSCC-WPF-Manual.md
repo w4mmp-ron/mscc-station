@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.25.2. Draft, 2026-12-25.
+Client version 12.26.2. Draft, 2026-12-26.
 
 <div style="page-break-after: always"></div>
 
@@ -117,7 +117,7 @@ A slider from 1× to 4×. It magnifies the spectrum and waterfall around your fr
 
 ### Save settings
 
-Keeps a copy of this radio's calibration files on the host computer. AMP CAL needs it, and so do radios that can't store calibration themselves. Current firmware keeps QRP CAL, TX IQ and RX IQ in the radio.
+Keeps a copy of this radio's calibration files on the host computer, for radios that can't store calibration themselves. Current firmware keeps QRP CAL, TX IQ and RX IQ in the radio. Some radios keep AMP CAL too (see **AMP CAL**).
 
 ---
 
@@ -307,7 +307,7 @@ AGC speed: how quickly the receiver gets its gain back after a strong signal. Ea
 - FST: set by the AGC FAST RELEASE slider, 50 to 2,000 ms
 
 **AMP**  
-On: power follows the AMP CAL table, to drive an external amplifier. Multus amplifiers need about 75% drive; full 5 W overdrives them. Off: normal QRP, up to 5 W. Red while on. QRP CAL and TX IQ are grayed while AMP is on, and AMP CAL while it is off.
+On: power follows the AMP CAL table, to drive an external amplifier. Multus amplifiers need about 75% drive; full 5 W overdrives them. Off: normal QRP, up to 5 W, with no limit for an amplifier. Keep AMP on whenever the amplifier is in line. Red while on. QRP CAL and TX IQ are grayed while AMP is on, and AMP CAL while it is off.
 
 **CMP**  
 Speech compressor on and off. Grayed on the Digital audio path.
@@ -747,17 +747,22 @@ Writes the factory values into the radio and the files on every band, after a wa
 
 *The AMP CAL tab*
 
-AMP CAL sets the drive the radio uses when AMP is on, so your amplifier reaches its rated output without being overdriven. A band needs QRP CAL (green lamp on QRP CAL) first; otherwise MSCC shows "QRP / TRANSCEIVER HAS NOT BEEN CALIBRATED FOR THIS BAND". AMP CAL is kept on the PC, not in the radio.
+AMP CAL sets the drive the radio uses when AMP is on, so your amplifier reaches its rated output without being overdriven. A band needs QRP CAL (green lamp on QRP CAL) first; otherwise MSCC shows "QRP / TRANSCEIVER HAS NOT BEEN CALIBRATED FOR THIS BAND".
+
+**Where it is kept:** in the radio with Proficio Legacy firmware 1.249, Ultimus Legacy 6.249 or Black Pill 3.24, or later. The value then goes with the radio to any PC or Raspberry Pi, and the radio's value is used instead of the one on the computer. With other firmware it is kept only on the computer that runs the servers: do AMP CAL again if you move the radio to another one.
+
+A band that isn't calibrated gives almost no power with AMP on. That protects the amplifier.
 
 **Steps**
 
 1. Put the amplifier in line, with a dummy load and wattmeter on its output. Turn AMP on.
-2. Open AMP CAL, pick a band and click CALIBRATE.
-3. Move POWER until the amplifier just reaches its rated output. Not more.
+2. Open AMP CAL, pick a band and click CALIBRATE. This transmits.
+3. Move POWER up slowly until the amplifier just reaches its rated output. Not more.
 4. Click CALIBRATE again and accept.
-5. Repeat for each band you use with the amplifier, then press Save settings on the left rail.
+5. Wait 10 seconds, so the radio can store the value. Then do the next band.
+6. When all bands are done, press Save settings on the left rail.
 
-If you move the radio to another PC, redo AMP CAL there.
+With a different amplifier, do AMP CAL again.
 
 **CALIBRATION STATUS**  
 One lamp per band: green = calibrated, white = not yet.
@@ -766,7 +771,7 @@ One lamp per band: green = calibrated, white = not yet.
 Picks the band to calibrate.
 
 **POWER** (-99 to 0)  
-Amplifier drive. 0 is the full QRP CAL drive; lower numbers drive less. It works only while CALIBRATE is on. The box beside it shows the number, and STEP shows the setting the radio uses.
+Amplifier drive. 0 is the full QRP CAL drive; lower numbers drive less, and -99 means not calibrated. It works only while CALIBRATE is on. The box beside it shows the number, and STEP shows the setting the radio uses.
 
 **TX**  
 Sends a tune carrier through the amplifier path, to check the output without changing anything.
@@ -775,7 +780,7 @@ Sends a tune carrier through the amplifier path, to check the output without cha
 Starts calibration. Click again to accept it.
 
 **RESET ALL**  
-Clears the amplifier calibration on every band, after a warning. Until you redo AMP CAL, those bands get the full QRP drive.
+Clears the amplifier calibration on every band, after a warning. Until you redo AMP CAL, those bands count as not calibrated and give almost no power with AMP on.
 
 ### FREQ CAL (frequency calibration)
 

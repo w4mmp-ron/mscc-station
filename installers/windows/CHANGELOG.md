@@ -2,6 +2,33 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-26-2 — 2026-12-26  (WPF 12.26.2; Windows ms-sdr 3.247, recv 3.165 and trans 3.186 unchanged; Pi mscc 1.0.132 with ms-sdr 3.243, recv 3.164 and trans 3.176 unchanged; Proficio Legacy 1.249, Ultimus Legacy 6.249; other PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### New
+- **Proficio Legacy and Ultimus Legacy: the amplifier calibration (AMP CAL) is stored in the radio**, like QRP CAL. It goes with the radio to another computer. This needs radio firmware 1.249 (Ultimus 6.249) **and** this release's servers.
+- **You don't have to calibrate again.** The first time MSCC starts with the new firmware, the values on your computer are copied into the radio. After that the radio's values are used.
+
+### Fixed
+- **Manual, AMP CAL:** it now says where the values are kept, and that a band that isn't calibrated gives almost no power with AMP on. It used to say RESET ALL gives full drive; that was wrong.
+- **Tips** on Save settings and on the AMP CAL RESET ALL button say the same.
+
+### Radio firmware
+- **Proficio Legacy and Ultimus Legacy:** update to 1.249 / 6.249 if you use an amplifier. Without the update MSCC works as before, and AMP CAL stays on the computer.
+- **Other radios:** no update needed if you have R12-20-1's.
+
+### Tested
+- Windows with a Proficio Legacy 1.249: the values stayed in the radio with its power off, the radio's value was used instead of a different one on the computer, 30 m gave full power with AMP on, and all 10 bands kept their values after MSCC was stopped and started.
+- Raspberry Pi 5 with the previous package (1.0.131): receive and TUN work.
+- All automated client and server tests pass, and every file in the new packages was checked against the last release.
+- **Not yet tested:** the new server on a Pi, Ultimus Legacy 6.249, AMP CAL RESET ALL on a radio, a first install on a Pi, a keyer update over WinUSB, and remote audio with the radio on another computer on .NET 9.
+
+### Outstanding issues
+- **New to this list:** after TUN the receive filter stays at 100-5500 Hz while MSCC shows your own filter.
+- **New to this list:** after connecting, MSCC can show Phones while the sound goes to Digital.
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-26-1 — 2026-12-26  (WPF 12.26.1; Windows ms-sdr 3.246, recv 3.165, trans 3.186 unchanged; Pi mscc 1.0.131 with the same servers ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 No radio firmware update needed if you have R12-20-1's.

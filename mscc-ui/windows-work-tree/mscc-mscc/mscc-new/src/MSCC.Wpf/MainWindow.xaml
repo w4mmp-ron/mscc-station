@@ -542,7 +542,7 @@
             Click="SaveSettings_Click"
             FontSize="9" FontWeight="Bold"
             Style="{StaticResource MsccGoldButtonStyle}"
-            ToolTip="Park the calibration files on the host for this radio type. Needed for AMP CAL, and for radios without calibration storage. QRP CAL, TX IQ and RX IQ are stored in the radio on current firmware."/>
+            ToolTip="Park the calibration files on the host for this radio type. Needed for radios without calibration storage. QRP CAL, TX IQ and RX IQ are stored in the radio on current firmware, AMP CAL on some radios."/>
             </StackPanel>
             <!-- Temps moved to SETTINGS (Proficio for legacy XO; PA reserved for future amp face). -->
             </Grid>
@@ -1955,7 +1955,7 @@
                                                     Command="{Binding HardResetAmpCalCommand}"
                                                     Style="{StaticResource MsccGoldButtonStyle}"
                                                     FontSize="12" FontWeight="Bold" Foreground="Black"
-                                                    ToolTip="Clear the amplifier calibration on every band (not calibrated). Stored on the host only."/>
+                                                    ToolTip="Clear the amplifier calibration on every band (not calibrated), on the server computer and in a radio that stores it."/>
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>

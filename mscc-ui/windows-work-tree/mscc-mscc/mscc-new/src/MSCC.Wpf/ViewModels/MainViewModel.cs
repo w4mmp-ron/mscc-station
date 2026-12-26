@@ -3993,7 +3993,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         "THIS RESETS THE QRP POWER CALIBRATION TO FACTORY VALUES ON EVERY BAND.",
         "CALIBRATED TO FACTORY VALUES");
 
-    /// <summary>AMP CAL tab → RESET ALL: amplifier cal cleared (-99) on all bands, host only (0x2F).</summary>
+    /// <summary>AMP CAL tab → RESET ALL: amplifier cal cleared (-99) on all bands, files + a radio that stores it (0x2F).</summary>
     [RelayCommand]
     private void HardResetAmpCal() => HardCalReset(MSCC.Core.Protocol.Opcodes.CAL_RESET_AMP,
         "THIS CLEARS THE AMPLIFIER CALIBRATION ON EVERY BAND (NOT CALIBRATED).",
