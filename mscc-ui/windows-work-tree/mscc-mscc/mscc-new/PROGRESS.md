@@ -30,7 +30,7 @@ Newest entries at the **top**.
 | **Startup race** | Keep-alive / double-start flakiness: longer settle (2 s), cold-start keep-alive grace (20 s), orphan wait/adopt, longer STOP wait for ms-sdr. *Monitor if intermittent returns.* |
 | **QRP CAL rename** | Tab **TRANS CAL** → **QRP CAL**. |
 | **QRP CAL + AMP CAL LF** | Bands **2200** and **630** on both tabs (functional). Opcode band #s **2200** / **630**. Status keys: `GEMINUS_B2200` / `GEMINUS_B630` (QRP) and `AMP_B2200` / `AMP_B630` (AMP). Cal table freqs (original): 135.750 / 475.000 kHz. AMP still requires matching QRP lamp green. |
-| **GEN (Geminus)** | When Geminus selected, GEN button rotates **198 / 660 / 880 kHz** (freq-cal carriers). Proficio GEN still WWV/CHU/RWM/USER. |
+| **GEN (Geminus)** | When Geminus selected, GEN button rotates **198 / 660 / 880 kHz** (freq-cal carriers). Proficio GEN still WWV/RWM/USER. |
 
 ### Verified by Nate (in-session)
 - Proficio + Geminus operate as expected for band select / gray-out.

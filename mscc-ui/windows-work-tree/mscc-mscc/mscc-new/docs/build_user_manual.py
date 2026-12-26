@@ -389,7 +389,7 @@ def main() -> None:
         doc,
         "Cycles Proficio ↔ Geminus (UI band enablement and waterfall banks). Match the model to your hardware:",
     )
-    bullet(doc, "Proficio — HF bands; GEN rotates standard HF time/frequency beacons (WWV / CHU / RWM / USER style).")
+    bullet(doc, "Proficio — HF bands; GEN rotates standard HF time/frequency beacons (WWV / RWM / USER style).")
     bullet(
         doc,
         "Geminus — enables 2200 m / 630 m; GEN uses LF carriers useful for frequency calibration.",
@@ -534,7 +534,7 @@ def main() -> None:
 
     # 11
     doc.add_heading("11. Frequency calibration (FREQ CAL)", level=1)
-    p(doc, "Use FREQ CAL with a known standard (WWV, CHU, or LF carriers on the Geminus GEN list). Typical controls:")
+    p(doc, "Use FREQ CAL with a known standard (WWV, RWM, or LF carriers on the Geminus GEN list). Typical controls:")
     add_table(
         doc,
         ["Button", "Purpose"],

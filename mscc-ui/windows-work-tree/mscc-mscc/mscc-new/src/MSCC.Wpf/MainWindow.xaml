@@ -915,7 +915,7 @@
                     <Button Content="12" Width="40" Margin="1" Click="BandButton_Click" Tag="24900000" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="12m. Returns to your last frequency, mode and filters on this band."/>
                     <Button Content="10" Width="40" Margin="1" Click="BandButton_Click" Tag="28000000" Style="{StaticResource MsccGoldButtonStyle}" ToolTip="10m. Returns to your last frequency, mode and filters on this band."/>
                     <Button x:Name="GenBandButton" Content="USER" Width="48" Margin="1" Click="GenBandButton_Click" Tag="10000000" Style="{StaticResource MsccGoldButtonStyle}"
-                            ToolTip="GEN: Proficio = WWV/CHU/RWM/USER; Geminus = 198 / 660 / 880 kHz (freq cal). Click again to rotate."/>
+                            ToolTip="GEN: Proficio = WWV/RWM/USER; Geminus = 198 / 660 / 880 kHz (freq cal). Click again to rotate."/>
                 </StackPanel>
             </StackPanel>
         </Border>

@@ -10,6 +10,8 @@
 - Extracted 2026-11-27 by Build Commander: commented-out rows dropped; MHz converted to whole Hz
   (`round(MHz × 1e6)`); rows sorted by low_hz; only rows with high_hz ≤ 54 MHz kept
   (431 of 659 rows). Names unchanged.
+- 2026-12-25: the three CHU rows removed (off the air since 2026-06-22); the row below each now
+  covers that frequency.
 - Columns: `low_hz,high_hz,name,tx`. `low_hz == high_hz` is a spot frequency (95 rows).
   `tx` is PowerSDR's TX-allowed flag (1/0); MSCC does not use it yet.
 - License note: frequency ranges and band names are facts, but this table is a compilation taken

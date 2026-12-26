@@ -5932,7 +5932,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             if (mode != RadioMode.CW)
+            {
                 ActiveMode = "CW";
+                // Take CW's own filter, loaded just now. The one held outside CW may be stale, and
+                // LeaveFreqCalTab saves this value as the CW filter (12.25).
+                _freqCalSavedFilter = CwFilterIndex;
+            }
             CwFilterIndex = 2;
             CwPitchIndex = 1;
         }
@@ -6569,6 +6574,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ActiveMode));
         NotifyMainOperatePower();
         MonitorTextBoxText($" DIG-U overlay restore ({reason})");
+        LoadSavedFiltersAtConnect(RadioMode.DigU);
     }
 
     /// <summary>
@@ -6596,6 +6602,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(ActiveMode));
             NotifyMainOperatePower();
             MonitorTextBoxText(" ModeReported USB: applied after freq known");
+            LoadSavedFiltersAtConnect(RadioMode.USB);
         }
         else
             _deferUsbModeReport = false;
@@ -6632,6 +6639,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SpectrumWaterfallSettings.SaveModeFilterProfile(
             FormatModeDisplay(mode), LowCutIndex, HighCutIndex, CwFilterIndex);
         SpectrumWaterfallSettings.Save();
+    }
+
+    /// <summary>
+    /// Load the start-up mode's saved filters, once per connect, however that mode arrived: reported
+    /// directly, USB held back until the frequency is known, or the DIG-U overlay (12.25, AF5Z: the
+    /// last two skipped it, so USB and DIG-U started with the constructor's 75 Hz / 4.0 kHz).
+    /// </summary>
+    private void LoadSavedFiltersAtConnect(RadioMode mode)
+    {
+        if (_modeProfileAppliedThisSession || mode is RadioMode.TUNE or RadioMode.None) return;
+        _modeProfileAppliedThisSession = true;
+        RunOnUi(() => ApplyModeFilterProfile(mode));
     }
 
     private void ApplyModeFilterProfile(RadioMode mode)
@@ -8297,7 +8316,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         // HF beacons / general + Geminus LF frequency-cal carriers (GEN button)
         if (freq == 5_000_000 || freq == 10_000_000 || freq == 15_000_000 || freq == 20_000_000 ||
-            freq == 3_330_000 || freq == 7_850_000 || freq == 9_996_000 ||
+            freq == 4_996_000 || freq == 9_996_000 || freq == 14_996_000 ||
             freq == 198_000 || freq == 660_000 || freq == 880_000)
             return "gen";
 
@@ -8549,6 +8568,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _suppressModeProfileSwap = prevProfile;
         }
 
+        // The band's filters are now this mode's filters. The setters above save them only when an
+        // index changed, so a restart could load an older set (12.25). Nothing stored for the band
+        // (first visit): the cuts still belong to the previous mode, keep this mode's own.
+        if (l >= 0 || h >= 0 || c >= 0)
+            SaveModeFilterProfile(RadioState.ActiveVfo.Mode);
+
         // Profile swap was suppressed so last-used cuts win; still apply DIG-U audio D.
         if (ParseMode(useM) == RadioMode.DigU)
             ApplyDigUAudioPolicy(RadioMode.USB, RadioMode.DigU);
@@ -8608,8 +8633,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!_cutsPushedThisSession && SendsCutIndexes(RadioState.ActiveVfo.Mode))
             {
                 _cutsPushedThisSession = true;
-                _ = PushCutIndexesToRadioAsync();
-                MonitorTextBoxText($" Filter cuts pushed at connect: Lo={LowCutIndex} Hi={HighCutIndex}");
+                RunOnUi(() =>   // queued behind LoadSavedFiltersAtConnect, so the saved cuts go out
+                {
+                    _ = PushCutIndexesToRadioAsync();
+                    MonitorTextBoxText($" Filter cuts pushed at connect: Lo={LowCutIndex} Hi={HighCutIndex}");
+                });
             }
             if (!_ritPushedThisSession)
             {
@@ -8620,10 +8648,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // 12.18 (AF5Z, Ron): the client is the CW pitch authority at start-up.
                 _cwPitchPushedThisSession = true;
-                int p = Math.Clamp(CwPitchIndex, 0, 3);
-                _ = _radioService.SetCwFilterAsync(CwFilterIndex);
-                _ = _radioService.SetCwPitchAsync(p);
-                MonitorTextBoxText($" CW Pitch pushed at connect: {CwPitchOptions[p]} (index {p})");
+                RunOnUi(() =>   // behind LoadSavedFiltersAtConnect, as above
+                {
+                    int p = Math.Clamp(CwPitchIndex, 0, 3);
+                    _ = _radioService.SetCwFilterAsync(CwFilterIndex);
+                    _ = _radioService.SetCwPitchAsync(p);
+                    MonitorTextBoxText($" CW Pitch pushed at connect: {CwPitchOptions[p]} (index {p})");
+                });
             }
             FrequencyReportedForConnectSafety?.Invoke();
         };
@@ -8657,11 +8688,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // 12.20 (Ron: CW bandwidth not sticky): the start-up mode never loaded its saved
             // filter profile (CW bandwidth, Lo/Hi cuts), so the constructor defaults (CW 200 Hz)
             // were used and pushed. Load + push it once per session on the first mode report.
-            if (!_modeProfileAppliedThisSession && parsed is not (RadioMode.TUNE or RadioMode.None))
-            {
-                _modeProfileAppliedThisSession = true;
-                RunOnUi(() => ApplyModeFilterProfile(parsed));
-            }
+            LoadSavedFiltersAtConnect(parsed);
             // Do not SaveLastUsedForCurrentBand on server report.
         };
 

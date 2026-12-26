@@ -2772,6 +2772,9 @@ Reading / investigating is fine.
   (defs 12-22). R12-21-0 deleted (tag kept).
 - **R12-24-0 (2026-12-24, Ron "cut release"):** WPF 12.24.0 only, = the build tested (271ad6f5): right-click a
   FreeDV Reporter station opens its QRZ.com page (Reporter/QrzLink.cs). Everything else reused from R12-23-3.
+- **R12-25-2 (2026-12-25, Ron "cut release"):** WPF 12.25.2 only, = the build tested: saved filters loaded at
+  every start (LoadSavedFiltersAtConnect), peak marker anchored (Controls/PeakMarkerTracker.cs), CHU -> RWM,
+  manual texts. Everything else reused from R12-24-0.
 - **R12-23-3 (2026-12-23, Ron "commit push cut-release"):** WPF 12.23.3 only, = the build tested on the radio. S/W
   BASELINE AUTO (Controls/SpectrumNoiseFloor.cs: 30th percentile of each frame, slow 4 s, jump > 4 dB after
   0.4 s, held in transmit + 1 s; one height for all bands, per-band BASELINE kept). Everything else reused from

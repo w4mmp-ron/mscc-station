@@ -9,7 +9,7 @@ The installer is **not in git**. Download it from the **Releases** page:
 releases stay there for roll-back).
 
 Run the newest **`mscc-net9-R*-install.exe`** (built with Actual Installer) — currently
-**`mscc-net9-R12-24-0-install.exe`** (title bar 12.24.0). Typical deploy folder: **`C:\mscc-net9`**.
+**`mscc-net9-R12-25-2-install.exe`** (title bar 12.25.2). Typical deploy folder: **`C:\mscc-net9`**.
 
 **Before you install: .NET Desktop Runtime 9.** The client needs Microsoft's **.NET Desktop
 Runtime 9** (not the plain ".NET Runtime", which cannot run it, and not the SDK). From

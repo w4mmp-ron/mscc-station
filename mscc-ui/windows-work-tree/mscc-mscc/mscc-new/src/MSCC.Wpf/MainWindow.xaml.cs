@@ -374,7 +374,7 @@ public partial class MainWindow : Window
             ViewModel.MonitorTextBoxText(
                 nowGeminus
                     ? $" Radio model: Geminus ({how}) — LF waterfall bank; HF grayed; 2200/630 on"
-                    : $" Radio model: Proficio ({how}) — HF waterfall bank; LF grayed; GEN=WWV/CHU/RWM/USER");
+                    : $" Radio model: Proficio ({how}) — HF waterfall bank; LF grayed; GEN=WWV/RWM/USER");
         }
     }
 
@@ -687,7 +687,7 @@ public partial class MainWindow : Window
 
         string useM = !string.IsNullOrEmpty(m) ? m : MainViewModel.DefaultModeForFrequency(useFreq);
 
-        // Fixed presets (WWV/CHU/RWM or LF cal) do not overwrite USER last-used
+        // Fixed presets (WWV/RWM or LF cal) do not overwrite USER last-used
         ViewModel.SuppressLastUsedSave = (opt.Label != "USER");
         ViewModel.TuneToFrequency(useFreq);
         ViewModel.ActiveMode = useM;
@@ -1748,16 +1748,16 @@ public partial class MainWindow : Window
     private DateTime _freqCalManualPpmLastSendUtc = DateTime.MinValue;
     private DispatcherTimer? _freqCalManualPpmTimer;
 
-    // GEN band rotation — Proficio: WWV/CHU/RWM/USER; Geminus: LF frequency-cal carriers
+    // GEN band rotation — Proficio: WWV/RWM/USER; Geminus: LF frequency-cal carriers
     private readonly (string Label, long Freq)[] _genOptionsProficio = new[]
     {
         ("WWV1", 5_000_000L),
         ("WWV2", 10_000_000L),
         ("WWV3", 15_000_000L),
         ("WWV4", 20_000_000L),
-        ("CHU1", 3_330_000L),
-        ("CHU2", 7_850_000L),
-        ("RWM", 9_996_000L),
+        ("RWM1", 4_996_000L),
+        ("RWM2", 9_996_000L),
+        ("RWM3", 14_996_000L),
         ("USER", 10_000_000L),
     };
 

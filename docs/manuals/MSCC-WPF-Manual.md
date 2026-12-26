@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.24.0. Draft, 2026-12-24.
+Client version 12.25.2. Draft, 2026-12-25.
 
 <div style="page-break-after: always"></div>
 
@@ -35,13 +35,17 @@ Both rails stay on screen whatever tab is open.
 
 **Right-click.** These controls do something different with a right-click. Each one is described in its own section below.
 
-- VFO B: XFC (listen on the transmit frequency while split is on).
+- VFO B: XFC, Transmit Frequency Check (listen on the transmit frequency while split is on).
 - SPLIT: the Quick split menu.
 - Band buttons: the band stack menu.
 - TUN: switches between TUN and AUTO TUN.
 - Spectrum and waterfall: the peak marker.
 
+**Sliders.** Point at a slider and turn the mouse wheel to move it one small step at a time; you don't need to click it first. This is the easy way to set an exact value: the RIT slider, for example, moves 10 Hz per step. You can also drag the slider.
+
 **Tooltips.** Rest the mouse on any control to see a short description.
+
+**RADE.** You will see this name on several controls. RADE (Radio Autoencoder) is a digital voice mode for HF from the FreeDV project. You talk and listen as on SSB, but your voice goes out as a digital signal, and the other station needs RADE too. If you don't use digital voice, you can ignore the RADE controls. See RADE voice in Part 7.
 
 ---
 
@@ -169,7 +173,7 @@ Each VFO is a lit display with:
 
 Each VFO remembers its own band, frequency, mode and filters.
 
-**VFO B right-click: XFC.** With SPLIT on, right-click VFO B to listen on VFO B, the transmit frequency. VFO B gets an amber frame and shows XFC, and the wheel tunes VFO B. Use it to find a clear spot or to hear who the DX station is working. Right-click VFO B again to go back to listening on VFO A. Without SPLIT on, the right-click does nothing (the log says "turn SPLIT on first").
+**VFO B right-click: XFC.** XFC stands for Transmit Frequency Check, the name Icom uses. With SPLIT on, right-click VFO B to listen on VFO B, the transmit frequency. VFO B gets an amber frame and shows XFC, and the wheel tunes VFO B. Use it to find a clear spot or to hear who the DX station is working. Right-click VFO B again to go back to listening on VFO A. Without SPLIT on, the right-click does nothing (the log says "turn SPLIT on first").
 
 **TX mark on VFO B.** While SPLIT is on, VFO B shows TX: you transmit on VFO B.
 
@@ -243,10 +247,10 @@ If AUTO TUN is set (see TUN), changing band starts a 10-second tune.
 **USER**  
 General coverage and time stations. Each click steps to the next station:
 
-- Proficio and Ultimus: WWV 5, 10, 15 and 20 MHz; CHU 3.330 and 7.850 MHz; RWM 9.996 MHz; then USER, your own frequency, which MSCC remembers.
+- Proficio and Ultimus: WWV 5, 10, 15 and 20 MHz; RWM (Moscow) 4.996, 9.996 and 14.996 MHz; then USER, your own frequency, which MSCC remembers.
 - Geminus: 198, 660 and 880 kHz broadcast carriers.
 
-These are good references for FREQ CAL. The button shows the station you're on.
+These are good references for FREQ CAL. RWM sends a plain carrier for the first minutes after each hour and half hour; use it for FREQ CAL then. The button shows the station you're on.
 
 ---
 
@@ -271,7 +275,7 @@ A line follows the mouse and shows the frequency under it and its offset from yo
 Tunes to that spot. With AUTO SNAP on (S/W window) the frequency rounds to 1 kHz, 500 Hz or 100 Hz (not in CW). In CW it allows for your CW pitch, so the clicked signal lands on your tone.
 
 **Right-click: peak marker**  
-Marks the strongest signal near the click and shows its frequency and level at the top left. It doesn't change your frequency. Turn it on with PEAK MARKER in the S/W window.
+Marks the signal under the pointer and shows its frequency and level at the top left. The marker stays on that signal, also when it stops sending. Zoom in to pick between signals close together. Right-click another signal to move the marker, or right-click the marker to remove it. It doesn't change your frequency. Turn it on with PEAK MARKER in the S/W window.
 
 **Mouse wheel**  
 Tunes the active VFO by STEP, when the pointer isn't on a button or slider.
@@ -296,7 +300,11 @@ A steady carrier at Tune power for tuning an antenna tuner or amplifier. Red whi
 Switches the button between TUN and AUTO TUN. With AUTO TUN, every band change (band button, band stack or CAT) on the MAIN tab, inside an amateur band, tunes for 10 seconds by itself. The button counts down ("AUTO 7"). Click TUN or PTT to stop it early.
 
 **SLO / MED / FST**  
-AGC speed. Each click steps slow → medium → fast.
+AGC speed: how quickly the receiver gets its gain back after a strong signal. Each click steps slow → medium → fast.
+
+- SLO: 2,000 ms
+- MED: 1,000 ms
+- FST: set by the AGC FAST RELEASE slider, 50 to 2,000 ms
 
 **AMP**  
 On: power follows the AMP CAL table, to drive an external amplifier. Multus amplifiers need about 75% drive; full 5 W overdrives them. Off: normal QRP, up to 5 W. Red while on. QRP CAL and TX IQ are grayed while AMP is on, and AMP CAL while it is off.
@@ -316,7 +324,7 @@ Drive power for what you're doing. The label follows the mode: TUNE POWER, CW PO
 How much the compressor works. Phones path only; grayed on Digital. With CMP on, expect more ALC (see ALC meter).
 
 **AGC FAST RELEASE** (50-2000 ms)  
-How quickly the AGC recovers after a strong signal, when AGC is FAST.
+How quickly the AGC recovers after a strong signal, when AGC is FST. It has no effect in SLO (2,000 ms) or MED (1,000 ms).
 
 ### MODE
 
@@ -390,7 +398,7 @@ Receive offset on VFO A only; you still transmit on the VFO frequency. Lit = on.
 Sets the offset to 0. RIT stays on or off as it was.
 
 **Offset slider** (-500 to +500 Hz)  
-Sets the receive offset.
+Sets the receive offset. Point at the slider and turn the mouse wheel to move it 10 Hz per step.
 
 ### LOG
 
@@ -413,10 +421,13 @@ Check this if you use your own external keyer, or have a Legacy radio, which has
 
 MSCC sets this box from the radio's firmware. The servers (ms-sdr 3.238 Windows, 3.234 Pi) read the firmware at start: a Legacy radio (Proficio, Geminus or Ultimus Legacy) always gets the external keyer; on a new install an MKII radio gets its built-in keyer once (`KEYER_AUTO=1` in `mscc.ini`), with no restart. The client then ticks or unticks this box to match. After that your own choice is kept, so an MKII owner with an external keyer can tick it. On a Pi, MSCC Init sets the keyer type (Automatic, MKII built-in keyer or External keyer).
 
-**Stored CW carrier**  
-Off unless you check it. The radio then makes the CW carrier itself from a short piece the servers load into it, so the PC doesn't have to stream the carrier while you send CW. Other modes don't change. The change takes effect when the servers restart: MSCC asks you to Disconnect and Connect if you are connected.
+**Key jack on a Legacy radio**  
+A Legacy radio transmits in CW when either contact of the key jack, tip or ring, is connected to ground.
 
-The box is grayed out if the radio's firmware is too old for it, or if the servers run on another machine. For servers on a Pi, set `CW_CARRIER=1;` in the Pi's `mscc.ini` instead.
+- Push the plug all the way in. A plug that is only partly in can short the ring to ground and hold the radio in transmit.
+- Plug in or unplug the key with the radio off, or out of CW mode.
+- Use a stereo (3-conductor) plug. Wire your key or keyer to the tip and the sleeve, and leave the ring unconnected. A mono plug grounds the ring, so the radio is keyed all the time.
+- If the receiver goes quiet as soon as you select CW, or CW doesn't transmit as it should, check the plug and the cable first.
 
 **KEYER MODE**
 
@@ -772,7 +783,7 @@ Clears the amplifier calibration on every band, after a warning. Until you redo 
 
 *The FREQ CAL tab, idle. The tab switched the radio to CW and zoomed the spectrum*
 
-FREQ CAL corrects the radio's frequency against a carrier of known frequency: a time station at S7 or better, such as WWV or CHU on HF, or 198, 660 or 880 kHz on a Geminus. Use the USER band button to get there.
+FREQ CAL corrects the radio's frequency against a carrier of known frequency: a time station at S7 or better, such as WWV or RWM on HF, or 198, 660 or 880 kHz on a Geminus. Use the USER band button to get there.
 
 Opening FREQ CAL switches the radio to CW with a 600 Hz pitch and the 200 Hz filter, which the measurement needs. When you leave the tab, your mode, filter and pitch come back. If the mode shows anything but CW, press CW before AUTO or CHECK.
 
@@ -1001,7 +1012,7 @@ Horizontal dB lines on the spectrum.
 dB numbers down the left side.
 
 **PEAK MARKER**  
-Right-click the spectrum to mark the nearest peak and show its frequency and level. Left-click still tunes.
+Right-click a signal on the spectrum to mark it and show its frequency and level. Right-click the marker to remove it. Left-click still tunes.
 
 **TIME DISPLAY**  
 Local and UTC time above the spectrum.

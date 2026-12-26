@@ -209,7 +209,7 @@
                                       Margin="16,0,0,0" VerticalAlignment="Center"
                                       Checked="OnPeakMarkerCheckedChanged"
                                       Unchecked="OnPeakMarkerCheckedChanged"
-                                      ToolTip="When on: right-click spectrum to place marker 1 on nearest peak (freq + level). Left-click still click-to-tune. Client-only."/>
+                                      ToolTip="When on: right-click a signal to mark it and read its frequency and level. Right-click the marker to remove it. Left-click still tunes."/>
                             <CheckBox x:Name="TimeDisplayCheckBox"
                                       Content="TIME DISPLAY"
                                       FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiWellTextBrush}"

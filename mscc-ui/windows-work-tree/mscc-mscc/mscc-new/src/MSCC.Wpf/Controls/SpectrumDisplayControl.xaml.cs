@@ -33,7 +33,7 @@ public partial class SpectrumDisplayControl : UserControl
 
     private double? _cursorFraction;  // 0.0 (left) to 1.0 (right) — resize-safe
 
-    /// <summary>Peak marker RF (Hz) when PEAK MARKER is on and user has clicked. Null = not placed.</summary>
+    /// <summary>RF (Hz) of the signal the user right-clicked (PEAK MARKER on). Only a click changes it. Null = not placed.</summary>
     private long? _peakMarkerFreqHz;
 
     // Spectrum fill colors managed via SpectrumColorSettings.SetFill (called from S/W window)
@@ -128,15 +128,6 @@ public partial class SpectrumDisplayControl : UserControl
         int full = u.SpanHz > 0 ? u.SpanHz : SpectrumUpdate.DefaultPanadapterSpanHz;
         double z = Math.Clamp(ZoomFactor, 1.0, 4.0);
         return Math.Max(1, (int)Math.Round(full / z));
-    }
-
-    /// <summary>Screen X fraction 0..1 → data array fraction 0..1 (centered viewport).</summary>
-    private static double ScreenToDataFraction(double screenFrac, double zoom)
-    {
-        double z = Math.Max(1.0, zoom);
-        double viewStart = 0.5 * (1.0 - 1.0 / z);
-        double viewWidth = 1.0 / z;
-        return viewStart + Math.Clamp(screenFrac, 0.0, 1.0) * viewWidth;
     }
 
     private static void OnSpectrumUpdateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -250,8 +241,10 @@ public partial class SpectrumDisplayControl : UserControl
         // === Peak marker (S/W PEAK MARKER) — after spectrum so it sits on top ===
         if (SpectrumColorSettings.PeakMarker && _peakMarkerFreqHz is long markerFreq)
         {
-            DrawPeakMarker(pixelBuffer, width, height, update, markerFreq, out float markerDb, out long displayFreq);
-            UpdatePeakMarkerReadout(displayFreq, markerDb);
+            if (DrawPeakMarker(pixelBuffer, width, height, update, markerFreq, out float markerDb, out long displayFreq))
+                UpdatePeakMarkerReadout(displayFreq, markerDb);
+            else
+                HidePeakMarkerReadout();   // tuned away: the marker comes back when its signal does
         }
         else
         {
@@ -343,7 +336,8 @@ public partial class SpectrumDisplayControl : UserControl
     }
 
     /// <summary>
-    /// Right-click: place peak marker (when PEAK MARKER is on). Does not change tune.
+    /// Right-click: place the peak marker on the signal under the pointer (when PEAK MARKER is on);
+    /// on the marker itself: remove it. Does not change tune.
     /// </summary>
     private void OnMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -352,54 +346,41 @@ public partial class SpectrumDisplayControl : UserControl
         if (_lastUpdate.Data is not { Length: > 1 } data) return;
 
         double x = e.GetPosition(this).X;
-        double fraction = Math.Clamp(x / ActualWidth, 0.0, 1.0);
+        double hzPerPixel = VisibleSpanHz(_lastUpdate) / ActualWidth;
+        // True frequency offset from the dial, as drawn (the data sits one CW pitch higher).
+        double offsetHz = (Math.Clamp(x / ActualWidth, 0.0, 1.0) - 0.5) * VisibleSpanHz(_lastUpdate);
         int fullSpan = _lastUpdate.SpanHz > 0
             ? _lastUpdate.SpanHz
             : SpectrumUpdate.DefaultPanadapterSpanHz;
         int cwOffsetHz = _lastUpdate.CwPitchHz;
-
-        // Peak search in the zoomed data window under the click. The drawing shows data bin
-        // (screen bin + cwOffsetBins), so search there (was: the pitch below the click).
-        double dataFrac = ScreenToDataFraction(fraction, ZoomFactor) + (double)cwOffsetHz / fullSpan;
-        int peakBin = FindLocalPeakBin(data, dataFrac);
-        double peakDataFrac = (double)peakBin / data.Length;
-        long peakFreq = _lastUpdate.CenterFrequencyHz
-            + (long)((peakDataFrac - 0.5) * fullSpan)
-            - cwOffsetHz;
-        if (peakFreq < 0) peakFreq = 0;
-        _peakMarkerFreqHz = peakFreq;
-
         e.Handled = true; // avoid context menu / other right-click handling
+
+        if (_peakMarkerFreqHz is long anchor)
+        {
+            double anchorOffset = anchor - _lastUpdate.CenterFrequencyHz;
+            if (PeakMarkerTracker.FindPeak(data, fullSpan, anchorOffset + cwOffsetHz,
+                    PeakMarkerTracker.TrackHz, out double shownOffset) >= 0 &&
+                Math.Abs(shownOffset - cwOffsetHz - offsetHz) <= PeakMarkerTracker.RemovePixels * hzPerPixel)
+            {
+                _peakMarkerFreqHz = null;
+                RedrawDisplayOnly();
+                return;
+            }
+        }
+
+        if (PeakMarkerTracker.FindPeak(data, fullSpan, offsetHz + cwOffsetHz,
+                PeakMarkerTracker.ClickPixels * hzPerPixel, out double peakOffset) < 0)
+            return;
+        _peakMarkerFreqHz = Math.Max(0,
+            _lastUpdate.CenterFrequencyHz + (long)Math.Round(peakOffset - cwOffsetHz));
         RedrawDisplayOnly(); // show marker immediately
     }
 
-    /// <summary>Find bin with maximum level near the click X (local peak search).</summary>
-    private static int FindLocalPeakBin(float[] data, double fraction)
-    {
-        int n = data.Length;
-        int center = BasicSpectrumRenderer.FracToBin(fraction, n);
-        center = Math.Clamp(center, 0, n - 1);
-        // ± ~2.5% of span (≈ ±1.8 kHz on 72 kHz) or at least ±8 bins
-        int halfWin = Math.Max(8, n / 40);
-        int lo = Math.Max(0, center - halfWin);
-        int hi = Math.Min(n - 1, center + halfWin);
-        int best = center;
-        float bestDb = data[center];
-        for (int i = lo; i <= hi; i++)
-        {
-            if (data[i] > bestDb)
-            {
-                bestDb = data[i];
-                best = i;
-            }
-        }
-        return best;
-    }
-
     /// <summary>
-    /// Draw marker "1" + diamond on peak near stored RF; refine Y from current spectrum data.
+    /// Draw marker "1" + diamond on the peak near the clicked signal. The clicked frequency itself
+    /// never moves. False when that signal is outside the received span.
     /// </summary>
-    private void DrawPeakMarker(
+    private bool DrawPeakMarker(
         byte[] buffer, int width, int height, SpectrumUpdate update, long markerFreqHz,
         out float markerDb, out long displayFreqHz)
     {
@@ -407,24 +388,16 @@ public partial class SpectrumDisplayControl : UserControl
         displayFreqHz = markerFreqHz;
 
         float[] data = update.Data;
-        if (data.Length < 2 || width < 2) return;
+        if (data.Length < 2 || width < 2) return false;
 
         int fullSpan = update.SpanHz > 0 ? update.SpanHz : SpectrumUpdate.DefaultPanadapterSpanHz;
         int visSpan = VisibleSpanHz(update);
         int cwOffsetHz = update.CwPitchHz;
-        // Data fraction from absolute RF (full span), then screen X from visible span
-        double dataFrac = 0.5 + (double)(markerFreqHz + cwOffsetHz - update.CenterFrequencyHz) / fullSpan;
-        dataFrac = Math.Clamp(dataFrac, 0.0, 1.0);
-
-        // Re-peak near that bin each frame so the marker sits on the tip as the trace updates
-        int peakBin = FindLocalPeakBin(data, dataFrac);
-        double peakDataFrac = (double)peakBin / data.Length;
-        displayFreqHz = update.CenterFrequencyHz
-            + (long)((peakDataFrac - 0.5) * fullSpan)
-            - cwOffsetHz;
-        if (displayFreqHz < 0) displayFreqHz = 0;
-        // Track refined RF so marker follows if LO drifts slightly
-        _peakMarkerFreqHz = displayFreqHz;
+        int peakBin = PeakMarkerTracker.FindPeak(data, fullSpan,
+            (double)(markerFreqHz + cwOffsetHz - update.CenterFrequencyHz),
+            PeakMarkerTracker.TrackHz, out double peakOffset);
+        if (peakBin < 0) return false;
+        displayFreqHz = Math.Max(0, update.CenterFrequencyHz + (long)Math.Round(peakOffset - cwOffsetHz));
 
         markerDb = SpectrumColorSettings.ToDisplayDb(data[peakBin]);
 
@@ -451,7 +424,7 @@ public partial class SpectrumDisplayControl : UserControl
         long offsetHz = displayFreqHz - update.CenterFrequencyHz;   // screen shows true frequency (no CW pitch)
         double screenFrac = 0.5 + (double)offsetHz / visSpan;
         if (screenFrac < 0.0 || screenFrac > 1.0)
-            return; // peak outside zoomed view
+            return true; // outside the zoomed view: readout only
         int x = (int)Math.Floor(screenFrac * width);
         x = Math.Clamp(x, 2, width - 3);
         int stride = width * 4;
@@ -461,6 +434,7 @@ public partial class SpectrumDisplayControl : UserControl
         DrawMarkerDiamond(buffer, stride, width, spectrumPlotBottom, x, y, mb, mg, mr);
         int digitY = Math.Max(0, y - 14);
         DrawMarkerDigit1(buffer, stride, width, spectrumPlotBottom, x - 3, digitY, mb, mg, mr);
+        return true;
     }
 
     private static void DrawMarkerDiamond(

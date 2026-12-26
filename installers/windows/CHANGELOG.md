@@ -2,6 +2,26 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-25-2 — 2026-12-25  (WPF 12.25.2; everything else unchanged from R12-24-0: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
+
+Client only. No firmware update needed if you have R12-20-1's.
+
+### Fixed
+- **Filters are kept when MSCC restarts.** The saved Lo, Hi and CW filters were not always loaded: starting in USB or DIG-U could use the defaults, and after a band change an older setting could come back in any mode. Opening FREQ CAL from another mode no longer changes the saved CW filter.
+- **The peak marker stays on the signal you right-click**, also when that signal stops sending. It used to wander from signal to signal. Right-click another signal to move it, or right-click the marker to remove it. Zoom in to pick between signals close together.
+
+### Changed
+- **USER button and band plan: CHU is replaced by RWM.** CHU (Canada) went off the air in June 2026. The button now steps through WWV on 5, 10, 15 and 20 MHz, RWM (Moscow) on 4.996, 9.996 and 14.996 MHz, then your own frequency.
+- **WPF manual:** RADE and XFC explained, AGC release times, the mouse wheel on sliders, and the key jack on Legacy radios.
+
+### Tested
+- Windows, with a radio: filters over a restart in USB, DIG-U and CW, also after a band change; the peak marker; the three RWM frequencies.
+- FREQ CAL and the saved CW filter: tested with a simulated radio only.
+
+### Outstanding issues
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-24-0 — 2026-12-24  (WPF 12.24.0; everything else unchanged from R12-23-3: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
 
 Client only. No firmware update needed if you have R12-20-1's.
