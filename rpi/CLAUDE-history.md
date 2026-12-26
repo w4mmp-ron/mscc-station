@@ -2785,3 +2785,7 @@ Reading / investigating is fine.
   keyer-flash with libusb-1.0 (WinUSB), MsccRemotePhones rollForward to .NET 9, stage.ps1 ships Black Pill `$bpVersion`
   (3.31) only. Pi mscc 1.0.130 arm64 + armhf + Zero both: 11 template files out of init-files (a first install now gets
   the factory calibration), servers as 1.0.129. Not tested: clean Windows PC, first install on a Pi, keyer update on WinUSB.
+- **R12-26-1 (2026-12-26, Ron "cut release"):** WPF 12.26.1 = the build tested: crash with a very low window fixed
+  (SpectrumDisplayControl.xaml.cs, BasicSpectrumRenderer.Render: time markers skipped without room, under 60 px only the
+  background). First-install Phones volume 30 (was 100) in the Windows payload and both Pi template folders. Pi mscc 1.0.131
+  arm64 + armhf + Zero both: only control + user_controls.ini differ. Clean install of R12-26-0 passed on Ron's PC the same day.

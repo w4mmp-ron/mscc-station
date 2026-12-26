@@ -2,6 +2,27 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-26-1 — 2026-12-26  (WPF 12.26.1; Windows ms-sdr 3.246, recv 3.165, trans 3.186 unchanged; Pi mscc 1.0.131 with the same servers ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+No radio firmware update needed if you have R12-20-1's.
+
+### Fixed
+- **Windows: MSCC no longer crashes when its window is made very low.** It happened when the waterfall's time lines had no room, or when the spectrum was almost gone. The time lines are now left out when they don't fit, and a spectrum that is too low shows only its background until you make the window taller.
+
+### Changed
+- **First install, Windows and Raspberry Pi: the Phones volume starts at 30 instead of 100**, which could be loud. If you already use MSCC, your own volume is kept.
+- **Windows install guide:** after installing .NET, click Retry; there is no need to start the setup again.
+
+### Tested
+- Windows: the fixed client ran on a radio with the window dragged as low as it goes. All automated client and server tests pass, and every file in the new packages was checked against the last release.
+- Windows, first install (with R12-26-0): on a PC with MSCC, its settings, the .NET 9 Desktop Runtime and the 32-bit Visual C++ packages removed, setup, receive, TUN and the RADE window work, and the PSoC USB updater opens.
+- **Not yet tested:** a first install on a Pi, a keyer update over WinUSB, and remote audio with the radio on another computer on .NET 9.
+
+### Outstanding issues
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-26-0 — 2026-12-26  (WPF 12.26.0, same code as 12.25.2; Windows ms-sdr 3.246, recv 3.165, trans 3.186 unchanged; Pi mscc 1.0.130 with the same servers ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 The installers were cleaned up. The client and the servers work as in R12-25-2. No radio firmware update needed if you have R12-20-1's.

@@ -612,6 +612,8 @@ internal sealed class BasicSpectrumRenderer : ISpectrumRenderer
 
         float[] data = update.Data;
         if (data.Length == 0 || width == 0 || height == 0) return;
+        // The spectrum is drawn at least 60 px high (Math.Max below); a shorter panel shows only the background.
+        if (height < 60) return;
 
         // S/W GRID MAX/MIN are the dBm window (PowerSDR-style). Defaults −20…−125.
         // BASELINE fine-tunes floor only — never pixel-shifts (that left blank above −20).
@@ -883,7 +885,12 @@ internal sealed class BasicSpectrumRenderer : ISpectrumRenderer
             }
 
             // Time markers: white horizontal lines + UTC mm:ss (scroll with history)
-            if (waterfallTimeMarkers != null && waterfallTimeMarkers.Count > 0)
+            // Skipped when the panel is too short for a label (window made very low): the Clamp
+            // calls below throw when their max is under wfStartY.
+            const int timeLabelScale = 2;
+            const int labelH = 5 * timeLabelScale;
+            bool roomForMarkers = height - freqMargin - labelH >= wfStartY;
+            if (roomForMarkers && waterfallTimeMarkers != null && waterfallTimeMarkers.Count > 0)
             {
                 int markCount = Math.Min(numLines, waterfallTimeMarkers.Count);
                 for (int li = 0; li < markCount; li++)
@@ -906,7 +913,6 @@ internal sealed class BasicSpectrumRenderer : ISpectrumRenderer
                     y = Math.Clamp(y, wfStartY, height - freqMargin - 1);
 
                     // White line starts after the time label (~mm:ss at scale 2 ≈ 25% under prior size-3)
-                    const int timeLabelScale = 2;
                     int x0 = 4 + 5 * (3 * timeLabelScale + 2) + 8; // 5 glyphs × cell width + pad
                     for (int x = x0; x < width; x++)
                     {
@@ -923,7 +929,6 @@ internal sealed class BasicSpectrumRenderer : ISpectrumRenderer
                     if (waterfallTimeLabels != null && li < waterfallTimeLabels.Count &&
                         !string.IsNullOrEmpty(waterfallTimeLabels[li]))
                         label = waterfallTimeLabels[li]!;
-                    int labelH = 5 * timeLabelScale;
                     int labelY = Math.Clamp(y - labelH / 2, wfStartY, height - freqMargin - labelH);
                     DrawTimeLabel(pixelBuffer, stride, width, height, 4, labelY, label, timeLabelScale);
                 }
