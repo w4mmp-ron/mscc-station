@@ -52,13 +52,15 @@ The installer puts everything under `C:\mscc-net9`:
 | What | Where |
 | --- | --- |
 | Firmware files, one folder per radio | **`C:\mscc-net9\PSoC Firmware\<Radio>\`** (`.cyacd` and `.hex`) |
-| USB updater | `C:\mscc-net9\utilities\bootloader.exe` (window **USB Bootloader Host**) |
+| USB updater | `C:\mscc-net9\PSoC Firmware\PSoC Programmer\bootloader.exe` (window **USB Bootloader Host**) |
 
 Close the MSCC client and the servers first.
 
 ### Update over USB
 
 No Zadig is needed: the updater uses a driver that comes with Windows. Don't run Zadig while the radio blinks LOADER.
+
+The updater needs Microsoft's **.NET Framework 3.5**, which Windows 10 and 11 don't turn on by default. It is separate from the .NET 9 runtime that MSCC uses. If Windows offers to install .NET Framework 3.5 when you start `bootloader.exe`, accept, wait for it to finish, then start `bootloader.exe` again. It needs the internet, and only once per PC.
 
 1. Put the radio in LOADER mode (see **Before you start**).
 2. Run `bootloader.exe`. Wait until **USB HID State** shows **Connected**. Leave Vendor ID `4b4`, Product ID `b71d` and the Security Key as they are.

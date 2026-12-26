@@ -8,10 +8,13 @@ setlocal
 pushd "%~dp0"
 set OUT=%~dp0..\windows\keyer-flash
 set WORK=%TEMP%\keyer-flash-build
+rem 2026-12-26: 64-bit libusb-1.0.dll packed in, for radios on Windows' own WinUSB driver (libusb0 = Zadig only)
+set USB1=%~dp0..\windows\stm32-flash\libusb-1.0.dll
+if not exist "%USB1%" (echo missing %USB1% & goto fail)
 set HID=--hidden-import usb.core --hidden-import usb.backend.libusb0 --hidden-import usb.backend.libusb1 --hidden-import subprocess
-python -m PyInstaller --noconfirm --clean --onefile --console --name keyer-flash --distpath "%OUT%" --workpath "%WORK%" --specpath "%WORK%" %HID% keyer-flash.py
+python -m PyInstaller --noconfirm --clean --onefile --console --name keyer-flash --distpath "%OUT%" --workpath "%WORK%" --specpath "%WORK%" %HID% --add-binary "%USB1%;." keyer-flash.py
 if errorlevel 1 goto fail
-python -m PyInstaller --noconfirm --clean --onefile --windowed --name keyer-flash-gui --distpath "%OUT%" --workpath "%WORK%" --specpath "%WORK%" --add-data "%~dp0keyer-flash.py;." %HID% keyer-flash-gui.py
+python -m PyInstaller --noconfirm --clean --onefile --windowed --name keyer-flash-gui --distpath "%OUT%" --workpath "%WORK%" --specpath "%WORK%" --add-data "%~dp0keyer-flash.py;." %HID% --add-binary "%USB1%;." keyer-flash-gui.py
 if errorlevel 1 goto fail
 echo Built %OUT%\keyer-flash.exe and keyer-flash-gui.exe
 popd

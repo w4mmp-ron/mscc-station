@@ -2,6 +2,34 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-26-0 — 2026-12-26  (WPF 12.26.0, same code as 12.25.2; Windows ms-sdr 3.246, recv 3.165, trans 3.186 unchanged; Pi mscc 1.0.130 with the same servers ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+The installers were cleaned up. The client and the servers work as in R12-25-2. No radio firmware update needed if you have R12-20-1's.
+
+### Fixed
+- **Windows, new PC: the servers no longer need Microsoft's Visual C++ setups.** The two files they need are now installed with them.
+- **Windows: Keyer Firmware Update finds a radio that uses Windows' own USB driver (WinUSB).** Before, it said "radio not found" with the Black Pill (since 3.17) and the `-WinUSB` PSoC firmware.
+- **Windows: remote audio (`MsccRemotePhones.exe`) runs on .NET 9.** Before, it also needed .NET 8, which the install guide didn't mention.
+- **Raspberry Pi, first install: the radio gets the factory calibration for its own model.** Before, a new Pi started with the IQ, power, frequency and amplifier values of one station.
+- **Windows: a generic amplifier calibration is no longer installed.** On a new PC every band now starts as not calibrated.
+
+### Changed
+- **Windows: the PSoC USB updater moved** to `C:\mscc-net9\PSoC Firmware\PSoC Programmer\bootloader.exe`. It needs Microsoft's .NET Framework 3.5, off by default on Windows 10 and 11; the guide now says so.
+- **Windows: files no longer needed are left out**, among them `mscc-init.exe` and `Initialize.bat`, which could erase your settings. The download is 58 MB instead of 104 MB. Installing over an older MSCC leaves the old copies in `C:\mscc-net9`; you can delete `utilities`, `mscc-init.exe` and `Initialize.bat` there.
+
+### If you installed an earlier release and never calibrated
+Your PC or Pi keeps the calibration values it was first installed with. **On Windows those give an amplifier full drive**, so calibrate it (AMP CAL tab) before you transmit with it. The reset buttons on the calibration tabs load the factory values, and set the amplifier to not calibrated; they also erase calibration you made yourself.
+
+### Tested
+- All automated client and server tests pass; every file in the new packages was checked against the last release.
+- Windows: the new keyer tool finds a radio on WinUSB; the remote audio window opens with only .NET 9.
+- **Not yet tested:** installing on a PC that never had MSCC, a first install on a Pi, a keyer update over WinUSB, and remote audio sound on .NET 9.
+
+### Outstanding issues
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-25-2 — 2026-12-25  (WPF 12.25.2; everything else unchanged from R12-24-0: Windows ms-sdr 3.246, recv 3.165, trans 3.186; Pi mscc 1.0.129 with ms-sdr 3.242, recv 3.164, trans 3.176; PSoC firmware, Black Pill 3.31 and keyer 20261216)
 
 Client only. No firmware update needed if you have R12-20-1's.

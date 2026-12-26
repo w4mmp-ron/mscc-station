@@ -1,6 +1,6 @@
 # stage.ps1 - refresh installer\windows\payload from the build outputs.
 # Run after building the client and the Windows servers, then build MSCC.aip
-# in Actual Installer. Fixed files (init-files, utilities, .bat/.vbs) live in
+# in Actual Installer. Fixed files (init-files, PSoC Firmware\PSoC Programmer, .bat/.vbs) live in
 # payload\ and are not touched here; factory, firmware (Black Pill, Keyer, PSoC)
 # and the build outputs are refreshed.
 
@@ -29,13 +29,22 @@ Copy-Set $rel @('ms-sdr-MKII.exe','mscc-recv.exe','Mscc-trans.exe',
                 'MsccRemotePhones.exe','MsccRemotePhones.dll',
                 'MsccRemotePhones.deps.json','MsccRemotePhones.runtimeconfig.json',
                 'portaudio_x86.dll','pthreadVC2.dll',
-                'libusb-1.0.dll')   # 2026-11-16: ms-sdr 3.214+ (WinUSB, pill 3.17+ without Zadig)
+                'libusb-1.0.dll',   # 2026-11-16: ms-sdr 3.214+ (WinUSB, pill 3.17+ without Zadig)
+                'msvcr100.dll',     # 2026-12-26: Visual C++ 2010 x86, needed by pthreadVC2.dll (all three servers)
+                'vcruntime140.dll') # 2026-12-26: Visual C++ 2015-2022 x86, needed by libusb-1.0.dll (ms-sdr)
+foreach ($n in 'msvcr100.dll','vcruntime140.dll') {   # without them the servers do not start on a clean PC
+    if (-not (Test-Path (Join-Path $payload $n))) { throw "missing in payload: $n" } }
 
 Write-Host "Client ($client)"
 if (Test-Path $client) {
     Get-ChildItem $client -Exclude *.pdb | ForEach-Object {
         Copy-Item $_.FullName $payload -Recurse -Force; Write-Host "  $($_.Name)" }
 } else { Write-Warning "missing: $client (dotnet build -c Release first)" }
+# 2026-12-26: the System.IO.Ports package adds Android / Linux / Mac files to every build. Keep only
+# runtimes\win: the client needs its System.IO.Ports.dll (the one in the main folder is a stand-in).
+$rt = Join-Path $payload 'runtimes'
+if (-not (Test-Path (Join-Path $rt 'win\lib\net9.0\System.IO.Ports.dll'))) { throw "missing in payload: runtimes\win System.IO.Ports.dll" }
+Get-ChildItem $rt | Where-Object { $_.Name -ne 'win' } | Remove-Item -Recurse -Force
 
 Write-Host "Remote ($remote)"
 if (Test-Path $remote) {
@@ -57,17 +66,14 @@ $rel25   = Join-Path $wtRoot 'psoc-replacement-stm32\proficio-stm32f411-25MHz\re
 Write-Host "Black Pill tools ($flash)"
 Copy-Item (Join-Path $flash '*') $bp -Force
 Write-Host "Black Pill 25 MHz ($rel25)"
-# Newest versioned images BlackPill-25MHz-<major>.<minor>-app.bin / -boot-app.bin (the -bN
-# rebuilds are never shipped); older firmware .bin files in the payload folder are removed.
-Get-ChildItem $bp -File -Filter '*.bin' | Remove-Item -Force
-$bpRx = '^BlackPill-25MHz-(\d+)\.(\d+)-app\.bin$'
-$bpApp = Get-ChildItem $rel25 -File -Filter 'BlackPill-25MHz-*-app.bin' |
-         Where-Object { $_.Name -match $bpRx } |
-         Sort-Object { [int]($_.Name -replace $bpRx,'$1') }, { [int]($_.Name -replace $bpRx,'$2') } |
-         Select-Object -Last 1
-if (-not $bpApp) { throw "no versioned Black Pill firmware (BlackPill-25MHz-<ver>-app.bin) in $rel25" }
-$bpBoot = $bpApp.Name -replace '-app\.bin$','-boot-app.bin'
-foreach ($n in $bpApp.Name, $bpBoot, 'bootload-PA8.bin') {
+# Only the approved version ships (Ron 2026-12-26): newer builds in release\ may be untested.
+# Change this line when a new version has been tested on a radio. The Pi package takes the same files.
+$bpVersion = '3.31'
+$bpFiles = "BlackPill-25MHz-$bpVersion-app.bin", "BlackPill-25MHz-$bpVersion-boot-app.bin", 'bootload-PA8.bin'
+foreach ($n in $bpFiles) {
+    if (-not (Test-Path (Join-Path $rel25 $n))) { throw "missing Black Pill file: $n in $rel25" } }
+Get-ChildItem $bp -File -Filter '*.bin' | Remove-Item -Force   # older firmware in the payload folder
+foreach ($n in $bpFiles) {
     Copy-Item (Join-Path $rel25 $n) $bp -Force; Write-Host "  $n" }
 
 # Keyer (PIC on the daughter board, 2026-11-12): update tool (keyer-flash.exe / -gui.exe, built

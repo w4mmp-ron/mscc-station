@@ -2779,3 +2779,9 @@ Reading / investigating is fine.
   BASELINE AUTO (Controls/SpectrumNoiseFloor.cs: 30th percentile of each frame, slow 4 s, jump > 4 dB after
   0.4 s, held in transmit + 1 s; one height for all bands, per-band BASELINE kept). Everything else reused from
   R12-23-2. Same commit, not in the release: Ron's meter firmware R4.4 (WiFi scan no longer leaves WiFi off / reboots).
+- **R12-26-0 (2026-12-26, Ron "cut-release"):** installer clean-up, no program code changed (WPF 12.26.0 = 12.25.2).
+  Windows payload: msvcr100 + vcruntime140 beside the servers instead of 4 VC++ setups, mscc-init.exe and Initialize.bat
+  out, generic calibration + unused init-files out, only runtimes\win, PSoC burner in PSoC Firmware\PSoC Programmer,
+  keyer-flash with libusb-1.0 (WinUSB), MsccRemotePhones rollForward to .NET 9, stage.ps1 ships Black Pill `$bpVersion`
+  (3.31) only. Pi mscc 1.0.130 arm64 + armhf + Zero both: 11 template files out of init-files (a first install now gets
+  the factory calibration), servers as 1.0.129. Not tested: clean Windows PC, first install on a Pi, keyer update on WinUSB.

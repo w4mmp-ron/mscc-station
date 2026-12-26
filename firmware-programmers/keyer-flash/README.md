@@ -29,7 +29,8 @@ Files here:
 - `keyer-flash-gui.py`: the window (tkinter); loads keyer-flash.py from the same folder.
 - `keyer-flash.desktop`: Pi menu entry, installed as `/usr/share/applications/mscc-keyer-flash.desktop`.
 - `build-exe.cmd`: builds `..\windows\keyer-flash\keyer-flash.exe` and `keyer-flash-gui.exe`
-  (PyInstaller, Python and pyusb built in). Rebuild after changing either script.
+  (PyInstaller, Python and pyusb built in; since 2026-12-26 also the 64-bit `libusb-1.0.dll` from
+  `..\windows\stm32-flash\`, without it a radio on WinUSB is not found). Rebuild after changing either script.
 
 Where they go: Pi .deb (`rpi/mscc-deb/build-deb.sh`) puts the scripts in `/usr/share/mscc/bin`
 with links in `/usr/local/bin` and the hex files in `/usr/share/mscc/firmware/keyer/`; the
