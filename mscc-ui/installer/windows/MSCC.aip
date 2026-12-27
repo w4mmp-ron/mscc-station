@@ -194,6 +194,7 @@ LogoCentered=0
 2=<Desktop>*?MSCC-NET9-Release-Package*?<InstallDir>*?*?*?<InstallDir>*?*?0*?Normal*?No
 3=<ProgramGroup>*?MSCC-NET9-Release-Package*?<InstallDir>*?*?*?<InstallDir>*?*?0*?Normal*?No
 4=<ProgramGroup>*?Keyer Firmware Update*?<InstallDir>\Keyer Firmware\keyer-flash-gui.exe*?*?*?<InstallDir>\Keyer Firmware*?*?0*?Normal*?No
+5=<ProgramGroup>*?Zip MSCC log files*?<InstallDir>\zip-mscc-logs.cmd*?*?*?<InstallDir>*?*?0*?Normal*?No
 
 [FileOptions]
 0=Uninstall.exe?D

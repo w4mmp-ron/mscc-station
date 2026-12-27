@@ -52,7 +52,9 @@ the Addendum; settings and CQ memories are kept. **Power-cycle the radio afterwa
 until then). Command line: `keyer-flash.exe`. The `Keyer-MCU-full-` file is for the
 PICkit only (bootloader + app).
 
-Problem reports: https://multussdr.groups.io/g/main/topics
+**Problem reports:** post at https://multussdr.groups.io/g/main/topics with the log files. Start menu
+**MSCC-NET9 → Zip MSCC log files** (`C:\mscc-net9\zip-mscc-logs.cmd`) puts them all in one zip on the
+desktop and says where it is. Attach that zip.
 
 ## Use
 

@@ -45,6 +45,7 @@ Get-ChildItem $rt | Where-Object { $_.Name -ne 'win' } | Remove-Item -Recurse -F
 
 Write-Host "Scripts ($deploy)"
 Copy-Set $deploy @('Start-MsccServers.bat','runhidden.vbs')
+Copy-Set (Join-Path $ui '..\utility-scripts\Windows') @('zip-mscc-logs.cmd')   # Start menu: Zip MSCC log files
 
 Write-Host "Factory ($factory)"
 Copy-Item (Join-Path $factory '*') (Join-Path $payload 'factory') -Recurse -Force

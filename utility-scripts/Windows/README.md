@@ -63,6 +63,17 @@ Bad: last reset = WATCHDOG, a hang record, abandoned or ep0_cut above 0.
 
 -------------------------------------------------------------------------------
 
+    zip-mscc-logs.cmd      (double-click)
+
+Puts all the MSCC log files in one zip on the Desktop, for sending to someone.
+A message then says where the zip is: MSCC-logs-<date>-<time>.zip. Works with
+MSCC open or closed and changes nothing in the logs. It is one file and needs
+nothing installed, so it can be sent to another MSCC user as it is. The Windows
+installer also puts it in C:\mscc-net9, with a Start menu shortcut, Zip MSCC log
+files.
+
+-------------------------------------------------------------------------------
+
     copy-pi-ini.vbs        (double-click)
     copy-pi-ini
     copy-pi-ini -WhatIf

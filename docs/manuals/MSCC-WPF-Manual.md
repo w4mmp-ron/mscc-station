@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.26.5. Draft, 2026-12-26.
+Client version 12.26.5. Draft, 2026-12-27.
 
 <div style="page-break-after: always"></div>
 
@@ -402,7 +402,7 @@ Sets the receive offset. Point at the slider and turn the mouse wheel to move it
 
 ### LOG
 
-Opens the Debug Log window. Use it when reporting a problem.
+Opens the Debug Log window. To send the log files with a problem report, see "Zip MSCC log files" in Part 7.
 
 ---
 
@@ -1074,6 +1074,16 @@ Stops the list scrolling so you can read it. The file keeps logging.
 
 **EXIT**  
 Closes the window.
+
+### Zip MSCC log files
+
+Puts all the log files, from MSCC and from the servers on this PC, in one zip file to send with a problem report. It is a separate program, and works with MSCC open or closed.
+
+1. In the Windows Start menu, open **MSCC-NET9** and click **Zip MSCC log files**. Or double-click `zip-mscc-logs.cmd` in `C:\mscc-net9`.
+2. A message says where the zip is: on your desktop, named `MSCC-logs-` with the date and time. Click **OK**.
+3. Attach the zip to your report on the [Multus forum](https://multussdr.groups.io/g/main/topics).
+
+Do it soon after the problem, before you restart MSCC. If the radio is on another computer, the zip has only this PC's logs. The server logs are on the radio's computer: if that is a Windows PC, run Zip MSCC log files there too.
 
 ### Remote Audio
 
