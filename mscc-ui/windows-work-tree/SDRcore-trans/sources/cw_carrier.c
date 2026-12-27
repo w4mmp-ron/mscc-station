@@ -189,6 +189,13 @@ static int want_stream(uint32_t now) {
     return (now - g_tx_off_ms) < CWC_TAIL_MS;
 }
 
+static volatile int g_we_stopped = 0;
+
+/* 1 = this thread stopped the I/Q stream on purpose (caller holds g_stream_lock). */
+int cw_carrier_stopped(void) {
+    return g_we_stopped;
+}
+
 /* Own thread, every 10 ms. */
 void *CW_Carrier_thread(void *arg) {
     int was_active = -1;
@@ -233,6 +240,7 @@ void *CW_Carrier_thread(void *arg) {
                     (void)Pa_StopStream(stream);
                     active = 0;
                 }
+                g_we_stopped = !want;
                 if (!active && remote_audio())
                     drain_remote_mic(now);
                 if (active != was_active) {
@@ -248,6 +256,7 @@ void *CW_Carrier_thread(void *arg) {
             pthread_mutex_lock(&g_stream_lock);
             if (stream != NULL && Pa_IsStreamActive(stream) != 1)
                 (void)Pa_StartStream(stream);
+            g_we_stopped = 0;
             pthread_mutex_unlock(&g_stream_lock);
             was_active = -1;
         }

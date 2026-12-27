@@ -117,8 +117,14 @@ int Get_Sound_Device() {
     return status;
 }
 
+/* 2026-12-27: start the lists again (the device numbers changed). */
+void clear_output_devices(void) {
+    num_output_devices_found = 0;
+    num_digital_output_devices_found = 0;
+}
+
 void build_digital_output_devices(int device_index) {
-    static int index = 0;
+    int index = num_digital_output_devices_found;
     char* output_device;
 
     if (index < MAX_OUTPUT_DEVICES) {
@@ -137,11 +143,9 @@ void build_digital_output_devices(int device_index) {
         strcpy(G_digital_output_devices[index].name, lpInfo->name);
         G_digital_output_devices[index].device_index = device_index;
         G_digital_output_devices[index].num_channels = lpInfo->maxOutputChannels;
-        num_digital_output_devices_found++;
         G_digital_output_devices[index].record_number = index;
-        if (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultOutputDevice) {
-            G_digital_output_devices[index].default_output_device = 1;
-        }
+        G_digital_output_devices[index].default_output_device =
+            (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultOutputDevice);
         index++;
         num_digital_output_devices_found = index;
 
@@ -154,7 +158,7 @@ void build_digital_output_devices(int device_index) {
 }
 
 void build_output_devices(int device_index) {
-    static int index = 0;
+    int index = num_output_devices_found;
     char *output_device;
 
     if (index < MAX_OUTPUT_DEVICES) {
@@ -173,11 +177,9 @@ void build_output_devices(int device_index) {
         strcpy(G_output_devices[index].name, lpInfo->name);
         G_output_devices[index].device_index = device_index;
         G_output_devices[index].num_channels = lpInfo->maxOutputChannels;
-        num_output_devices_found++;
         G_output_devices[index].record_number = index;
-        if (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultOutputDevice) {
-            G_output_devices[index].default_output_device = 1;
-        }
+        G_output_devices[index].default_output_device =
+            (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultOutputDevice);
         index++;
         num_output_devices_found = index;
 

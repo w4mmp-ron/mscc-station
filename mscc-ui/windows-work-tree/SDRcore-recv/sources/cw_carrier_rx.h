@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "pthread.h"
 
+extern int cw_carrier_rx_stopped(void);
 extern pthread_mutex_t g_stream_lock;   /* held around every receive stream start / stop */
 
 void cw_carrier_rx_set(uint8_t value);

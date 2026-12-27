@@ -28,6 +28,13 @@ static uint32_t now_ms(void) {
     return (uint32_t)GetTickCount64();
 }
 
+static volatile int we_stopped = 0;
+
+/* 1 = this thread stopped the stream for transmit (not a fault; caller holds g_stream_lock). */
+int cw_carrier_rx_stopped(void) {
+    return we_stopped;
+}
+
 void cw_carrier_rx_set(uint8_t value) {
     print_time();
     fprintf(G_fp_logfile, "[%d] cw-carrier. CMD_SET_CW_CARRIER %d\n", line_number++, value);
@@ -38,7 +45,6 @@ void cw_carrier_rx_set(uint8_t value) {
 /* Own thread, every 10 ms. */
 void *CW_Carrier_RX_thread(void *arg) {
     uint32_t hold_until = 0;
-    int we_stopped = 0;
     (void)arg;
 
     while (G_all_threads_run) {
@@ -59,6 +65,8 @@ void *CW_Carrier_RX_thread(void *arg) {
                 print_time();
                 fprintf(G_fp_logfile, "[%d] cw-carrier. receive stream stopped (transmit, mode %c)\n",
                         line_number++, G_mode);
+            } else if (want && active) {
+                we_stopped = 0;     /* 3.166: a new stream is running */
             } else if (want && !active && we_stopped) {
                 PaError e = Pa_StartStream(stream);
                 we_stopped = 0;

@@ -14,8 +14,9 @@ server program or open a sound card.
 | `MSCC.Tests` | MSCC.Core against a fake server, jitter buffer, RADE V1/V2 (direct, with noise, and as I/Q files through the receiver) |
 | `no-side-effects.targets` | lets the WPF client be compiled without raising its version or copying to `C:\mscc-net9` |
 | `check-windows-servers.ps1` | the Windows servers compile (they are not run) |
+| `servers/test_win_audio.c` | Windows servers, run by the script above: sound devices renumbered, unplugged and back, with a pretended PortAudio |
 
-The server tests use the Pi sources; the Windows servers are only compiled.
+The server tests use the Pi sources; of the Windows servers only the sound device code is tested, the rest is compiled.
 
 **Your own recordings:** a stereo 96 kHz WAV of the radio's I/Q can be played through the receiver:
 

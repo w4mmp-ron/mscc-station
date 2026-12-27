@@ -108,8 +108,14 @@ int Get_Operator_Sound_Device() {
     return status;
 }
 
+/* 2026-12-27: start the lists again (the device numbers changed). */
+void clear_input_devices(void) {
+    num_input_devices_found = 0;
+    num_digital_input_devices_found = 0;
+}
+
 void build_digital_input_devices(int device_index) {
-    static int index = 0;
+    int index = num_digital_input_devices_found;
     char* input_device;
     int found = FALSE;
 
@@ -131,11 +137,9 @@ void build_digital_input_devices(int device_index) {
         strcpy(G_digital_input_devices[index].name, lpInfo->name);
         G_digital_input_devices[index].device_index = device_index;
         G_digital_input_devices[index].num_channels = lpInfo->maxInputChannels;
-        num_digital_input_devices_found++;
         G_digital_input_devices[index].record_number = index;
-        if (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultInputDevice) {
-            G_digital_input_devices[index].default_input_device = 1;
-        }
+        G_digital_input_devices[index].default_input_device =
+            (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultInputDevice);
         index++;
         num_digital_input_devices_found = index;
     }
@@ -146,7 +150,7 @@ void build_digital_input_devices(int device_index) {
     }
 }
 void build_input_devices(int device_index) {
-    static int index = 0;
+    int index = num_input_devices_found;
     char *input_device;
 
     if (index < MAX_INPUT_DEVICES) {
@@ -168,9 +172,8 @@ void build_input_devices(int device_index) {
         G_input_devices[index].device_index = device_index;
         G_input_devices[index].num_channels = lpInfo->maxInputChannels;
         G_input_devices[index].record_number = index;
-        if (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultInputDevice) {
-            G_input_devices[index].default_input_device = 1;
-        }
+        G_input_devices[index].default_input_device =
+            (device_index == Pa_GetHostApiInfo(lpInfo->hostApi)->defaultInputDevice);
         //print_time();
         //fprintf(G_fp_logfile, "[%d] build_input_device. index: %d, name: %s, dev_index: %d, channels: %d, record_num: %d \n",
         //        line_number++, index, G_input_devices[index].name, G_input_devices[index].device_index, G_input_devices[index].num_channels,

@@ -524,7 +524,7 @@ void *UDP_Thread(void *my_param) {
                 }
                 G_audio_mode = DIGITAL_AUDIO;
                 stream_status = manage_stream(0, dev, ch);
-                stream_status = manage_stream(1, dev, ch);
+                stream_status = open_mic(1);        /* 3.187: by name */
                 print_time();
                 fprintf(G_fp_logfile,
                     "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL (line gain 2.0, no analog 16dB)\n",
@@ -542,7 +542,7 @@ void *UDP_Thread(void *my_param) {
                 }
                 G_audio_mode = OPERATOR_AUDIO;
                 stream_status = manage_stream(0, dev, ch);
-                stream_status = manage_stream(1, dev, ch);
+                stream_status = open_mic(0);
                 break;
             }
             case REMOTE_AUDIO:
@@ -553,7 +553,7 @@ void *UDP_Thread(void *my_param) {
                 G_audio_mode = t_opcode_data;
                 remote_mic_reset_stream();   /* trans 3.158 (as Pi): start the remote mic fresh */
                 stream_status = manage_stream(0, dev, ch);
-                stream_status = manage_stream(1, dev, ch);
+                stream_status = open_mic(0);
                 print_time();
                 fprintf(G_fp_logfile,
                     "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE %s done. stream_status=%d ready=%d\n",

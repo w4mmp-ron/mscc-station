@@ -1,6 +1,7 @@
 #include "extern.h"
 #include "remote_phones.h"
 #include "cw_carrier_rx.h"
+#include "mme_list.h"
 
 
 #define _CRT_SECURE_NO_WARNINGS 1
@@ -138,6 +139,7 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
 static void maybe_mute_local_phones(float *out, unsigned long frames);
 
 static int gNumNoInputs = 0;
+volatile LONG G_audio_callbacks = 0;   /* 3.166: counts while the sound devices run (watch_output) */
 
 /* This routine will be called by the PortAudio engine when audio is needed.
  ** It may be called at interrupt level on some machines so don't do anything
@@ -148,11 +150,20 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         const PaStreamCallbackTimeInfo* timeInfo,
         PaStreamCallbackFlags statusFlags,
         void *userData) {
-    SAMPLE *out = (SAMPLE*) outputBuffer;
+    static SAMPLE no_sound[4096 * 2];
+    SAMPLE *out;
     const SAMPLE *in = (const SAMPLE*) inputBuffer;
     unsigned int i;
     (void) timeInfo; /* Prevent unused variable warnings. */
     (void) userData;
+
+    G_audio_callbacks++;
+    if (outputBuffer == NULL) {         /* 3.166: speaker unplugged, receive goes on without it */
+        if (framesPerBuffer > 4096u)
+            return paContinue;
+        outputBuffer = no_sound;
+    }
+    out = (SAMPLE*) outputBuffer;
 
     /* Rate-limited PortAudio glitch log — helps diagnose "buffer reset" audio. */
     if (statusFlags & (paInputOverflow | paOutputUnderflow | paOutputOverflow | paInputUnderflow)) {
@@ -327,10 +338,185 @@ int manage_stream(int start_stop, int device, int channels) {
     return status;
 }
 
+/* ---- 3.166 (2026-12-27): sound devices by name ----
+ * recv listed the devices once at start and kept their numbers. When Windows renumbered them, Phones
+ * or Digital opened somebody else's device; when the device was unplugged, the stream stayed dead.
+ * Now: the list is made again when it changed, a stream that stopped by itself is opened again, and
+ * without its speaker the stream runs input-only (spectrum and remote audio go on) until that
+ * speaker is back. Never another device. All of it under g_stream_lock. */
+extern void clear_output_devices(void);
+extern int num_output_devices_found;
+#ifndef DEAD_MS              /* the tests use shorter times */
+#define DEAD_MS 2000        /* no callback for this long = the stream died */
+#define LOOK_MS 2000        /* look at the Windows list */
+#define RETRY_MS 10000      /* device is listed but did not open */
+#endif
+
+static int started = FALSE;
+static char g_list[MME_LIST_LEN];       /* the Windows list the device numbers belong to */
+static int g_digital = 0;               /* what open_output was asked for */
+static int g_wanted = 0;                /* a stream should be running */
+static int g_no_speaker = 0;            /* running input-only */
+static int g_open_failed = 0;           /* a listed device did not open */
+static int g_use_default = 0;           /* operator-speaker.ini fits nothing: Windows default */
+static int g_digital_known = 0;
+static uint64_t g_alive_ms = 0, g_look_ms = 0, g_try_ms = 0;
+static LONG g_seen_callbacks = 0;
+
+int digital_output_known(void) {
+    if (G_digital_output_device_index != NO_OUTPUT_DEVICE)
+        g_digital_known = 1;
+    return g_digital_known;
+}
+
+static int list_changed(void) {
+    static char now[MME_LIST_LEN];
+    mme_list(now);
+    return strcmp(now, g_list) != 0;
+}
+
+/* Speaker not found: the Windows default, but only if that was already so at start. */
+static void default_speaker(void) {
+    PaDeviceIndex def_out = Pa_GetDefaultOutputDevice();
+    int j;
+    for (j = 0; def_out != paNoDevice && j < num_output_devices_found && j < MAX_OUTPUT_DEVICES; j++) {
+        if (G_output_devices[j].device_index == (int)def_out &&
+            strstr(G_output_devices[j].name, "Multus") == NULL &&
+            strstr(G_output_devices[j].name, "Proficio") == NULL) {
+            G_output_device_index = j;
+            break;
+        }
+    }
+}
+
+/* New device numbers. No stream may be open. 0 = ok and the radio's I/Q input is there. */
+static int relist_devices(void) {
+    int j, n, mme = -1, radio = -1;
+    PaError err;
+
+    (void)digital_output_known();
+    print_time();
+    fprintf(G_fp_logfile, "[%d] sound devices: Windows list read again\n", line_number++);
+    Pa_Terminate();
+    mme_list(g_list);
+    clear_output_devices();
+    G_output_device_index = NO_OUTPUT_DEVICE;
+    G_digital_output_device_index = NO_OUTPUT_DEVICE;
+    err = Pa_Initialize();
+    if (err != paNoError) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: Pa_Initialize FAILED: %s\n", line_number++, Pa_GetErrorText(err));
+        g_list[0] = '\0';
+        return err;
+    }
+    for (j = 0; j < Pa_GetHostApiCount(); j++)
+        if (!strncmp("MME", Pa_GetHostApiInfo(j)->name, 3))
+            mme = j;
+    n = Pa_GetDeviceCount();
+    for (j = 0; j < n; j++) {
+        lpInfo = Pa_GetDeviceInfo((PaDeviceIndex)j);
+        if (lpInfo == NULL || lpInfo->hostApi != mme)
+            continue;
+        build_output_devices((PaDeviceIndex)j);
+        build_digital_output_devices((PaDeviceIndex)j);
+        if (strstr(lpInfo->name, "Multus") && lpInfo->maxInputChannels == 2)
+            radio = j;
+    }
+    if (G_output_device_index == NO_OUTPUT_DEVICE && g_use_default)
+        default_speaker();
+    if (radio < 0) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: the radio's I/Q input is not there\n", line_number++);
+        return paInvalidDevice;
+    }
+    inputParameters.device = radio;
+    return 0;
+}
+
+static int open_output_locked(void) {
+    int idx, dev = -1, status;
+
+    g_wanted = 1;
+    g_no_speaker = 0;
+    g_open_failed = 0;
+    g_try_ms = GetTickCount64();
+    if (!started && list_changed() && relist_devices() != 0) {
+        g_open_failed = 1;
+        return paInvalidDevice;
+    }
+    idx = g_digital ? G_digital_output_device_index : G_output_device_index;
+    if (idx >= 0 && idx < MAX_OUTPUT_DEVICES)
+        dev = g_digital ? G_digital_output_devices[idx].device_index : G_output_devices[idx].device_index;
+    print_time();
+    fprintf(G_fp_logfile, "[%d] sound devices: %s -> %d '%s'\n", line_number++, g_digital ? "Digital" : "Phones", dev,
+        dev < 0 ? "NOT THERE" : g_digital ? G_digital_output_devices[idx].name : G_output_devices[idx].name);
+    status = manage_stream_locked(1, dev, 2);
+    if (status != 0 && dev >= 0) {
+        g_open_failed = 1;
+        dev = -1;
+        status = manage_stream_locked(1, dev, 2);
+    }
+    if (status != 0)
+        g_open_failed = 1;
+    else if (dev < 0) {
+        g_no_speaker = 1;
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: receiving without sound until the speaker is back\n", line_number++);
+    }
+    g_alive_ms = GetTickCount64();
+    fflush(G_fp_logfile);
+    return status;
+}
+
+/* Start the receive stream on the Phones (0) or Digital (1) speaker. */
+int open_output(int digital) {
+    int status;
+    pthread_mutex_lock(&g_stream_lock);
+    g_digital = digital;
+    status = open_output_locked();
+    pthread_mutex_unlock(&g_stream_lock);
+    return status;
+}
+
+/* Main loop, every 100 ms. */
+void watch_output(void) {
+    uint64_t now = GetTickCount64();
+    LONG calls;
+    int dead, again = 0;
+
+    pthread_mutex_lock(&g_stream_lock);
+    calls = G_audio_callbacks;
+    if (!started || calls != g_seen_callbacks || cw_carrier_rx_stopped()) {
+        g_seen_callbacks = calls;
+        g_alive_ms = now;
+    }
+    dead = started && now - g_alive_ms >= DEAD_MS;
+    /* not while transmitting: opening this stream disturbs the I/Q to the radio (3.149) */
+    if (g_wanted && !dead && (g_no_speaker || g_open_failed) && now - g_look_ms >= LOOK_MS &&
+        (G_tx_mode == FALSE || !started)) {
+        g_look_ms = now;
+        again = list_changed() || (g_open_failed && now - g_try_ms >= RETRY_MS);
+    }
+    if (dead || again) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: %s\n", line_number++,
+            dead ? "the sound stream stopped by itself, opening it again" : "trying the speaker again");
+        if (started) {
+            if (dead)
+                (void)Pa_AbortStream(stream);
+            (void)manage_stream_locked(0, 0, 2);
+            g_wanted = 1;
+        }
+        g_list[0] = '\0';      /* read the list again in any case */
+        (void)open_output_locked();
+    }
+    pthread_mutex_unlock(&g_stream_lock);
+}
+
 static int manage_stream_locked(int start_stop, int device, int channels) {
     PaError err = 0;
     int status = 0;
-    static int started = FALSE;
+    const PaStreamParameters *speaker = device >= 0 ? &outputParameters : NULL;   /* 3.166: < 0 = input-only */
 
     if (channels > 2) {
         print_time();
@@ -346,7 +532,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
             print_time();
             fprintf(G_fp_logfile, "[%d] Main Thread. manage_stream. starting stream.  Device: %d, Channels %d\n",
                 line_number++, device, channels);
-            {
+            if (speaker != NULL) {
                 const PaDeviceInfo *outInfo = Pa_GetDeviceInfo(device);
                 if (outInfo == NULL) {
                     print_time();
@@ -361,7 +547,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                 outputParameters.suggestedLatency = outInfo->defaultLowOutputLatency;
                 outputParameters.hostApiSpecificStreamInfo = NULL;
             }
-            err = Pa_IsFormatSupported(&inputParameters, &outputParameters, 96000);
+            err = Pa_IsFormatSupported(&inputParameters, speaker, 96000);
             if (err != paNoError) {
                 const PaHostErrorInfo* format_error = Pa_GetLastHostErrorInfo();
                 print_time();
@@ -373,7 +559,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                 err = Pa_OpenStream(
                     &stream,
                     &inputParameters,
-                    &outputParameters,
+                    speaker,
                     (int)mystate.samplerate,
                     mystate.frames,
                     0, /* paClipOff, */ /* we won't output out of range samples so don't bother clipping them */
@@ -384,6 +570,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                     print_time();
                     fprintf(G_fp_logfile, "[%d] Main Thread. manage_stream. Open Stream Failed: PA ERROR: %s\n",
                         line_number++, (lpError && lpError->errorText) ? lpError->errorText : "");
+                    stream = NULL;
                     return err;
                 }
                 else {
@@ -394,6 +581,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                         fprintf(G_fp_logfile, "[%d] Main Thread. manage_stream. Start Stream Failed: PA ERROR: %s\n",
                             line_number++, (lpError && lpError->errorText) ? lpError->errorText : "");
                         Pa_CloseStream(stream);
+                        stream = NULL;
                     }
                 }
             }
@@ -402,6 +590,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
             started = TRUE;
         }
     } else {
+        g_wanted = 0;
         if (started == TRUE) {
             print_time();
             fprintf(G_fp_logfile, "[%d] Main Thread. manage_stream. STARTED.  Device: %d, Channels %d\n",
@@ -411,6 +600,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                     line_number++, device, channels);
             Pa_StopStream(stream);
             Pa_CloseStream(stream);
+            stream = NULL;
             started = FALSE;
         } else {
             print_time();
@@ -594,6 +784,7 @@ int main(int argc, char **argv) {
     Get_Sound_Device();
     Get_Digital_Sound_Device();
     /******************************************************************/
+    mme_list(g_list);
     err = Pa_Initialize();
     if (err != paNoError) Audio_Device_Error(err);
     print_time();
@@ -674,17 +865,8 @@ int main(int argc, char **argv) {
         Core_Send_Message("DIGITAL SPEAKER NOT FOUND (digital-speaker.ini)\nDIGITAL MODES WILL NOT WORK", 0);   /* recv 3.153 (as Pi) */
     }
     if (G_output_device_index == NO_OUTPUT_DEVICE) {
-        PaDeviceIndex def_out = Pa_GetDefaultOutputDevice();
-        if (def_out != paNoDevice) {
-            for (j = 0; j < num_output_devices_found && j < MAX_OUTPUT_DEVICES; j++) {
-                if (G_output_devices[j].device_index == (int)def_out &&
-                    strstr(G_output_devices[j].name, "Multus") == NULL &&
-                    strstr(G_output_devices[j].name, "Proficio") == NULL) {
-                    G_output_device_index = j;
-                    break;
-                }
-            }
-        }
+        g_use_default = 1;
+        default_speaker();
     }
     if (G_output_device_index == NO_OUTPUT_DEVICE) {
         print_time();
@@ -695,7 +877,9 @@ int main(int argc, char **argv) {
         fprintf(G_fp_logfile, "[%d] main. operator speaker slot %d name='%s'\n",
             line_number++, G_output_device_index,
             G_output_devices[G_output_device_index].name);
-        status = manage_stream(1, G_output_devices[G_output_device_index].device_index, 2);
+        status = open_output(0);
+        if (status == 0 && g_open_failed)       /* 3.166: receives, but without the speaker */
+            Core_Send_Message("OPERATOR SPEAKER FAILED TO OPEN\nNO SOUND UNTIL IT CAN BE OPENED", 0);
         if (status) {
             err = status;
             print_time();
@@ -714,6 +898,7 @@ int main(int argc, char **argv) {
     }*/
     while (G_all_threads_run) {
         Sleep(100);
+        watch_output();
     }
     remote_phones_shutdown();
     /* recv 3.153 (as Pi): normal stop closes the stream (if open) and exits 0.

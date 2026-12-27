@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "pthread.h"
 
+extern int cw_carrier_stopped(void);
 extern pthread_mutex_t g_stream_lock;   /* held around every I/Q stream start / stop */
 
 int  cw_carrier_enabled(void);

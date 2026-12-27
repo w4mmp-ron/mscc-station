@@ -574,12 +574,8 @@ static uint8_t Active_Volume_ATTN(void) {
 
 /* After a CW transmission, reopen the output for the current audio mode (not always phones). */
 static int Reopen_Current_Output(void) {
-    int dig = G_digital_output_device_index;
-    int op = G_output_device_index;
-    if ((G_recv_audio_mode == DIGITAL_AUDIO || G_recv_audio_mode == REMOTE_DIGITAL_AUDIO) &&
-        dig >= 0 && dig < MAX_OUTPUT_DEVICES && dig != NO_OUTPUT_DEVICE)
-        return manage_stream(1, G_digital_output_devices[dig].device_index, 2);
-    return manage_stream(1, G_output_devices[op].device_index, G_output_devices[op].num_channels);
+    return open_output((G_recv_audio_mode == DIGITAL_AUDIO || G_recv_audio_mode == REMOTE_DIGITAL_AUDIO) &&
+        digital_output_known());
 }
 
 int Get_IQ_Record(int band) {
@@ -771,34 +767,18 @@ void *UDP_Thread(void *my_param) {
                 switch (t_opcode_data) {
                 case DIGITAL_AUDIO:
                 case REMOTE_DIGITAL_AUDIO: {
-                    int dig = G_digital_output_device_index;
-                    int op = G_output_device_index;
-                    if (op < 0 || op >= MAX_OUTPUT_DEVICES || op == NO_OUTPUT_DEVICE) {
-                        print_time();
-                        fprintf(G_fp_logfile,
-                            "[%d] UDP Thread. DIGITAL: invalid operator speaker index %d — abort\n",
-                            line_number++, op);
-                        break;
-                    }
-                    manage_stream(0, G_output_devices[op].device_index,
-                        G_output_devices[op].num_channels);
-                    if (dig < 0 || dig >= MAX_OUTPUT_DEVICES || dig == NO_OUTPUT_DEVICE) {
+                    /* 3.166: the device is looked up by name in open_output */
+                    manage_stream(0, 0, 2);
+                    if (!digital_output_known()) {
                         print_time();
                         fprintf(G_fp_logfile,
                             "[%d] UDP Thread. DIGITAL: no matched digi speaker "
                             "(set digital-speaker.ini e.g. VirtualA or MSCC_Cable_Out) — reopen operator\n",
                             line_number++);
-                        stream_status = manage_stream(1, G_output_devices[op].device_index,
-                            G_output_devices[op].num_channels);
+                        stream_status = open_output(0);
                         break;
                     }
-                    print_time();
-                    fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. DIGITAL open pa=%d ch=2 name='%s'\n",
-                        line_number++,
-                        G_digital_output_devices[dig].device_index,
-                        G_digital_output_devices[dig].name);
-                    stream_status = manage_stream(1, G_digital_output_devices[dig].device_index, 2);
+                    stream_status = open_output(1);
                     G_recv_audio_mode = t_opcode_data;
                     if (stream_status != 0) {
                         print_time();
@@ -817,28 +797,15 @@ void *UDP_Thread(void *my_param) {
                 case OPERATOR_AUDIO:
                 case REMOTE_AUDIO: {
                     /* Remote AF RX is MsccRemotePhones; local speaker path same as Phones. */
-                    int dig = G_digital_output_device_index;
-                    int op = G_output_device_index;
-                    if (op < 0 || op >= MAX_OUTPUT_DEVICES || op == NO_OUTPUT_DEVICE) {
-                        print_time();
-                        fprintf(G_fp_logfile,
-                            "[%d] UDP Thread. OPERATOR/REMOTE: invalid operator index %d\n",
-                            line_number++, op);
-                        break;
-                    }
-                    if (dig >= 0 && dig < MAX_OUTPUT_DEVICES && dig != NO_OUTPUT_DEVICE)
-                        manage_stream(0, G_digital_output_devices[dig].device_index, 2);
-                    else
-                        manage_stream(0, 0, 2);
-                    stream_status = manage_stream(1, G_output_devices[op].device_index,
-                        G_output_devices[op].num_channels);
+                    manage_stream(0, 0, 2);
+                    stream_status = open_output(0);
                     G_recv_audio_mode = t_opcode_data;
                     print_time();
                     fprintf(G_fp_logfile,
                         "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE %s done. op=%d stream_status=%d\n",
                         line_number++,
                         t_opcode_data == REMOTE_AUDIO ? "REMOTE" : "OPERATOR",
-                        op, stream_status);
+                        G_output_device_index, stream_status);
                     break;
                 }
                 }
@@ -971,8 +938,7 @@ void *UDP_Thread(void *my_param) {
                             print_time();
                             fprintf(G_fp_logfile, "[%d] UDP Thread . CMD_SET_TX_ON . Starting Tone Stream stream: \n",
                                     line_number++);
-                            stream_status = manage_stream(0, G_output_devices[G_output_device_index].device_index,
-                                    G_output_devices[G_output_device_index].num_channels);
+                            stream_status = manage_stream(0, 0, 2);
                             /*stream_status = manage_sidetone_stream(0, G_output_devices[G_output_device_index].device_index,
                                     G_output_devices[G_output_device_index].num_channels);
                             stream_status = manage_sidetone_stream(1, G_output_devices[G_output_device_index].device_index,
@@ -996,8 +962,7 @@ void *UDP_Thread(void *my_param) {
                             /*stream_status = manage_sidetone_stream(0,
                                     G_output_devices[G_output_device_index].device_index,
                                     G_output_devices[G_output_device_index].num_channels);*/
-                            stream_status = manage_stream(0, G_output_devices[G_output_device_index].device_index,
-                                    G_output_devices[G_output_device_index].num_channels);
+                            stream_status = manage_stream(0, 0, 2);
                             stream_status = Reopen_Current_Output();
                         }
                     }

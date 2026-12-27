@@ -11,6 +11,7 @@
 #include "remote_mic.h"
 #include "cw_carrier.h"
 #include "vox.h"
+#include "mme_list.h"
 //#include "sdrcoretx.h"
 //#include "dsputils.h"
 //#include "commands.h"
@@ -95,6 +96,7 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         void *userData);
 
 static int gNumNoInputs = 0;
+volatile LONG G_audio_callbacks = 0;   /* 3.187: counts while the sound devices run (watch_mic) */
 
 /*
  * trans 3.149: TX audio low-pass before the AM/SSB modulator.
@@ -150,6 +152,7 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
     (void) userData;
     (void) in;
 
+    G_audio_callbacks++;
     G_DSP_Busy = TRUE;
     /*
      * REMOTE_AUDIO (2) / REMOTE_DIGITAL_AUDIO (3) → MSA1 UDP mic.
@@ -329,10 +332,170 @@ int manage_stream(int start_stop, int device, int channels) {
     return status;
 }
 
+/* ---- 3.187 (2026-12-27): sound devices by name ----
+ * trans listed the devices once at start and kept their numbers. The mic and the I/Q to the radio are
+ * one stream: with the headset unplugged that stream died and nothing was transmitted any more, RADE
+ * and TUN included, until the next connect; and when Windows renumbered the devices, another mic was
+ * opened. Now: the list is made again when it changed, a stream that stopped by itself is opened
+ * again, and without its mic it runs output-only until that mic is back. Never another device (a
+ * missing Digital mic still means the Phones mic, as before). All of it under g_stream_lock. */
+extern void clear_input_devices(void);
+extern void build_input_devices(int device_index);
+extern void build_digital_input_devices(int device_index);
+#ifndef DEAD_MS              /* the tests use shorter times */
+#define DEAD_MS 2000        /* no callback for this long = the stream died */
+#define LOOK_MS 2000        /* look at the Windows list */
+#define RETRY_MS 10000      /* device is listed but did not open */
+#endif
+
+static int stream_running = FALSE;
+static char g_list[MME_LIST_LEN];       /* the Windows list the device numbers belong to */
+static int g_digital = 0;               /* what open_mic was asked for */
+static int g_wanted = 0;                /* a stream should be running */
+static int g_mic_known[2];              /* this mic was there at some time */
+static int g_no_mic = 0;                /* the wanted mic is not in the stream */
+static int g_open_failed = 0;           /* a listed device did not open */
+static uint64_t g_alive_ms = 0, g_look_ms = 0, g_try_ms = 0;
+static LONG g_seen_callbacks = 0;
+
+static int list_changed(void) {
+    static char now[MME_LIST_LEN];
+    mme_list(now);
+    return strcmp(now, g_list) != 0;
+}
+
+static void note_known_mics(void) {
+    if (G_input_device_index != NO_INPUT_DEVICE) g_mic_known[0] = 1;
+    if (G_digital_input_device_index != NO_INPUT_DEVICE) g_mic_known[1] = 1;
+}
+
+/* New device numbers. No stream may be open. 0 = ok and the radio's I/Q output is there. */
+static int relist_devices(void) {
+    int j, n, mme = -1, radio = -1;
+    PaError err;
+
+    note_known_mics();
+    print_time();
+    fprintf(G_fp_logfile, "[%d] sound devices: Windows list read again\n", line_number++);
+    Pa_Terminate();
+    mme_list(g_list);
+    clear_input_devices();
+    G_input_device_index = NO_INPUT_DEVICE;
+    G_digital_input_device_index = NO_INPUT_DEVICE;
+    err = Pa_Initialize();
+    if (err != paNoError) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: Pa_Initialize FAILED: %s\n", line_number++, Pa_GetErrorText(err));
+        g_list[0] = '\0';
+        return err;
+    }
+    for (j = 0; j < Pa_GetHostApiCount(); j++)
+        if (!strncmp("MME", Pa_GetHostApiInfo(j)->name, 3))
+            mme = j;
+    n = Pa_GetDeviceCount();
+    for (j = 0; j < n; j++) {
+        lpInfo = Pa_GetDeviceInfo((PaDeviceIndex)j);
+        if (lpInfo == NULL || lpInfo->hostApi != mme)
+            continue;
+        build_input_devices((PaDeviceIndex)j);
+        build_digital_input_devices((PaDeviceIndex)j);
+        if (strstr(lpInfo->name, "Multus") && lpInfo->maxOutputChannels >= 2)
+            radio = j;
+    }
+    note_known_mics();
+    if (radio < 0) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: the radio's I/Q output is not there\n", line_number++);
+        return paInvalidDevice;
+    }
+    outputParameters.device = radio;
+    return 0;
+}
+
+static int open_mic_locked(void) {
+    int dev, ch = 0, status, digital;
+
+    g_wanted = 1;
+    g_no_mic = 0;
+    g_open_failed = 0;
+    g_try_ms = GetTickCount64();
+    if (!stream_running && list_changed() && relist_devices() != 0) {
+        g_open_failed = 1;
+        return paInvalidDevice;
+    }
+    note_known_mics();
+    digital = g_digital && g_mic_known[1];  /* no Digital mic at all: the Phones mic */
+    dev = digital ? mic_dev(G_digital_input_devices, G_digital_input_device_index, &ch)
+                  : mic_dev(G_input_devices, G_input_device_index, &ch);
+    print_time();
+    fprintf(G_fp_logfile, "[%d] sound devices: %s mic -> %d '%s'\n", line_number++, digital ? "Digital" : "Phones", dev,
+        dev < 0 ? "NOT THERE" : digital ? G_digital_input_devices[G_digital_input_device_index].name
+                                        : G_input_devices[G_input_device_index].name);
+    status = manage_stream_locked(1, dev, ch);
+    if (status != 0 && dev >= 0) {
+        g_open_failed = 1;
+        dev = -1;
+        status = manage_stream_locked(1, -1, 0);
+    }
+    if (status != 0)
+        g_open_failed = 1;
+    else if (dev < 0) {
+        g_no_mic = 1;
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: the radio runs without this mic until it is back\n", line_number++);
+    }
+    g_alive_ms = GetTickCount64();
+    fflush(G_fp_logfile);
+    return status;
+}
+
+/* Start the I/Q stream with the Phones (0) or Digital (1) mic. */
+int open_mic(int digital) {
+    int status;
+    pthread_mutex_lock(&g_stream_lock);
+    g_digital = digital;
+    status = open_mic_locked();
+    pthread_mutex_unlock(&g_stream_lock);
+    return status;
+}
+
+/* Main loop, every 100 ms. */
+void watch_mic(void) {
+    uint64_t now = GetTickCount64();
+    LONG calls;
+    int dead, again = 0;
+
+    pthread_mutex_lock(&g_stream_lock);
+    calls = G_audio_callbacks;
+    if (!stream_running || calls != g_seen_callbacks || cw_carrier_stopped()) {
+        g_seen_callbacks = calls;
+        g_alive_ms = now;
+    }
+    dead = stream_running && now - g_alive_ms >= DEAD_MS;
+    /* the mic is back: not in the middle of a transmission */
+    if (g_wanted && !dead && (g_no_mic || g_open_failed) && now - g_look_ms >= LOOK_MS &&
+        (G_tx_mode == FALSE || !stream_running)) {
+        g_look_ms = now;
+        again = list_changed() || (g_open_failed && now - g_try_ms >= RETRY_MS);
+    }
+    if (dead || again) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] sound devices: %s\n", line_number++,
+            dead ? "the sound stream stopped by itself, opening it again" : "trying the mic again");
+        if (stream_running) {
+            if (dead)
+                (void)Pa_AbortStream(stream);
+            (void)manage_stream_locked(0, -1, 0);
+        }
+        g_list[0] = '\0';      /* read the list again in any case */
+        (void)open_mic_locked();
+    }
+    pthread_mutex_unlock(&g_stream_lock);
+}
+
 static int manage_stream_locked(int start_stop, int device, int channels) {
     PaError err = 0;
     int status = 0;
-    static int stream_running = FALSE;
 
     if (channels > 2) {
         print_time();
@@ -433,13 +596,16 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
             }
             }
         }
-        if (err == paNoError) {
+        if (err != paNoError)
+            stream = NULL;
+        else {
             stream_running = TRUE;
             g_open_dev = (device < 0 || channels < 1) ? -1 : device;   /* 3.177 */
             g_open_ch = (device < 0 || channels < 1) ? 0 : channels;
         }
     }
     else {
+        g_wanted = 0;
         if (stream_running == TRUE) {
             print_time();
             fprintf(G_fp_logfile, "[%d] Main Thread. manage_stream. STARTED.  stream_running: %d, Device: %d, Channels %d\n",
@@ -449,6 +615,7 @@ static int manage_stream_locked(int start_stop, int device, int channels) {
                 line_number++, device, channels);
             Pa_StopStream(stream);
             Pa_CloseStream(stream);
+            stream = NULL;
             stream_running = FALSE;
             g_open_dev = -1;   /* 3.177 */
             g_open_ch = 0;
@@ -635,6 +802,7 @@ int main(int argc, char **argv) {
     Get_Digital_Sound_Device();
 
     /******************************************************************/
+    mme_list(g_list);
     err = Pa_Initialize();
     if (err != paNoError) return -1; //goto error;
 
@@ -741,27 +909,23 @@ int main(int argc, char **argv) {
         print_time();
         fprintf(G_fp_logfile, "[%d] main. No operator mic set: TX voice off\n", line_number++);
         Core_Send_Message("OPERATOR MIC NOT FOUND (operator-microphone.ini)\nVOICE TX WITH THE LOCAL MIC WILL NOT WORK", 0);   /* trans 3.158 (as Pi) */
-        status = manage_stream(1, -1, 0);
+        status = open_mic(0);
         if (status) {
             err = status;
             goto error;
         }
     } else {
-        int mic_ch = 0;
-        int mic = mic_dev(G_input_devices, G_input_device_index, &mic_ch);
-        status = manage_stream(0, mic, mic_ch);
-        status = manage_stream(1, mic, mic_ch);
-        if (status) {
+        status = open_mic(0);                   /* without the mic when that does not open */
+        if (g_open_failed) {
             print_time();
             fprintf(G_fp_logfile,
                 "[%d] main. operator mic open failed (%d) — OUTPUT-ONLY I/Q (no mic)\n",
                 line_number++, status);
             Core_Send_Message("OPERATOR MIC FAILED TO OPEN\nVOICE TX WITH THE LOCAL MIC WILL NOT WORK", 0);   /* trans 3.158 (as Pi) */
-            status = manage_stream(1, -1, 0);
-            if (status) {
-                err = status;
-                goto error;
-            }
+        }
+        if (status) {
+            err = status;
+            goto error;
         }
     }
     /* A missing power_cal.ini stays missing. ms-sdr writes factory/power/<line>/
@@ -771,6 +935,7 @@ int main(int argc, char **argv) {
     remote_mic_init();
     while (G_all_threads_run) {
         Sleep(100);
+        watch_mic();
     }
     remote_mic_shutdown();
     /* trans 3.158 (Ron 2026-11-10, same on the Pi): a normal stop just closes the stream and
