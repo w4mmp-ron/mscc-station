@@ -127,9 +127,6 @@
 
 /* Per-band calibration get / set / save, same as Black Pill 3.7 (basic-plus.h). */
 #define CMD_CALIBRATION      0xC8
-/* Stored CW carrier (2.157, as Black Pill 3.25): OUT wValue 0..5 + 64 bytes = one piece of the
- * 1 ms block (384 bytes = I2S_BUF_SIZE); OUT wValue 0xFF, no data = forget it; IN = 1 status
- * byte (bit 0 = feature present, bit 1 = block active). See pcm3060.c. */
-#define CMD_SET_CW_CARRIER   0x15     // piece sizes: basic-plus.h
+/* 0x15 = stored CW carrier in 2.157 - 2.163, removed in 2.164 (not handled: stall). */
 
 /* [] END OF FILE */

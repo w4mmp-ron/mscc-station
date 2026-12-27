@@ -9,6 +9,8 @@
 // except type 4 write (save) is gone: it stalls here.
 // 3.239: clear (type 6) removed: a no-data control request like the 3.236/3.237 save, the
 // likely hang cause. Type 6 now stalls.
+// 4.255: amplifier (QRO) calibration, types 8 / 9 as the Black Pill 3.24. It uses the spare byte
+// 14 and valid bit 8 of the band's row, so the row version stays 2 and older rows stay good.
 // The radio only stores the values; the server applies them.
 //
 // The record lives in RAM (E_cal). usbvend01.c (USB ISR) reads and writes it directly:
@@ -17,8 +19,8 @@
 // the firmware never treats them as numbers).
 //
 // EEPROM: one 16-byte row per band, rows CAL_ROW_FIRST .. CAL_ROW_FIRST + 11:
-//   [0] 'C'  [1] version  [2] band  [3] valid bits (1 RX IQ, 2 TX IQ, 4 power)
-//   [4..7] RX IQ  [8..11] TX IQ  [12..13] power  [14] 0  [15] checksum (sum of 0..14)
+//   [0] 'C'  [1] version  [2] band  [3] valid bits (1 RX IQ, 2 TX IQ, 4 power, 8 QRO)
+//   [4..7] RX IQ  [8..11] TX IQ  [12..13] power  [14] QRO (int8)  [15] checksum (sum of 0..14)
 // Cal_Main() (main loop) writes one dirty row, waits for it to finish (EEPROM_Query
 // releases the SPC), then the next. It waits CAL_QUIET_SET passes after the last set so the
 // USB data stage has landed, and does not write while transmitting (rows stay dirty).
@@ -40,6 +42,8 @@
 #define CAL_ST_WAIT     1u
 
 cal_record_t E_cal;
+uint8 E_cal_qro[CAL_BANDS][2];                  // int16 little endian, as the host sends it
+uint8 E_cal_qro_valid[2];
 uint8 E_cal_status[2] = {CAL_SAVE_IDLE, 0u};   // [write status, 1 = loaded from EEPROM]
 volatile uint8 E_cal_dirty[CAL_BANDS];          // set by the ISR, cleared when the row write starts
 volatile uint8 E_cal_quiet = 0;                 // set by the ISR at each set
@@ -64,13 +68,14 @@ static void Cal_Build_Row(uint8 band) {
     if (E_cal.valid[0][l_hi] & l_bit) l_row[3] |= 1u;
     if (E_cal.valid[1][l_hi] & l_bit) l_row[3] |= 2u;
     if (E_cal.valid[2][l_hi] & l_bit) l_row[3] |= 4u;
+    if (E_cal_qro_valid[l_hi] & l_bit) l_row[3] |= 8u;
     for (i = 0; i < 4u; i++) {
         l_row[4u + i] = E_cal.rx_iq[band][i];
         l_row[8u + i] = E_cal.tx_iq[band][i];
     }
     l_row[12] = E_cal.power[band][0];
     l_row[13] = E_cal.power[band][1];
-    l_row[14] = 0;
+    l_row[14] = E_cal_qro[band][0];             // -99..100 fits the low byte
     l_row[15] = Cal_Sum(l_row);
 }
 
@@ -80,6 +85,8 @@ void Cal_Init(void) {
     uint8 band, i, l_bit, l_hi;
 
     memset(&E_cal, 0, sizeof(E_cal));
+    memset(E_cal_qro, 0, sizeof(E_cal_qro));
+    memset(E_cal_qro_valid, 0, sizeof(E_cal_qro_valid));
     E_cal_status[1] = 0u;
     for (band = 0; band < CAL_BANDS; band++) {
         E_cal_dirty[band] = 0;
@@ -92,12 +99,15 @@ void Cal_Init(void) {
         if (l_row[3] & 1u) E_cal.valid[0][l_hi] |= l_bit;
         if (l_row[3] & 2u) E_cal.valid[1][l_hi] |= l_bit;
         if (l_row[3] & 4u) E_cal.valid[2][l_hi] |= l_bit;
+        if (l_row[3] & 8u) E_cal_qro_valid[l_hi] |= l_bit;
         for (i = 0; i < 4u; i++) {
             E_cal.rx_iq[band][i] = l_row[4u + i];
             E_cal.tx_iq[band][i] = l_row[8u + i];
         }
         E_cal.power[band][0] = l_row[12];
         E_cal.power[band][1] = l_row[13];
+        E_cal_qro[band][0] = l_row[14];
+        E_cal_qro[band][1] = (l_row[14] & 0x80u) ? 0xFFu : 0u;  // sign
         E_cal_status[1] = 1u;
     }
 }

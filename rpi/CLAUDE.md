@@ -29,7 +29,8 @@ keywords ("build" / "update the notes" / "cut release" / "stop"), pull first, no
 - **PSoC firmware = ours since R12-11-0 (Ron 2026-12-11, "using our servers and firmware"):** the
   newest build of each tree is in `<tree>/Release/` as two files of the same version,
   `-WinUSB` (Creator build) and `-Zadig` (`build-zadig.py`) (2026-12-15; `Test/` folders removed);
-  stage.ps1 takes both of the newest per radio into the payload and the Pi .deb takes both from there.
+  stage.ps1 takes both of the highest number per radio (the numbers restarted 2026-12-26, 1.200 is newer
+  than 1.249: keep old files out of `Release/`) into the payload and the Pi .deb takes both from there.
   R12-11-0 shipped the no-Zadig builds (PTT 3.248 / Ultimus 8.248, ATU 4.249 / 7.249, Legacy
   1.239 / 6.239, Geminus MKII 2.158, Geminus Legacy 5.156), not yet tested on a radio. Never take
   `original/` (stock firmware). Before R12-11-0 the PSoC firmware was always Stew's.

@@ -24,8 +24,6 @@
 #include <basic-plus.h>
 #include <usbvend.h>
 
-uint8 USBFS_InitNoDataControlTransfer(void);   // USBFS_pvt.h (5.155: 0x15 clear has no data)
-
 /* ZADIG is defined only by build-zadig.py (the "-Zadig" files, for the libusb-win32 driver
  * installed by Zadig, e.g. for HDSDR): no MS OS descriptors, USB as before the WinUSB
  * version. The normal Creator build (the "-WinUSB" files) has the code below. */
@@ -260,13 +258,6 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 requestHandled  = USBFS_InitControlRead();
                 break;
 
-            case CMD_SET_CW_CARRIER:    // 5.155 stored CW carrier: status byte (pcm3060.c)
-                *(uint8*)&result = PCM3060_CarStatus();
-                USBFS_currentTD.pData = (void *)&result;
-                USBFS_currentTD.count = 1;
-                requestHandled  = USBFS_InitControlRead();
-                break;
-
             /* Per-band calibration read (calibration.c). Bad type / band: not handled (stall). */
             case CMD_CALIBRATION:
                 l_cal_type = CY_GET_REG8(USBFS_wValueHi);
@@ -278,6 +269,9 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 } else if (l_cal_type == CAL_TYPE_VALID) {
                     USBFS_currentTD.pData = (void *)&E_cal.valid[0][0];
                     USBFS_currentTD.count = 6;
+                } else if (l_cal_type == CAL_TYPE_QRO_VALID) {      // 5.162
+                    USBFS_currentTD.pData = (void *)&E_cal_qro_valid[0];
+                    USBFS_currentTD.count = 2;
                 } else if (l_cal_band < CAL_BANDS) {
                     if (l_cal_type == CAL_TYPE_RX_IQ) {
                         USBFS_currentTD.pData = (void *)&E_cal.rx_iq[l_cal_band][0];
@@ -287,6 +281,9 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                         USBFS_currentTD.count = 4;
                     } else if (l_cal_type == CAL_TYPE_POWER) {
                         USBFS_currentTD.pData = (void *)&E_cal.power[l_cal_band][0];
+                        USBFS_currentTD.count = 2;
+                    } else if (l_cal_type == CAL_TYPE_QRO) {        // 5.162
+                        USBFS_currentTD.pData = (void *)&E_cal_qro[l_cal_band][0];
                         USBFS_currentTD.count = 2;
                     }
                 }
@@ -475,10 +472,17 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 } else if (l_cal_type == CAL_TYPE_POWER && l_cal_len == 2) {
                     USBFS_currentTD.pData = (void *)&E_cal.power[l_cal_band][0];
                     USBFS_currentTD.count = 2;
+                } else if (l_cal_type == CAL_TYPE_QRO && l_cal_len == 2) {      // 5.162
+                    USBFS_currentTD.pData = (void *)&E_cal_qro[l_cal_band][0];
+                    USBFS_currentTD.count = 2;
                 }
                 if (USBFS_currentTD.count != 0) {
                     // valid mask = uint16 little endian: band 0-7 in byte 0, 8-11 in byte 1
-                    E_cal.valid[l_cal_type - CAL_TYPE_RX_IQ][l_cal_band >> 3] |= (uint8)(1u << (l_cal_band & 7u));
+                    if (l_cal_type == CAL_TYPE_QRO) {
+                        E_cal_qro_valid[l_cal_band >> 3] |= (uint8)(1u << (l_cal_band & 7u));
+                    } else {
+                        E_cal.valid[l_cal_type - CAL_TYPE_RX_IQ][l_cal_band >> 3] |= (uint8)(1u << (l_cal_band & 7u));
+                    }
                     E_cal_dirty[l_cal_band] = 1;
                     E_cal_quiet = CAL_QUIET_SET;
                     requestHandled = USBFS_InitControlWrite();
@@ -504,22 +508,6 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 break;
            
           
-            /* 5.155 stored CW carrier (pcm3060.c): wValue 0..5 + 64 bytes = one piece;
-             * wValue 0xFF, no data = forget the block. Anything else: not handled (stall). */
-            case CMD_SET_CW_CARRIER:
-                l_cal_len = ((uint16)CY_GET_REG8(USBFS_lengthHi) << 8) | CY_GET_REG8(USBFS_length);
-                if (CY_GET_REG8(USBFS_wValueHi) != 0u) break;
-                if (CY_GET_REG8(USBFS_wValueLo) == 0xFFu && l_cal_len == 0u) {
-                    PCM3060_CarClear();
-                    requestHandled = USBFS_InitNoDataControlTransfer();
-                    break;
-                }
-                if (l_cal_len != CW_CARRIER_PIECE) break;
-                USBFS_currentTD.pData = (void *)PCM3060_CarPiece(CY_GET_REG8(USBFS_wValueLo));
-                if (USBFS_currentTD.pData == 0) break;
-                USBFS_currentTD.count = CW_CARRIER_PIECE;
-                requestHandled = USBFS_InitControlWrite();
-                break;
 
         }//End switch (reqCmd)
     }//End if ((reqType & USBFS_RQST_DIR_MASK) == USBFS_RQST_DIR_D2H)

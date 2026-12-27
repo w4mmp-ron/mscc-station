@@ -24,8 +24,6 @@
 #include <basic-plus.h>
 #include <usbvend.h>
 
-uint8 USBFS_InitNoDataControlTransfer(void);   // USBFS_pvt.h (1.238: 0x15 clear has no data)
-
 /* ZADIG is defined only by build-zadig.py (the "-Zadig" files, for the libusb-win32 driver
  * installed by Zadig, e.g. for HDSDR): no MS OS descriptors, USB as before the WinUSB
  * version. The normal Creator build (the "-WinUSB" files) has the code below. */
@@ -256,13 +254,6 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                 requestHandled  = USBFS_InitControlRead();
                 break;
 
-            case CMD_SET_CW_CARRIER:    // 1.238 stored CW carrier: status byte (pcm3060.c)
-                *(uint8*)&result = PCM3060_CarStatus();
-                USBFS_currentTD.pData = (void *)&result;
-                USBFS_currentTD.count = 1;
-                requestHandled  = USBFS_InitControlRead();
-                break;
-
             /* Per-band calibration read (calibration.c). Bad type / band: not handled (stall). */
             case CMD_CALIBRATION:
                 l_cal_type = CY_GET_REG8(USBFS_wValueHi);
@@ -489,23 +480,6 @@ uint8 USBFS_HandleVendorRqst(void)  //This called by the USBFS component.  This 
                     E_cal_quiet = CAL_QUIET_SET;
                     requestHandled = USBFS_InitControlWrite();
                 }
-                break;
-
-            /* 1.238 stored CW carrier (pcm3060.c): wValue 0..5 + 64 bytes = one piece;
-             * wValue 0xFF, no data = forget the block. Anything else: not handled (stall). */
-            case CMD_SET_CW_CARRIER:
-                l_cal_len = ((uint16)CY_GET_REG8(USBFS_lengthHi) << 8) | CY_GET_REG8(USBFS_length);
-                if (CY_GET_REG8(USBFS_wValueHi) != 0u) break;
-                if (CY_GET_REG8(USBFS_wValueLo) == 0xFFu && l_cal_len == 0u) {
-                    PCM3060_CarClear();
-                    requestHandled = USBFS_InitNoDataControlTransfer();
-                    break;
-                }
-                if (l_cal_len != CW_CARRIER_PIECE) break;
-                USBFS_currentTD.pData = (void *)PCM3060_CarPiece(CY_GET_REG8(USBFS_wValueLo));
-                if (USBFS_currentTD.pData == 0) break;
-                USBFS_currentTD.count = CW_CARRIER_PIECE;
-                requestHandled = USBFS_InitControlWrite();
                 break;
            
           

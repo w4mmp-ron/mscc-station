@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-26-2** · 2026-12-26
+**Release R12-26-5** · 2026-12-26
 
 The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,44 +11,45 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-26-2-install.exe` → `C:\mscc-net9` |
-| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.132_arm64.deb` |
-| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.132+zero1_arm64.deb` instead of `mscc_1.0.132_arm64.deb` |
-| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.132_armhf.deb` (Zero 2 W: `mscc_1.0.132+zero1_armhf.deb`) |
+| Windows | `mscc-net9-R12-26-5-install.exe` → `C:\mscc-net9` |
+| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.133_arm64.deb` |
+| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.133+zero1_arm64.deb` instead of `mscc_1.0.133_arm64.deb` |
+| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.133_armhf.deb` (Zero 2 W: `mscc_1.0.133+zero1_armhf.deb`) |
 
 ## MSCC programs
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.26.2 | — | — |
-| ms-sdr (server) | 3.247 | 3.243 | 3.215 |
+| MSCC client | WPF 12.26.5 | — | — |
+| ms-sdr (server) | 3.249 | 3.245 | 3.215 |
 | recv (receive server) | 3.165 | 3.164 | 3.157 |
 | trans (transmit server) | 3.186 | 3.176 | 3.163 |
 
-WPF 12.26.1: no crash in a very low window, saved filters at start, peak marker, RWM on the USER button, FreeDV Reporter messages and QRZ.com, BASELINE AUTO, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), CW controls at start, NR level and CW bandwidth kept, RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
+WPF 12.26.5: your receive filter stays after TUN, Phones / Digital agrees with the sound at connect, no crash in a very low window, saved filters at start, peak marker, RWM on the USER button, FreeDV Reporter messages and QRZ.com, BASELINE AUTO, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), CW controls at start, NR level and CW bandwidth kept, RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
 
-Servers: a client that leaves or is lost no longer leaves the radio in transmit; only the connected client can operate the radio over the network; the radio is found again after a USB fault; CW filter centred at 700 / 800 Hz; clean FM on frequency. Windows tested on a radio; **Pi ms-sdr 3.243 is not yet tested on a Pi.** **Needs the R12-20-1 radio firmware.** Pi MSCC Init 1.0.19: keyer type Automatic / MKII built-in / External.
+Servers: a client that leaves or is lost no longer leaves the radio in transmit; only the connected client can operate the radio over the network; the radio is found again after a USB fault; CW filter centred at 700 / 800 Hz; clean FM on frequency. Pi ms-sdr 3.245 tested on a Pi 5 with a Proficio Legacy; **Windows ms-sdr 3.249 is not yet tested on a radio.** **Needs the radio firmware below.** Pi MSCC Init 1.0.19: keyer type Automatic / MKII built-in / External.
 
 ## Radio firmware
 
 The calibration is stored in the radio. This release needs the PSoC firmware below. The
-title bar shows **FW: major.minor**; the major number tells which radio it is. If yours is lower,
+title bar shows **FW: major.minor**; the major number tells which radio it is. The PSoC
+numbers started again on 2026-12-26: **1.200 is newer than 1.249.** If yours is not the one below,
 update it (Operator's Guide, Chapter 3).
 
 | Radio | Firmware | Status |
 |---|---|---|
-| Proficio Legacy | 1.249 | tested; RF frequency not measured |
-| Geminus MKII | 2.163 | **untested** |
-| Proficio MKII PTT | 3.253 | **untested** |
-| Proficio MKII ATU | 4.254 | **untested** |
-| Geminus Legacy | 5.161 | **untested** |
-| Ultimus Legacy | 6.249 | **untested** |
-| Ultimus MKII ATU | 7.254 | **untested** |
-| Ultimus MKII PTT | 8.253 | **untested** |
+| Proficio Legacy | 1.200 | tested (Pi); RF frequency not measured |
+| Geminus MKII | 2.1 | **untested** |
+| Proficio MKII PTT | 3.200 | **untested** |
+| Proficio MKII ATU | 4.200 | **untested** |
+| Geminus Legacy | 5.1 | **untested** |
+| Ultimus Legacy | 6.200 | **untested** |
+| Ultimus MKII ATU | 7.200 | **untested** |
+| Ultimus MKII PTT | 8.200 | **untested** |
 | Black Pill board (any radio) | 3.31 (no Zadig; CW transmit follows the pitch) | tested (Proficio MKII), Windows: receive + sidetone pitch; transmit frequency not measured |
 | Black Pill bootloader | 2026-11-16 (WinUSB in flash mode) | tested on the Pi |
 
-New in R12-26-2: Legacy 1.249 / 6.249 also keep AMP CAL in the radio (needs ms-sdr 3.247 / 3.243). Each version comes as two files: `-WinUSB` (normal, Windows' own driver) and `-Zadig` (for programs that need the Zadig driver, such as HDSDR). **Windows, `-WinUSB`:** after the update, remove the Zadig driver once (Burning PSoC Firmware guide); left on, the radio stops answering in CW. Files: `C:\mscc-net9\PSoC Firmware\` and `Black Pill Firmware\`; Pi `/usr/share/mscc/firmware/`.
+New: every PSoC radio keeps AMP CAL in the radio (needs ms-sdr 3.249 / 3.245), and the stored CW carrier is gone. Each version comes as two files: `-WinUSB` (normal, Windows' own driver) and `-Zadig` (for programs that need the Zadig driver, such as HDSDR). **Windows, `-WinUSB`:** after the update, remove the Zadig driver once (Burning PSoC Firmware guide); left on, the radio stops answering in CW. Files: `C:\mscc-net9\PSoC Firmware\` and `Black Pill Firmware\`; Pi `/usr/share/mscc/firmware/`.
 
 ## Keyer (MKII daughter board)
 

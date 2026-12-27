@@ -910,6 +910,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool _suppressAudioDeviceSend;
     private bool _remoteRxSent;
     private System.Net.IPAddress? _lastRemoteRxHost;
+    /// <summary>Last local 0x9B (0 Digital / 1 Phones) sent in this session; null = none yet.</summary>
+    private byte? _lastLocalAudioSent;
 
     private byte LocalAudioOpcode() =>
         IsDigitalAudio ? Opcodes.DIGITAL_SOUND_DEVICE : Opcodes.PHONES_SOUND_DEVICE;
@@ -1016,6 +1018,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 _remoteRxSent = false;
             }
             byte local = LocalAudioOpcode();
+            _lastLocalAudioSent = local;
             await _radioService.SetAudioDeviceAsync(local).ConfigureAwait(true);
             MonitorTextBoxText(
                 $" Remote RX off → {(local == 0 ? "Digital (0)" : "Phones (1)")} ({reason})");
@@ -4457,8 +4460,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         string[] p = (version ?? "").Trim().Split('.');
         if (p.Length < 2 || !int.TryParse(p[0], out int major) || !int.TryParse(p[1], out int minor) || major == 0)
             return null;
-        if (major is 2 or 5) return minor >= 153;
+        // 12.26.5 (Ron 2026-12-26): the PSoC numbers restarted at .200 (Geminus .1); these are the newest.
+        if (major is 2 or 5) return minor is < 100 or >= 153;
         if (minor < 200) return minor >= 14;
+        if (minor < 230) return true;
         return major switch
         {
             3 or 8 => minor >= 243,
@@ -4502,11 +4507,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 "The radio's firmware is too old to do that.\r\n\r\n" +
                 "Update the radio firmware (the firmware is in the\r\n" +
                 "PSoC Firmware / Black Pill Firmware folders of the MSCC install).\r\n\r\n" +
-                "Minimum firmware:\r\n" +
-                "  Black Pill 3.14\r\n" +
-                "  Proficio Legacy 1.236,  MKII PTT 3.243,  MKII ATU 4.244\r\n" +
-                "  Geminus MKII 2.153,  Geminus Legacy 5.153\r\n" +
-                "  Ultimus Legacy 6.236,  MKII ATU 7.244,  MKII PTT 8.243\r\n\r\n" +
+                "PSoC firmware numbers started again in December 2026:\r\n" +
+                "1.200 is newer than 1.249. Use the file for your radio\r\n" +
+                "from this MSCC install, whatever its number.\r\n\r\n" +
                 "Until then MSCC uses the calibration files on this PC.",
                 "MSCC", MessageBoxButton.OK, MessageBoxImage.Warning));
     }
@@ -6861,16 +6864,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void OnActiveFilterPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         var f = RadioState.ActiveVfo.Filter;
-        bool byIndex = SendsCutIndexes(RadioState.ActiveVfo.Mode);
+        // 12.26.4 (Ron 2026-12-26): TUNE's +-100 Hz edges are a marker on the spectrum, not a filter. Sent as
+        // Hz they became LO 100 / HI 5500 in the server, and nothing put the operator's cuts back after TUN.
+        var filterMode = RadioState.ActiveVfo.Mode;
+        bool byIndex = SendsCutIndexes(filterMode) || filterMode is RadioMode.TUNE or RadioMode.None;
         if (e.PropertyName == nameof(FilterSettings.LowHz))
         {
             if (!byIndex) _ = _radioService.SetFilterLowAsync(f.LowHz);
-            MonitorTextBoxText($" Filter low set: {f.LowHz}{(byIndex ? " (display; index sent by button)" : "")}");
+            MonitorTextBoxText($" Filter low set: {f.LowHz}{(byIndex ? " (display only)" : "")}");
         }
         else if (e.PropertyName == nameof(FilterSettings.HighHz))
         {
             if (!byIndex) _ = _radioService.SetFilterHighAsync(f.HighHz);
-            MonitorTextBoxText($" Filter high set: {f.HighHz}{(byIndex ? " (display; index sent by button)" : "")}");
+            MonitorTextBoxText($" Filter high set: {f.HighHz}{(byIndex ? " (display only)" : "")}");
         }
         else if (e.PropertyName == nameof(FilterSettings.CwPitchHz))
         {
@@ -7534,8 +7540,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         : "";
 
     /// <summary>
-    /// Does this firmware have the stored CW carrier? null = version not known yet. Same list as ms-sdr
-    /// psoc_has_carrier() (cw_carrier.c), keep them alike; ms-sdr also asks the radio itself.
+    /// Does this firmware have the stored CW carrier? null = version not known yet. Same rule as ms-sdr
+    /// Cw_carrier_startup (cw_carrier.c), keep them alike; ms-sdr also asks the radio itself.
     /// Minor below 200 on a major other than Geminus (2, 5) = Black Pill, which has it from 3.25.
     /// </summary>
     internal static bool? FirmwareHasCwCarrier(string? version)
@@ -7543,16 +7549,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         string[] p = (version ?? "").Trim().Split('.');
         if (p.Length < 2 || !int.TryParse(p[0], out int major) || !int.TryParse(p[1], out int minor) || major == 0)
             return null;
-        if (major == 2) return minor >= 157;
-        if (major == 5) return minor >= 155;
-        if (minor < 200) return minor >= 25;
-        return major switch
-        {
-            3 or 8 => minor >= 247,
-            4 or 7 => minor >= 248,
-            1 or 6 => minor >= 238,
-            _ => false
-        };
+        return major is not (2 or 5) && minor is >= 25 and < 200;   // 12.26.5 (Ron): never on a PSoC radio
     }
 
     private void RefreshStoredCwCarrier()
@@ -8117,6 +8114,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _ritPushedThisSession = false;
             _cwPitchPushedThisSession = false;
             _modeProfileAppliedThisSession = false;
+            _lastLocalAudioSent = null;
             await _radioService.StartAsync(launchSubsystems: launch);
             _serversLaunchedThisSession = launch;
             IsRadioRunning = _radioService.IsConnected;
@@ -8846,11 +8844,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 MonitorTextBoxText($" AudioDevice reported: {dev} (ignored for local sticky; Remote={RemoteAudio})");
                 return;
             }
-            _suppressAudioDeviceSend = true;
-            try { IsDigitalAudio = dev == Opcodes.DIGITAL_SOUND_DEVICE; }
-            finally { _suppressAudioDeviceSend = false; }
+            // DIG-U always uses Digital: keep it, whatever the server had saved.
+            if (RadioState.ActiveVfo.Mode != RadioMode.DigU)
+            {
+                _suppressAudioDeviceSend = true;
+                try { IsDigitalAudio = dev == Opcodes.DIGITAL_SOUND_DEVICE; }
+                finally { _suppressAudioDeviceSend = false; }
+            }
             OnPropertyChanged(nameof(AudioDeviceButtonText));
             MonitorTextBoxText($" AudioDevice reported: {dev} ({(dev == 0 ? "D" : "P")})");
+            // 12.26.3 (Ron 2026-12-26): Start sends this PC's saved choice while the server reports its own
+            // (once per connect). The button took the server's, the servers took ours: Phones shown, Digital
+            // playing. Send what the button shows, so both agree; the server's saved choice wins.
+            if (_lastLocalAudioSent is byte sent && sent != LocalAudioOpcode())
+                PushAudioToRadio("as reported by the server");
         };
 
         // ms-sdr WiFi SWR → GUI (SWR_METER_TO_GUI=1): extended 0x0B FWD/REV/SWR

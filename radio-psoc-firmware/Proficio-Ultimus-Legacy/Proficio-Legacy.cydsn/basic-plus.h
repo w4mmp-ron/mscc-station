@@ -45,7 +45,9 @@
 #else
 #define FIRMWARE_VERSION_MAJOR 1
 #endif
-#define FIRMWARE_VERSION_MINOR 249   // 1.249 / Ultimus 6.249 (2026-12-26): amplifier (QRO) calibration per band in the radio, CMD_CALIBRATION types 8 / 9 as Black Pill 3.24 (calibration.c, usbvend01.c). 247 / 248 = cw-carrier test versions, not in here
+#define FIRMWARE_VERSION_MINOR 200   // 1.200 / Ultimus 6.200 (2026-12-26, Ron): numbers RESTARTED, same code as 250 below. NEWER than every higher number listed here. Lowest number of this radio is 200: MSCC takes 1 - 199 on a Proficio / Ultimus for a Black Pill
+//was: FIRMWARE_VERSION_MINOR 250   // 1.250 / Ultimus 6.250 (2026-12-26, Ron): stored CW carrier (0x15, since 1.238) removed: with CW_CARRIER=1 on the host it hung the radio's USB
+//was: FIRMWARE_VERSION_MINOR 249   // 1.249 / Ultimus 6.249 (2026-12-26): amplifier (QRO) calibration per band in the radio, CMD_CALIBRATION types 8 / 9 as Black Pill 3.24 (calibration.c, usbvend01.c). 247 / 248 = cw-carrier test versions, not in here
 //was: FIRMWARE_VERSION_MINOR 246   // 1.246 / Ultimus 6.246 (2026-12-19, AF5Z): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
 //was: FIRMWARE_VERSION_MINOR 245   // 1.245 / Ultimus 6.245 (2026-12-18, AF5Z): = 1.244 without the stored CW carrier change (separate project, Ron)
 //was: FIRMWARE_VERSION_MINOR 244   // 1.244 / Ultimus 6.244 (2026-12-18, AF5Z): receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split)
@@ -277,12 +279,6 @@ uint8 PCM3060_Stop(void);
 uint8 PCM3060_SetRegister(uint8 reg, uint8 val);
 uint8* PCM3060_TxBuf(void);
 uint8* PCM3060_RxBuf(void);
-#define CW_CARRIER_PIECE     64u     // CMD_SET_CW_CARRIER 0x15 (usbvend.h): 6 x 64 = I2S_BUF_SIZE
-#define CW_CARRIER_PIECES    6u
-uint8* PCM3060_CarPiece(uint8 n);     // stored CW carrier (1.238): where piece n goes, 0 = refused
-void PCM3060_CarClear(void);
-uint8 PCM3060_CarStatus(void);       // bit 0 = feature, bit 1 = block active
-void PCM3060_CarMain(void);          // main loop: in CW with a block, the DMA plays it
 void PCM3060_Adj_Output_Volume(uint8 level);
 extern void PCM3060_SetTxBufAddress(uint16 source);
 extern void PCM3060_SetTxBufAddressDefault();

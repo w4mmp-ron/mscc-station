@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.26.2. Draft, 2026-12-26.
+Client version 12.26.5. Draft, 2026-12-26.
 
 <div style="page-break-after: always"></div>
 
@@ -749,7 +749,7 @@ Writes the factory values into the radio and the files on every band, after a wa
 
 AMP CAL sets the drive the radio uses when AMP is on, so your amplifier reaches its rated output without being overdriven. A band needs QRP CAL (green lamp on QRP CAL) first; otherwise MSCC shows "QRP / TRANSCEIVER HAS NOT BEEN CALIBRATED FOR THIS BAND".
 
-**Where it is kept:** in the radio with Proficio Legacy firmware 1.249, Ultimus Legacy 6.249 or Black Pill 3.24, or later. The value then goes with the radio to any PC or Raspberry Pi, and the radio's value is used instead of the one on the computer. With other firmware it is kept only on the computer that runs the servers: do AMP CAL again if you move the radio to another one.
+**Where it is kept:** in the radio, with the firmware that comes with this release (Black Pill: 3.24 or later). The value then goes with the radio to any PC or Raspberry Pi, and the radio's value is used instead of the one on the computer. With other firmware it is kept only on the computer that runs the servers: do AMP CAL again if you move the radio to another one.
 
 A band that isn't calibrated gives almost no power with AMP on. That protects the amplifier.
 

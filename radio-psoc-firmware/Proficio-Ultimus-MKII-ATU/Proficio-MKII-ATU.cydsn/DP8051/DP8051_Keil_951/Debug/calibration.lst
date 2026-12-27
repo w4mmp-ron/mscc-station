@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 1   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE CALIBRATION
@@ -20,153 +20,163 @@ line level    source
    9          // except type 4 write (save) is gone: it stalls here.
   10          // 3.239: clear (type 6) removed: a no-data control request like the 3.236/3.237 save, the
   11          // likely hang cause. Type 6 now stalls.
-  12          // The radio only stores the values; the server applies them.
-  13          //
-  14          // The record lives in RAM (E_cal). usbvend01.c (USB ISR) reads and writes it directly:
-  15          // a set lands straight in the record, marks the band valid and marks the band dirty.
-  16          // Values are raw little-endian bytes as the host sent them (the 8051 is big endian, so
-  17          // the firmware never treats them as numbers).
-  18          //
-  19          // EEPROM: one 16-byte row per band, rows CAL_ROW_FIRST .. CAL_ROW_FIRST + 11:
-  20          //   [0] 'C'  [1] version  [2] band  [3] valid bits (1 RX IQ, 2 TX IQ, 4 power)
-  21          //   [4..7] RX IQ  [8..11] TX IQ  [12..13] power  [14] 0  [15] checksum (sum of 0..14)
-  22          // Cal_Main() (main loop) writes one dirty row, waits for it to finish (EEPROM_Query
-  23          // releases the SPC), then the next. It waits CAL_QUIET_SET passes after the last set so the
-  24          // USB data stage has landed, and does not write while transmitting (rows stay dirty).
-  25          // Boot: Cal_Init() loads each good row; a bad row = that band 0, not valid.
-  26          //
-  27          // Variable naming conventions:     E_<variable> -> Externally defined global
-  28          //                                  l_<variable> -> locally defined variable
-  29          //                                  All UPPERCASE -> Define
-  30          
-  31          #include <basic-plus.h>
-  32          #include <usbvend.h>
-  33          #include <STRING.H>
-  34          
-  35          #define CAL_ROW_FIRST   8u      // EEPROM row 0 = crystal / PPM / IQ channels (settings01.c), row 1 = keye
+  12          // 4.255: amplifier (QRO) calibration, types 8 / 9 as the Black Pill 3.24. It uses the spare byte
+  13          // 14 and valid bit 8 of the band's row, so the row version stays 2 and older rows stay good.
+  14          // The radio only stores the values; the server applies them.
+  15          //
+  16          // The record lives in RAM (E_cal). usbvend01.c (USB ISR) reads and writes it directly:
+  17          // a set lands straight in the record, marks the band valid and marks the band dirty.
+  18          // Values are raw little-endian bytes as the host sent them (the 8051 is big endian, so
+  19          // the firmware never treats them as numbers).
+  20          //
+  21          // EEPROM: one 16-byte row per band, rows CAL_ROW_FIRST .. CAL_ROW_FIRST + 11:
+  22          //   [0] 'C'  [1] version  [2] band  [3] valid bits (1 RX IQ, 2 TX IQ, 4 power, 8 QRO)
+  23          //   [4..7] RX IQ  [8..11] TX IQ  [12..13] power  [14] QRO (int8)  [15] checksum (sum of 0..14)
+  24          // Cal_Main() (main loop) writes one dirty row, waits for it to finish (EEPROM_Query
+  25          // releases the SPC), then the next. It waits CAL_QUIET_SET passes after the last set so the
+  26          // USB data stage has landed, and does not write while transmitting (rows stay dirty).
+  27          // Boot: Cal_Init() loads each good row; a bad row = that band 0, not valid.
+  28          //
+  29          // Variable naming conventions:     E_<variable> -> Externally defined global
+  30          //                                  l_<variable> -> locally defined variable
+  31          //                                  All UPPERCASE -> Define
+  32          
+  33          #include <basic-plus.h>
+  34          #include <usbvend.h>
+  35          #include <STRING.H>
+  36          
+  37          #define CAL_ROW_FIRST   8u      // EEPROM row 0 = crystal / PPM / IQ channels (settings01.c), row 1 = keye
              -r
-  36          #define CAL_ROW_MAGIC   'C'
-  37          #define CAL_ROW_VERSION 2u
-  38          
-  39          #define CAL_ST_IDLE     0u
-  40          #define CAL_ST_WAIT     1u
-  41          
-  42          cal_record_t E_cal;
-  43          uint8 E_cal_status[2] = {CAL_SAVE_IDLE, 0u};   // [write status, 1 = loaded from EEPROM]
-  44          volatile uint8 E_cal_dirty[CAL_BANDS];          // set by the ISR, cleared when the row write starts
-  45          volatile uint8 E_cal_quiet = 0;                 // set by the ISR at each set
-  46          
-  47          static uint8 l_state = CAL_ST_IDLE;
-  48          static uint8 l_row[CYDEV_EEPROM_ROW_SIZE];
-  49          
-  50          static uint8 Cal_Sum(const uint8 *p) {
-  51   1          uint8 i, sum = 0;
-  52   1      
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 2   
+  38          #define CAL_ROW_MAGIC   'C'
+  39          #define CAL_ROW_VERSION 2u
+  40          
+  41          #define CAL_ST_IDLE     0u
+  42          #define CAL_ST_WAIT     1u
+  43          
+  44          cal_record_t E_cal;
+  45          uint8 E_cal_qro[CAL_BANDS][2];                  // int16 little endian, as the host sends it
+  46          uint8 E_cal_qro_valid[2];
+  47          uint8 E_cal_status[2] = {CAL_SAVE_IDLE, 0u};   // [write status, 1 = loaded from EEPROM]
+  48          volatile uint8 E_cal_dirty[CAL_BANDS];          // set by the ISR, cleared when the row write starts
+  49          volatile uint8 E_cal_quiet = 0;                 // set by the ISR at each set
+  50          
+  51          static uint8 l_state = CAL_ST_IDLE;
+  52          static uint8 l_row[CYDEV_EEPROM_ROW_SIZE];
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 2   
 
-  53   1          for (i = 0; i < (CYDEV_EEPROM_ROW_SIZE - 1u); i++) sum += p[i];
-  54   1          return sum;
-  55   1      }
-  56          
-  57          static void Cal_Build_Row(uint8 band) {
-  58   1          uint8 i, l_bit = (uint8)(1u << (band & 7u)), l_hi = band >> 3;
-  59   1      
-  60   1          l_row[0] = CAL_ROW_MAGIC;
-  61   1          l_row[1] = CAL_ROW_VERSION;
-  62   1          l_row[2] = band;
-  63   1          l_row[3] = 0;
-  64   1          if (E_cal.valid[0][l_hi] & l_bit) l_row[3] |= 1u;
-  65   1          if (E_cal.valid[1][l_hi] & l_bit) l_row[3] |= 2u;
-  66   1          if (E_cal.valid[2][l_hi] & l_bit) l_row[3] |= 4u;
-  67   1          for (i = 0; i < 4u; i++) {
-  68   2              l_row[4u + i] = E_cal.rx_iq[band][i];
-  69   2              l_row[8u + i] = E_cal.tx_iq[band][i];
-  70   2          }
-  71   1          l_row[12] = E_cal.power[band][0];
-  72   1          l_row[13] = E_cal.power[band][1];
-  73   1          l_row[14] = 0;
-  74   1          l_row[15] = Cal_Sum(l_row);
-  75   1      }
-  76          
-  77          // Call after Settings_Init() (EEPROM_Start)
-  78          void Cal_Init(void) {
-  79   1          reg8 *l_ee;
-  80   1          uint8 band, i, l_bit, l_hi;
-  81   1      
-  82   1          memset(&E_cal, 0, sizeof(E_cal));
-  83   1          E_cal_status[1] = 0u;
-  84   1          for (band = 0; band < CAL_BANDS; band++) {
-  85   2              E_cal_dirty[band] = 0;
-  86   2              l_ee = (reg8 *)(CYDEV_EE_BASE + ((uint16)(CAL_ROW_FIRST + band) * CYDEV_EEPROM_ROW_SIZE));
-  87   2              for (i = 0; i < CYDEV_EEPROM_ROW_SIZE; i++) l_row[i] = l_ee[i];
-  88   2              if (l_row[0] != CAL_ROW_MAGIC || l_row[1] != CAL_ROW_VERSION || l_row[2] != band ||
-  89   2                  l_row[15] != Cal_Sum(l_row)) continue;
-  90   2              l_bit = (uint8)(1u << (band & 7u));
-  91   2              l_hi = band >> 3;
-  92   2              if (l_row[3] & 1u) E_cal.valid[0][l_hi] |= l_bit;
-  93   2              if (l_row[3] & 2u) E_cal.valid[1][l_hi] |= l_bit;
-  94   2              if (l_row[3] & 4u) E_cal.valid[2][l_hi] |= l_bit;
-  95   2              for (i = 0; i < 4u; i++) {
-  96   3                  E_cal.rx_iq[band][i] = l_row[4u + i];
-  97   3                  E_cal.tx_iq[band][i] = l_row[8u + i];
-  98   3              }
-  99   2              E_cal.power[band][0] = l_row[12];
- 100   2              E_cal.power[band][1] = l_row[13];
- 101   2              E_cal_status[1] = 1u;
- 102   2          }
- 103   1      }
- 104          
- 105          // Main loop: writes the rows of the bands the host set, one row at a time
- 106          void Cal_Main(void) {
- 107   1          cystatus l_status;
- 108   1          uint8 band, l_int;
- 109   1      
- 110   1          switch (l_state) {
- 111   2          case CAL_ST_IDLE:
- 112   2              if (E_cal_quiet) {                      // a set just arrived: let the data stage land
- 113   3                  E_cal_quiet--;
- 114   3                  break;
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 3   
+  53          
+  54          static uint8 Cal_Sum(const uint8 *p) {
+  55   1          uint8 i, sum = 0;
+  56   1      
+  57   1          for (i = 0; i < (CYDEV_EEPROM_ROW_SIZE - 1u); i++) sum += p[i];
+  58   1          return sum;
+  59   1      }
+  60          
+  61          static void Cal_Build_Row(uint8 band) {
+  62   1          uint8 i, l_bit = (uint8)(1u << (band & 7u)), l_hi = band >> 3;
+  63   1      
+  64   1          l_row[0] = CAL_ROW_MAGIC;
+  65   1          l_row[1] = CAL_ROW_VERSION;
+  66   1          l_row[2] = band;
+  67   1          l_row[3] = 0;
+  68   1          if (E_cal.valid[0][l_hi] & l_bit) l_row[3] |= 1u;
+  69   1          if (E_cal.valid[1][l_hi] & l_bit) l_row[3] |= 2u;
+  70   1          if (E_cal.valid[2][l_hi] & l_bit) l_row[3] |= 4u;
+  71   1          if (E_cal_qro_valid[l_hi] & l_bit) l_row[3] |= 8u;
+  72   1          for (i = 0; i < 4u; i++) {
+  73   2              l_row[4u + i] = E_cal.rx_iq[band][i];
+  74   2              l_row[8u + i] = E_cal.tx_iq[band][i];
+  75   2          }
+  76   1          l_row[12] = E_cal.power[band][0];
+  77   1          l_row[13] = E_cal.power[band][1];
+  78   1          l_row[14] = E_cal_qro[band][0];             // -99..100 fits the low byte
+  79   1          l_row[15] = Cal_Sum(l_row);
+  80   1      }
+  81          
+  82          // Call after Settings_Init() (EEPROM_Start)
+  83          void Cal_Init(void) {
+  84   1          reg8 *l_ee;
+  85   1          uint8 band, i, l_bit, l_hi;
+  86   1      
+  87   1          memset(&E_cal, 0, sizeof(E_cal));
+  88   1          memset(E_cal_qro, 0, sizeof(E_cal_qro));
+  89   1          memset(E_cal_qro_valid, 0, sizeof(E_cal_qro_valid));
+  90   1          E_cal_status[1] = 0u;
+  91   1          for (band = 0; band < CAL_BANDS; band++) {
+  92   2              E_cal_dirty[band] = 0;
+  93   2              l_ee = (reg8 *)(CYDEV_EE_BASE + ((uint16)(CAL_ROW_FIRST + band) * CYDEV_EEPROM_ROW_SIZE));
+  94   2              for (i = 0; i < CYDEV_EEPROM_ROW_SIZE; i++) l_row[i] = l_ee[i];
+  95   2              if (l_row[0] != CAL_ROW_MAGIC || l_row[1] != CAL_ROW_VERSION || l_row[2] != band ||
+  96   2                  l_row[15] != Cal_Sum(l_row)) continue;
+  97   2              l_bit = (uint8)(1u << (band & 7u));
+  98   2              l_hi = band >> 3;
+  99   2              if (l_row[3] & 1u) E_cal.valid[0][l_hi] |= l_bit;
+ 100   2              if (l_row[3] & 2u) E_cal.valid[1][l_hi] |= l_bit;
+ 101   2              if (l_row[3] & 4u) E_cal.valid[2][l_hi] |= l_bit;
+ 102   2              if (l_row[3] & 8u) E_cal_qro_valid[l_hi] |= l_bit;
+ 103   2              for (i = 0; i < 4u; i++) {
+ 104   3                  E_cal.rx_iq[band][i] = l_row[4u + i];
+ 105   3                  E_cal.tx_iq[band][i] = l_row[8u + i];
+ 106   3              }
+ 107   2              E_cal.power[band][0] = l_row[12];
+ 108   2              E_cal.power[band][1] = l_row[13];
+ 109   2              E_cal_qro[band][0] = l_row[14];
+ 110   2              E_cal_qro[band][1] = (l_row[14] & 0x80u) ? 0xFFu : 0u;  // sign
+ 111   2              E_cal_status[1] = 1u;
+ 112   2          }
+ 113   1      }
+ 114          
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 3   
 
- 115   3              }
- 116   2              if (TX_Request || E_PTT || E_key_down) break;   // rows stay dirty until RX
- 117   2              for (band = 0; band < CAL_BANDS; band++) {
- 118   3                  if (E_cal_dirty[band]) break;
- 119   3              }
- 120   2              if (band >= CAL_BANDS) break;
- 121   2              l_int = CyEnterCriticalSection();       // the ISR may set it again: that write follows
- 122   2              E_cal_dirty[band] = 0;
- 123   2              Cal_Build_Row(band);
- 124   2              CyExitCriticalSection(l_int);
- 125   2              E_cal_status[0] = CAL_SAVE_BUSY;
- 126   2              l_status = EEPROM_StartWrite(l_row, (uint8)(CAL_ROW_FIRST + band));
- 127   2              if (l_status == CYRET_STARTED) {
- 128   3                  l_state = CAL_ST_WAIT;
- 129   3              } else {
- 130   3                  E_cal_dirty[band] = 1;              // SPC busy (e.g. temperature read): next pass
- 131   3              }
- 132   2              break;
- 133   2      
- 134   2          case CAL_ST_WAIT:
- 135   2              l_status = EEPROM_Query();              // also releases the SPC when done
- 136   2              if (l_status == CYRET_STARTED) break;   // row still being written
- 137   2              E_cal_status[0] = (l_status == CYRET_SUCCESS) ? CAL_SAVE_OK : CAL_SAVE_FAILED;
- 138   2              if (l_status == CYRET_SUCCESS) E_cal_status[1] = 1u;
- 139   2              l_state = CAL_ST_IDLE;
- 140   2              break;
- 141   2      
- 142   2          default:
- 143   2              l_state = CAL_ST_IDLE;
- 144   2              break;
- 145   2          }
- 146   1      }
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 4   
+ 115          // Main loop: writes the rows of the bands the host set, one row at a time
+ 116          void Cal_Main(void) {
+ 117   1          cystatus l_status;
+ 118   1          uint8 band, l_int;
+ 119   1      
+ 120   1          switch (l_state) {
+ 121   2          case CAL_ST_IDLE:
+ 122   2              if (E_cal_quiet) {                      // a set just arrived: let the data stage land
+ 123   3                  E_cal_quiet--;
+ 124   3                  break;
+ 125   3              }
+ 126   2              if (TX_Request || E_PTT || E_key_down) break;   // rows stay dirty until RX
+ 127   2              for (band = 0; band < CAL_BANDS; band++) {
+ 128   3                  if (E_cal_dirty[band]) break;
+ 129   3              }
+ 130   2              if (band >= CAL_BANDS) break;
+ 131   2              l_int = CyEnterCriticalSection();       // the ISR may set it again: that write follows
+ 132   2              E_cal_dirty[band] = 0;
+ 133   2              Cal_Build_Row(band);
+ 134   2              CyExitCriticalSection(l_int);
+ 135   2              E_cal_status[0] = CAL_SAVE_BUSY;
+ 136   2              l_status = EEPROM_StartWrite(l_row, (uint8)(CAL_ROW_FIRST + band));
+ 137   2              if (l_status == CYRET_STARTED) {
+ 138   3                  l_state = CAL_ST_WAIT;
+ 139   3              } else {
+ 140   3                  E_cal_dirty[band] = 1;              // SPC busy (e.g. temperature read): next pass
+ 141   3              }
+ 142   2              break;
+ 143   2      
+ 144   2          case CAL_ST_WAIT:
+ 145   2              l_status = EEPROM_Query();              // also releases the SPC when done
+ 146   2              if (l_status == CYRET_STARTED) break;   // row still being written
+ 147   2              E_cal_status[0] = (l_status == CYRET_SUCCESS) ? CAL_SAVE_OK : CAL_SAVE_FAILED;
+ 148   2              if (l_status == CYRET_SUCCESS) E_cal_status[1] = 1u;
+ 149   2              l_state = CAL_ST_IDLE;
+ 150   2              break;
+ 151   2      
+ 152   2          default:
+ 153   2              l_state = CAL_ST_IDLE;
+ 154   2              break;
+ 155   2          }
+ 156   1      }
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 4   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
 
              ; FUNCTION _Cal_Sum (BEGIN)
-                                           ; SOURCE LINE # 50
+                                           ; SOURCE LINE # 54
                  R     MOV     DPTR,#p
                        MOV     A,R3
                        MOVX    @DPTR,A
@@ -176,11 +186,11 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     DPTR
                        MOV     A,R1
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 51
+                                           ; SOURCE LINE # 55
 ;---- Variable 'sum' assigned to Register 'R7' ----
                        CLR     A
                        MOV     R7,A
-                                           ; SOURCE LINE # 53
+                                           ; SOURCE LINE # 57
 ;---- Variable 'i' assigned to Register 'R6' ----
                        MOV     R6,A
              ?C0001:
@@ -207,31 +217,31 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        INC     R6
                  R     xJMP    ?C0001
              ?C0002:
-                                           ; SOURCE LINE # 54
-                                           ; SOURCE LINE # 55
+                                           ; SOURCE LINE # 58
+                                           ; SOURCE LINE # 59
              ?C0004:
                        RET     
              ; FUNCTION _Cal_Sum (END)
 
              ; FUNCTION _Cal_Build_Row (BEGIN)
-                                           ; SOURCE LINE # 57
+                                           ; SOURCE LINE # 61
 ;---- Variable 'band' assigned to Register 'R3' ----
                        MOV     R3,AR7
-                                           ; SOURCE LINE # 58
+                                           ; SOURCE LINE # 62
                        MOV     A,R7
                        ANL     A,#07H
                        MOV     R6,A
                        MOV     A,#01H
                        MOV     R0,AR6
                        INC     R0
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 5   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 5   
 
-                 R     xJMP    ?C0047
-             ?C0046:
+                 R     xJMP    ?C0051
+             ?C0050:
                        CLR     C
                        RLC     A
-             ?C0047:
-                 R     DJNZ    R0,?C0046
+             ?C0051:
+                 R     DJNZ    R0,?C0050
                        MOV     R6,A
 ;---- Variable 'l_bit' assigned to Register 'R6' ----
                        MOV     R7,AR3
@@ -242,23 +252,23 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ANL     A,#01FH
                        MOV     R5,A
 ;---- Variable 'l_hi' assigned to Register 'R5' ----
-                                           ; SOURCE LINE # 60
+                                           ; SOURCE LINE # 64
                  R     MOV     DPTR,#l_row
                        MOV     A,#043H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 61
+                                           ; SOURCE LINE # 65
                        INC     DPTR
                        MOV     A,#02H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 62
+                                           ; SOURCE LINE # 66
                        INC     DPTR
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 63
+                                           ; SOURCE LINE # 67
                        CLR     A
                        INC     DPTR
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 64
+                                           ; SOURCE LINE # 68
                  R     MOV     A,#LOW E_cal+07EH
                        ADD     A,R5
                        MOV     DPL,A
@@ -273,7 +283,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ORL     A,#01H
                        MOVX    @DPTR,A
              ?C0005:
-                                           ; SOURCE LINE # 65
+                                           ; SOURCE LINE # 69
                  R     MOV     A,#LOW E_cal+080H
                        ADD     A,R5
                        MOV     DPL,A
@@ -288,9 +298,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ORL     A,#02H
                        MOVX    @DPTR,A
              ?C0006:
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 6   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 6   
 
-                                           ; SOURCE LINE # 66
+                                           ; SOURCE LINE # 70
                  R     MOV     A,#LOW E_cal+082H
                        ADD     A,R5
                        MOV     DPL,A
@@ -305,16 +315,31 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ORL     A,#04H
                        MOVX    @DPTR,A
              ?C0007:
-                                           ; SOURCE LINE # 67
+                                           ; SOURCE LINE # 71
+                 R     MOV     A,#LOW E_cal_qro_valid
+                       ADD     A,R5
+                       MOV     DPL,A
+                       CLR     A
+                 R     ADDC    A,#HIGH E_cal_qro_valid
+                       MOV     DPH,A
+                       MOVX    A,@DPTR
+                       ANL     A,R6
+                 R     xJZ     ?C0008
+                 R     MOV     DPTR,#l_row+03H
+                       MOVX    A,@DPTR
+                       ORL     A,#08H
+                       MOVX    @DPTR,A
+             ?C0008:
+                                           ; SOURCE LINE # 72
 ;---- Variable 'i' assigned to Register 'R7' ----
                        CLR     A
                        MOV     R7,A
-             ?C0008:
+             ?C0009:
                        MOV     A,R7
                        CLR     C
                        SUBB    A,#04H
-                 R     xJGE    ?C0009
-                                           ; SOURCE LINE # 68
+                 R     xJGE    ?C0010
+                                           ; SOURCE LINE # 73
                        MOV     A,R3
                        ADD     A,ACC
                        ADD     A,ACC
@@ -337,9 +362,11 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                  R     ADDC    A,#HIGH l_row+04H
                        MOV     DPH,A
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 7   
+
                        MOV     A,R6
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 69
+                                           ; SOURCE LINE # 74
                        MOV     A,R3
                        ADD     A,ACC
                        ADD     A,ACC
@@ -352,8 +379,6 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ADD     A,R7
                        MOV     DPL,A
                        CLR     A
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 7   
-
                        ADDC    A,DPH
                        MOV     DPH,A
                        MOVX    A,@DPTR
@@ -366,11 +391,11 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPH,A
                        MOV     A,R6
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 70
+                                           ; SOURCE LINE # 75
                        INC     R7
-                 R     xJMP    ?C0008
-             ?C0009:
-                                           ; SOURCE LINE # 71
+                 R     xJMP    ?C0009
+             ?C0010:
+                                           ; SOURCE LINE # 76
                        MOV     A,R3
                        ADD     A,ACC
                  R     ADD     A,#LOW E_cal+066H
@@ -381,7 +406,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                  R     MOV     DPTR,#l_row+0CH
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 72
+                                           ; SOURCE LINE # 77
                        MOV     A,R3
                        ADD     A,ACC
                  R     ADD     A,#LOW E_cal+067H
@@ -392,11 +417,20 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                  R     MOV     DPTR,#l_row+0DH
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 73
+                                           ; SOURCE LINE # 78
+                       MOV     A,R3
+                       ADD     A,ACC
+                 R     ADD     A,#LOW E_cal_qro
+                       MOV     DPL,A
                        CLR     A
-                       INC     DPTR
+                 R     ADDC    A,#HIGH E_cal_qro
+                       MOV     DPH,A
+                       MOVX    A,@DPTR
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 8   
+
+                 R     MOV     DPTR,#l_row+0EH
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 74
+                                           ; SOURCE LINE # 79
                        MOV     R3,#01H
                  R     MOV     R2,#HIGH l_row
                  R     MOV     R1,#LOW l_row
@@ -404,37 +438,51 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#l_row+0FH
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 75
+                                           ; SOURCE LINE # 80
                        RET     
              ; FUNCTION _Cal_Build_Row (END)
 
              ; FUNCTION Cal_Init (BEGIN)
-                                           ; SOURCE LINE # 78
-                                           ; SOURCE LINE # 82
+                                           ; SOURCE LINE # 83
+                                           ; SOURCE LINE # 87
                        MOV     R6,#00H
                        MOV     R7,#090H
                        MOV     R5,#00H
                        MOV     R3,#01H
                  R     MOV     R2,#HIGH E_cal
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 8   
-
                  R     MOV     R1,#LOW E_cal
                  E     CALL    ?C?MEMSET
-                                           ; SOURCE LINE # 83
+                                           ; SOURCE LINE # 88
+                       MOV     R6,#00H
+                       MOV     R7,#018H
+                       MOV     R5,#00H
+                       MOV     R3,#01H
+                 R     MOV     R2,#HIGH E_cal_qro
+                 R     MOV     R1,#LOW E_cal_qro
+                 E     CALL    ?C?MEMSET
+                                           ; SOURCE LINE # 89
+                       MOV     R6,#00H
+                       MOV     R7,#02H
+                       MOV     R5,#00H
+                       MOV     R3,#01H
+                 R     MOV     R2,#HIGH E_cal_qro_valid
+                 R     MOV     R1,#LOW E_cal_qro_valid
+                 E     CALL    ?C?MEMSET
+                                           ; SOURCE LINE # 90
                        CLR     A
                  R     MOV     DPTR,#E_cal_status+01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 84
+                                           ; SOURCE LINE # 91
                  R     MOV     DPTR,#band
                        MOVX    @DPTR,A
-             ?C0012:
+             ?C0013:
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        MOV     R7,A
                        CLR     C
                        SUBB    A,#0CH
-                 R     xJGE    ?C0026
-                                           ; SOURCE LINE # 85
+                 R     xJGE    ?C0030
+                                           ; SOURCE LINE # 92
                  R     MOV     A,#LOW E_cal_dirty
                        ADD     A,R7
                        MOV     DPL,A
@@ -442,8 +490,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     ADDC    A,#HIGH E_cal_dirty
                        MOV     DPH,A
                        CLR     A
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 9   
+
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 86
+                                           ; SOURCE LINE # 93
                        MOV     A,R7
                        MOV     B,#010H
                        MUL     AB
@@ -453,16 +503,16 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ADDC    A,#080H
                        MOV     R6,A
 ;---- Variable 'l_ee' assigned to Register 'R6/R7' ----
-                                           ; SOURCE LINE # 87
+                                           ; SOURCE LINE # 94
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
-             ?C0015:
+             ?C0016:
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        CLR     C
                        SUBB    A,#010H
-                 R     xJGE    ?C0016
+                 R     xJGE    ?C0017
                        MOVX    A,@DPTR
                        MOV     R5,A
                        ADD     A,R7
@@ -480,41 +530,41 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPH,A
                        MOV     A,R4
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 9   
-
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-                 R     xJMP    ?C0015
-             ?C0016:
-                                           ; SOURCE LINE # 88
+                 R     xJMP    ?C0016
+             ?C0017:
+                                           ; SOURCE LINE # 95
                  R     MOV     DPTR,#l_row
                        MOVX    A,@DPTR
                        XRL     A,#043H
-                 R     xJNZ    ?C0014
+                 R     xJNZ    ?C0015
                        INC     DPTR
                        MOVX    A,@DPTR
                        XRL     A,#02H
-                 R     xJNZ    ?C0014
+                 R     xJNZ    ?C0015
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        MOV     R7,A
                  R     MOV     DPTR,#l_row+02H
                        MOVX    A,@DPTR
                        XRL     A,R7
-                 R     xJNZ    ?C0014
+                 R     xJNZ    ?C0015
                        MOV     R3,#01H
                  R     MOV     R2,#HIGH l_row
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 10  
+
                  R     MOV     R1,#LOW l_row
                  R     CALL    _Cal_Sum
                  R     MOV     DPTR,#l_row+0FH
                        MOVX    A,@DPTR
                        XRL     A,R7
-                 R     xJNZ    ?C0014
-                                           ; SOURCE LINE # 89
-             ?C0018:
-                                           ; SOURCE LINE # 90
+                 R     xJNZ    ?C0015
+                                           ; SOURCE LINE # 96
+             ?C0019:
+                                           ; SOURCE LINE # 97
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -523,15 +573,15 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,#01H
                        MOV     R0,AR6
                        INC     R0
-                 R     xJMP    ?C0049
-             ?C0048:
+                 R     xJMP    ?C0053
+             ?C0052:
                        CLR     C
                        RLC     A
-             ?C0049:
-                 R     DJNZ    R0,?C0048
+             ?C0053:
+                 R     DJNZ    R0,?C0052
                        MOV     R6,A
 ;---- Variable 'l_bit' assigned to Register 'R6' ----
-                                           ; SOURCE LINE # 91
+                                           ; SOURCE LINE # 98
                        MOV     A,R7
                        RRC     A
                        RRC     A
@@ -539,13 +589,11 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ANL     A,#01FH
                        MOV     R7,A
 ;---- Variable 'l_hi' assigned to Register 'R7' ----
-                                           ; SOURCE LINE # 92
+                                           ; SOURCE LINE # 99
                  R     MOV     DPTR,#l_row+03H
                        MOVX    A,@DPTR
                        MOV     R5,A
-                 R     xJNB    ACC.0,?C0020
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 10  
-
+                 R     xJNB    ACC.0,?C0021
                  R     MOV     A,#LOW E_cal+07EH
                        ADD     A,R7
                        MOV     DPL,A
@@ -555,10 +603,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        ORL     A,R6
                        MOVX    @DPTR,A
-             ?C0020:
-                                           ; SOURCE LINE # 93
+             ?C0021:
+                                           ; SOURCE LINE # 100
                        MOV     A,R5
-                 R     xJNB    ACC.1,?C0021
+                 R     xJNB    ACC.1,?C0022
                  R     MOV     A,#LOW E_cal+080H
                        ADD     A,R7
                        MOV     DPL,A
@@ -568,11 +616,13 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        ORL     A,R6
                        MOVX    @DPTR,A
-             ?C0021:
-                                           ; SOURCE LINE # 94
+             ?C0022:
+                                           ; SOURCE LINE # 101
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 11  
+
                  R     MOV     DPTR,#l_row+03H
                        MOVX    A,@DPTR
-                 R     xJNB    ACC.2,?C0022
+                 R     xJNB    ACC.2,?C0023
                  R     MOV     A,#LOW E_cal+082H
                        ADD     A,R7
                        MOV     DPL,A
@@ -582,18 +632,32 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    A,@DPTR
                        ORL     A,R6
                        MOVX    @DPTR,A
-             ?C0022:
-                                           ; SOURCE LINE # 95
+             ?C0023:
+                                           ; SOURCE LINE # 102
+                 R     MOV     DPTR,#l_row+03H
+                       MOVX    A,@DPTR
+                 R     xJNB    ACC.3,?C0024
+                 R     MOV     A,#LOW E_cal_qro_valid
+                       ADD     A,R7
+                       MOV     DPL,A
+                       CLR     A
+                 R     ADDC    A,#HIGH E_cal_qro_valid
+                       MOV     DPH,A
+                       MOVX    A,@DPTR
+                       ORL     A,R6
+                       MOVX    @DPTR,A
+             ?C0024:
+                                           ; SOURCE LINE # 103
                        CLR     A
                  R     MOV     DPTR,#i
                        MOVX    @DPTR,A
-             ?C0023:
+             ?C0025:
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        CLR     C
                        SUBB    A,#04H
-                 R     xJGE    ?C0024
-                                           ; SOURCE LINE # 96
+                 R     xJGE    ?C0026
+                                           ; SOURCE LINE # 104
                        MOVX    A,@DPTR
                        MOV     R7,A
                  R     ADD     A,#LOW l_row+04H
@@ -608,8 +672,6 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     R5,A
                        ADD     A,ACC
                        ADD     A,ACC
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 11  
-
                  R     ADD     A,#LOW E_cal+06H
                        MOV     DPL,A
                        CLR     A
@@ -620,10 +682,12 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPL,A
                        CLR     A
                        ADDC    A,DPH
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 12  
+
                        MOV     DPH,A
                        MOV     A,R6
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 97
+                                           ; SOURCE LINE # 105
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -650,14 +714,14 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPH,A
                        MOV     A,R6
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 98
+                                           ; SOURCE LINE # 106
                  R     MOV     DPTR,#i
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-                 R     xJMP    ?C0023
-             ?C0024:
-                                           ; SOURCE LINE # 99
+                 R     xJMP    ?C0025
+             ?C0026:
+                                           ; SOURCE LINE # 107
                  R     MOV     DPTR,#l_row+0CH
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -672,9 +736,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPH,A
                        MOV     A,R7
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 12  
-
-                                           ; SOURCE LINE # 100
+                                           ; SOURCE LINE # 108
                  R     MOV     DPTR,#l_row+0DH
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -684,73 +746,107 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPL,A
                        CLR     A
                  R     ADDC    A,#HIGH E_cal+067H
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 13  
+
                        MOV     DPH,A
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 101
+                                           ; SOURCE LINE # 109
+                 R     MOV     DPTR,#l_row+0EH
+                       MOVX    A,@DPTR
+                       MOV     R7,A
+                       MOV     A,R6
+                       ADD     A,ACC
+                 R     ADD     A,#LOW E_cal_qro
+                       MOV     DPL,A
+                       CLR     A
+                 R     ADDC    A,#HIGH E_cal_qro
+                       MOV     DPH,A
+                       MOV     A,R7
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 110
+                       MOV     A,R7
+                       ANL     A,#080H
+                 R     xJZ     ?C0028
+                       MOV     R7,#0FFH
+                 R     xJMP    ?C0029
+             ?C0028:
+                       MOV     R7,#00H
+             ?C0029:
+                 R     MOV     DPTR,#band
+                       MOVX    A,@DPTR
+                       ADD     A,ACC
+                 R     ADD     A,#LOW E_cal_qro+01H
+                       MOV     DPL,A
+                       CLR     A
+                 R     ADDC    A,#HIGH E_cal_qro+01H
+                       MOV     DPH,A
+                       MOV     A,R7
+                       MOVX    @DPTR,A
+                                           ; SOURCE LINE # 111
                  R     MOV     DPTR,#E_cal_status+01H
                        MOV     A,#01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 102
-             ?C0014:
+                                           ; SOURCE LINE # 112
+             ?C0015:
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-                 R     xJMP    ?C0012
-                                           ; SOURCE LINE # 103
-             ?C0026:
+                 R     xJMP    ?C0013
+                                           ; SOURCE LINE # 113
+             ?C0030:
                        RET     
              ; FUNCTION Cal_Init (END)
 
              ; FUNCTION Cal_Main (BEGIN)
-                                           ; SOURCE LINE # 106
-                                           ; SOURCE LINE # 110
+                                           ; SOURCE LINE # 116
+                                           ; SOURCE LINE # 120
                  R     MOV     DPTR,#l_state
                        MOVX    A,@DPTR
                        DEC     A
-                 R     xJZ     ?C0039
+                 R     xJZ     ?C0043
                        INC     A
-                 R     xJNZ    ?C0044
-                                           ; SOURCE LINE # 111
-             ?C0028:
-                                           ; SOURCE LINE # 112
+                 R     xJNZ    ?C0048
+                                           ; SOURCE LINE # 121
+             ?C0032:
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 14  
+
+                                           ; SOURCE LINE # 122
                  R     MOV     DPTR,#E_cal_quiet
                        MOVX    A,@DPTR
-                 R     xJZ     ?C0029
-                                           ; SOURCE LINE # 113
+                 R     xJZ     ?C0033
+                                           ; SOURCE LINE # 123
                        MOVX    A,@DPTR
                        DEC     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 114
+                                           ; SOURCE LINE # 124
                        RET     
-                                           ; SOURCE LINE # 115
-             ?C0029:
-                                           ; SOURCE LINE # 116
+                                           ; SOURCE LINE # 125
+             ?C0033:
+                                           ; SOURCE LINE # 126
                  E     MOV     DPTR,#TX_Request
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0045
+                 R     xJNZ    ?C0049
                  E     MOV     DPTR,#E_PTT
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0045
+                 R     xJNZ    ?C0049
                  E     MOV     DPTR,#E_key_down
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0045
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 13  
-
-             ?C0030:
-                                           ; SOURCE LINE # 117
+                 R     xJNZ    ?C0049
+             ?C0034:
+                                           ; SOURCE LINE # 127
                        CLR     A
                  R     MOV     DPTR,#band
                        MOVX    @DPTR,A
-             ?C0032:
+             ?C0036:
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        MOV     R7,A
                        CLR     C
                        SUBB    A,#0CH
-                 R     xJGE    ?C0033
-                                           ; SOURCE LINE # 118
+                 R     xJGE    ?C0037
+                                           ; SOURCE LINE # 128
                  R     MOV     A,#LOW E_cal_dirty
                        ADD     A,R7
                        MOV     DPL,A
@@ -758,28 +854,30 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     ADDC    A,#HIGH E_cal_dirty
                        MOV     DPH,A
                        MOVX    A,@DPTR
-                 R     xJNZ    ?C0033
-             ?C0035:
-                                           ; SOURCE LINE # 119
-             ?C0034:
+                 R     xJNZ    ?C0037
+             ?C0039:
+                                           ; SOURCE LINE # 129
+             ?C0038:
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        INC     A
                        MOVX    @DPTR,A
-                 R     xJMP    ?C0032
-             ?C0033:
-                                           ; SOURCE LINE # 120
+                 R     xJMP    ?C0036
+             ?C0037:
+                                           ; SOURCE LINE # 130
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        CLR     C
                        SUBB    A,#0CH
-                 R     xJGE    ?C0045
-             ?C0036:
-                                           ; SOURCE LINE # 121
+                 R     xJGE    ?C0049
+             ?C0040:
+                                           ; SOURCE LINE # 131
                  E     CALL    CyEnterCriticalSection
 ;---- Variable 'l_int' assigned to Register 'R4' ----
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 15  
+
                        MOV     R4,AR7
-                                           ; SOURCE LINE # 122
+                                           ; SOURCE LINE # 132
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                        MOV     R7,A
@@ -790,18 +888,16 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPH,A
                        CLR     A
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 123
+                                           ; SOURCE LINE # 133
                  R     CALL    _Cal_Build_Row
-                                           ; SOURCE LINE # 124
+                                           ; SOURCE LINE # 134
                        MOV     R7,AR4
                  E     CALL    _CyExitCriticalSection
-                                           ; SOURCE LINE # 125
+                                           ; SOURCE LINE # 135
                  R     MOV     DPTR,#E_cal_status
                        MOV     A,#01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 126
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 14  
-
+                                           ; SOURCE LINE # 136
                        MOV     R3,A
                  R     MOV     R2,#HIGH l_row
                  R     MOV     R1,#LOW l_row
@@ -813,16 +909,16 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#l_status
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 127
-                 R     xJNE    A,#07H,?C0037
-                                           ; SOURCE LINE # 128
+                                           ; SOURCE LINE # 137
+                 R     xJNE    A,#07H,?C0041
+                                           ; SOURCE LINE # 138
                  R     MOV     DPTR,#l_state
                        MOV     A,#01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 129
+                                           ; SOURCE LINE # 139
                        RET     
-             ?C0037:
-                                           ; SOURCE LINE # 130
+             ?C0041:
+                                           ; SOURCE LINE # 140
                  R     MOV     DPTR,#band
                        MOVX    A,@DPTR
                  R     ADD     A,#LOW E_cal_dirty
@@ -832,67 +928,67 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPH,A
                        MOV     A,#01H
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 131
-                                           ; SOURCE LINE # 132
+                                           ; SOURCE LINE # 141
+                                           ; SOURCE LINE # 142
                        RET     
-                                           ; SOURCE LINE # 134
-             ?C0039:
-                                           ; SOURCE LINE # 135
+                                           ; SOURCE LINE # 144
+             ?C0043:
+                                           ; SOURCE LINE # 145
                  E     CALL    EEPROM_Query
                  R     MOV     DPTR,#l_status
                        MOV     A,R7
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 136
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 16  
+
+                                           ; SOURCE LINE # 146
                        XRL     A,#07H
-                 R     xJZ     ?C0045
-             ?C0040:
-                                           ; SOURCE LINE # 137
+                 R     xJZ     ?C0049
+             ?C0044:
+                                           ; SOURCE LINE # 147
                  R     MOV     DPTR,#l_status
                        MOVX    A,@DPTR
                        MOV     R7,A
-                 R     xJNZ    ?C0041
+                 R     xJNZ    ?C0045
                        MOV     R6,#02H
-                 R     xJMP    ?C0042
-             ?C0041:
+                 R     xJMP    ?C0046
+             ?C0045:
                        MOV     R6,#03H
-             ?C0042:
+             ?C0046:
                  R     MOV     DPTR,#E_cal_status
                        MOV     A,R6
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 138
+                                           ; SOURCE LINE # 148
                        MOV     A,R7
-                 R     xJNZ    ?C0043
+                 R     xJNZ    ?C0047
                        INC     DPTR
                        INC     A
-C51 COMPILER V9.51   CALIBRATION                                                           12/20/2026 16:20:11 PAGE 15  
-
                        MOVX    @DPTR,A
-             ?C0043:
-                                           ; SOURCE LINE # 139
+             ?C0047:
+                                           ; SOURCE LINE # 149
                        CLR     A
                  R     MOV     DPTR,#l_state
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 140
+                                           ; SOURCE LINE # 150
                        RET     
-                                           ; SOURCE LINE # 142
-             ?C0044:
-                                           ; SOURCE LINE # 143
+                                           ; SOURCE LINE # 152
+             ?C0048:
+                                           ; SOURCE LINE # 153
                        CLR     A
                  R     MOV     DPTR,#l_state
                        MOVX    @DPTR,A
-                                           ; SOURCE LINE # 144
-                                           ; SOURCE LINE # 145
-                                           ; SOURCE LINE # 146
-             ?C0045:
+                                           ; SOURCE LINE # 154
+                                           ; SOURCE LINE # 155
+                                           ; SOURCE LINE # 156
+             ?C0049:
                        RET     
              ; FUNCTION Cal_Main (END)
 
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =    992    ----
+   CODE SIZE        =   1134    ----
    CONSTANT SIZE    =   ----    ----
-   XDATA SIZE       =    176       7
+   XDATA SIZE       =    202       7
    PDATA SIZE       =   ----    ----
    DATA SIZE        =   ----    ----
    IDATA SIZE       =   ----    ----

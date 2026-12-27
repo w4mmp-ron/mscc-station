@@ -273,18 +273,19 @@ extern int Init_amplifier_calibration();
 #define RADIO_CAL_TYPE_QRO        8
 #define RADIO_CAL_TYPE_QRO_VALID  9
 #define PILL_QRO_CAL_MINOR_MIN    24
-#define LEGACY_QRO_CAL_MINOR_MIN  249   /* 2026-12-26: PSoC Proficio Legacy (major 1) / Ultimus Legacy (6) */
 #define QRO_CAL_MIN              -99
 #define QRO_CAL_MAX               100
 static volatile int radio_qro_pending[12];
 static volatile int radio_qro_value[12];
 
+static int psoc_qro_store = 0;     /* PSoC: 1 = the radio answered type 9 (Radio_cal_load_qro) */
+
 int Radio_has_qro_store(void) {
     if (G_firmware_type == FIRMWARE_TYPE_STM32)
         return G_minor_version >= PILL_QRO_CAL_MINOR_MIN;
-    if (G_firmware_type == FIRMWARE_TYPE_PSOC && (G_major_version == 1 || G_major_version == 6))
-        return G_minor_version >= LEGACY_QRO_CAL_MINOR_MIN;
-    return 0;
+    /* 2026-12-26 (Ron): the PSoC version numbers restarted (1.200 is newer than 1.249), so the
+     * radio is asked instead of going by its number. Firmware without the store refuses type 9. */
+    return G_firmware_type == FIRMWARE_TYPE_PSOC && psoc_qro_store;
 }
 
 /* record = amplifier record (0 = 160 m ... 9 = 10 m, 10 = 630 m, 11 = 2200 m) */
@@ -327,6 +328,10 @@ void Radio_cal_load_qro(void) {
     int record, band, value, file_value, status;
     int changed = 0, copied = 0;
 
+    if (G_firmware_type == FIRMWARE_TYPE_PSOC) {    /* ask; once more if it fails */
+        psoc_qro_store = usbControlMsgIN(RADIO_CMD_CALIBRATION, RADIO_CAL_TYPE_QRO_VALID << 8, 0, (char *) masks, 2) == 2
+                || usbControlMsgIN(RADIO_CMD_CALIBRATION, RADIO_CAL_TYPE_QRO_VALID << 8, 0, (char *) masks, 2) == 2;
+    }
     print_time(0);
     if (!Radio_has_qro_store()) {
         fprintf(G_fp_logfile, "[%d] Radio_cal_load_qro . Radio firmware does not store the amplifier calibration (%s, %d.%d): amplifier_cal.ini only\n",

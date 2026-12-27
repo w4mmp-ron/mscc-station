@@ -1,4 +1,4 @@
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 1   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 1   
 
 
 C51 COMPILER V9.51, COMPILATION OF MODULE CALIBRATION
@@ -62,7 +62,7 @@ line level    source
   50          
   51          static uint8 l_state = CAL_ST_IDLE;
   52          static uint8 l_row[CYDEV_EEPROM_ROW_SIZE];
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 2   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 2   
 
   53          
   54          static uint8 Cal_Sum(const uint8 *p) {
@@ -126,7 +126,7 @@ line level    source
  112   2          }
  113   1      }
  114          
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 3   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 3   
 
  115          // Main loop: writes the rows of the bands the host set, one row at a time
  116          void Cal_Main(void) {
@@ -170,7 +170,7 @@ line level    source
  154   2              break;
  155   2          }
  156   1      }
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 4   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 4   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -234,7 +234,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     A,#01H
                        MOV     R0,AR6
                        INC     R0
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 5   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 5   
 
                  R     xJMP    ?C0051
              ?C0050:
@@ -298,7 +298,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        ORL     A,#02H
                        MOVX    @DPTR,A
              ?C0006:
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 6   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 6   
 
                                            ; SOURCE LINE # 70
                  R     MOV     A,#LOW E_cal+082H
@@ -362,7 +362,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        CLR     A
                  R     ADDC    A,#HIGH l_row+04H
                        MOV     DPH,A
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 7   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 7   
 
                        MOV     A,R6
                        MOVX    @DPTR,A
@@ -426,7 +426,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     ADDC    A,#HIGH E_cal_qro
                        MOV     DPH,A
                        MOVX    A,@DPTR
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 8   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 8   
 
                  R     MOV     DPTR,#l_row+0EH
                        MOVX    @DPTR,A
@@ -490,7 +490,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     ADDC    A,#HIGH E_cal_dirty
                        MOV     DPH,A
                        CLR     A
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 9   
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 9   
 
                        MOVX    @DPTR,A
                                            ; SOURCE LINE # 93
@@ -554,7 +554,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     xJNZ    ?C0015
                        MOV     R3,#01H
                  R     MOV     R2,#HIGH l_row
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 10  
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 10  
 
                  R     MOV     R1,#LOW l_row
                  R     CALL    _Cal_Sum
@@ -618,7 +618,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOVX    @DPTR,A
              ?C0022:
                                            ; SOURCE LINE # 101
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 11  
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 11  
 
                  R     MOV     DPTR,#l_row+03H
                        MOVX    A,@DPTR
@@ -682,7 +682,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPL,A
                        CLR     A
                        ADDC    A,DPH
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 12  
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 12  
 
                        MOV     DPH,A
                        MOV     A,R6
@@ -746,7 +746,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                        MOV     DPL,A
                        CLR     A
                  R     ADDC    A,#HIGH E_cal+067H
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 13  
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 13  
 
                        MOV     DPH,A
                        MOV     A,R7
@@ -810,7 +810,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     xJNZ    ?C0048
                                            ; SOURCE LINE # 121
              ?C0032:
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 14  
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 14  
 
                                            ; SOURCE LINE # 122
                  R     MOV     DPTR,#E_cal_quiet
@@ -874,7 +874,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 131
                  E     CALL    CyEnterCriticalSection
 ;---- Variable 'l_int' assigned to Register 'R4' ----
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 15  
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 15  
 
                        MOV     R4,AR7
                                            ; SOURCE LINE # 132
@@ -938,7 +938,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                  R     MOV     DPTR,#l_status
                        MOV     A,R7
                        MOVX    @DPTR,A
-C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 14:07:23 PAGE 16  
+C51 COMPILER V9.51   CALIBRATION                                                           12/26/2026 22:06:29 PAGE 16  
 
                                            ; SOURCE LINE # 146
                        XRL     A,#07H

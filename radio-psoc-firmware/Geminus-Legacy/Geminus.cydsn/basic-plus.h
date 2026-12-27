@@ -39,7 +39,9 @@
 
 
 #define FIRMWARE_VERSION_MAJOR 5     // Geminus Legacy (Geminus MKII is 2)
-#define FIRMWARE_VERSION_MINOR 161   // 5.161 (2026-12-20, as Proficio Legacy 1.246): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
+#define FIRMWARE_VERSION_MINOR 1   // 5.1 (2026-12-26, Ron): numbers RESTARTED, same code as 162 below. NEWER than every higher number listed here. Lowest number is 1: a Geminus is always PSoC
+//was: FIRMWARE_VERSION_MINOR 162   // 5.162 (2026-12-26, Ron): stored CW carrier (0x15) removed; amplifier (QRO) calibration per band in the radio, CMD_CALIBRATION types 8 / 9; both as Proficio Legacy 1.250
+//was: FIRMWARE_VERSION_MINOR 161   // 5.161 (2026-12-20, as Proficio Legacy 1.246): CW pitch index starts at 10 (out of range, do nothing), so MSCC's first pitch, 400 Hz too, applies (si5351.c)
 //was: FIRMWARE_VERSION_MINOR 160   // 5.160 (2026-12-18, AF5Z, as Proficio Legacy 1.245): DAC mute write checked + retried (pcm3060.c, cw.c); receive LO + transmit LO from the host, radio switches at key down / PTT / TUN (RIT + split). 159 skipped (cw-carrier test)
 //was: FIRMWARE_VERSION_MINOR 158   // 5.158 (2026-12-17): PA goes off when PTT is released or the radio is tuned out of band in TX (tx.c); PTT in CW holds transmit, key makes RF (cw.c)
 //was: FIRMWARE_VERSION_MINOR 157   // 5.157 (2026-12-16): CW pitch index 2 / 3 = 700 / 800 Hz (was 800 / 1000), matches MSCC
@@ -73,6 +75,8 @@
 #define CAL_TYPE_POWER  3u
 #define CAL_TYPE_SAVE   4u
 #define CAL_TYPE_VALID  5u
+#define CAL_TYPE_QRO        8u  /* 5.162: amplifier calibration, int16 little endian, -99 (not calibrated) .. 100 */
+#define CAL_TYPE_QRO_VALID  9u  /* 5.162: its valid mask, uint16 little endian, read only (type 5 stays 6 bytes) */
 #define CAL_SAVE_IDLE    0u  /* no row written since boot */
 #define CAL_SAVE_BUSY    1u  /* row being written */
 #define CAL_SAVE_OK      2u
@@ -91,6 +95,8 @@ typedef struct {            /* RAM only since 3.238 (EEPROM = one row per band, 
     uint8 crc[2];           /* CRC-16 of everything before it, little endian */
 } cal_record_t;
 extern cal_record_t E_cal;
+extern uint8 E_cal_qro[CAL_BANDS][2];          /* 5.162 */
+extern uint8 E_cal_qro_valid[2];               /* 5.162 */
 extern uint8 E_cal_status[2];
 extern volatile uint8 E_cal_dirty[CAL_BANDS];  /* ISR: band set, its row to write */
 extern volatile uint8 E_cal_quiet;             /* ISR: passes to wait before writing */
@@ -260,12 +266,6 @@ void PCM3060_Start(void);
 uint8 PCM3060_Stop(void);
 uint8* PCM3060_TxBuf(void);
 uint8* PCM3060_RxBuf(void);
-#define CW_CARRIER_PIECE     64u     // CMD_SET_CW_CARRIER 0x15 (usbvend.h): 6 x 64 = I2S_BUF_SIZE
-#define CW_CARRIER_PIECES    6u
-uint8* PCM3060_CarPiece(uint8 n);     // stored CW carrier (5.155): where piece n goes, 0 = refused
-void PCM3060_CarClear(void);
-uint8 PCM3060_CarStatus(void);       // bit 0 = feature, bit 1 = block active
-void PCM3060_CarMain(void);          // main loop: in CW with a block, the DMA plays it
 void PCM3060_Adj_Output_Volume(uint8 level);
 extern void PCM3060_SetTxBufAddress(uint16 source);
 extern void PCM3060_SetTxBufAddressDefault();

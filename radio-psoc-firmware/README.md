@@ -70,12 +70,8 @@ DeviceInterfaceGUIDs `{0392A87C-DD95-4332-B37A-76EE39A7182C}`) in `usbvend01.c`;
 The audio interfaces keep the Windows audio driver. Firmware updates are unchanged: the LOADER is a
 HID device and never needed Zadig. ms-sdr works with either driver.
 
-**Stored CW carrier (since MKII PTT 3.247, MKII ATU 4.248, Legacy 1.238, Geminus MKII 2.157,
-Geminus Legacy 5.155):** `CMD_SET_CW_CARRIER` 0x15, as the Black Pill 3.25: the host sends one 1 ms
-block of transmit I/Q in 6 x 64 bytes; in CW the transmit DMA plays that block instead of the USB
-audio, so the server need not stream in CW. Code in `pcm3060.c` (`PCM3060_Car*`), `usbvend01.c`,
-`main.c`. Pi ms-sdr 3.230+ uses it (Legacy and Geminus: 3.231+) with `CW_CARRIER=1` in mscc.ini.
-Tested on a Proficio MKII PTT 3.248 (2026-12-15): works.
+**Stored CW carrier: removed from every tree on 2026-12-26** (it was in the versions from 2026-12-05 on
+and could hang the radio's USB). `CMD_SET_CW_CARRIER` 0x15 is refused. Don't put it back.
 
 The `Test/` folders were removed on 2026-12-15; builds not yet tried on a radio are named as such
 in the Software Versions Addendum.
@@ -110,19 +106,23 @@ Field flash notes: each Proficio tree still has `STEW-FIRMWARE-UPDATE.md`.
 
 `proficio-stm32f411-*`, Solidus, etc. stay at **repo root** — not PSoC Creator radio apps.
 
-## Status (2026-12-15)
+## Status (2026-12-26)
+
+**The version numbers started again on 2026-12-26 (Ron): these are NEWER than every higher number
+before them.** Lowest minor: 200 on Proficio / Ultimus (the servers take 1 - 199 for a Black Pill), 1 on
+Geminus. When a tree restarts, take the old files out of its `Release/`: `stage.ps1` ships the highest number.
 
 Current images live only in each tree's `Release/` (Geminus: `release/`), each as `-WinUSB` and `-Zadig`:
 
 | Radio | Major.Minor |
 |-------|------------:|
-| Proficio Legacy | 1.239 |
-| Geminus MKII | 2.158 |
-| Proficio MKII PTT | 3.248 (tested: WinUSB on Windows + Pi, CW carrier) |
-| Proficio MKII ATU | 4.249 |
-| Geminus Legacy | 5.156 |
-| Ultimus Legacy | 6.239 |
-| Ultimus MKII ATU | 7.249 |
-| Ultimus MKII PTT | 8.248 |
+| Proficio Legacy | 1.200 |
+| Geminus MKII | 2.1 |
+| Proficio MKII PTT | 3.200 |
+| Proficio MKII ATU | 4.200 |
+| Geminus Legacy | 5.1 |
+| Ultimus Legacy | 6.200 |
+| Ultimus MKII ATU | 7.200 |
+| Ultimus MKII PTT | 8.200 |
 
 Creator project folders under Ultimus trees are still named `Proficio-*`. See `GROK-BUILD-FIRMWARE-MAJORS.md` for history / related client work.

@@ -2,6 +2,50 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-26-5 — 2026-12-26  (WPF 12.26.5; Windows ms-sdr 3.249, recv 3.165 and trans 3.186 unchanged; Pi mscc 1.0.133 with ms-sdr 3.245, recv 3.164 and trans 3.176 unchanged; PSoC firmware 1.200, 2.1, 3.200, 4.200, 5.1, 6.200, 7.200, 8.200; Black Pill 3.31 and keyer 20261216 unchanged)
+
+### Important: the PSoC firmware in earlier releases
+- **The stored CW carrier was still in the PSoC firmware of every release from R12-11-0 to R12-26-2.** In R12-17-3 we said it was removed, but only the setting in MSCC was gone. The code stayed in the radio firmware. That was our mistake.
+- **What it could do:** with it switched on, a comb of signals in receive, and a radio that stopped answering on USB until it was turned off.
+- **Who could be hit:** a Raspberry Pi with `CW_CARRIER=1` or `CW_CARRIER=2` in `mscc.ini`. On Windows, MSCC has kept it switched off since R12-17-3.
+- **Now it really is gone** from the firmware of all 8 PSoC radios. The servers also refuse to use it with any PSoC radio, whatever `mscc.ini` says. The Black Pill still has it.
+
+### Radio firmware: please update every PSoC radio
+- **The version numbers started again. 1.200 is NEWER than 1.249.** Use the file for your radio from this release, even though its number is lower.
+
+| Radio | New | Replaces |
+|---|---|---|
+| Proficio Legacy | **1.200** | 1.249 and all before it |
+| Ultimus Legacy | **6.200** | 6.249 |
+| Proficio MKII PTT | **3.200** | 3.253 |
+| Ultimus MKII PTT | **8.200** | 8.253 |
+| Proficio MKII ATU | **4.200** | 4.254 |
+| Ultimus MKII ATU | **7.200** | 7.254 |
+| Geminus Legacy | **5.1** | 5.161 |
+| Geminus MKII | **2.1** | 2.163 |
+
+- Install this MSCC release first, then update the radio. The calibration in the radio is kept.
+- Black Pill 3.31 has not changed. Its numbers go on as before.
+
+### New
+- **The amplifier calibration (AMP CAL) is stored in every PSoC radio**, not only in the Legacy ones. The first time MSCC starts with the new firmware, the values on your computer are copied into the radio.
+
+### Fixed
+- **After TUN, your receive filter stays as you set it.** Before, the radio went to 100-5500 Hz while MSCC showed your own filter.
+- **After connecting, the Phones / Digital button agrees with where the sound goes.** Before, MSCC could show Phones while the sound went to Digital.
+
+### Tested
+- Raspberry Pi 5 with a Proficio Legacy 1.200: all calibration values kept, both VFOs, TUN, and CW with the key, without a fault.
+- All automated client and server tests pass, and every file in the new packages was checked against the last release.
+- **Not yet tested on a radio:** the new Windows server (ms-sdr 3.249), and the firmware for the other seven PSoC radios. They build cleanly, and have the same changes as Legacy.
+- **Also not yet tested:** AMP CAL RESET ALL on a radio, a first install on a Pi, a keyer update over WinUSB, and remote audio with the radio on another computer on .NET 9.
+
+### Outstanding issues
+- **Pi Zero 2 W with a PSoC radio:** `CW_CARRIER=2` no longer has any effect there. The Zero's USB can't carry the receive and transmit streams at once, so receive or transmit may break up. Not tested; use a Pi 4 or 5 with these radios. A Zero with a Black Pill is not affected.
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-26-2 — 2026-12-26  (WPF 12.26.2; Windows ms-sdr 3.247, recv 3.165 and trans 3.186 unchanged; Pi mscc 1.0.132 with ms-sdr 3.243, recv 3.164 and trans 3.176 unchanged; Proficio Legacy 1.249, Ultimus Legacy 6.249; other PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### New
