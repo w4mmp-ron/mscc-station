@@ -5218,7 +5218,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Disconnect and app close do not go through the tab SelectionChanged leave path.
-    /// Stop QRP (0xAC, 0xA6, restore) and AMP (existing leave) while the radio is still connected.
+    /// Stop QRP (0xAC, 0xA6, restore), AMP (existing leave) and TX IQ while the radio is still connected.
     /// </summary>
     public void StopCalTabsBeforeDisconnect()
     {
@@ -5255,6 +5255,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 LeaveAmpCalTab(carrierAlreadyStopped: true);
                 try { _calTabRestoreTask.GetAwaiter().GetResult(); }
                 catch (Exception ex) { MonitorTextBoxText($" Amp Cal disconnect restore: {ex.Message}"); }
+            }
+
+            if (_txIqTabActive || TxIqTxOn)
+            {
+                if (TxIqTxOn && _radioService.IsConnected)
+                {
+                    try
+                    {
+                        _radioService.SetAutoTuneAsync(false).GetAwaiter().GetResult();
+                        _radioService.SetIqCalibrationTuneAsync(false).GetAwaiter().GetResult();
+                        _radioService.SetTransmitAsync(false).GetAwaiter().GetResult();
+                    }
+                    catch (Exception ex) { MonitorTextBoxText($" TX IQ disconnect TX off: {ex.Message}"); }
+                }
+                _txIqTabActive = true;
+                LeaveTxIqTab();
+                try { _calTabRestoreTask.GetAwaiter().GetResult(); }
+                catch (Exception ex) { MonitorTextBoxText($" TX IQ disconnect restore: {ex.Message}"); }
             }
         }
         catch (Exception ex)
@@ -8602,6 +8620,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         bool forVfoB = UseVfoBLastUsedFile;
         if (string.IsNullOrEmpty(useM)) useM = DefaultModeForFrequency(useF);
+        var oldMode = RadioState.ActiveVfo.Mode;
 
         // Suppress intermediate saves: TuneToFrequency / ActiveMode / *CutIndex each call
         // SaveLastUsedForCurrentBand. Writing mid-load with partial state was corrupting last-used
@@ -8633,9 +8652,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (l >= 0 || h >= 0 || c >= 0)
             SaveModeFilterProfile(RadioState.ActiveVfo.Mode);
 
-        // Profile swap was suppressed so last-used cuts win; still apply DIG-U audio D.
-        if (ParseMode(useM) == RadioMode.DigU)
-            ApplyDigUAudioPolicy(RadioMode.USB, RadioMode.DigU);
+        // Profile swap was suppressed so last-used cuts win; the DIG-U audio still follows the mode:
+        // into DIG-U = Digital, out of it = the choice from before, DIG-U to DIG-U = no change.
+        ApplyDigUAudioPolicy(oldMode, ParseMode(useM));
 
         MonitorTextBoxText($" LoadLastUsed: {(forVfoB ? "VFOB" : "VFOA")} band={band} f={useF} mode={useM}");
     }

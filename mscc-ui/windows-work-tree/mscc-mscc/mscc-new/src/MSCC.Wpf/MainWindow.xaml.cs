@@ -255,7 +255,22 @@ public partial class MainWindow : Window
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.IsRadioRunning))
+        {
             ReenterFreqCalIfTabStillOpen();
+            if (ViewModel?.IsRadioRunning == false && !_exiting)
+                Dispatcher.BeginInvoke(ShowMainIfCalTabClosedByDisconnect);
+        }
+    }
+
+    /// <summary>
+    /// Disconnect closed the cal session (carrier off, frequency and mode restored). Show MAIN: after the
+    /// next Connect the tab would still be open without a saved state to go back to.
+    /// </summary>
+    private void ShowMainIfCalTabClosedByDisconnect()
+    {
+        if (ViewModel == null || ViewModel.IsRadioRunning) return;
+        if ((_txIqTabActive || _pwrCalTabActive || _ampCalTabActive) && MainTabControl.Items.Count > 0)
+            MainTabControl.SelectedIndex = 0;   // MAIN
     }
 
     /// <summary>Start with FREQ CAL still selected: snapshot again and return to CW / 600 / 200.</summary>
