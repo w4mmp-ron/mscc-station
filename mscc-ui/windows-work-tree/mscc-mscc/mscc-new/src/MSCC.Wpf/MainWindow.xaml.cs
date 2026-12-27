@@ -641,6 +641,7 @@ public partial class MainWindow : Window
         if (ViewModel == null) return;
         var btn = sender as Button;
         if (btn == null) return;
+        ViewModel.EndTuneBeforeChange("GEN band");
 
         var opts = GetActiveGenOptions();
         string currentBand = ViewModel.RadioState.CurrentBand ?? "";

@@ -1570,6 +1570,35 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// TUN (or its two-tone test) off before the band, VFO or favorite changes. It used to stay on: the
+    /// new band's mode was then overwritten by the old one when TUN went off, and TUNE was saved as a
+    /// band's mode. First thing in every such change, while the old VFO is still active.
+    /// </summary>
+    public void EndTuneBeforeChange(string reason)
+    {
+        if (!TuneMode) return;
+        MonitorTextBoxText($" TUN off: {reason}");
+        TuneMode = false;
+    }
+
+    /// <summary>Tuning to another band (wheel, digits, CAT) ends TUN; inside the band it stays on.</summary>
+    private void EndTuneIfBandChanges(long newHz)
+    {
+        if (TuneMode && !string.Equals(GetBandNameForFrequency(newHz),
+                GetBandNameForFrequency(RadioState.ActiveVfo.FrequencyHz), StringComparison.OrdinalIgnoreCase))
+            EndTuneBeforeChange("tuned to another band");
+    }
+
+    /// <summary>The operator's mode, for saving: while TUN is on, the mode it goes back to, never TUNE.
+    /// None when it is not known (TUNE set by a calibration tab).</summary>
+    private RadioMode ModeWithoutTune(VfoState vfo)
+    {
+        if (vfo == RadioState.ActiveVfo && _twoToneActive && _twoToneModeChanged) return _twoTonePrevMode;
+        if (vfo.Mode != RadioMode.TUNE) return vfo.Mode;
+        return vfo == RadioState.ActiveVfo && TuneMode && _previousMode != RadioMode.TUNE ? _previousMode : RadioMode.None;
+    }
+
+    /// <summary>
     /// 2 TONE button (RX/TX tab): arms the two-tone test. TUN then keys SSB (USB unless already
     /// USB/LSB) with 700 + 1900 Hz from trans in place of the mic (0x88), through the voice path
     /// (ALC, filter, drive). Level = SSB power slider. Stays armed until pressed again or Stop.
@@ -1645,8 +1674,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             await _radioService.SetTransmitAsync(false);
             await _radioService.SetTwoToneAsync(false);
-            if (restoreMode != null)
-                await _radioService.SetModeAsync(restoreMode);
+            if (restoreMode != null)   // the mode of now: a band change may have set a new one meanwhile
+                await _radioService.SetModeAsync(FormatModeDisplay(RadioState.ActiveVfo.Mode));
         }
         catch (Exception ex)
         {
@@ -2886,6 +2915,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var a = RadioState.VfoA;
         if (a.FrequencyHz <= 0) { MonitorTextBoxText(" A>B: VFO A not set"); return; }
+        EndTuneBeforeChange("A>B");
         PutOnVfo(RadioState.VfoB, a.FrequencyHz, a.Mode);
         MonitorTextBoxText($" A>B {a.FrequencyHz} {FormatModeDisplay(a.Mode)}");
     }
@@ -2895,6 +2925,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var b = RadioState.VfoB;
         if (b.FrequencyHz <= 0) { MonitorTextBoxText(" B>A: VFO B not set"); return; }
+        EndTuneBeforeChange("B>A");
         PutOnVfo(RadioState.VfoA, b.FrequencyHz, b.Mode);
         MonitorTextBoxText($" B>A {b.FrequencyHz} {FormatModeDisplay(b.Mode)}");
     }
@@ -2905,6 +2936,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var a = RadioState.VfoA;
         var b = RadioState.VfoB;
         if (a.FrequencyHz <= 0 || b.FrequencyHz <= 0) { MonitorTextBoxText(" A<>B: both VFOs must be set"); return; }
+        EndTuneBeforeChange("A<>B");
         long aHz = a.FrequencyHz, bHz = b.FrequencyHz;
         RadioMode aMode = a.Mode, bMode = b.Mode;
         // Idle VFO first (local only), then the active one through the radio paths.
@@ -2949,6 +2981,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 "MSCC", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
             return;
         }
+        EndTuneBeforeChange("quick split");
         if (RadioState.ActiveVfo != RadioState.VfoA)
             SelectVfo(useVfoB: false);   // RX is VFO A
         PutOnVfo(RadioState.VfoB, b, a.Mode);   // with split already on this also sends the TX frequency
@@ -5428,7 +5461,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Name = name,
             Band = band,
             FrequencyHz = RadioState.ActiveVfo.FrequencyHz,
-            Mode = ActiveMode ?? FormatModeDisplay(RadioState.ActiveVfo.Mode),
+            Mode = FormatModeDisplay(ModeWithoutTune(RadioState.ActiveVfo)),
             LowCutIndex = LowCutIndex,
             HighCutIndex = HighCutIndex,
             CwFilterIndex = CwFilterIndex,
@@ -5486,6 +5519,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        EndTuneBeforeChange("favorite");
         var fav = SelectedFavorite;
         bool wantB = string.Equals(fav.Vfo, "B", StringComparison.OrdinalIgnoreCase);
         bool isB = UseVfoBLastUsedFile;
@@ -6406,10 +6440,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
         }
 
+        EndTuneIfBandChanges(freq);
         RadioState.ActiveVfo.FrequencyHz = freq;
         SyncBandHighlightFromFrequency(freq);
         if (IsRadioRunning && freq > 0)
-            SpectrumWaterfallSettings.RememberLastPersonalityFreq(freq, ActiveMode);
+            SpectrumWaterfallSettings.RememberLastPersonalityFreq(freq, FormatModeDisplay(ModeWithoutTune(RadioState.ActiveVfo)));
         MonitorTextBoxText($" TuneToFrequency: {freq}");
         _ = _radioService.SetFrequencyAsync(freq);
         if (IsFmMode && !FmSimplex && RadioState.ActiveVfo == RadioState.VfoA)
@@ -6423,6 +6458,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public void SetVfoFrequency(VfoState vfo, long frequencyHz)
     {
+        if (vfo == RadioState.ActiveVfo) EndTuneIfBandChanges(frequencyHz);
         vfo.FrequencyHz = frequencyHz;
         MonitorTextBoxText($" SetVfoFrequency: vfo={(vfo == RadioState.VfoA ? "A" : "B")} freq={frequencyHz} (active={(vfo == RadioState.ActiveVfo)})");
         if (vfo == RadioState.ActiveVfo)
@@ -6499,6 +6535,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             : RadioState.ActiveVfo == RadioState.VfoA;
         if (already)
             return;
+
+        EndTuneBeforeChange("VFO change");   // while the tuned VFO is still the active one
 
         // Split receives on VFO A: selecting VFO B turns a user split off first (Avalonia cmd-099).
         if (useVfoB && SplitOn)
@@ -8382,7 +8420,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RadioState.CurrentBand = freqBand;
             StoreBandForActiveVfo(freqBand);
         }
-        string m = ActiveMode ?? "USB";
+        var mode = ModeWithoutTune(RadioState.ActiveVfo);
+        if (mode == RadioMode.None) return;
+        string m = FormatModeDisplay(mode);
         int l = LowCutIndex;
         int h = HighCutIndex;
         int c = CwFilterIndex;
@@ -8402,7 +8442,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         string band = _bandForVfoB;
         if (string.IsNullOrWhiteSpace(band) || band == "?")
             band = GetBandNameForFrequency(b.FrequencyHz);
-        string mode = FormatModeDisplay(b.Mode);
+        string mode = FormatModeDisplay(ModeWithoutTune(b));
         if (string.IsNullOrEmpty(mode)) mode = "USB";
         SpectrumWaterfallSettings.SaveCurrentVfoB(b.FrequencyHz, mode, band);
         MonitorTextBoxText($" VFO B saved: f={b.FrequencyHz} mode={mode} band={band}");
@@ -8445,7 +8485,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         => SpectrumWaterfallSettings.LoadBandStack(band, UseVfoBLastUsedFile).Count(r => !r.IsEmpty);
 
     private SpectrumWaterfallSettings.BandStackEntry CurrentSpot()
-        => new(RadioState.ActiveVfo.FrequencyHz, ActiveMode ?? "USB", LowCutIndex, HighCutIndex, CwFilterIndex);
+        => new(RadioState.ActiveVfo.FrequencyHz, FormatModeDisplay(ModeWithoutTune(RadioState.ActiveVfo)), LowCutIndex, HighCutIndex, CwFilterIndex);
 
     private static bool SameSpot(SpectrumWaterfallSettings.BandStackEntry a, SpectrumWaterfallSettings.BandStackEntry b)
         => !a.IsEmpty && !b.IsEmpty && Math.Abs(a.Freq - b.Freq) <= 100
@@ -8458,6 +8498,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// down, R3 drops. A spot already stored (same mode, within 100 Hz) moves to R1 instead.</summary>
     public void PushBandStack(string band)
     {
+        EndTuneBeforeChange("band change");
         if (!StackableBand(band) || !IsRadioRunning || SuppressLastUsedSave) return;
         var spot = CurrentSpot();
         if (spot.IsEmpty || !string.Equals(GetBandNameForFrequency(spot.Freq), band, StringComparison.OrdinalIgnoreCase))
@@ -8476,6 +8517,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Same band pressed again: save the spot into the current register, then the next filled one.</summary>
     public void StepBandStack(string band)
     {
+        EndTuneBeforeChange("band stack");
         if (!StackableBand(band)) return;
         bool forB = UseVfoBLastUsedFile;
         var regs = SpectrumWaterfallSettings.LoadBandStack(band, forB);
@@ -8507,6 +8549,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var regs = SpectrumWaterfallSettings.LoadBandStack(band, UseVfoBLastUsedFile);
         if (index < 0 || index > 2 || regs[index].IsEmpty) return;
+        EndTuneBeforeChange("band stack");
         var r = regs[index];
         _bandStackPos[BandStackKey(band)] = index;
         ApplyBandSpot(band, r.Freq, r.Mode, r.LowCut, r.HighCut, r.CwFilter);
@@ -8535,6 +8578,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public void LoadLastUsedForBand(string band, long defaultFreq)
     {
         if (string.IsNullOrEmpty(band)) return;
+        EndTuneBeforeChange("band change");
         bool forVfoB = UseVfoBLastUsedFile;
         var (f, m, l, h, c) = SpectrumWaterfallSettings.LoadLastUsedForBand(band, forVfoB);
         if (f > 0)

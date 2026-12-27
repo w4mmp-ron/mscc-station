@@ -1721,8 +1721,12 @@ public static class SpectrumWaterfallSettings
             else if (LineMatchesKey(line, kHigh)) highCut = ParseIniInt(line, highCut);
             else if (LineMatchesKey(line, kCw)) cwFilter = ParseIniInt(line, cwFilter);
         }
-        return (freq, mode, lowCut, highCut, cwFilter);
+        return (freq, NotTune(mode), lowCut, highCut, cwFilter);
     }
+
+    /// <summary>Clients before 12.27.4 could save TUNE as a band's mode: then the band's normal mode is used.</summary>
+    private static string NotTune(string mode) =>
+        string.Equals(mode.Trim(), "TUNE", StringComparison.OrdinalIgnoreCase) ? "" : mode;
 
     /// <summary>One band-stack register (Icom style, Ron 2026-12-04). Freq 0 = empty.</summary>
     public record struct BandStackEntry(long Freq, string Mode, int LowCut, int HighCut, int CwFilter)
@@ -1753,7 +1757,7 @@ public static class SpectrumWaterfallSettings
                 else if (LineMatchesKey(line, k + "HIGHCUT")) h = ParseIniInt(line, h);
                 else if (LineMatchesKey(line, k + "CWFILTER")) c = ParseIniInt(line, c);
             }
-            regs[i] = new BandStackEntry(f, m, l, h, c);
+            regs[i] = new BandStackEntry(f, NotTune(m), l, h, c);
         }
         if (regs[0].IsEmpty)
         {
@@ -1815,7 +1819,7 @@ public static class SpectrumWaterfallSettings
             else if (LineMatchesKey(line, "VFOB_MODE")) mode = ParseIniString(line, mode);
             else if (LineMatchesKey(line, "VFOB_BAND")) band = ParseIniString(line, band);
         }
-        return (freq, mode, band);
+        return (freq, NotTune(mode), band);
     }
 
     private static string NormalizeBandKey(string band)
