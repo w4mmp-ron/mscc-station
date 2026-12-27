@@ -2801,3 +2801,6 @@ Reading / investigating is fine.
   name at each open (`sources/mme_list.h`), a dead stream is opened again, input-only / output-only while the headset is away
   (`watch_output` / `watch_mic` in main.c; the Pi has had its own `Audio_watchdog` since H7). Test `tests/servers/test_win_audio.c`.
   ms-sdr, firmware and the four Pi 1.0.133 packages unchanged.
+- **2026-12-27, Pi recv 3.165 / trans 3.177 (mscc 1.0.134, all four packages; put into release R12-27-9 the same day in place of 1.0.133; not tested with a radio):** of the Windows fixes the Pi only lacked one:
+  `audio_start()` in audio_recover.c reads the device list again, by name, when `/proc/asound/cards` changed since the last time
+  (a card unplugged while another device was in use; its number could belong to a stranger). Four new checks in test_audio.c.

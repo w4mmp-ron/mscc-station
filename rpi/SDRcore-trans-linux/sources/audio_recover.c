@@ -121,8 +121,18 @@ static void rescan(void) {
 }
 
 int audio_start(const audio_core *c, int device, int channels) {
+    static char now[2048];
     int status;
 
+    /* 2026-12-27 (as Windows recv 3.166 / trans 3.187): cards changed since the list was read, for
+     * example while another device was in use: "hw:2,0" may be a stranger now. New list, by name. */
+    if (tracked_count > 0 && !c->is_open()) {
+        cards_read(now, sizeof (now));
+        if (strcmp(now, cards_known) != 0) {
+            rescan();
+            device = audio_remap(device);
+        }
+    }
     /* trans asks for "no microphone" itself after a failed open: the microphone stays wanted */
     if (!(device < 0 && want && want_dev >= 0 && !partner_open)) {
         want_dev = device;

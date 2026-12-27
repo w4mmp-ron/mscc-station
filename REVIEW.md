@@ -124,7 +124,7 @@ The pitch choices changed to 400/600/700/800 Hz (`recv/udp_thread.c:1106-1121`),
 - recv has no check that its audio stream is still running. If opening a new speaker fails, there is no fallback (`udp_thread.c:784-791`). Radio input and speaker share one stream (`main.c:532-786`), so a bad speaker also stops receive and spectrum.
 - trans opens with fallbacks (`main.c:800-854`), but also never notices a stream that stops later.
 
-**Radio test 2026-12-22 (Windows):** the same gap exists in the Windows recv and trans, and was not fixed there. After the radio's USB was unplugged and plugged in again, ms-sdr found the radio by itself (H3), but the spectrum stayed empty: the I/Q sound device uses the same cable, and recv kept its dead stream. Only a new start of recv brings it back. Open.
+**Radio test 2026-12-22 (Windows):** the same gap exists in the Windows recv and trans, and was not fixed there. After the radio's USB was unplugged and plugged in again, ms-sdr found the radio by itself (H3), but the spectrum stayed empty: the I/Q sound device uses the same cable, and recv kept its dead stream. Only a new start of recv brings it back. **2026-12-27:** Windows recv 3.166 / trans 3.187 now open a dead stream again; tried with a headset, not yet with the radio's USB.
 
 ### H8. Disconnect does not stop the servers it started (WPF, after H1 and H2) - FIXED
 

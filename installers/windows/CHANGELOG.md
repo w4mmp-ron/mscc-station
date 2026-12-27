@@ -2,7 +2,7 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## R12-27-9 — 2026-12-27  (WPF 12.27.9; Windows recv 3.166 and trans 3.187; Windows ms-sdr 3.249, Pi mscc 1.0.133, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+## R12-27-9 — 2026-12-27  (WPF 12.27.9; Windows recv 3.166 and trans 3.187; Pi mscc 1.0.134 with recv 3.165 and trans 3.177; Windows ms-sdr 3.249, Pi ms-sdr 3.245, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Sound devices (servers on the Windows PC)
 - **An unplugged headset no longer stops the station.** The spectrum keeps running, and TUN still works. When the headset is plugged in again, its sound and mic come back by themselves. Before, there was no transmit until Disconnect and Connect. RADE transmits again after the headset is back.
@@ -27,6 +27,10 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 - Leaving DIG-U with a band button puts the audio back to what you had before.
 - Settings are saved safely: a file in use by another program no longer closes MSCC.
 - **Reset configuration to defaults** now really resets, and keeps your favorites, band stacks, skins, remote audio setups and calibration.
+
+### Raspberry Pi (mscc 1.0.134)
+- The Pi servers already kept running when a headset was unplugged. New: if the sound cards changed while you were using another device, Phones and Digital still open the device you chose, never another card.
+- recv 3.165 and trans 3.177. Tested with simulated sound cards only, **not yet with a radio**. If you have a problem, 1.0.133 is in release R12-27-0.
 
 ### Tested
 - On Windows with a radio: headset unplugged and plugged in again, RADE, TUN, 2 TONE, QRP CAL, bands and VFOs.

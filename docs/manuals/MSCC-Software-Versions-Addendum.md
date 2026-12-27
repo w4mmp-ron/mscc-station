@@ -12,9 +12,9 @@ when only version numbers do. Downloads and what changed in each release:
 | Computer | File |
 |---|---|
 | Windows | `mscc-net9-R12-27-9-install.exe` → `C:\mscc-net9` |
-| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.133_arm64.deb` |
-| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.133+zero1_arm64.deb` instead of `mscc_1.0.133_arm64.deb` |
-| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.133_armhf.deb` (Zero 2 W: `mscc_1.0.133+zero1_armhf.deb`) |
+| Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.134_arm64.deb` |
+| Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.134+zero1_arm64.deb` instead of `mscc_1.0.134_arm64.deb` |
+| Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.134_armhf.deb` (Zero 2 W: `mscc_1.0.134+zero1_armhf.deb`) |
 
 ## MSCC programs
 
@@ -22,8 +22,8 @@ when only version numbers do. Downloads and what changed in each release:
 |---|---|---|---|
 | MSCC client | WPF 12.27.9 | — | — |
 | ms-sdr (server) | 3.249 | 3.245 | 3.215 |
-| recv (receive server) | 3.166 | 3.164 | 3.157 |
-| trans (transmit server) | 3.187 | 3.176 | 3.163 |
+| recv (receive server) | 3.166 | 3.165 | 3.157 |
+| trans (transmit server) | 3.187 | 3.177 | 3.163 |
 
 WPF 12.27.9: TUN goes off before a band or VFO change, an SWR fault switches everything off, safe settings files, your receive filter stays after TUN, Phones / Digital agrees with the sound at connect, no crash in a very low window, saved filters at start, peak marker, RWM on the USER button, FreeDV Reporter messages and QRZ.com, BASELINE AUTO, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), CW controls at start, NR level and CW bandwidth kept, RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
 

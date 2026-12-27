@@ -18,8 +18,9 @@ static struct card cards[] = {
     { "Multus IQ: USB Audio", 2, 2, 96000, 1, 1 },
     { "Headset: USB Audio", 2, 2, 48000, 2, 1 },        /* other rate: two streams */
     { "Codec: Analog", 2, 2, 96000, 3, 1 },             /* same rate: one stream */
+    { "Webcam: USB Audio", 2, 2, 48000, 2, 0 },         /* a stranger, never chosen */
 };
-enum { RADIO, HEADSET, CODEC, CARDS };
+enum { RADIO, HEADSET, CODEC, WEBCAM, CARDS };
 static struct { char name[80]; int number; PaDeviceInfo info; } list[CARDS];
 static int listed, inits, opens, frozen;
 struct st { int used, on, gen[2]; struct card *c[2]; PaStreamCallback *cb; unsigned long frames; int in, out; };
@@ -184,5 +185,14 @@ int main(int argc, char **argv)
     CHECK(in_use(HEADSET), "and used when it works again");
     n = opens; manage_stream(0, 0, 2); run(100);
     CHECK(opens == n && !in_use(RADIO), "closed on request (CW transmit): stays closed");
+
+    choose(CODEC); run(20); unplug(HEADSET); run(20); plug(WEBCAM, cards[HEADSET].number); run(20);
+    CHECK(in_use(RADIO) && in_use(CODEC), "another device unplugged, a stranger gets its card number: left alone");
+    choose(HEADSET);
+    CHECK(in_use(RADIO) && !in_use(WEBCAM), "switch to the unplugged one: the stranger is not opened instead");
+    choose(CODEC); run(20); plug(HEADSET, 6); run(20); n = opens; choose(HEADSET);
+    CHECK(in_use(RADIO) && in_use(HEADSET), "it is back with another card number: right at the switch, not later");
+    choose(CODEC); n = inits; choose(HEADSET); choose(CODEC);
+    CHECK(inits == n && in_use(CODEC), "no change of cards: the device list is not read again");
     rc = check_result(NAME " audio"); unlink(file); fflush(NULL); _exit(rc);
 }
