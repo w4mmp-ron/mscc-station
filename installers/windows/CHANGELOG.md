@@ -35,9 +35,9 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 - **After connecting, the Phones / Digital button agrees with where the sound goes.** Before, MSCC could show Phones while the sound went to Digital.
 
 ### Tested
-- Raspberry Pi 5 with a Proficio Legacy 1.200: all calibration values kept, both VFOs, TUN, and CW with the key, without a fault.
+- Raspberry Pi 5 and Windows, each with a Proficio Legacy 1.200: all calibration values kept, both VFOs, TUN, and CW with the key, without a fault. On Windows this was the released installer.
 - All automated client and server tests pass, and every file in the new packages was checked against the last release.
-- **Not yet tested on a radio:** the new Windows server (ms-sdr 3.249), and the firmware for the other seven PSoC radios. They build cleanly, and have the same changes as Legacy.
+- **Not yet tested on a radio:** the firmware for the other seven PSoC radios. It builds cleanly, and has the same changes as Legacy.
 - **Also not yet tested:** AMP CAL RESET ALL on a radio, a first install on a Pi, a keyer update over WinUSB, and remote audio with the radio on another computer on .NET 9.
 
 ### Outstanding issues

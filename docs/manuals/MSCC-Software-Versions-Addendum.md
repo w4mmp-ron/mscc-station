@@ -27,7 +27,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 WPF 12.26.5: your receive filter stays after TUN, Phones / Digital agrees with the sound at connect, no crash in a very low window, saved filters at start, peak marker, RWM on the USER button, FreeDV Reporter messages and QRZ.com, BASELINE AUTO, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), CW controls at start, NR level and CW bandwidth kept, RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
 
-Servers: a client that leaves or is lost no longer leaves the radio in transmit; only the connected client can operate the radio over the network; the radio is found again after a USB fault; CW filter centred at 700 / 800 Hz; clean FM on frequency. Pi ms-sdr 3.245 tested on a Pi 5 with a Proficio Legacy; **Windows ms-sdr 3.249 is not yet tested on a radio.** **Needs the radio firmware below.** Pi MSCC Init 1.0.19: keyer type Automatic / MKII built-in / External.
+Servers: a client that leaves or is lost no longer leaves the radio in transmit; only the connected client can operate the radio over the network; the radio is found again after a USB fault; CW filter centred at 700 / 800 Hz; clean FM on frequency. ms-sdr 3.249 / 3.245 tested on Windows and a Pi 5 with a Proficio Legacy. **Needs the radio firmware below.** Pi MSCC Init 1.0.19: keyer type Automatic / MKII built-in / External.
 
 ## Radio firmware
 
@@ -38,7 +38,7 @@ update it (Operator's Guide, Chapter 3).
 
 | Radio | Firmware | Status |
 |---|---|---|
-| Proficio Legacy | 1.200 | tested (Pi); RF frequency not measured |
+| Proficio Legacy | 1.200 | tested (Windows, Pi); RF frequency not measured |
 | Geminus MKII | 2.1 | **untested** |
 | Proficio MKII PTT | 3.200 | **untested** |
 | Proficio MKII ATU | 4.200 | **untested** |
