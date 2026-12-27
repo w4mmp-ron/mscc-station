@@ -2,6 +2,25 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-27-0 — 2026-12-27  (WPF 12.27.0, same as 12.26.5 except the number; Windows ms-sdr 3.249, recv 3.165 and trans 3.186, Pi mscc 1.0.133, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### New
+- **Zip MSCC log files:** puts all the log files in one zip on your desktop, to send with a problem report, and says where the zip is. Start menu **MSCC-NET9 → Zip MSCC log files**, or double-click `C:\mscc-net9\zip-mscc-logs.cmd`. It works with MSCC open or closed.
+
+### Removed from the installer
+- **`MSCC-Remote.exe`** (a small window to start and stop the servers): use `Start-MsccServers.bat`, which does the same.
+- **`MsccRemotePhones.exe`** (the old separate remote audio program): remote audio is part of MSCC.
+- If MSCC is already installed, the old files stay in `C:\mscc-net9`. They do no harm and can be deleted.
+
+### Manuals
+- The WPF manual and the Windows install guide explain Zip MSCC log files.
+
+### Outstanding issues
+- **Pi Zero 2 W with a PSoC radio:** `CW_CARRIER=2` no longer has any effect there. The Zero's USB can't carry the receive and transmit streams at once, so receive or transmit may break up. Not tested; use a Pi 4 or 5 with these radios. A Zero with a Black Pill is not affected.
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio stay off until you Disconnect and Connect.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-26-5 — 2026-12-26  (WPF 12.26.5; Windows ms-sdr 3.249, recv 3.165 and trans 3.186 unchanged; Pi mscc 1.0.133 with ms-sdr 3.245, recv 3.164 and trans 3.176 unchanged; PSoC firmware 1.200, 2.1, 3.200, 4.200, 5.1, 6.200, 7.200, 8.200; Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Important: the PSoC firmware in earlier releases

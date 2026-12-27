@@ -2794,3 +2794,6 @@ Reading / investigating is fine.
   9 (valid mask, read only). ms-sdr Windows 3.247 / Pi 3.243: Radio_has_qro_store() = pill 3.24+ or Legacy minor 249+; the
   radio's value wins, a file value is copied into a radio that has none. WPF 12.26.2: tips only. Pi mscc 1.0.132 arm64 + armhf
   + Zero both. Tested on Windows + Proficio Legacy; not on a Pi, not on an Ultimus. MKII / Geminus firmware don't have it yet.
+- **R12-27-0 (2026-12-27, Ron "cut release"):** Windows installer only: Zip MSCC log files (`utility-scripts/Windows/zip-mscc-logs.cmd`,
+  copied by stage.ps1, Start menu shortcut), MSCC-Remote and MsccRemotePhones out of the installer. WPF 12.27.0 = 12.26.5 code,
+  new number. Servers, firmware and the four Pi 1.0.133 packages unchanged.
