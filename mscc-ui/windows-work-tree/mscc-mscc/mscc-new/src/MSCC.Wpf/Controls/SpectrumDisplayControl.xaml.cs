@@ -134,8 +134,10 @@ public partial class SpectrumDisplayControl : UserControl
     {
         if (d is SpectrumDisplayControl control && e.NewValue is SpectrumUpdate update)
         {
-            // Real spectrum packet: append one waterfall line
-            control.UpdateSpectrumInternal(update, appendToWaterfall: true);
+            // A new frame from the receiver (it always has its own data) adds one waterfall line. The same
+            // data with a new frequency or filter (tuning, mode, cuts) only redraws.
+            bool newFrame = !ReferenceEquals(update.Data, (e.OldValue as SpectrumUpdate)?.Data);
+            control.UpdateSpectrumInternal(update, appendToWaterfall: newFrame);
         }
     }
 

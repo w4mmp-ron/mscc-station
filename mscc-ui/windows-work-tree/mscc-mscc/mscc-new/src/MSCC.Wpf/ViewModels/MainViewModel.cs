@@ -3360,16 +3360,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // 12.20: RIT off in the server on VFO B, VFO A's RIT back on VFO A.
                 PushRitToServer("VFO change");
 
-                // Subscribe to filter sub-property changes for sending to service
-                if (RadioState.ActiveVfo?.Filter != null)
-                {
-                    RadioState.ActiveVfo.Filter.PropertyChanged += OnActiveFilterPropertyChanged;
-                }
-
-                if (RadioState.ActiveVfo != null)
-                {
-                    RadioState.ActiveVfo.PropertyChanged += OnActiveVfoPropertyChanged;
-                }
+                ListenToActiveVfoOnly();
+                // Filter shading for this VFO's mode and the cuts on the screen (display only, nothing sent).
+                RecomputeFilterHzForCurrentCutsAndMode();
             }
 
             // Keep each VFO's last band in sync whenever CurrentBand changes (band buttons, GEN, server report).
@@ -3485,14 +3478,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Wire listeners for the initial ActiveVfo (RadioState ctor sets _activeVfo directly without raising
         // PropertyChanged("ActiveVfo"), so the attachment inside the RadioState handler never runs for startup).
         // This ensures freq changes, mode changes (for bandpass), etc. are wired from the start.
-        if (RadioState.ActiveVfo != null)
-        {
-            RadioState.ActiveVfo.PropertyChanged += OnActiveVfoPropertyChanged;
-            if (RadioState.ActiveVfo.Filter != null)
-            {
-                RadioState.ActiveVfo.Filter.PropertyChanged += OnActiveFilterPropertyChanged;
-            }
-        }
+        ListenToActiveVfoOnly();
 
         // Client-side favorites (MSCC_Favorites.ini) — no ms-sdr traffic
         LoadFavoritesFromStore();
@@ -6991,6 +6977,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SpectrumWaterfallSettings.RitOffsetHz = off;
             try { SpectrumWaterfallSettings.Save(); } catch { /* best-effort sticky */ }
         }
+    }
+
+    /// <summary>
+    /// One listener on the active VFO, none on the other. Each A/B switch used to add listeners without
+    /// removing any, so every tuning step redrew the spectrum once more per switch.
+    /// </summary>
+    private void ListenToActiveVfoOnly()
+    {
+        foreach (var vfo in new[] { RadioState.VfoA, RadioState.VfoB })
+        {
+            vfo.PropertyChanged -= OnActiveVfoPropertyChanged;
+            vfo.Filter.PropertyChanged -= OnActiveFilterPropertyChanged;
+        }
+        RadioState.ActiveVfo.PropertyChanged += OnActiveVfoPropertyChanged;
+        RadioState.ActiveVfo.Filter.PropertyChanged += OnActiveFilterPropertyChanged;
     }
 
     private void OnActiveVfoPropertyChanged(object? sender, PropertyChangedEventArgs e)
