@@ -1530,17 +1530,17 @@ public static class SpectrumWaterfallSettings
             UpdateOrAdd(lines, "REMOTE_DIGI_MIC_VOL", Math.Clamp(RemoteDigitalMicVolume, 0, 100).ToString());
             UpdateOrAdd(lines, "REMOTE_PLAY_MUTE", RemotePlayMute ? "1" : "0");
             UpdateOrAdd(lines, "REMOTE_EQ", RemoteEqEnabled ? "1" : "0");
-            UpdateOrAdd(lines, "REMOTE_EQ_LOW", RemoteEqLowDb.ToString("0.0"));
-            UpdateOrAdd(lines, "REMOTE_EQ_MID", RemoteEqMidDb.ToString("0.0"));
-            UpdateOrAdd(lines, "REMOTE_EQ_HIGH", RemoteEqHighDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_EQ_LOW", IniNumber.OneDecimal(RemoteEqLowDb));
+            UpdateOrAdd(lines, "REMOTE_EQ_MID", IniNumber.OneDecimal(RemoteEqMidDb));
+            UpdateOrAdd(lines, "REMOTE_EQ_HIGH", IniNumber.OneDecimal(RemoteEqHighDb));
             UpdateOrAdd(lines, "REMOTE_RADE_EQ", RemoteRadeEqEnabled ? "1" : "0");
-            UpdateOrAdd(lines, "REMOTE_RADE_EQ_LOW", RemoteRadeEqLowDb.ToString("0.0"));
-            UpdateOrAdd(lines, "REMOTE_RADE_EQ_MID", RemoteRadeEqMidDb.ToString("0.0"));
-            UpdateOrAdd(lines, "REMOTE_RADE_EQ_HIGH", RemoteRadeEqHighDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_EQ_LOW", IniNumber.OneDecimal(RemoteRadeEqLowDb));
+            UpdateOrAdd(lines, "REMOTE_RADE_EQ_MID", IniNumber.OneDecimal(RemoteRadeEqMidDb));
+            UpdateOrAdd(lines, "REMOTE_RADE_EQ_HIGH", IniNumber.OneDecimal(RemoteRadeEqHighDb));
             UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ", RemoteRadeTxEqEnabled ? "1" : "0");
-            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_LOW", RemoteRadeTxEqLowDb.ToString("0.0"));
-            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_MID", RemoteRadeTxEqMidDb.ToString("0.0"));
-            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_HIGH", RemoteRadeTxEqHighDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_LOW", IniNumber.OneDecimal(RemoteRadeTxEqLowDb));
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_MID", IniNumber.OneDecimal(RemoteRadeTxEqMidDb));
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_HIGH", IniNumber.OneDecimal(RemoteRadeTxEqHighDb));
             UpdateOrAdd(lines, "REMOTE_RADE_AGC", RemoteRadeAgcEnabled ? "1" : "0");
             UpdateOrAdd(lines, "REMOTE_RADE_AGC_GAIN", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedGainDb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             UpdateOrAdd(lines, "REMOTE_RADE_AGC_SUM", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedIntegral.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
@@ -1918,7 +1918,7 @@ public static class SpectrumWaterfallSettings
         if (!line.Contains("=")) return defaultValue;
         int eq = line.IndexOf('=');
         string val = line.Substring(eq + 1).Trim().TrimEnd(';', ' ');
-        return double.TryParse(val, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double result) ? result : defaultValue;
+        return IniNumber.TryParse(val, out double result) ? result : defaultValue;
     }
 
     private static float ParseIniFloat(string line, float defaultValue)
@@ -1926,9 +1926,7 @@ public static class SpectrumWaterfallSettings
         if (!line.Contains("=")) return defaultValue;
         int eq = line.IndexOf('=');
         string val = line.Substring(eq + 1).Trim().TrimEnd(';', ' ');
-        return float.TryParse(val, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out float result)
-            ? result
-            : defaultValue;
+        return IniNumber.TryParse(val, out double result) ? (float)result : defaultValue;
     }
 
     private static WindowState ParseIniWindowState(string line, WindowState defaultValue)

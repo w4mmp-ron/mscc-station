@@ -17,6 +17,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(New)\src\MSCC.Core\MSCC.Core.csproj" />
+    <Compile Include="$(New)\src\MSCC.Wpf\AudioDeviceMatch.cs" Link="Client\AudioDeviceMatch.cs" />
+    <Compile Include="$(New)\src\MSCC.Wpf\IniNumber.cs" Link="Client\IniNumber.cs" />
     <Compile Include="$(New)\src\MSCC.Wpf\ConfigReset.cs" Link="Client\ConfigReset.cs" />
     <Compile Include="$(New)\src\MSCC.Wpf\RemoteAudio\JitterBuffer.cs" Link="Client\JitterBuffer.cs" />
     <Compile Include="$(New)\src\MSCC.Wpf\RemoteAudio\RadeEngine.cs" Link="Client\RadeEngine.cs" />

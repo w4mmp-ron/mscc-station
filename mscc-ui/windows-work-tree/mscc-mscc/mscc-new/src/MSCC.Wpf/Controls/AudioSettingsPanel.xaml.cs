@@ -89,6 +89,8 @@ public partial class AudioSettingsPanel : UserControl
                     $"Select operator Out (Mic and digital optional), then Apply — {unset} required field(s) blank. " +
                     $"({_outputs.Count} out / {_inputs.Count} in listed)");
             }
+            else if (MissingNames() is { Length: > 0 } names)
+                SetStatus($"Saved, but not usable now: {names}. Connect the device and press Refresh, or choose another.");
             else
             {
                 SetStatus($"Loaded from {AudioDeviceConfig.ConfigDirectory} ({_outputs.Count} out / {_inputs.Count} in)");
@@ -101,7 +103,8 @@ public partial class AudioSettingsPanel : UserControl
     }
 
     /// <summary>
-    /// Fill devices; leave SelectedIndex = -1 when no saved match so first-run does not look "set".
+    /// Fill devices; leave SelectedIndex = -1 when nothing is saved so first-run does not look "set".
+    /// A saved device that is not there is listed as "(not connected)" and stays saved.
     /// </summary>
     private static void FillCombo(ComboBox? combo, IReadOnlyList<AudioDeviceConfig.DeviceChoice> devices, string savedKey, bool allowNone = false)
     {
@@ -114,11 +117,27 @@ public partial class AudioSettingsPanel : UserControl
         foreach (var d in devices)
             combo.Items.Add(d);
 
+        if (AudioDeviceConfig.SavedButNotListed(devices, savedKey) is { } missing)
+        {
+            combo.Items.Add(missing);
+            combo.SelectedItem = missing;
+            return;
+        }
+
         int idx = AudioDeviceConfig.FindBestIndex(devices, savedKey);
         if (allowNone)
             combo.SelectedIndex = idx >= 0 ? idx + 1 : 0;
         else
             combo.SelectedIndex = (idx >= 0 && idx < combo.Items.Count) ? idx : -1;
+    }
+
+    private string MissingNames()
+    {
+        var names = new List<string>();
+        foreach (var combo in new[] { OpSpeakerCombo, OpMicCombo, DigSpeakerCombo, DigMicCombo })
+            if (combo?.SelectedItem is AudioDeviceConfig.DeviceChoice { IsMissing: true } d)
+                names.Add(d.DisplayName);
+        return string.Join(", ", names);
     }
 
     private int CountUnsetRequired()
