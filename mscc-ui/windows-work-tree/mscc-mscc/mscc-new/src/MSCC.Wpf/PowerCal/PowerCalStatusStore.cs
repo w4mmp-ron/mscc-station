@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -55,7 +56,7 @@ public static class PowerCalStatusStore
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
-        if (!File.Exists(_path))
+        if (!ConfigFile.Exists(_path))
         {
             // New clean file: band status only
             WriteCleanFile(BandNumbers.ToDictionary(b => b, _ => false));
@@ -65,7 +66,7 @@ public static class PowerCalStatusStore
         // File exists but may be an old mixed client-settings.ini — rewrite to status-only
         // if it contains non-status content, or ensure all keys present.
         var flags = Load();
-        bool hasOnlyStatusKeys = File.ReadAllLines(_path)
+        bool hasOnlyStatusKeys = ConfigFile.ReadLines(_path)
             .Select(l => l.Trim())
             .Where(l => l.Length > 0 && !l.StartsWith('#') && !l.StartsWith(';'))
             .All(l =>
@@ -76,7 +77,7 @@ public static class PowerCalStatusStore
             });
 
         bool missingKey = BandNumbers.Any(b =>
-            !File.ReadAllLines(_path).Any(l =>
+            !ConfigFile.ReadLines(_path).Any(l =>
                 l.TrimStart().StartsWith(KeyForBand(b) + "=", StringComparison.OrdinalIgnoreCase)));
 
         if (!hasOnlyStatusKeys || missingKey)
@@ -90,10 +91,10 @@ public static class PowerCalStatusStore
     {
         EnsurePath();
         var result = BandNumbers.ToDictionary(b => b, _ => false);
-        if (!File.Exists(_path))
+        if (!ConfigFile.Exists(_path))
             return result;
 
-        foreach (string raw in File.ReadAllLines(_path))
+        foreach (string raw in ConfigFile.ReadLines(_path))
         {
             string line = raw.Trim();
             if (string.IsNullOrEmpty(line) || line.StartsWith('#') || line.StartsWith(';'))
@@ -148,6 +149,6 @@ public static class PowerCalStatusStore
             lines.Add($"{KeyForBand(band)}={(cal ? "1" : "0")};");
         }
 
-        File.WriteAllLines(_path, lines);
+        ConfigFile.Write(_path, lines);
     }
 }

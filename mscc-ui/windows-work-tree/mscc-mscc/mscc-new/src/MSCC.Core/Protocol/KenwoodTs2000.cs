@@ -109,6 +109,32 @@ public sealed class KenwoodTs2000
         SetPtt?.Invoke(tx);
     }
 
+    /// <summary>
+    /// Unkey if CAT (TX; or a PTT line) still holds transmit: port closing, or the program is gone.
+    /// Does nothing when CAT is not keyed, so a PTT button press is left alone.
+    /// </summary>
+    public void ReleasePtt(string reason)
+    {
+        if (Interlocked.Exchange(ref _pttLatched, 0) == 0)
+            return;
+        Trace?.Invoke($"CAT {reason} while keyed → unkey");
+        SetPtt?.Invoke(false);
+    }
+
+    private bool _programSeen;
+
+    /// <summary>
+    /// State of our DSR line. A program that opens its end of the COM pair raises DTR, which is our DSR;
+    /// Windows drops it when the program closes or crashes. Going off releases PTT. A pair or program
+    /// that never raises it changes nothing.
+    /// </summary>
+    public void SetProgramLine(bool on)
+    {
+        if (_programSeen && !on)
+            ReleasePtt("program closed its COM port");
+        _programSeen = on;
+    }
+
     /// <summary>Handle one command including trailing ';'. Returns reply or null.</summary>
     public string? Handle(string command)
     {

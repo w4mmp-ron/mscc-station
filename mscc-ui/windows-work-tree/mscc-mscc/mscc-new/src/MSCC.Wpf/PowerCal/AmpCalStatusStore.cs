@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -42,7 +43,7 @@ public static class AmpCalStatusStore
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
-        if (!File.Exists(_path))
+        if (!ConfigFile.Exists(_path))
         {
             WriteCleanFile(BandNumbers.ToDictionary(b => b, _ => false));
             return;
@@ -50,7 +51,7 @@ public static class AmpCalStatusStore
 
         var flags = Load();
         bool missingKey = BandNumbers.Any(b =>
-            !File.ReadAllLines(_path).Any(l =>
+            !ConfigFile.ReadLines(_path).Any(l =>
                 l.TrimStart().StartsWith(KeyForBand(b) + "=", StringComparison.OrdinalIgnoreCase)));
         if (missingKey)
             WriteCleanFile(flags);
@@ -60,10 +61,10 @@ public static class AmpCalStatusStore
     {
         EnsurePath();
         var result = BandNumbers.ToDictionary(b => b, _ => false);
-        if (!File.Exists(_path))
+        if (!ConfigFile.Exists(_path))
             return result;
 
-        foreach (string raw in File.ReadAllLines(_path))
+        foreach (string raw in ConfigFile.ReadLines(_path))
         {
             string line = raw.Trim();
             if (string.IsNullOrEmpty(line) || line.StartsWith('#') || line.StartsWith(';'))
@@ -114,6 +115,6 @@ public static class AmpCalStatusStore
             lines.Add($"{KeyForBand(band)}={(cal ? "1" : "0")};");
         }
 
-        File.WriteAllLines(_path, lines);
+        ConfigFile.Write(_path, lines);
     }
 }

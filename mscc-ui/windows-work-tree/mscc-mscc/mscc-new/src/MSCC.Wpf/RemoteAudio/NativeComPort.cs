@@ -21,6 +21,7 @@ internal sealed class NativeComPort : IDisposable
     public bool IsOpen => _handle is { IsInvalid: false, IsClosed: false };
 
     public const uint MsCtsOn = 0x0010;
+    public const uint MsDsrOn = 0x0020;
     public const uint MsRlsdOn = 0x0080;   // DCD
 
     /// <param name="readTimeoutMs">ReadByte wait. The CAT loop uses 10 ms when it also watches a PTT line.</param>

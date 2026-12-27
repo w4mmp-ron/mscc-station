@@ -3054,6 +3054,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// otherwise that restore put the old mode (e.g. USB) back after FREQ CAL had set CW.
     /// </summary>
     private Task _calTabRestoreTask = Task.CompletedTask;
+    /// <summary>The last cal tab's restore. The window waits for it before it opens the next cal tab.</summary>
+    public Task CalTabRestoreTask => _calTabRestoreTask;
     private bool _freqCalWanted;
     private int _freqCalEnterSeq;
     /// <summary>11.1.2: left-panel SPECTRUM ZOOM from before FREQ CAL (the tab opens at 4×).</summary>
@@ -3682,9 +3684,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        StopOperatorTransmitForCalTab();
         _preTxIqState = CaptureOperatingStateSnapshot();
-        if (PttOn) PttOn = false;
-        if (TuneMode) TuneMode = false;
         _ = _radioService.SetTransmitAsync(false);
         _ = _radioService.SetAutoTuneAsync(false);
         _ = _radioService.SetTunePowerAsync(100);
@@ -4973,6 +4974,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     };
 
     /// <summary>
+    /// First step of opening QRP CAL, AMP CAL or TX IQ: transmit off. Before the snapshot (TUN off puts
+    /// the operator's mode back; the snapshot used to hold TUNE) and before TUNE_POWER 100 (QRP CAL
+    /// used to raise a running TUN carrier to full power).
+    /// </summary>
+    private void StopOperatorTransmitForCalTab()
+    {
+        bool byServer = TxSetByServer;   // PTT / TUN off below then send nothing
+        if (PttOn) PttOn = false;
+        if (TuneMode) TuneMode = false;
+        if (byServer)
+        {
+            _ = _radioService.SetTransmitAsync(false);
+            _ = _radioService.SetAutoTuneAsync(false);
+        }
+    }
+
+    /// <summary>
     /// Enter Pwr Cal: snapshot operating state (incl. Tune power), then set tune power to 100%
     /// so the server can run calibration at full power (original powertabPage1_Enter).
     /// </summary>
@@ -4981,6 +4999,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (_powerCalTabActive) return;
         _powerCalTabActive = true;
 
+        StopOperatorTransmitForCalTab();
         _prePowerCalState = CaptureOperatingStateSnapshot();
 
         // Original: Previous_Tune_power = TUNE_Power; SendCommand(CMD_SET_TUNE_POWER, 100)
@@ -5068,11 +5087,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (_ampCalTabActive) return;
         _ampCalTabActive = true;
 
-        _preAmpCalState = CaptureOperatingStateSnapshot();
-
         // Original MFC_Enter: ensure TX/tune off, then TUNE_POWER 100
-        if (PttOn) PttOn = false;
-        if (TuneMode) TuneMode = false;
+        StopOperatorTransmitForCalTab();
+        _preAmpCalState = CaptureOperatingStateSnapshot();
         _ = _radioService.SetTransmitAsync(false);
         _ = _radioService.SetAutoTuneAsync(false);
         _ = _radioService.SetTunePowerAsync(100);

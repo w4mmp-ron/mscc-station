@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -172,7 +173,7 @@ public static class AudioDeviceConfig
         string text = (matchKey ?? "").TrimEnd('\r', '\n', ' ', '\t');
         // No trailing space: a full name must match up to its last character (MME names are cut
         // at 31 characters and the servers do not trim trailing spaces).
-        File.WriteAllText(path, text);
+        ConfigFile.WriteNow(path, text);
     }
 
     /// <summary>

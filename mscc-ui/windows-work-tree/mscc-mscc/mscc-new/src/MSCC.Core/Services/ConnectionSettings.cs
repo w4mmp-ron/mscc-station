@@ -42,7 +42,7 @@ public record ConnectionSettings(
             }
         }
 
-        if (!File.Exists(iniPath))
+        if (!ConfigFile.Exists(iniPath))
         {
             // Create MSCC_Client.ini (exclusively for the MSCC client) with default connection values if missing.
             // Spectrum/waterfall/UI defaults will be merged in by SpectrumWaterfallSettings.Load/Save.
@@ -53,7 +53,7 @@ public record ConnectionSettings(
                 "PROFICIO_DLL_PORT=8888;",
                 "MSCC_PORT=8889;"
             };
-            File.WriteAllLines(iniPath, lines);
+            ConfigFile.WriteNow(iniPath, lines);
         }
 
         int guiPort = 8889;
@@ -64,7 +64,7 @@ public record ConnectionSettings(
         {
             try
             {
-                foreach (string line in File.ReadAllLines(iniPath))
+                foreach (string line in ConfigFile.ReadLines(iniPath))
                 {
                     if (line.Contains("PROFICIO_DLL_PORT")) dllPort = ParseIniInt(line, dllPort);
                     if (line.Contains("MSCC_PORT")) guiPort = ParseIniInt(line, guiPort);

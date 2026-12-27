@@ -971,7 +971,7 @@ Reserved for a future amplifier.
 ### Configuration
 
 **Reset configuration to defaults...**  
-Resets MSCC's settings on this PC (screen, audio, COM port, colors) and closes MSCC; start it again afterwards. A last resort. Your calibration is not touched: TX IQ, RX IQ, QRP power, frequency and amplifier calibration and the Save settings copies are all kept, and so are the logs. To reset calibration, use the RESET or RESET ALL button on its own tab.
+Resets MSCC's settings on this PC (screen, audio, COM port, colors) and closes MSCC; start it again afterwards. A last resort. These are kept: favorites, band stacks and the last frequency of each band, your own skins, remote audio setups, all calibration (TX IQ, RX IQ, QRP power, frequency and amplifier, and the Save settings copies), recordings and logs. To reset calibration, use the RESET or RESET ALL button on its own tab.
 
 ---
 

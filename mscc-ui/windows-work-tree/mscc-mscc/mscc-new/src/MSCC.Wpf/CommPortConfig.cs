@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -111,7 +112,7 @@ public static class CommPortConfig
                 $"COMM_PORT_NAME={port},COMM_PORT_INDEX={s.CommPortIndex},BAUD_RATE_INDEX={baudIdx}," +
                 $"PARITY_INDEX={parityIdx},DATA_BITS_INDEX={dataIdx},STOP_BITS_INDEX={stopIdx},PIN={pin};";
 
-            File.WriteAllText(ConfigPath, line + Environment.NewLine);
+            ConfigFile.WriteNow(ConfigPath, line + Environment.NewLine);
             return true;
         }
         catch

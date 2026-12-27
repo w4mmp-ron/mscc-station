@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -44,10 +45,10 @@ public static class FavoritesStore
     {
         EnsurePath();
         var list = new List<FavoriteEntry>();
-        if (!File.Exists(_path))
+        if (!ConfigFile.Exists(_path))
             return list;
 
-        foreach (string raw in File.ReadAllLines(_path))
+        foreach (string raw in ConfigFile.ReadLines(_path))
         {
             string line = raw.Trim();
             if (string.IsNullOrEmpty(line) || line.StartsWith('#') || line.StartsWith(';'))
@@ -116,7 +117,7 @@ public static class FavoritesStore
                 e.FmSimplex is bool sx ? (sx ? "1" : "0") : ""));
         }
 
-        File.WriteAllLines(_path, lines);
+        ConfigFile.Write(_path, lines);
     }
 
     private static string Escape(string s)

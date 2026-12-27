@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -57,7 +58,7 @@ public static class RemoteAudioSetupStore
     {
         last = "";
         var list = new List<RemoteAudioSetup>();
-        if (!File.Exists(StorePath))
+        if (!ConfigFile.Exists(StorePath))
         {
             list.Add(FromCurrent("Phones", digital: false));
             list.Add(FromCurrent("Digital", digital: true));
@@ -66,7 +67,7 @@ public static class RemoteAudioSetupStore
             return list;
         }
 
-        foreach (string raw in File.ReadAllLines(StorePath))
+        foreach (string raw in ConfigFile.ReadLines(StorePath))
         {
             string line = raw.Trim();
             if (line.Length == 0 || line.StartsWith('#') || line.StartsWith(';'))
@@ -138,7 +139,7 @@ public static class RemoteAudioSetupStore
                 s.EqMid.ToString(CultureInfo.InvariantCulture),
                 s.EqHigh.ToString(CultureInfo.InvariantCulture)) + tx);
         }
-        File.WriteAllLines(StorePath, lines);
+        ConfigFile.WriteNow(StorePath, lines);
     }
 
     /// <summary>A setup made from the saved Remote settings for one path.</summary>

@@ -97,6 +97,7 @@ public partial class App : Application
     {
         DebugMonitor.MonitorTextBoxText($" UNHANDLED DISPATCHER EXCEPTION: {e.Exception}");
         WriteCrashLog(e.Exception);
+        MSCC.Core.Services.ConfigFile.Flush();
         // Do not set e.Handled = true here in debug phase; let it surface if needed.
         // For production we could recover, but we want full info now.
     }
@@ -134,6 +135,8 @@ public partial class App : Application
         {
             DebugMonitor.MonitorTextBoxText($" App.OnExit cleanup error: {ex.Message}");
         }
+
+        MSCC.Core.Services.ConfigFile.Flush();   // before a new instance can read the files
 
         // Release the single-instance mutex so a new instance can start after we exit.
         try

@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,9 +37,9 @@ public static class SwrMeterSettings
         try
         {
             string path = ConfigPath;
-            if (!File.Exists(path))
+            if (!ConfigFile.Exists(path))
                 return;
-            foreach (string line in File.ReadAllLines(path))
+            foreach (string line in ConfigFile.ReadLines(path))
             {
                 if (LineKey(line, "SWR_UDP_PORT")) UdpListenPort = Math.Clamp(ParseInt(line, UdpListenPort), 1, 65535);
                 if (LineKey(line, "SWR_HF_IP")) HfMeterIp = ParseString(line, HfMeterIp);
@@ -53,13 +54,13 @@ public static class SwrMeterSettings
         try
         {
             string path = ConfigPath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
-            Set(lines, "SWR_ENABLE", Enabled ? "1" : "0");
-            Set(lines, "SWR_UDP_PORT", UdpListenPort.ToString());
-            Set(lines, "SWR_HF_IP", HfMeterIp ?? "");
-            Set(lines, "SWR_LF_IP", LfMeterIp ?? "");
-            File.WriteAllLines(path, lines);
+            ConfigFile.Edit(path, lines =>
+            {
+                Set(lines, "SWR_ENABLE", Enabled ? "1" : "0");
+                Set(lines, "SWR_UDP_PORT", UdpListenPort.ToString());
+                Set(lines, "SWR_HF_IP", HfMeterIp ?? "");
+                Set(lines, "SWR_LF_IP", LfMeterIp ?? "");
+            });
         }
         catch { /* ignore */ }
     }

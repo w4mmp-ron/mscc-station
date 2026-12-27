@@ -101,8 +101,7 @@ public sealed class KenwoodCatPort : IDisposable
         }
         finally
         {
-            if (keyed)
-                Engine.SetLinePtt(false, line);   // port closing: never leave the radio keyed
+            Engine.ReleasePtt("port closed");   // TX; or PTT line: never leave the radio keyed
         }
     }
 
@@ -112,12 +111,16 @@ public sealed class KenwoodCatPort : IDisposable
         {
             try
             {
+                bool gotStatus = port.TryGetModemStatus(out uint st);
+                if (gotStatus)
+                    Engine.SetProgramLine((st & NativeComPort.MsDsrOn) != 0);
+
                 // PTT from a control line (like ms-sdr Pin_Check_Thread / Avalonia 1.6.81):
                 // act only on a change.
                 if (_pin != 0)
                 {
                     bool on = false;
-                    if (port.TryGetModemStatus(out uint st))
+                    if (gotStatus)
                     {
                         on = (st & mask) != 0;
                         statusFailed = false;

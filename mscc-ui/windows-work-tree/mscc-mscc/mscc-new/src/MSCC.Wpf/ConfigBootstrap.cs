@@ -1,3 +1,4 @@
+using MSCC.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -186,7 +187,7 @@ public static class ConfigBootstrap
         text = RewriteIniKey(text, "PROFICIO_DLL_IP", hostOrIp);
         if (string.Equals(text, original, StringComparison.Ordinal))
             return false;
-        File.WriteAllText(path, text);
+        ConfigFile.WriteNow(path, text);
         return true;
     }
 
@@ -209,7 +210,7 @@ public static class ConfigBootstrap
             text = RewriteIniKey(text, "PROFICIO-MKII", val);
             if (!File.Exists(path) || !string.Equals(text, original, StringComparison.Ordinal))
             {
-                File.WriteAllText(path, text);
+                ConfigFile.WriteNow(path, text);
                 return true;
             }
             return false;
@@ -260,7 +261,7 @@ public static class ConfigBootstrap
             Directory.CreateDirectory(ConfigDirectory);
             string path = Path.Combine(ConfigDirectory, "mscc.ini");
             string text = File.Exists(path) ? File.ReadAllText(path) : "";
-            File.WriteAllText(path, RewriteIniKey(text, "CW_CARRIER", on ? "1" : "0"));
+            ConfigFile.WriteNow(path, RewriteIniKey(text, "CW_CARRIER", on ? "1" : "0"));
             return ReadCwCarrier() == on;
         }
         catch
@@ -336,7 +337,7 @@ public static class ConfigBootstrap
             string flag = Path.Combine(ConfigDirectory, SeedCompleteFlag);
             // First run if client ini missing before seed, or seed flag just created this session
             // Caller should use return of Seed + Evaluate together.
-            return !File.Exists(clientIni);
+            return !ConfigFile.Exists(clientIni);
         }
         catch
         {

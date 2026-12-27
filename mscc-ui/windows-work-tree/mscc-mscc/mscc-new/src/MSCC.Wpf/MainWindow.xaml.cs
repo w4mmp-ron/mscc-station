@@ -861,42 +861,35 @@ public partial class MainWindow : Window
             }
         }
 
-        if (nowPwrCal && !_pwrCalTabActive)
-        {
-            _pwrCalTabActive = true;
-            ViewModel.EnterPowerCalTab();
-        }
-        else if (!nowPwrCal && _pwrCalTabActive)
+        // Leave first. The old order opened QRP CAL before TX IQ was left, and TX IQ's restore then
+        // moved the radio off the band QRP CAL had just selected.
+        if (!nowPwrCal && _pwrCalTabActive)
         {
             _pwrCalTabActive = false;
             ViewModel.LeavePowerCalTab();
             // Band button highlight may need refresh after CurrentBand restore
             Dispatcher.BeginInvoke(UpdateBandButtonVisuals);
         }
-
-        if (nowAmpCal && !_ampCalTabActive)
-        {
-            _ampCalTabActive = true;
-            ViewModel.EnterAmpCalTab();
-        }
-        else if (!nowAmpCal && _ampCalTabActive)
+        if (!nowAmpCal && _ampCalTabActive)
         {
             _ampCalTabActive = false;
             ViewModel.LeaveAmpCalTab();
             Dispatcher.BeginInvoke(UpdateBandButtonVisuals);
         }
-
-        if (nowTxIq && !_txIqTabActive)
-        {
-            _txIqTabActive = true;
-            ViewModel.EnterTxIqTab();
-        }
-        else if (!nowTxIq && _txIqTabActive)
+        if (!nowTxIq && _txIqTabActive)
         {
             _txIqTabActive = false;
             ViewModel.LeaveTxIqTab();
             Dispatcher.BeginInvoke(UpdateBandButtonVisuals);
         }
+
+        int enterSeq = ++_calTabEnterSeq;
+        if (nowPwrCal && !_pwrCalTabActive)
+            EnterCalTabAfterRestore(enterSeq, vm => { _pwrCalTabActive = true; vm.EnterPowerCalTab(); });
+        else if (nowAmpCal && !_ampCalTabActive)
+            EnterCalTabAfterRestore(enterSeq, vm => { _ampCalTabActive = true; vm.EnterAmpCalTab(); });
+        else if (nowTxIq && !_txIqTabActive)
+            EnterCalTabAfterRestore(enterSeq, vm => { _txIqTabActive = true; vm.EnterTxIqTab(); });
 
         if (nowRxIq && !_rxIqTabActive)
         {
@@ -909,6 +902,25 @@ public partial class MainWindow : Window
             ViewModel.LeaveRxIqTab();
             Dispatcher.BeginInvoke(UpdateBandButtonVisuals);
         }
+    }
+
+    private int _calTabEnterSeq;
+
+    /// <summary>
+    /// Open a cal tab once the previous one's restore (frequency, mode, tune power) has gone to the
+    /// server. Skipped if another tab was selected meanwhile.
+    /// </summary>
+    private async void EnterCalTabAfterRestore(int seq, Action<MainViewModel> enter)
+    {
+        if (ViewModel is not { } vm) return;
+        if (!vm.CalTabRestoreTask.IsCompleted)
+        {
+            vm.MonitorTextBoxText(" Cal tab ENTER: waiting for the previous cal tab to restore");
+            try { await vm.CalTabRestoreTask; }
+            catch { /* restore logs its own errors */ }
+            if (seq != _calTabEnterSeq) return;
+        }
+        enter(vm);
     }
 
     private void StartStop_Click(object sender, RoutedEventArgs e)
@@ -1517,25 +1529,18 @@ public partial class MainWindow : Window
             MessageBoxImage.Information);
     }
 
-    /// <summary>Calibration files that Reset configuration keeps (Ron 2026-11-10: settings only).</summary>
-    private static bool IsKeptCalFile(string fileName) =>
-        ConfigBootstrap.IsRadioCalIniFile(fileName) ||
-        string.Equals(fileName, "amplifier_cal.ini", StringComparison.OrdinalIgnoreCase);
-
     /// <summary>
-    /// Settings → Reset configuration: client SETTINGS only (Ron 2026-11-10). Wipes the config
-    /// files under %LocalAppData%\MSCC-NET9 and reseeds them from install init-files, but keeps
-    /// logs\, the calibration files (iq.ini, recv-iq.ini, freq_cal.ini, power_cal.ini,
-    /// amplifier_cal.ini) and the cal\ folder (Save settings copies). Calibration is reset only
-    /// with its own buttons (TX IQ RESET ALL, FREQ CAL RESET). Then the app closes.
+    /// Settings → Reset configuration: settings only, what the operator made is kept (see
+    /// <see cref="ConfigReset"/>). Calibration has its own buttons (TX IQ RESET ALL, FREQ CAL RESET).
+    /// Then the app closes.
     /// </summary>
     private void SettingsConfigReset_Click(object sender, RoutedEventArgs e)
     {
         var result = MessageBox.Show(
             "This resets the MSCC client settings (screen, audio, COM port, colours) under:\n\n" +
             $"  {ConfigBootstrap.ConfigDirectory}\n\n" +
-            "Your calibration is NOT touched: TX IQ, RX IQ, QRP power, frequency and amplifier\n" +
-            "calibration and the Save settings copies (cal\\) are kept. Logs are kept.\n" +
+            "Kept: favorites, band stacks, your own skins, remote audio setups, all calibration\n" +
+            "(with the Save settings copies), recordings and logs.\n" +
             "To reset calibration, use its own reset button (TX IQ RESET ALL, FREQ CAL RESET).\n\n" +
             "MSCC will close and you should start it again.\n\nContinue?",
             "Reset configuration to defaults",
@@ -1548,64 +1553,28 @@ public partial class MainWindow : Window
 
         try
         {
-            string dest = ConfigBootstrap.ConfigDirectory;
-            Directory.CreateDirectory(dest);
-
-            // Remove config files and subdirs, except logs, calibration files and cal\
-            foreach (string file in Directory.GetFiles(dest))
-            {
-                if (IsKeptCalFile(Path.GetFileName(file)))
-                    continue;
-                try { File.Delete(file); } catch { /* best effort */ }
-            }
-            foreach (string dir in Directory.GetDirectories(dest))
-            {
-                string name = Path.GetFileName(dir);
-                if (string.Equals(name, "logs", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(name, "cal", StringComparison.OrdinalIgnoreCase))
-                    continue;
-                try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }
-            }
-
-            // Full reseed (overwrite) from install templates
-            string initSrc = ConfigBootstrap.InstallInitFilesDirectory;
-            if (Directory.Exists(initSrc))
-            {
-                foreach (string srcFile in Directory.GetFiles(initSrc, "*", SearchOption.AllDirectories))
-                {
-                    string fname = Path.GetFileName(srcFile);
-                    if (IsKeptCalFile(fname))
-                        continue;   // never overwrite calibration with a template
-                    string rel = Path.GetRelativePath(initSrc, srcFile);
-                    if (rel.StartsWith("cal" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                        continue;   // cal\ (Save settings copies) is kept as it is
-                    string dstFile = Path.Combine(dest, rel);
-                    string? dstDir = Path.GetDirectoryName(dstFile);
-                    if (!string.IsNullOrEmpty(dstDir))
-                        Directory.CreateDirectory(dstDir);
-                    File.Copy(srcFile, dstFile, overwrite: true);
-                }
-            }
-
-            try
-            {
-                string flag = Path.Combine(dest, "MSCC_INIT_COMPLETE.flag");
-                if (File.Exists(flag)) File.Delete(flag);
-                string seedFlag = Path.Combine(dest, ConfigBootstrap.SeedCompleteFlag);
-                if (File.Exists(seedFlag)) File.Delete(seedFlag);
-            }
-            catch { /* ignore */ }
+            // Stop first: servers started by MSCC write their own settings files when they stop.
+            if (ViewModel?.IsRadioRunning == true)
+                ViewModel.StopRadioService("reset configuration");
+            var failed = ConfigReset.Run(ConfigBootstrap.ConfigDirectory, ConfigBootstrap.InstallInitFilesDirectory);
+            MSCC.Core.Logging.DebugMonitor.MonitorTextBoxText(
+                " Reset configuration done" + (failed.Count > 0 ? ", not reset: " + string.Join(", ", failed) : ""));
 
             MessageBox.Show(
-                "Configuration reset complete.\n\nMSCC will now close. Start MSCC again — defaults seed automatically (no Initialize.bat needed).",
+                (failed.Count > 0
+                    ? "Configuration reset, except these files, which another program is using:\n\n  " +
+                      string.Join("\n  ", failed)
+                    : "Configuration reset complete.") +
+                "\n\nMSCC will now close. Start MSCC again.",
                 "Reset complete",
                 MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                failed.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
 
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
+            MSCC.Core.Services.ConfigFile.ResumeWrites();
             MessageBox.Show(
                 "Configuration reset failed:\n\n" + ex.Message,
                 "Reset failed",

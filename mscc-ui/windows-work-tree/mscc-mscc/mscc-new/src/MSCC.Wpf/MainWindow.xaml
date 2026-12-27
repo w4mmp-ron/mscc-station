@@ -2402,14 +2402,14 @@
                             <Border Background="{DynamicResource UiWellInnerBrush}" BorderBrush="#664444" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
                                 <StackPanel>
                                     <TextBlock Text="Configuration" FontWeight="Bold" Foreground="#FFAA66" FontSize="13" Margin="0,0,0,4"/>
-                                    <TextBlock Text="Resets MSCC's settings on this PC (screen, audio, COM port, colours) under %LocalAppData%\MSCC-NET9\ and closes MSCC. Your calibration is kept (TX IQ, RX IQ, QRP power, frequency, amplifier and the Save settings copies), and so are the logs. To reset calibration, use the reset button on its own tab."
+                                    <TextBlock Text="Resets MSCC's settings on this PC (screen, audio, COM port, colours) under %LocalAppData%\MSCC-NET9\ and closes MSCC. Favorites, band stacks, your own skins, remote audio setups, all calibration, recordings and logs are kept. To reset calibration, use the reset button on its own tab."
                                                Foreground="{DynamicResource UiWellMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <Button Content="Reset configuration to defaults…"
                                             Width="240" Height="28" HorizontalAlignment="Left"
                                             FontSize="12" FontWeight="Bold"
                                             Click="SettingsConfigReset_Click"
                                             Background="#553333" Foreground="{DynamicResource UiWellTextBrush}" BorderBrush="#884444"
-                                            ToolTip="Reset MSCC's settings on this PC and close MSCC. Calibration and logs are kept."/>
+                                            ToolTip="Reset MSCC's settings on this PC and close MSCC. Favorites, band stacks, skins, remote audio setups, calibration and logs are kept."/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

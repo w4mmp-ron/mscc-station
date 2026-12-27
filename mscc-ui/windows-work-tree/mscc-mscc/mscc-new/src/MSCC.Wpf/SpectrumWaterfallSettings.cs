@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using MSCC.Core.Services;
 using MSCC.Wpf.Controls;
 
 namespace MSCC.Wpf;
@@ -363,15 +364,15 @@ public static class SpectrumWaterfallSettings
         if (string.IsNullOrEmpty(b) || !GetValidBandPrefixes().Contains(b)) return;
         string path = GetLastUsedPath(forVfoB: false);
         if (string.IsNullOrEmpty(path)) return;
-        var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
-        var ci = System.Globalization.CultureInfo.InvariantCulture;
-        UpdateOrAdd(lines, $"{b}_SW_BASELINE", SpectrumBaseline.ToString(ci));
-        UpdateOrAdd(lines, $"{b}_WF_HIGH", WaterfallHighDb.ToString("0.0", ci));
-        UpdateOrAdd(lines, $"{b}_WF_LOW", WaterfallLowDb.ToString("0.0", ci));
-        UpdateOrAdd(lines, $"{b}_WF_GAIN", WaterfallGain.ToString(ci));
-        UpdateOrAdd(lines, $"{b}_WF_ZERO", WaterfallZero.ToString(ci));
-        EnsureLastUsedFileExists(path);
-        File.WriteAllLines(path, lines);
+        ConfigFile.Edit(path, lines =>
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            UpdateOrAdd(lines, $"{b}_SW_BASELINE", SpectrumBaseline.ToString(ci));
+            UpdateOrAdd(lines, $"{b}_WF_HIGH", WaterfallHighDb.ToString("0.0", ci));
+            UpdateOrAdd(lines, $"{b}_WF_LOW", WaterfallLowDb.ToString("0.0", ci));
+            UpdateOrAdd(lines, $"{b}_WF_GAIN", WaterfallGain.ToString(ci));
+            UpdateOrAdd(lines, $"{b}_WF_ZERO", WaterfallZero.ToString(ci));
+        });
     }
 
     /// <summary>cmd-075: load saved per-band levels into live fields. False = nothing saved for that band.</summary>
@@ -379,9 +380,9 @@ public static class SpectrumWaterfallSettings
     {
         string b = NormalizeBandKey(band);
         string path = GetLastUsedPath(forVfoB: false);
-        if (string.IsNullOrEmpty(b) || string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
+        if (string.IsNullOrEmpty(b) || string.IsNullOrEmpty(path) || !ConfigFile.Exists(path)) return false;
         bool any = false;
-        foreach (string line in File.ReadAllLines(path))
+        foreach (string line in ReadLinesSafe(path))
         {
             if (LineMatchesKey(line, $"{b}_SW_BASELINE")) { SpectrumBaseline = ParseIniInt(line, SpectrumBaseline); any = true; }
             else if (LineMatchesKey(line, $"{b}_WF_HIGH")) { WaterfallHighDb = ParseIniFloat(line, WaterfallHighDb); any = true; }
@@ -789,7 +790,7 @@ public static class SpectrumWaterfallSettings
 
         _iniPath = iniPath;
 
-        if (!File.Exists(iniPath))
+        if (!ConfigFile.Exists(iniPath))
         {
             // Create using Save (it will ensure primary appdata path + dir + defaults)
             Save();
@@ -798,7 +799,7 @@ public static class SpectrumWaterfallSettings
             iniPath = _iniPath;
 
             // Seed default connection parameters so ConnectionSettings will find them on next run / same process
-            var lines = File.Exists(iniPath) ? File.ReadAllLines(iniPath).ToList() : new List<string>();
+            var lines = ConfigFile.ReadLines(iniPath);
             bool changed = false;
             if (!lines.Any(l => l.Contains("PROFICIO_DLL_IP")))
             {
@@ -851,18 +852,18 @@ public static class SpectrumWaterfallSettings
                 changed = true;
             }
             if (changed)
-                File.WriteAllLines(iniPath, lines);
+                ConfigFile.Write(iniPath, lines);
         }
 
         EnsureLastUsedPaths();
         EnsureLastUsedFileExists(_lastUsedIniPath);
         EnsureLastUsedFileExists(_lastUsedVfoBIniPath);
 
-        if (File.Exists(iniPath))
+        if (ConfigFile.Exists(iniPath))
         {
             try
             {
-                var fileLines = File.ReadAllLines(iniPath);
+                var fileLines = ConfigFile.ReadLines(iniPath);
                 bool sawExtKeyer = false, sawKeyerTypeSet = false;
                 foreach (string line in fileLines)
                 {
@@ -1336,219 +1337,217 @@ public static class SpectrumWaterfallSettings
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             _iniPath = Path.Combine(appData, "MSCC-NET9", "MSCC_Client.ini");
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(_iniPath)!);
+        ConfigFile.Edit(_iniPath, lines =>
+        {
+            UpdateOrAdd(lines, "SPECTRUM_FILL", SpectrumFill);
+            UpdateOrAdd(lines, "SPECTRUM_BACKGROUND", SpectrumBackground);
+            UpdateOrAdd(lines, "SPECTRUM_BACKGROUND_RGB", SpectrumBackgroundRgb);
+            UpdateOrAdd(lines, "SPECTRUM_CURSOR", SpectrumCursor);
+            UpdateOrAdd(lines, "SPECTRUM_LINE", SpectrumLine);
+            UpdateOrAdd(lines, "SPECTRUM_BASELINE", SpectrumBaseline.ToString());
+            UpdateOrAdd(lines, "SPECTRUM_DB_OFFSET",
+                SpectrumDbOffset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_DB_LAW", "20");
+            UpdateOrAdd(lines, "WATERFALL_FALLING_DEFAULT", "1");
+            UpdateOrAdd(lines, "SPECTRUM_GRID_MAX",
+                SpectrumGridMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_GRID_MIN",
+                SpectrumGridMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_VIEW_GRID", SpectrumViewGrid ? "1" : "0");
+            UpdateOrAdd(lines, "SPECTRUM_VIEW_DB_LABELS", SpectrumViewDbLabels ? "1" : "0");
+            UpdateOrAdd(lines, "SPECTRUM_PEAK_MARKER", SpectrumPeakMarker ? "1" : "0");
+            UpdateOrAdd(lines, "SPECTRUM_BASELINE_AUTO", SpectrumBaselineAuto ? "1" : "0");
+            UpdateOrAdd(lines, "SPECTRUM_BASELINE_AUTO_HEIGHT", SpectrumBaselineAutoHeight.ToString());
 
-        var lines = File.Exists(_iniPath) ? File.ReadAllLines(_iniPath).ToList() : new List<string>();
+            // Live (active bank mirror) + dual HF/LF banks
+            UpdateOrAdd(lines, "WATERFALL_GAIN", WaterfallGain.ToString());
+            UpdateOrAdd(lines, "WATERFALL_ZERO", WaterfallZero.ToString());
+            UpdateOrAdd(lines, "WATERFALL_HIGH",
+                WaterfallHighDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WATERFALL_LOW",
+                WaterfallLowDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WATERFALL_PALETTE", WaterfallPalette);
+            UpdateOrAdd(lines, "WATERFALL_TIME_MARKER", WaterfallTimeMarker.ToString());
+            UpdateOrAdd(lines, "WATERFALL_DIRECTION_NORMAL", WaterfallDirectionNormal ? "1" : "0");
 
-        UpdateOrAdd(lines, "SPECTRUM_FILL", SpectrumFill);
-        UpdateOrAdd(lines, "SPECTRUM_BACKGROUND", SpectrumBackground);
-        UpdateOrAdd(lines, "SPECTRUM_BACKGROUND_RGB", SpectrumBackgroundRgb);
-        UpdateOrAdd(lines, "SPECTRUM_CURSOR", SpectrumCursor);
-        UpdateOrAdd(lines, "SPECTRUM_LINE", SpectrumLine);
-        UpdateOrAdd(lines, "SPECTRUM_BASELINE", SpectrumBaseline.ToString());
-        UpdateOrAdd(lines, "SPECTRUM_DB_OFFSET",
-            SpectrumDbOffset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_DB_LAW", "20");
-        UpdateOrAdd(lines, "WATERFALL_FALLING_DEFAULT", "1");
-        UpdateOrAdd(lines, "SPECTRUM_GRID_MAX",
-            SpectrumGridMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_GRID_MIN",
-            SpectrumGridMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_VIEW_GRID", SpectrumViewGrid ? "1" : "0");
-        UpdateOrAdd(lines, "SPECTRUM_VIEW_DB_LABELS", SpectrumViewDbLabels ? "1" : "0");
-        UpdateOrAdd(lines, "SPECTRUM_PEAK_MARKER", SpectrumPeakMarker ? "1" : "0");
-        UpdateOrAdd(lines, "SPECTRUM_BASELINE_AUTO", SpectrumBaselineAuto ? "1" : "0");
-        UpdateOrAdd(lines, "SPECTRUM_BASELINE_AUTO_HEIGHT", SpectrumBaselineAutoHeight.ToString());
+            UpdateOrAdd(lines, "RADIO_MODEL", RadioModelIsGeminus ? "Geminus" : "Proficio");
+            UpdateOrAdd(lines, "WATERFALL_HF_HIGH",
+                WaterfallHfHighDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WATERFALL_HF_LOW",
+                WaterfallHfLowDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WATERFALL_HF_GAIN", WaterfallHfGain.ToString());
+            UpdateOrAdd(lines, "WATERFALL_HF_ZERO", WaterfallHfZero.ToString());
+            UpdateOrAdd(lines, "WATERFALL_HF_PALETTE", WaterfallHfPalette);
+            UpdateOrAdd(lines, "WATERFALL_HF_DIRECTION_NORMAL", WaterfallHfDirectionNormal ? "1" : "0");
+            UpdateOrAdd(lines, "WATERFALL_LF_HIGH",
+                WaterfallLfHighDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WATERFALL_LF_LOW",
+                WaterfallLfLowDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WATERFALL_LF_GAIN", WaterfallLfGain.ToString());
+            UpdateOrAdd(lines, "WATERFALL_LF_ZERO", WaterfallLfZero.ToString());
+            UpdateOrAdd(lines, "WATERFALL_LF_PALETTE", WaterfallLfPalette);
+            UpdateOrAdd(lines, "WATERFALL_LF_DIRECTION_NORMAL", WaterfallLfDirectionNormal ? "1" : "0");
+            UpdateOrAdd(lines, "SPECTRUM_BASELINE_HF", SpectrumHfBaseline.ToString());
+            UpdateOrAdd(lines, "SPECTRUM_GRID_MAX_HF",
+                SpectrumHfGridMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_GRID_MIN_HF",
+                SpectrumHfGridMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_DB_OFFSET_HF",
+                SpectrumHfDbOffset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_BASELINE_LF", SpectrumLfBaseline.ToString());
+            UpdateOrAdd(lines, "SPECTRUM_GRID_MAX_LF",
+                SpectrumLfGridMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_GRID_MIN_LF",
+                SpectrumLfGridMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "SPECTRUM_DB_OFFSET_LF",
+                SpectrumLfDbOffset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "LAST_HF_FREQ", LastHfFreq.ToString());
+            UpdateOrAdd(lines, "LAST_LF_FREQ", LastLfFreq.ToString());
+            UpdateOrAdd(lines, "LAST_HF_MODE", LastHfMode ?? "USB");
+            UpdateOrAdd(lines, "LAST_LF_MODE", LastLfMode ?? "USB");
 
-        // Live (active bank mirror) + dual HF/LF banks
-        UpdateOrAdd(lines, "WATERFALL_GAIN", WaterfallGain.ToString());
-        UpdateOrAdd(lines, "WATERFALL_ZERO", WaterfallZero.ToString());
-        UpdateOrAdd(lines, "WATERFALL_HIGH",
-            WaterfallHighDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WATERFALL_LOW",
-            WaterfallLowDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WATERFALL_PALETTE", WaterfallPalette);
-        UpdateOrAdd(lines, "WATERFALL_TIME_MARKER", WaterfallTimeMarker.ToString());
-        UpdateOrAdd(lines, "WATERFALL_DIRECTION_NORMAL", WaterfallDirectionNormal ? "1" : "0");
+            UpdateOrAdd(lines, "SPECTRUM_SMOOTHING", SpectrumSmoothing.ToString());
+            UpdateOrAdd(lines, "SPECTRUM_SPLIT_PERCENT", SpectrumSplitPercent.ToString());
+            UpdateOrAdd(lines, "SPECTRUM_AVERAGE", SpectrumAverage);
+            UpdateOrAdd(lines, "SPECTRUM_FILTER_MARKER", SpectrumFilterMarker);
+            UpdateOrAdd(lines, "SPECTRUM_AUTO_SNAP", SpectrumAutoSnap ? "1" : "0");
+            UpdateOrAdd(lines, "SPECTRUM_AUTO_SNAP_FREQ", SpectrumAutoSnapFreq);
 
-        UpdateOrAdd(lines, "RADIO_MODEL", RadioModelIsGeminus ? "Geminus" : "Proficio");
-        UpdateOrAdd(lines, "WATERFALL_HF_HIGH",
-            WaterfallHfHighDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WATERFALL_HF_LOW",
-            WaterfallHfLowDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WATERFALL_HF_GAIN", WaterfallHfGain.ToString());
-        UpdateOrAdd(lines, "WATERFALL_HF_ZERO", WaterfallHfZero.ToString());
-        UpdateOrAdd(lines, "WATERFALL_HF_PALETTE", WaterfallHfPalette);
-        UpdateOrAdd(lines, "WATERFALL_HF_DIRECTION_NORMAL", WaterfallHfDirectionNormal ? "1" : "0");
-        UpdateOrAdd(lines, "WATERFALL_LF_HIGH",
-            WaterfallLfHighDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WATERFALL_LF_LOW",
-            WaterfallLfLowDb.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WATERFALL_LF_GAIN", WaterfallLfGain.ToString());
-        UpdateOrAdd(lines, "WATERFALL_LF_ZERO", WaterfallLfZero.ToString());
-        UpdateOrAdd(lines, "WATERFALL_LF_PALETTE", WaterfallLfPalette);
-        UpdateOrAdd(lines, "WATERFALL_LF_DIRECTION_NORMAL", WaterfallLfDirectionNormal ? "1" : "0");
-        UpdateOrAdd(lines, "SPECTRUM_BASELINE_HF", SpectrumHfBaseline.ToString());
-        UpdateOrAdd(lines, "SPECTRUM_GRID_MAX_HF",
-            SpectrumHfGridMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_GRID_MIN_HF",
-            SpectrumHfGridMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_DB_OFFSET_HF",
-            SpectrumHfDbOffset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_BASELINE_LF", SpectrumLfBaseline.ToString());
-        UpdateOrAdd(lines, "SPECTRUM_GRID_MAX_LF",
-            SpectrumLfGridMax.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_GRID_MIN_LF",
-            SpectrumLfGridMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "SPECTRUM_DB_OFFSET_LF",
-            SpectrumLfDbOffset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "LAST_HF_FREQ", LastHfFreq.ToString());
-        UpdateOrAdd(lines, "LAST_LF_FREQ", LastLfFreq.ToString());
-        UpdateOrAdd(lines, "LAST_HF_MODE", LastHfMode ?? "USB");
-        UpdateOrAdd(lines, "LAST_LF_MODE", LastLfMode ?? "USB");
+            UpdateOrAdd(lines, "WINDOW_LEFT", WindowLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WINDOW_TOP", WindowTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WINDOW_WIDTH", WindowWidth.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WINDOW_HEIGHT", WindowHeight.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "WINDOW_STATE", WindowState.ToString());
+            UpdateOrAdd(lines, "TIME_DISPLAY", TimeDisplayOn ? "1" : "0");
+            UpdateOrAdd(lines, "BACKLIGHT_PERCENT", BacklightPercent.ToString());
+            UpdateOrAdd(lines, "TINT_OFFSET", TintOffset.ToString());
+            if (!double.IsNaN(KnobLeft)) UpdateOrAdd(lines, "KNOB_LEFT", KnobLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!double.IsNaN(KnobTop)) UpdateOrAdd(lines, "KNOB_TOP", KnobTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!double.IsNaN(RemoteLeft)) UpdateOrAdd(lines, "REMOTE_LEFT", RemoteLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!double.IsNaN(RemoteTop)) UpdateOrAdd(lines, "REMOTE_TOP", RemoteTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!double.IsNaN(RemoteWidth)) UpdateOrAdd(lines, "REMOTE_WIDTH", RemoteWidth.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!double.IsNaN(RemoteHeight)) UpdateOrAdd(lines, "REMOTE_HEIGHT", RemoteHeight.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "AUTO_TUNE", AutoTuneOnBandChange ? "1" : "0");
+            UpdateOrAdd(lines, "SKIN", string.IsNullOrWhiteSpace(Skin) ? "Off" : Skin.Trim());
+            UpdateOrAdd(lines, "AUTO_START_SERVERS", AutoStartServers ? "1" : "0");
+            UpdateOrAdd(lines, "LAUNCH_SERVERS", LaunchServersOnStart ? "1" : "0");
+            UpdateOrAdd(lines, "UI_BACKGROUND", UiBackground);
+            UpdateOrAdd(lines, "UI_BACKGROUND_RGB", UiBackgroundRgb);
+            UpdateOrAdd(lines, "UI_BUTTON", UiButton);
+            UpdateOrAdd(lines, "UI_BUTTON_RGB", UiButtonRgb);
+            UpdateOrAdd(lines, "UI_PANEL", UiPanel);
+            UpdateOrAdd(lines, "UI_ACCENT", UiAccent);
+            UpdateOrAdd(lines, "UI_ACCENT_RGB", UiAccentRgb);
 
-        UpdateOrAdd(lines, "SPECTRUM_SMOOTHING", SpectrumSmoothing.ToString());
-        UpdateOrAdd(lines, "SPECTRUM_SPLIT_PERCENT", SpectrumSplitPercent.ToString());
-        UpdateOrAdd(lines, "SPECTRUM_AVERAGE", SpectrumAverage);
-        UpdateOrAdd(lines, "SPECTRUM_FILTER_MARKER", SpectrumFilterMarker);
-        UpdateOrAdd(lines, "SPECTRUM_AUTO_SNAP", SpectrumAutoSnap ? "1" : "0");
-        UpdateOrAdd(lines, "SPECTRUM_AUTO_SNAP_FREQ", SpectrumAutoSnapFreq);
+            UpdateOrAdd(lines, "SMETER_HOLD", SmeterHold ? "1" : "0");
+            UpdateOrAdd(lines, "SMETER_PEAK", SmeterPeak ? "1" : "0");
+            UpdateOrAdd(lines, "SMETER_DBM", SmeterShowDbm ? "1" : "0");
+            UpdateOrAdd(lines, "ALC_HOLD", AlcHold ? "1" : "0");
+            UpdateOrAdd(lines, "ALC_PEAK", AlcPeak ? "1" : "0");
 
-        UpdateOrAdd(lines, "WINDOW_LEFT", WindowLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WINDOW_TOP", WindowTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WINDOW_WIDTH", WindowWidth.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WINDOW_HEIGHT", WindowHeight.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "WINDOW_STATE", WindowState.ToString());
-        UpdateOrAdd(lines, "TIME_DISPLAY", TimeDisplayOn ? "1" : "0");
-        UpdateOrAdd(lines, "BACKLIGHT_PERCENT", BacklightPercent.ToString());
-        UpdateOrAdd(lines, "TINT_OFFSET", TintOffset.ToString());
-        if (!double.IsNaN(KnobLeft)) UpdateOrAdd(lines, "KNOB_LEFT", KnobLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (!double.IsNaN(KnobTop)) UpdateOrAdd(lines, "KNOB_TOP", KnobTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (!double.IsNaN(RemoteLeft)) UpdateOrAdd(lines, "REMOTE_LEFT", RemoteLeft.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (!double.IsNaN(RemoteTop)) UpdateOrAdd(lines, "REMOTE_TOP", RemoteTop.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (!double.IsNaN(RemoteWidth)) UpdateOrAdd(lines, "REMOTE_WIDTH", RemoteWidth.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (!double.IsNaN(RemoteHeight)) UpdateOrAdd(lines, "REMOTE_HEIGHT", RemoteHeight.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "AUTO_TUNE", AutoTuneOnBandChange ? "1" : "0");
-        UpdateOrAdd(lines, "SKIN", string.IsNullOrWhiteSpace(Skin) ? "Off" : Skin.Trim());
-        UpdateOrAdd(lines, "AUTO_START_SERVERS", AutoStartServers ? "1" : "0");
-        UpdateOrAdd(lines, "LAUNCH_SERVERS", LaunchServersOnStart ? "1" : "0");
-        UpdateOrAdd(lines, "UI_BACKGROUND", UiBackground);
-        UpdateOrAdd(lines, "UI_BACKGROUND_RGB", UiBackgroundRgb);
-        UpdateOrAdd(lines, "UI_BUTTON", UiButton);
-        UpdateOrAdd(lines, "UI_BUTTON_RGB", UiButtonRgb);
-        UpdateOrAdd(lines, "UI_PANEL", UiPanel);
-        UpdateOrAdd(lines, "UI_ACCENT", UiAccent);
-        UpdateOrAdd(lines, "UI_ACCENT_RGB", UiAccentRgb);
+            UpdateOrAdd(lines, "TUNE_POWER", TunePower.ToString());
+            UpdateOrAdd(lines, "TUNE_POWER_AMP_OFF", TunePowerAmpOff.ToString());
+            UpdateOrAdd(lines, "TUNE_POWER_AMP_ON", TunePowerAmpOn.ToString());
+            UpdateOrAdd(lines, "CW_POWER", CwPower.ToString());
+            UpdateOrAdd(lines, "SSB_POWER", SsbPower.ToString());
+            UpdateOrAdd(lines, "AM_CARRIER", AmCarrier.ToString());
+            UpdateOrAdd(lines, "FM_POWER", FmPower.ToString());
+            UpdateOrAdd(lines, "FM_CTCSS", Math.Clamp(FmCtcss, 0, 50).ToString());
+            UpdateOrAdd(lines, "TX_BW", Math.Clamp(TxBandwidth, 0, 3).ToString());
+            UpdateOrAdd(lines, "QUICK_SPLIT_HZ", Math.Clamp(QuickSplitHz, -50000, 50000).ToString());
+            UpdateOrAdd(lines, "FM_SQUELCH", FmSquelch ? "1" : "0");
+            UpdateOrAdd(lines, "VOX_ON", VoxOn ? "1" : "0");
+            UpdateOrAdd(lines, "VOX_THRESHOLD_DB", Math.Clamp(VoxThresholdDb, -60, 0).ToString());
+            UpdateOrAdd(lines, "VOX_HANG_MS", Math.Clamp(VoxHangMs, 200, 2000).ToString());
+            UpdateOrAdd(lines, "TX_TIME_LIMIT_MIN", Math.Clamp(TxTimeLimitMinutes, 0, 30).ToString());
+            UpdateOrAdd(lines, "STEP_INDEX", StepIndex.ToString());
+            UpdateOrAdd(lines, "PAN_RESOLUTION", Math.Clamp(PanResolutionIndex, 0, 2).ToString());
 
-        UpdateOrAdd(lines, "SMETER_HOLD", SmeterHold ? "1" : "0");
-        UpdateOrAdd(lines, "SMETER_PEAK", SmeterPeak ? "1" : "0");
-        UpdateOrAdd(lines, "SMETER_DBM", SmeterShowDbm ? "1" : "0");
-        UpdateOrAdd(lines, "ALC_HOLD", AlcHold ? "1" : "0");
-        UpdateOrAdd(lines, "ALC_PEAK", AlcPeak ? "1" : "0");
+            UpdateOrAdd(lines, "MODE_USB_LOWCUT", ModeUsbLowCut.ToString());
+            UpdateOrAdd(lines, "MODE_USB_HIGHCUT", ModeUsbHighCut.ToString());
+            UpdateOrAdd(lines, "MODE_LSB_LOWCUT", ModeLsbLowCut.ToString());
+            UpdateOrAdd(lines, "MODE_LSB_HIGHCUT", ModeLsbHighCut.ToString());
+            UpdateOrAdd(lines, "MODE_AM_LOWCUT", ModeAmLowCut.ToString());
+            UpdateOrAdd(lines, "MODE_AM_HIGHCUT", ModeAmHighCut.ToString());
+            UpdateOrAdd(lines, "MODE_CW_LOWCUT", ModeCwLowCut.ToString());
+            UpdateOrAdd(lines, "MODE_CW_HIGHCUT", ModeCwHighCut.ToString());
+            UpdateOrAdd(lines, "MODE_CW_FILTER", ModeCwFilter.ToString());
+            UpdateOrAdd(lines, "MODE_DIGU_LOWCUT", ModeDigULowCut.ToString());
+            UpdateOrAdd(lines, "MODE_DIGU_HIGHCUT", ModeDigUHighCut.ToString());
 
-        UpdateOrAdd(lines, "TUNE_POWER", TunePower.ToString());
-        UpdateOrAdd(lines, "TUNE_POWER_AMP_OFF", TunePowerAmpOff.ToString());
-        UpdateOrAdd(lines, "TUNE_POWER_AMP_ON", TunePowerAmpOn.ToString());
-        UpdateOrAdd(lines, "CW_POWER", CwPower.ToString());
-        UpdateOrAdd(lines, "SSB_POWER", SsbPower.ToString());
-        UpdateOrAdd(lines, "AM_CARRIER", AmCarrier.ToString());
-        UpdateOrAdd(lines, "FM_POWER", FmPower.ToString());
-        UpdateOrAdd(lines, "FM_CTCSS", Math.Clamp(FmCtcss, 0, 50).ToString());
-        UpdateOrAdd(lines, "TX_BW", Math.Clamp(TxBandwidth, 0, 3).ToString());
-        UpdateOrAdd(lines, "QUICK_SPLIT_HZ", Math.Clamp(QuickSplitHz, -50000, 50000).ToString());
-        UpdateOrAdd(lines, "FM_SQUELCH", FmSquelch ? "1" : "0");
-        UpdateOrAdd(lines, "VOX_ON", VoxOn ? "1" : "0");
-        UpdateOrAdd(lines, "VOX_THRESHOLD_DB", Math.Clamp(VoxThresholdDb, -60, 0).ToString());
-        UpdateOrAdd(lines, "VOX_HANG_MS", Math.Clamp(VoxHangMs, 200, 2000).ToString());
-        UpdateOrAdd(lines, "TX_TIME_LIMIT_MIN", Math.Clamp(TxTimeLimitMinutes, 0, 30).ToString());
-        UpdateOrAdd(lines, "STEP_INDEX", StepIndex.ToString());
-        UpdateOrAdd(lines, "PAN_RESOLUTION", Math.Clamp(PanResolutionIndex, 0, 2).ToString());
+            UpdateOrAdd(lines, "KEYER_MEM0", EscapeKeyerMemForIni(KeyerMem0));
+            UpdateOrAdd(lines, "KEYER_MEM1", EscapeKeyerMemForIni(KeyerMem1));
+            UpdateOrAdd(lines, "KEYER_MEM2", EscapeKeyerMemForIni(KeyerMem2));
+            UpdateOrAdd(lines, "KEYER_MEM3", EscapeKeyerMemForIni(KeyerMem3));
+            UpdateOrAdd(lines, "KEYER_MEM_REPEAT", KeyerMemRepeat ? "1" : "0");
+            UpdateOrAdd(lines, "CW_HOLD_AUTO", CwHoldAuto ? "1" : "0");
+            UpdateOrAdd(lines, "CW_HOLD_MANUAL", Math.Clamp(CwHoldManual, 5, 255).ToString());
+            UpdateOrAdd(lines, "CW_PITCH_INDEX", Math.Clamp(CwPitchIndex, 0, 3).ToString());
+            UpdateOrAdd(lines, "KEYER_MEM_REPEAT_PAUSE", Math.Clamp(KeyerMemRepeatPause, 1, 30).ToString());
+            UpdateOrAdd(lines, "CW_MEM_TEXT_WPM", ClampCwMemTextWpm(CwMemTextWpm).ToString());
+            UpdateOrAdd(lines, "EXTERNAL_ELECTRONIC_KEYER", ExternalElectronicKeyer ? "1" : "0");
+            UpdateOrAdd(lines, "KEYER_TYPE_SET", KeyerTypeSet ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_AUDIO", RemoteAudio ? "1" : "0");
+            UpdateOrAdd(lines, "AUDIO_DEVICE_MODE", Math.Clamp(AudioDeviceMode, 0, 1).ToString());
+            UpdateOrAdd(lines, "REMOTE_MONITOR_RADIO", RemoteMonitorAtRadio ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_PLAY_DEV", RemotePlayDeviceIndex.ToString());
+            UpdateOrAdd(lines, "REMOTE_MIC_DEV", RemoteMicDeviceIndex.ToString());
+            UpdateOrAdd(lines, "REMOTE_PLAY_NAME", RemotePlayDeviceName ?? "");
+            UpdateOrAdd(lines, "REMOTE_MIC_NAME", RemoteMicDeviceName ?? "");
+            UpdateOrAdd(lines, "REMOTE_DIGI_PLAY_NAME", RemoteDigiPlayDeviceName ?? "");
+            UpdateOrAdd(lines, "REMOTE_DIGI_MIC_NAME", RemoteDigiMicDeviceName ?? "");
+            UpdateOrAdd(lines, "REMOTE_DIGITAL", RemoteDigital ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE", RemoteRade ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_V1", RemoteRadeV1 ? "1" : "0");
+            UpdateOrAdd(lines, "RADE_POWER_CUT_DB", RadePowerCutDb.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "RADE_SSB_POWER_SAVED", RadeSsbPowerSaved.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "RADE_ON_AT_CLOSE", RadeOnAtClose ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_LAST_HEARD", (RemoteRadeLastHeard ?? "").Replace(";", "").Trim());
+            UpdateOrAdd(lines, "FDVR_REPORT", FdvrReport ? "1" : "0");
+            UpdateOrAdd(lines, "FDVR_BAND_ONLY", FdvrBandOnly ? "1" : "0");
+            UpdateOrAdd(lines, "FDVR_CALLSIGN", (FdvrCallsign ?? "").Replace(";", "").Trim());
+            UpdateOrAdd(lines, "FDVR_GRID", (FdvrGrid ?? "").Replace(";", "").Trim());
+            UpdateOrAdd(lines, "FDVR_MSG", (FdvrMessage ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim());
+            UpdateOrAdd(lines, "FDVR_SORT", (FdvrSort ?? "").Replace(";", "").Trim());
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (!double.IsNaN(FdvrLeft)) UpdateOrAdd(lines, "FDVR_LEFT", FdvrLeft.ToString(inv));
+            if (!double.IsNaN(FdvrTop)) UpdateOrAdd(lines, "FDVR_TOP", FdvrTop.ToString(inv));
+            if (!double.IsNaN(FdvrWidth)) UpdateOrAdd(lines, "FDVR_WIDTH", FdvrWidth.ToString(inv));
+            if (!double.IsNaN(FdvrHeight)) UpdateOrAdd(lines, "FDVR_HEIGHT", FdvrHeight.ToString(inv));
+            UpdateOrAdd(lines, "FDVR_OPEN", FdvrOpen ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_PLAY_NAME", RemoteRadePlayDeviceName ?? "");
+            UpdateOrAdd(lines, "REMOTE_RADE_MIC_NAME", RemoteRadeMicDeviceName ?? "");
+            UpdateOrAdd(lines, "REMOTE_RADE_MIC_VOL", Math.Clamp(RemoteRadeMicVolume, 0, 100).ToString());
+            UpdateOrAdd(lines, "REMOTE_LAST_DIGI_SETUP", RemoteLastDigitalSetup ?? "");
+            UpdateOrAdd(lines, "REMOTE_LAST_PHONES_SETUP", RemoteLastPhonesSetup ?? "");
+            UpdateOrAdd(lines, "REMOTE_LAST_RADE_SETUP", RemoteLastRadeSetup ?? "");
+            UpdateOrAdd(lines, "RIT_ON", RitOn ? "1" : "0");
+            UpdateOrAdd(lines, "RIT_OFFSET", Math.Clamp(RitOffsetHz, -500, 500).ToString());
+            UpdateOrAdd(lines, "NR_LEVEL", Math.Clamp(NrLevel, 1, 100).ToString());
+            UpdateOrAdd(lines, "REMOTE_PLAY_VOL", Math.Clamp(RemotePlayVolume, 0, 100).ToString());
+            UpdateOrAdd(lines, "REMOTE_MIC_VOL", Math.Clamp(RemoteMicVolume, 0, 100).ToString());
+            UpdateOrAdd(lines, "PHONES_MIC_LOCAL", Math.Clamp(PhonesMicLocal, -1, 100).ToString());
+            UpdateOrAdd(lines, "REMOTE_DIGI_MIC_VOL", Math.Clamp(RemoteDigitalMicVolume, 0, 100).ToString());
+            UpdateOrAdd(lines, "REMOTE_PLAY_MUTE", RemotePlayMute ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_EQ", RemoteEqEnabled ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_EQ_LOW", RemoteEqLowDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_EQ_MID", RemoteEqMidDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_EQ_HIGH", RemoteEqHighDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_EQ", RemoteRadeEqEnabled ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_EQ_LOW", RemoteRadeEqLowDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_EQ_MID", RemoteRadeEqMidDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_EQ_HIGH", RemoteRadeEqHighDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ", RemoteRadeTxEqEnabled ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_LOW", RemoteRadeTxEqLowDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_MID", RemoteRadeTxEqMidDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_HIGH", RemoteRadeTxEqHighDb.ToString("0.0"));
+            UpdateOrAdd(lines, "REMOTE_RADE_AGC", RemoteRadeAgcEnabled ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_AGC_GAIN", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedGainDb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            UpdateOrAdd(lines, "REMOTE_RADE_AGC_SUM", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedIntegral.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            HostRecent = NormalizeHostRecent(null, HostRecent);
+            UpdateOrAdd(lines, "HOST_RECENT", string.Join(",", HostRecent));
 
-        UpdateOrAdd(lines, "MODE_USB_LOWCUT", ModeUsbLowCut.ToString());
-        UpdateOrAdd(lines, "MODE_USB_HIGHCUT", ModeUsbHighCut.ToString());
-        UpdateOrAdd(lines, "MODE_LSB_LOWCUT", ModeLsbLowCut.ToString());
-        UpdateOrAdd(lines, "MODE_LSB_HIGHCUT", ModeLsbHighCut.ToString());
-        UpdateOrAdd(lines, "MODE_AM_LOWCUT", ModeAmLowCut.ToString());
-        UpdateOrAdd(lines, "MODE_AM_HIGHCUT", ModeAmHighCut.ToString());
-        UpdateOrAdd(lines, "MODE_CW_LOWCUT", ModeCwLowCut.ToString());
-        UpdateOrAdd(lines, "MODE_CW_HIGHCUT", ModeCwHighCut.ToString());
-        UpdateOrAdd(lines, "MODE_CW_FILTER", ModeCwFilter.ToString());
-        UpdateOrAdd(lines, "MODE_DIGU_LOWCUT", ModeDigULowCut.ToString());
-        UpdateOrAdd(lines, "MODE_DIGU_HIGHCUT", ModeDigUHighCut.ToString());
-
-        UpdateOrAdd(lines, "KEYER_MEM0", EscapeKeyerMemForIni(KeyerMem0));
-        UpdateOrAdd(lines, "KEYER_MEM1", EscapeKeyerMemForIni(KeyerMem1));
-        UpdateOrAdd(lines, "KEYER_MEM2", EscapeKeyerMemForIni(KeyerMem2));
-        UpdateOrAdd(lines, "KEYER_MEM3", EscapeKeyerMemForIni(KeyerMem3));
-        UpdateOrAdd(lines, "KEYER_MEM_REPEAT", KeyerMemRepeat ? "1" : "0");
-        UpdateOrAdd(lines, "CW_HOLD_AUTO", CwHoldAuto ? "1" : "0");
-        UpdateOrAdd(lines, "CW_HOLD_MANUAL", Math.Clamp(CwHoldManual, 5, 255).ToString());
-        UpdateOrAdd(lines, "CW_PITCH_INDEX", Math.Clamp(CwPitchIndex, 0, 3).ToString());
-        UpdateOrAdd(lines, "KEYER_MEM_REPEAT_PAUSE", Math.Clamp(KeyerMemRepeatPause, 1, 30).ToString());
-        UpdateOrAdd(lines, "CW_MEM_TEXT_WPM", ClampCwMemTextWpm(CwMemTextWpm).ToString());
-        UpdateOrAdd(lines, "EXTERNAL_ELECTRONIC_KEYER", ExternalElectronicKeyer ? "1" : "0");
-        UpdateOrAdd(lines, "KEYER_TYPE_SET", KeyerTypeSet ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_AUDIO", RemoteAudio ? "1" : "0");
-        UpdateOrAdd(lines, "AUDIO_DEVICE_MODE", Math.Clamp(AudioDeviceMode, 0, 1).ToString());
-        UpdateOrAdd(lines, "REMOTE_MONITOR_RADIO", RemoteMonitorAtRadio ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_PLAY_DEV", RemotePlayDeviceIndex.ToString());
-        UpdateOrAdd(lines, "REMOTE_MIC_DEV", RemoteMicDeviceIndex.ToString());
-        UpdateOrAdd(lines, "REMOTE_PLAY_NAME", RemotePlayDeviceName ?? "");
-        UpdateOrAdd(lines, "REMOTE_MIC_NAME", RemoteMicDeviceName ?? "");
-        UpdateOrAdd(lines, "REMOTE_DIGI_PLAY_NAME", RemoteDigiPlayDeviceName ?? "");
-        UpdateOrAdd(lines, "REMOTE_DIGI_MIC_NAME", RemoteDigiMicDeviceName ?? "");
-        UpdateOrAdd(lines, "REMOTE_DIGITAL", RemoteDigital ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_RADE", RemoteRade ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_RADE_V1", RemoteRadeV1 ? "1" : "0");
-        UpdateOrAdd(lines, "RADE_POWER_CUT_DB", RadePowerCutDb.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "RADE_SSB_POWER_SAVED", RadeSsbPowerSaved.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "RADE_ON_AT_CLOSE", RadeOnAtClose ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_RADE_LAST_HEARD", (RemoteRadeLastHeard ?? "").Replace(";", "").Trim());
-        UpdateOrAdd(lines, "FDVR_REPORT", FdvrReport ? "1" : "0");
-        UpdateOrAdd(lines, "FDVR_BAND_ONLY", FdvrBandOnly ? "1" : "0");
-        UpdateOrAdd(lines, "FDVR_CALLSIGN", (FdvrCallsign ?? "").Replace(";", "").Trim());
-        UpdateOrAdd(lines, "FDVR_GRID", (FdvrGrid ?? "").Replace(";", "").Trim());
-        UpdateOrAdd(lines, "FDVR_MSG", (FdvrMessage ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim());
-        UpdateOrAdd(lines, "FDVR_SORT", (FdvrSort ?? "").Replace(";", "").Trim());
-        var inv = System.Globalization.CultureInfo.InvariantCulture;
-        if (!double.IsNaN(FdvrLeft)) UpdateOrAdd(lines, "FDVR_LEFT", FdvrLeft.ToString(inv));
-        if (!double.IsNaN(FdvrTop)) UpdateOrAdd(lines, "FDVR_TOP", FdvrTop.ToString(inv));
-        if (!double.IsNaN(FdvrWidth)) UpdateOrAdd(lines, "FDVR_WIDTH", FdvrWidth.ToString(inv));
-        if (!double.IsNaN(FdvrHeight)) UpdateOrAdd(lines, "FDVR_HEIGHT", FdvrHeight.ToString(inv));
-        UpdateOrAdd(lines, "FDVR_OPEN", FdvrOpen ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_RADE_PLAY_NAME", RemoteRadePlayDeviceName ?? "");
-        UpdateOrAdd(lines, "REMOTE_RADE_MIC_NAME", RemoteRadeMicDeviceName ?? "");
-        UpdateOrAdd(lines, "REMOTE_RADE_MIC_VOL", Math.Clamp(RemoteRadeMicVolume, 0, 100).ToString());
-        UpdateOrAdd(lines, "REMOTE_LAST_DIGI_SETUP", RemoteLastDigitalSetup ?? "");
-        UpdateOrAdd(lines, "REMOTE_LAST_PHONES_SETUP", RemoteLastPhonesSetup ?? "");
-        UpdateOrAdd(lines, "REMOTE_LAST_RADE_SETUP", RemoteLastRadeSetup ?? "");
-        UpdateOrAdd(lines, "RIT_ON", RitOn ? "1" : "0");
-        UpdateOrAdd(lines, "RIT_OFFSET", Math.Clamp(RitOffsetHz, -500, 500).ToString());
-        UpdateOrAdd(lines, "NR_LEVEL", Math.Clamp(NrLevel, 1, 100).ToString());
-        UpdateOrAdd(lines, "REMOTE_PLAY_VOL", Math.Clamp(RemotePlayVolume, 0, 100).ToString());
-        UpdateOrAdd(lines, "REMOTE_MIC_VOL", Math.Clamp(RemoteMicVolume, 0, 100).ToString());
-        UpdateOrAdd(lines, "PHONES_MIC_LOCAL", Math.Clamp(PhonesMicLocal, -1, 100).ToString());
-        UpdateOrAdd(lines, "REMOTE_DIGI_MIC_VOL", Math.Clamp(RemoteDigitalMicVolume, 0, 100).ToString());
-        UpdateOrAdd(lines, "REMOTE_PLAY_MUTE", RemotePlayMute ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_EQ", RemoteEqEnabled ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_EQ_LOW", RemoteEqLowDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_EQ_MID", RemoteEqMidDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_EQ_HIGH", RemoteEqHighDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_RADE_EQ", RemoteRadeEqEnabled ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_RADE_EQ_LOW", RemoteRadeEqLowDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_RADE_EQ_MID", RemoteRadeEqMidDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_RADE_EQ_HIGH", RemoteRadeEqHighDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ", RemoteRadeTxEqEnabled ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_LOW", RemoteRadeTxEqLowDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_MID", RemoteRadeTxEqMidDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_HIGH", RemoteRadeTxEqHighDb.ToString("0.0"));
-        UpdateOrAdd(lines, "REMOTE_RADE_AGC", RemoteRadeAgcEnabled ? "1" : "0");
-        UpdateOrAdd(lines, "REMOTE_RADE_AGC_GAIN", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedGainDb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
-        UpdateOrAdd(lines, "REMOTE_RADE_AGC_SUM", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedIntegral.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
-        HostRecent = NormalizeHostRecent(null, HostRecent);
-        UpdateOrAdd(lines, "HOST_RECENT", string.Join(",", HostRecent));
-
-        File.WriteAllLines(_iniPath, lines);
+        });
     }
 
     /// <summary>0=off; 1–4→0; else clamp 5–60 (matches host/PIC Farnsworth rules).</summary>
@@ -1596,10 +1595,11 @@ public static class SpectrumWaterfallSettings
         if (string.IsNullOrEmpty(_iniPath))
             return;
 
-        var lines = File.Exists(_iniPath) ? File.ReadAllLines(_iniPath).ToList() : new List<string>();
-        UpdateOrAdd(lines, "PROFICIO_DLL_IP", ip);
-        UpdateOrAdd(lines, "PROFICIO_DLL_PORT", port.ToString());
-        File.WriteAllLines(_iniPath, lines);
+        ConfigFile.Edit(_iniPath, lines =>
+        {
+            UpdateOrAdd(lines, "PROFICIO_DLL_IP", ip);
+            UpdateOrAdd(lines, "PROFICIO_DLL_PORT", port.ToString());
+        });
     }
 
     /// <summary>
@@ -1629,8 +1629,15 @@ public static class SpectrumWaterfallSettings
     private static void EnsureLastUsedFileExists(string path)
     {
         if (string.IsNullOrEmpty(path) || File.Exists(path)) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllLines(path, new List<string>());
+        try { ConfigFile.WriteNow(path, ""); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* made by the first save */ }
+    }
+
+    /// <summary>Lines of a last-used file; empty when it can't be read (then nothing is remembered).</summary>
+    private static List<string> ReadLinesSafe(string path)
+    {
+        try { return ConfigFile.ReadLines(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new List<string>(); }
     }
 
     private static string GetLastUsedPath(bool forVfoB)
@@ -1654,29 +1661,30 @@ public static class SpectrumWaterfallSettings
         if (string.IsNullOrEmpty(b) || b == "?" || !GetValidBandPrefixes().Contains(b))
             return;
 
-        var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
-        // Cleanup legacy/invalid band keys (e.g. old "200M"). Match on exact KEY= only.
-        var validPrefixes = GetValidBandPrefixes();
-        lines = lines.Where(l =>
+        ConfigFile.Edit(path, lines =>
         {
-            if (string.IsNullOrWhiteSpace(l)) return false;
-            string? lineKey = GetIniKey(l);
-            if (lineKey == null) return false;
-            if (lineKey.StartsWith("VFOB_", StringComparison.OrdinalIgnoreCase))
-                return true;
-            int us = lineKey.IndexOf('_');
-            if (us <= 0) return false;
-            string prefix = lineKey.Substring(0, us).ToUpperInvariant();
-            return validPrefixes.Contains(prefix);
-        }).ToList();
+            // Cleanup legacy/invalid band keys (e.g. old "200M"). Match on exact KEY= only.
+            var validPrefixes = GetValidBandPrefixes();
+            lines.RemoveAll(l => !Keep(l));
+            bool Keep(string l)
+            {
+                if (string.IsNullOrWhiteSpace(l)) return false;
+                string? lineKey = GetIniKey(l);
+                if (lineKey == null) return false;
+                if (lineKey.StartsWith("VFOB_", StringComparison.OrdinalIgnoreCase))
+                    return true;
+                int us = lineKey.IndexOf('_');
+                if (us <= 0) return false;
+                string prefix = lineKey.Substring(0, us).ToUpperInvariant();
+                return validPrefixes.Contains(prefix);
+            }
 
-        UpdateOrAdd(lines, $"{b}_FREQ", frequencyHz.ToString());
-        UpdateOrAdd(lines, $"{b}_MODE", mode);
-        UpdateOrAdd(lines, $"{b}_LOWCUT", lowCutIndex.ToString());
-        UpdateOrAdd(lines, $"{b}_HIGHCUT", highCutIndex.ToString());
-        UpdateOrAdd(lines, $"{b}_CWFILTER", cwFilterIndex.ToString());
-        EnsureLastUsedFileExists(path);
-        File.WriteAllLines(path, lines);
+            UpdateOrAdd(lines, $"{b}_FREQ", frequencyHz.ToString());
+            UpdateOrAdd(lines, $"{b}_MODE", mode);
+            UpdateOrAdd(lines, $"{b}_LOWCUT", lowCutIndex.ToString());
+            UpdateOrAdd(lines, $"{b}_HIGHCUT", highCutIndex.ToString());
+            UpdateOrAdd(lines, $"{b}_CWFILTER", cwFilterIndex.ToString());
+        });
     }
 
     /// <summary>
@@ -1690,7 +1698,7 @@ public static class SpectrumWaterfallSettings
         int lowCut = -1;
         int highCut = -1;
         int cwFilter = -1;
-        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        if (string.IsNullOrEmpty(path) || !ConfigFile.Exists(path))
             return (freq, mode, lowCut, highCut, cwFilter);
 
         string b = NormalizeBandKey(band);
@@ -1705,7 +1713,7 @@ public static class SpectrumWaterfallSettings
         string kHigh = $"{b}_HIGHCUT";
         string kCw = $"{b}_CWFILTER";
 
-        foreach (string line in File.ReadAllLines(path))
+        foreach (string line in ReadLinesSafe(path))
         {
             if (LineMatchesKey(line, kFreq)) freq = ParseIniLong(line, freq);
             else if (LineMatchesKey(line, kMode)) mode = ParseIniString(line, mode);
@@ -1730,9 +1738,9 @@ public static class SpectrumWaterfallSettings
         for (int i = 0; i < 3; i++) regs[i] = new BandStackEntry(0, "", -1, -1, -1);
         string path = GetLastUsedPath(forVfoB);
         string b = NormalizeBandKey(band);
-        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(b) || b == "?" || !File.Exists(path))
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(b) || b == "?" || !ConfigFile.Exists(path))
             return regs;
-        var lines = File.ReadAllLines(path);
+        var lines = ReadLinesSafe(path);
         for (int i = 0; i < 3; i++)
         {
             string k = $"{b}_R{i + 1}_";
@@ -1762,19 +1770,19 @@ public static class SpectrumWaterfallSettings
         string b = NormalizeBandKey(band);
         if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(b) || b == "?" || !GetValidBandPrefixes().Contains(b))
             return;
-        var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
-        for (int i = 0; i < 3; i++)
+        ConfigFile.Edit(path, lines =>
         {
-            var r = i < regs.Length ? regs[i] : new BandStackEntry(0, "", -1, -1, -1);
-            string k = $"{b}_R{i + 1}_";
-            UpdateOrAdd(lines, k + "FREQ", Math.Max(0, r.Freq).ToString());
-            UpdateOrAdd(lines, k + "MODE", r.Mode ?? "");
-            UpdateOrAdd(lines, k + "LOWCUT", r.LowCut.ToString());
-            UpdateOrAdd(lines, k + "HIGHCUT", r.HighCut.ToString());
-            UpdateOrAdd(lines, k + "CWFILTER", r.CwFilter.ToString());
-        }
-        EnsureLastUsedFileExists(path);
-        File.WriteAllLines(path, lines);
+            for (int i = 0; i < 3; i++)
+            {
+                var r = i < regs.Length ? regs[i] : new BandStackEntry(0, "", -1, -1, -1);
+                string k = $"{b}_R{i + 1}_";
+                UpdateOrAdd(lines, k + "FREQ", Math.Max(0, r.Freq).ToString());
+                UpdateOrAdd(lines, k + "MODE", r.Mode ?? "");
+                UpdateOrAdd(lines, k + "LOWCUT", r.LowCut.ToString());
+                UpdateOrAdd(lines, k + "HIGHCUT", r.HighCut.ToString());
+                UpdateOrAdd(lines, k + "CWFILTER", r.CwFilter.ToString());
+            }
+        });
     }
 
     /// <summary>
@@ -1785,12 +1793,12 @@ public static class SpectrumWaterfallSettings
         if (frequencyHz <= 0) return;
         string path = GetLastUsedPath(forVfoB: true);
         if (string.IsNullOrEmpty(path)) return;
-        var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
-        UpdateOrAdd(lines, "VFOB_FREQ", frequencyHz.ToString());
-        UpdateOrAdd(lines, "VFOB_MODE", string.IsNullOrWhiteSpace(mode) ? "USB" : mode.Trim());
-        UpdateOrAdd(lines, "VFOB_BAND", NormalizeBandKey(band ?? ""));
-        EnsureLastUsedFileExists(path);
-        File.WriteAllLines(path, lines);
+        ConfigFile.Edit(path, lines =>
+        {
+            UpdateOrAdd(lines, "VFOB_FREQ", frequencyHz.ToString());
+            UpdateOrAdd(lines, "VFOB_MODE", string.IsNullOrWhiteSpace(mode) ? "USB" : mode.Trim());
+            UpdateOrAdd(lines, "VFOB_BAND", NormalizeBandKey(band ?? ""));
+        });
     }
 
     public static (long freq, string mode, string band) LoadCurrentVfoB()
@@ -1799,9 +1807,9 @@ public static class SpectrumWaterfallSettings
         long freq = 0;
         string mode = "";
         string band = "";
-        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        if (string.IsNullOrEmpty(path) || !ConfigFile.Exists(path))
             return (freq, mode, band);
-        foreach (string line in File.ReadAllLines(path))
+        foreach (string line in ReadLinesSafe(path))
         {
             if (LineMatchesKey(line, "VFOB_FREQ")) freq = ParseIniLong(line, freq);
             else if (LineMatchesKey(line, "VFOB_MODE")) mode = ParseIniString(line, mode);
