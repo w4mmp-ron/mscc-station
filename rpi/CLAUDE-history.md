@@ -2797,3 +2797,7 @@ Reading / investigating is fine.
 - **R12-27-0 (2026-12-27, Ron "cut release"):** Windows installer only: Zip MSCC log files (`utility-scripts/Windows/zip-mscc-logs.cmd`,
   copied by stage.ps1, Start menu shortcut), MSCC-Remote and MsccRemotePhones out of the installer. WPF 12.27.0 = 12.26.5 code,
   new number. Servers, firmware and the four Pi 1.0.133 packages unchanged.
+- **R12-27-9 (2026-12-27, Ron "cut release"):** WPF 12.27.9 (16 client review fixes), Windows recv 3.166 / trans 3.187: devices by
+  name at each open (`sources/mme_list.h`), a dead stream is opened again, input-only / output-only while the headset is away
+  (`watch_output` / `watch_mic` in main.c; the Pi has had its own `Audio_watchdog` since H7). Test `tests/servers/test_win_audio.c`.
+  ms-sdr, firmware and the four Pi 1.0.133 packages unchanged.

@@ -2,6 +2,42 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-27-9 — 2026-12-27  (WPF 12.27.9; Windows recv 3.166 and trans 3.187; Windows ms-sdr 3.249, Pi mscc 1.0.133, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### Sound devices (servers on the Windows PC)
+- **An unplugged headset no longer stops the station.** The spectrum keeps running, and TUN still works. When the headset is plugged in again, its sound and mic come back by themselves. Before, there was no transmit until Disconnect and Connect. RADE transmits again after the headset is back.
+- **Phones and Digital stay on the device you chose.** When Windows renumbered its sound devices, the sound could come out of another one.
+- If the Digital mic disappears while MSCC runs, digital modes send nothing until it is back. They no longer use the Phones mic instead.
+- SETTINGS → Audio lists an unplugged device as "(not connected)" and keeps it. Choosing another device used to erase it.
+
+### Remote audio and RADE
+- The extra delay after a network stall is removed after a few seconds. It used to stay until the audio was restarted.
+- The Setup box in the Remote window shows only a setup that fits the running mode.
+- Equalizer settings are read correctly on PCs that use a decimal comma.
+
+### Transmit
+- **TUN goes off before a change of band or VFO.** Before, the new band or VFO could get the wrong mode, and TUNE could be saved as a band's mode.
+- **Calibration tabs:** PTT and TUN go off before a tab opens. QRP CAL opened with TUN on used to raise the carrier to 100%. Going straight from TX IQ to QRP CAL no longer leaves the radio on the wrong band.
+- Disconnecting on the TX IQ tab turns the carrier off and restores frequency, mode and power.
+- **SWR fault:** PTT, TUN, 2 TONE and the calibration carriers all go off and stay off until you reset the fault.
+- Remote CAT: the radio goes back to receive when the CAT program closes or crashes while transmitting.
+
+### Spectrum and settings
+- Switching between VFO A and B many times no longer slows down tuning. Tuning no longer adds extra lines to the waterfall.
+- Leaving DIG-U with a band button puts the audio back to what you had before.
+- Settings are saved safely: a file in use by another program no longer closes MSCC.
+- **Reset configuration to defaults** now really resets, and keeps your favorites, band stacks, skins, remote audio setups and calibration.
+
+### Tested
+- On Windows with a radio: headset unplugged and plugged in again, RADE, TUN, 2 TONE, QRP CAL, bands and VFOs.
+- Not tried: a real SWR fault, remote audio from another computer, the Digital device unplugged, Reset configuration.
+
+### Outstanding issues
+- **Pi Zero 2 W with a PSoC radio:** `CW_CARRIER=2` no longer has any effect there. The Zero's USB can't carry the receive and transmit streams at once, so receive or transmit may break up. Not tested; use a Pi 4 or 5 with these radios. A Zero with a Black Pill is not affected.
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio may stay off until you Disconnect and Connect. The new servers try to start them again by themselves; not tried yet.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-27-0 — 2026-12-27  (WPF 12.27.0, same as 12.26.5 except the number; Windows ms-sdr 3.249, recv 3.165 and trans 3.186, Pi mscc 1.0.133, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### New

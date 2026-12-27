@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.27.0. Draft, 2026-12-27.
+Client version 12.27.9. Draft, 2026-12-27.
 
 <div style="page-break-after: always"></div>
 
@@ -144,7 +144,7 @@ Checked: an orange needle holds the highest reading for about 2 seconds, then fa
 S-METER on receive. With a Wi-Fi SWR meter set up, the meter becomes a power meter while you transmit: the legend reads FWD and the reading box shows SWR.
 
 **SWR fault**  
-If the SWR goes above the meter's limit, the legend reads SWR FAULT, the reading box turns into a red RESET button, and transmit is blocked. Fix the cause, then click RESET.
+If the SWR goes above the meter's limit, the legend reads SWR FAULT, the reading box turns into a red RESET button, and transmit is blocked: PTT, TUN, 2 TONE and the calibration carriers go off and stay off. Fix the cause, then click RESET.
 
 ### ALC meter (right of VFO B)
 
@@ -294,7 +294,7 @@ Tunes the active VFO by STEP, when the pointer isn't on a button or slider.
 Transmit on and off. Red while transmitting. It also turns red when WSJT-X or another CAT program keys the radio; it is then locked until the radio returns to receive. With RADE voice on, PTT turns orange for about half a second after you release it, while the end of over goes out (see RADE voice in Part 7).
 
 **TUN**  
-A steady carrier at Tune power for tuning an antenna tuner or amplifier. Red while on. Click again to go back to your mode.
+A steady carrier at Tune power for tuning an antenna tuner or amplifier. Red while on. Click again to go back to your mode. TUN goes off by itself when you change the band or the VFO.
 
 **TUN right-click: TUN / AUTO TUN**  
 Switches the button between TUN and AUTO TUN. With AUTO TUN, every band change (band button, band stack or CAT) on the MAIN tab, inside an amateur band, tunes for 10 seconds by itself. The button counts down ("AUTO 7"). Click TUN or PTT to stop it early.
@@ -904,6 +904,8 @@ Looks for audio devices again, for example after plugging in a headset.
 Saves your choices. Changing a list also saves.
 
 Each choice is saved by the device's full name as listed (Windows cuts it at 31 characters), so two devices that both start with "Speakers" can't be mixed up. Older MSCC saved only the first word; at start MSCC replaces it with the full name when it fits one device. If it fits more than one, the top line says "Setup needed: ... more than one 'Speakers' device": pick yours here, then Disconnect and Connect. Renaming a device in Windows (Control Panel → Sound → Properties) also works; choose it here again afterwards.
+
+A saved device that is unplugged stays in the list as "(not connected)". With the servers on this PC you can unplug a headset while MSCC runs: the spectrum goes on, and the headset's sound and mic come back a few seconds after you plug it in again (not during a transmission).
 
 The radio's own USB sound device is not offered in these lists. It must never be used as a speaker or mic.
 
