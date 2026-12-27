@@ -17,6 +17,18 @@ public sealed class JitterBuffer
     private int _behindInARow;
     private bool _started;
     private int _channels = 1;
+    private int _rate = 48000;
+
+    // The delay used to grow only: each network stall was filled with silence, and the late audio stayed
+    // queued behind it for good. What the player never needed during a whole window is now cut out.
+    private const int TrimWindowSeconds = 5;
+    private const int TrimSlackMs = 40;       // more than the prebuffer + this to spare: cut to the prebuffer
+    private const int TrimFadeMs = 5;
+    private int _windowRead;
+    private int _windowLowest = int.MaxValue;
+
+    /// <summary>Samples cut out to bring the delay back down.</summary>
+    public int TrimmedSamples { get; private set; }
 
     public int PrebufferSamples { get; set; } = 48000 * 80 / 1000; // 80 ms @ 48k mono
     public int DroppedPackets { get; private set; }
@@ -35,6 +47,9 @@ public sealed class JitterBuffer
             _nextSeq = null;
             _behindInARow = 0;
             _started = false;
+            _windowRead = 0;
+            _windowLowest = int.MaxValue;
+            TrimmedSamples = 0;
             DroppedPackets = 0;
             ReceivedPackets = 0;
         }
@@ -51,6 +66,7 @@ public sealed class JitterBuffer
         lock (_gate)
         {
             _channels = hdr.Channels is 1 or 2 ? hdr.Channels : 1;
+            if (hdr.SampleRate > 0) _rate = (int)hdr.SampleRate;
 
             /* 2026-12-22: everything is measured as distance from the packet expected next (sequence
              * numbers wrap). Late packets and duplicates used to stay in the list for good; after the
@@ -77,6 +93,10 @@ public sealed class JitterBuffer
 
             _ordered[hdr.Sequence] = pcm;
             DrainOrderedToQueue();
+
+            // Over a second waiting (long stall, or nothing is playing it): keep only the newest.
+            if (_sampleQ.Count > Math.Max(_rate * _channels, 2 * PrebufferSamples))
+                CutOldest(_sampleQ.Count - PrebufferSamples);
         }
     }
 
@@ -128,8 +148,42 @@ public sealed class JitterBuffer
                 else
                     dest[i++] = 0;
             }
+            TrimDelay(dest.Length);
             return dest.Length;
         }
+    }
+
+    private void TrimDelay(int justRead)
+    {
+        _windowLowest = Math.Min(_windowLowest, _sampleQ.Count);
+        _windowRead += justRead;
+        if (_windowRead < TrimWindowSeconds * _rate * _channels)
+            return;
+        int spare = _windowLowest;
+        _windowRead = 0;
+        _windowLowest = int.MaxValue;
+        if (spare > PrebufferSamples + TrimSlackMs * _rate / 1000 * _channels)
+            CutOldest(spare - PrebufferSamples);
+    }
+
+    /// <summary>Drop the oldest samples (whole frames), with a short crossfade over the cut.</summary>
+    private void CutOldest(int samples)
+    {
+        int drop = Math.Min(samples, _sampleQ.Count);
+        drop -= drop % _channels;
+        if (drop <= 0)
+            return;
+        var q = _sampleQ.ToArray();
+        int fade = Math.Min(TrimFadeMs * _rate / 1000 * _channels, Math.Min(drop, q.Length - drop));
+        _sampleQ.Clear();
+        for (int i = 0; i < fade; i++)
+        {
+            float t = (i + 1f) / (fade + 1);
+            _sampleQ.Enqueue((short)(q[i] * (1 - t) + q[drop + i] * t));
+        }
+        for (int i = drop + fade; i < q.Length; i++)
+            _sampleQ.Enqueue(q[i]);
+        TrimmedSamples += drop;
     }
 
     public int SourceChannels

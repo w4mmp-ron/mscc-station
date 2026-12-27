@@ -385,6 +385,8 @@ public partial class RemoteAfWindow : Window
         TxEqMidSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqMidDb;
         TxEqHighSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqHighDb;
         _ready = wasReady;
+        if (_ready && !_applyingSetup)
+            ShowFittingSetup();   // before ApplyEq: the EQ goes into the setup in use
         ApplyEq();
     }
 
@@ -658,6 +660,22 @@ public partial class RemoteAfWindow : Window
     {
         try { _setups = RemoteAudio.RemoteAudioSetupStore.Load(out _lastSetup); }
         catch (Exception ex) { _setups = new(); AppendLog("Setups not loaded: " + ex.Message); }
+        ShowFittingSetup();
+    }
+
+    /// <summary>Show the setup in use, but only if it is for the path running now (Ron 2026-12-27: the box
+    /// said WSJT while RADE ran, and SAVE would have put the RADE settings in WSJT). Otherwise the last
+    /// one used on this path, or no name.</summary>
+    private void ShowFittingSetup()
+    {
+        if (_vm == null) return;
+        bool digi = _vm.RemoteDigitalAudio;
+        bool rade = digi && _vm.RemoteRadeAudio;
+        string lastOfKind = !digi ? SpectrumWaterfallSettings.RemoteLastPhonesSetup
+                          : rade ? SpectrumWaterfallSettings.RemoteLastRadeSetup
+                          : SpectrumWaterfallSettings.RemoteLastDigitalSetup;
+        var s = RemoteAudio.RemoteAudioSetup.Find(_setups, digi, rade, _vm.RemoteRadeV1, _lastSetup, lastOfKind);
+        _lastSetup = s?.Name ?? "";
         FillSetupCombo(_lastSetup);
     }
 
@@ -667,8 +685,10 @@ public partial class RemoteAfWindow : Window
         try
         {
             SetupCombo.Items.Clear();
+            bool radeOnly = _vm?.LocalRadeOnly == true;   // servers on this PC: RADE setups only
             foreach (var s in _setups)
-                SetupCombo.Items.Add(s);
+                if (!radeOnly || (s.Digital && s.Rade))
+                    SetupCombo.Items.Add(s);
             SetupCombo.SelectedItem = _setups.Find(s =>
                 string.Equals(s.Name, select, StringComparison.OrdinalIgnoreCase));
         }

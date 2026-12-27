@@ -9,7 +9,25 @@ public sealed class RemoteAfEngine : IDisposable
     private readonly UdpAudioReceiver _rx;
     private readonly RemotePhonePlayer _player;
     private readonly RemoteMicSender _mic;
-    private bool _playerArmed;
+    private volatile bool _playerArmed;
+
+    // A headset that is unplugged comes back by itself when it is plugged in again. Looked for by name
+    // (the device numbers change), never another device: a speaker next to an open mic is not wanted.
+    private const int DeviceRetryMs = 2000;
+    private const int MicRestartTries = 5;
+    private volatile bool _playLost;
+    private string? _playName;          // null = the Windows default
+    private string _playError = "";
+    private long _playRetryAt;
+    private volatile bool _micStarting;
+    private volatile bool _micRan;
+    private string? _micName;
+    private bool _micLost;
+    private int _micTries;
+    private long _micCheckAt;
+
+    /// <summary>The microphone that stopped is there again: restart it (raised on the receive thread).</summary>
+    public event Action? MicDeviceBack;
 
     public RemoteAfEngine()
     {
@@ -21,19 +39,91 @@ public sealed class RemoteAfEngine : IDisposable
         _mic.Log += s => Log?.Invoke(s);
         _rx.PacketAccepted += hdr =>
         {
-            if (_playerArmed)
-                return;
-            _playerArmed = true;
-            try
-            {
-                _player.Start((int)hdr.SampleRate, hdr.Channels, PlayDeviceIndex, JitterMs);
-            }
-            catch (Exception ex)
-            {
-                _playerArmed = false;
-                Log?.Invoke("Play start failed: " + ex.Message);
-            }
+            KeepPlaying(hdr);
+            WatchMic();
         };
+    }
+
+    private void KeepPlaying(AudioPacketHeader hdr)
+    {
+        long now = Environment.TickCount64;
+        if (_playerArmed)
+        {
+            if (!_player.Stalled)
+                return;
+            Log?.Invoke($"Playback stopped: {_player.DeviceName}. The sound comes back when the device does.");
+            _player.Stop();
+            _playLost = true;
+            _playerArmed = false;
+            _playRetryAt = 0;
+        }
+        if (now < _playRetryAt)
+            return;
+        _playRetryAt = now + DeviceRetryMs;
+
+        int index = PlayDeviceIndex;
+        if (_playLost && _playName != null)
+        {
+            index = FindDevice(PlayDevices, _playName);
+            if (index < 0)
+                return;
+        }
+        try
+        {
+            if (_playLost)
+                _jitter.Clear();        // what arrived meanwhile is old
+            _player.Start((int)hdr.SampleRate, hdr.Channels, index, JitterMs);
+            _playName = index < 0 ? null : _player.DeviceName;
+            _playError = "";
+            _playLost = false;
+            _playerArmed = true;
+        }
+        catch (Exception ex)
+        {
+            if (ex.Message != _playError)
+                Log?.Invoke("Play start failed: " + ex.Message);
+            _playError = ex.Message;
+        }
+    }
+
+    private void WatchMic()
+    {
+        long now = Environment.TickCount64;
+        if (now < _micCheckAt)
+            return;
+        _micCheckAt = now + DeviceRetryMs;
+        if (!_micRan || _micStarting)
+            return;
+        if (!_mic.Stalled)
+        {
+            _micLost = false;
+            _micTries = 0;
+            return;
+        }
+        if (!_micLost)
+        {
+            _micLost = true;
+            Log?.Invoke($"Mic stopped: {_micName ?? "default"}. It starts again when the device is back.");
+        }
+        if (_micTries >= MicRestartTries)
+            return;
+        var devices = MicDevices;
+        bool there = _micName != null ? FindDevice(devices, _micName) >= 0 : devices.Any(d => d.Index >= 0);
+        if (!there)
+        {
+            _micTries = 0;
+            return;
+        }
+        _micTries++;
+        MicDeviceBack?.Invoke();
+    }
+
+    private static int FindDevice(IReadOnlyList<(int Index, string Name)> devices, string name)
+    {
+        foreach (var d in devices)
+            if (d.Index >= 0 && string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase))
+                return d.Index;
+        return -1;
     }
 
     public event Action<string>? Log;
@@ -201,17 +291,30 @@ public sealed class RemoteAfEngine : IDisposable
     public void StartRx()
     {
         _playerArmed = false;
+        _playLost = false;
+        _playError = "";
+        _playRetryAt = 0;
         _rx.Start(RxPort);
     }
 
     public void StartMic(string txHost)
     {
-        _mic.Start(txHost, TxPort, MicDeviceIndex);
+        _micStarting = true;
+        try
+        {
+            int index = MicDeviceIndex;
+            _micName = index < 0 ? null : MicDevices.Where(d => d.Index == index).Select(d => d.Name).FirstOrDefault();
+            _mic.Start(txHost, TxPort, index);
+            _micRan = true;
+        }
+        finally { _micStarting = false; }
     }
 
     public void Stop()
     {
         _playerArmed = false;
+        _playLost = false;
+        _micRan = false;
         try { _rx.Stop(); } catch { /* ignore */ }
         try { _player.Stop(); } catch { /* ignore */ }
         try { _mic.Stop(); } catch { /* ignore */ }

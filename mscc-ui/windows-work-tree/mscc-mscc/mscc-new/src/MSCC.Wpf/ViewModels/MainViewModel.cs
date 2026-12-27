@@ -1122,6 +1122,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RemoteAf ??= new RemoteAfEngine();
         RemoteAf.Log -= OnRemoteAfEngineLog;
         RemoteAf.Log += OnRemoteAfEngineLog;
+        RemoteAf.MicDeviceBack -= OnRemoteMicBack;
+        RemoteAf.MicDeviceBack += OnRemoteMicBack;
         RemoteAf.PlayVolume = SpectrumWaterfallSettings.RemotePlayVolume / 100f;
         /* R-Digital: WSJT/VAC already has Pwr. Don't apply the phones Mic slider (default 80). */
         RemoteAf.MicVolume = SpectrumWaterfallSettings.RemoteMicVolumeLinear(RemoteDigitalAudio, RemoteRadePath);
@@ -1442,6 +1444,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return string.IsNullOrEmpty(host) ? "127.0.0.1" : host;
     }
 
+    private void OnRemoteMicBack() => RunOnUi(RestartRemoteAfMic);
+
     private void OnRemoteAfEngineLog(string msg)
     {
         MonitorTextBoxText(" Remote AF: " + msg);
@@ -1616,6 +1620,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             MonitorTextBoxText(" 2 TONE: turn TUN off first");
             return;
         }
+        if (!TwoToneArmed && SwrBlocksTx("2 TONE")) return;
         TwoToneArmed = !TwoToneArmed;
         MonitorTextBoxText($" 2 TONE {(TwoToneArmed ? "armed (TUN sends two tones)" : "off")}");
     }
@@ -3236,7 +3241,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TuneToFrequencyCommand = new RelayCommand<long>(f => TuneToFrequency(f));
 
         ToggleQrpCommand = new RelayCommand(() => { if (AmpOn) AmpOn = false; });
-        ToggleAutoTuneCommand = new RelayCommand(() => AutoTune = !AutoTune);
+        ToggleAutoTuneCommand = new RelayCommand(() =>
+        {
+            if (!AutoTune && SwrBlocksTx("AUTO TUNE")) return;
+            AutoTune = !AutoTune;
+        });
         ToggleNbCommand = new RelayCommand(() => NbOn = !NbOn);
         NbLowCommand = new RelayCommand(() => NbThreshold = NbThresholdLow);
         NbMedCommand = new RelayCommand(() => NbThreshold = NbThresholdMed);
@@ -3865,6 +3874,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (!TxIqTxOn)
         {
+            if (SwrBlocksTx("TX IQ TX")) return;
             try
             {
                 long freq = GetTxIqFrequencyHz(TxIqSelectedBand);
@@ -4275,6 +4285,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (!AmpCalTxOn)
         {
+            if (SwrBlocksTx("AMP CAL TX")) return;
             // Original: CMD_SET_TUNE_POWER 100, CMD_SET_MAIN_MODE TUNE, CMD_SET_RIG_TUNE 1
             _ = _radioService.SetTunePowerAsync(100);
             RadioState.ActiveVfo.Mode = RadioMode.TUNE;
@@ -4369,6 +4380,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (SwrBlocksTx("AMP CAL CALIBRATE")) return;
         // Start manual calibrate (original PA_Manual_Calibrate start path)
         _ = _radioService.SetTunePowerAsync(100);
         RadioState.ActiveVfo.Mode = RadioMode.TUNE;
@@ -4817,7 +4829,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (!PowerCalTxOn && !EnsurePowerCalWarningAccepted())
+        if (!PowerCalTxOn && (SwrBlocksTx("QRP CAL TX") || !EnsurePowerCalWarningAccepted()))
             return;
 
         if (!PowerCalTxOn)
@@ -4860,7 +4872,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (!PowerCalCalibrating)
         {
-            if (!EnsurePowerCalWarningAccepted())
+            if (SwrBlocksTx("QRP CAL CALIBRATE") || !EnsurePowerCalWarningAccepted())
                 return;
 
             // Start calibrate session: TUNE + 0xA6, then 0xA2 0, then 0xAC 1. Do not recapture the pre-tab snapshot.
@@ -5659,7 +5671,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand(CanExecute = nameof(CanToggleTune))]
-    private void ToggleTune() => TuneMode = !TuneMode;
+    private void ToggleTune()
+    {
+        if (!TuneMode && SwrBlocksTx("TUN")) return;
+        TuneMode = !TuneMode;
+    }
 
     // ── AUTO TUN (Ron 2026-11-28, from the original MSCC) ───────────────────────────────
     // Right-click on TUN switches TUN <-> AUTO TUN (saved as AUTO_TUNE in the ini). With AUTO TUN,
@@ -9091,6 +9107,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (text.StartsWith("SWR METER FAULT", StringComparison.OrdinalIgnoreCase))
             {
                 // cmd-121b port: one non-modal window per latch (was one modal box per message).
+                // The server has stopped the transmitter; its meter report may come later, or not at all.
+                if (!_swrFaultLatched) StopTransmitForSwrFault();
                 ShowSwrFaultWindow(text);
                 return;
             }
@@ -9500,14 +9518,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // unticked in Settings (Ron 2026-11-30: without an amplifier the meter's own relay
                     // may switch nothing, so MSCC's forced RX can be the only protection).
                     SetSwrLatched(true);
-                    try
-                    {
-                        if (PttOn) PttOn = false;
-                        if (TuneMode) TuneMode = false;   // TUN button off, mode restored (11.10.11)
-                        if (AutoTune) AutoTune = false;
-                        _ = _radioService.SetTransmitAsync(false);
-                    }
-                    catch { /* ignore */ }
+                    StopTransmitForSwrFault();
                     MonitorTextBoxText(" SWR FAULT — forced RX / PTT off (reset meter when RF is low)");
                 }
             }
@@ -9528,6 +9539,72 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static readonly TimeSpan SwrClearConfirm = TimeSpan.FromSeconds(3);
     private bool _swrFaultDialogOpen;
     private bool _swrFaultAnnounced;
+
+    /// <summary>
+    /// SWR fault: everything that transmits goes off, on the screen too. The calibration carriers used to
+    /// stay shown as on after the server had already stopped them.
+    /// </summary>
+    private void StopTransmitForSwrFault()
+    {
+        try
+        {
+            if (PttOn) PttOn = false;
+            if (TuneMode) TuneMode = false;   // TUN button off, mode restored (11.10.11)
+            if (AutoTune) AutoTune = false;
+            if (TwoToneArmed) TwoToneArmed = false;
+            _ = _radioService.SetTransmitAsync(false);
+        }
+        catch { /* ignore */ }
+        if (PowerCalTxOn || PowerCalCalibrating)
+            _ = StopPowerCalForSwrFaultAsync();
+        if (AmpCalTxOn || AmpCalCalibrating)
+        {
+            StopAmpCalTuneCarrier("SWR fault");
+            _suppressAmpCalSlider = true;
+            try
+            {
+                AmpCalSliderValue = -99;
+                AmpCalStepLabel = "STEP: 0";
+            }
+            finally { _suppressAmpCalSlider = false; }
+        }
+        if (TxIqTxOn)
+        {
+            StopTxIqCarrier();
+            TxIqStatus = "TX OFF: SWR fault. RESET the meter first.";
+        }
+    }
+
+    /// <summary>QRP CAL carrier off. A running CALIBRATE is not saved: the previous value goes back.</summary>
+    private async Task StopPowerCalForSwrFaultAsync()
+    {
+        bool wasCalibrating = PowerCalCalibrating;
+        int restore = Math.Clamp(_powerCalPreviousReceivedStep, 0, 100);
+        PowerCalCalibrating = false;
+        PowerCalTxOn = false;
+        await StopPowerCalTuneCarrierAsync();
+        MonitorTextBoxText(" Pwr Cal: TX off, SWR fault");
+        if (!wasCalibrating) return;
+        try { await _radioService.SetBandPowerPowerAsync(restore); }
+        catch (Exception ex) { MonitorTextBoxText($" Pwr Cal restore: {ex.Message}"); }
+        _suppressPowerCalSlider = true;
+        try
+        {
+            PowerCalSliderValue = restore;
+            PowerCalStepLabel = $"CALIBRATION STEP: {restore}";
+        }
+        finally { _suppressPowerCalSlider = false; }
+        MonitorTextBoxText($" Pwr Cal CALIBRATE ended by the SWR fault: not saved, restore 0xA2={restore}");
+    }
+
+    /// <summary>True (and says so) while an SWR fault is not reset: nothing that transmits may start.</summary>
+    private bool SwrBlocksTx(string what)
+    {
+        if (!_swrTxInhibited) return false;
+        LastServerMessage = $"{what} blocked: SWR fault. RESET the meter first.";
+        MonitorTextBoxText($" {what} blocked: SWR fault active (RESET meter first)");
+        return true;
+    }
 
     private void SetSwrLatched(bool on)
     {
@@ -9561,8 +9638,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return true;
         }
         if (fromUser)
+        {
             SwrStatusText = "Reset the SWR meter";
             LastServerMessage = "Reset the SWR meter (RF off, then RESET)";
+        }
         return false;
     }
 

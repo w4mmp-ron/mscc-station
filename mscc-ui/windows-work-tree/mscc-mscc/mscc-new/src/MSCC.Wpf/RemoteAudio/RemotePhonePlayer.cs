@@ -19,6 +19,9 @@ public sealed class RemotePhonePlayer : IDisposable
 
     public bool IsPlaying => _player is not null;
     public string? DeviceName { get; private set; }
+
+    /// <summary>Started, but the device has not asked for audio for 2 s: unplugged or switched off.</summary>
+    public bool Stalled => _provider is { } p && Environment.TickCount64 - p.LastReadTick > 2000;
     public PlaybackEq Eq => _eq;
 
     /// <summary>Local phones volume 0..1 (sample scale; works for WaveOut and WASAPI).</summary>

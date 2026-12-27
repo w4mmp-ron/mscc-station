@@ -47,6 +47,66 @@ public class JitterBufferTests
     [Fact] public void Outage_of_half_a_second() =>
         Assert.InRange(LongestStall(Run(0, 200).Concat(Run(250, 500)), out _), 0, 1);
 
+    /// <summary>One packet in, one read out, count times. Returns the samples that came out.</summary>
+    private static List<short> Play(JitterBuffer jb, ref int seq, int count, int ch, short value = 1000)
+    {
+        var got = new List<short>();
+        var o = new short[Frames * ch];
+        for (int i = 0; i < count; i++)
+        {
+            PushOne(jb, seq++, ch, value);
+            jb.ReadSamples(o, ch);
+            got.AddRange(o);
+        }
+        return got;
+    }
+
+    private static void PushOne(JitterBuffer jb, int seq, int ch, short value)
+    {
+        var pcm = new byte[Frames * ch * 2];
+        for (int i = 0; i < pcm.Length; i += 2)
+        {
+            pcm[i] = (byte)value;
+            pcm[i + 1] = (byte)(value >> 8);
+        }
+        jb.Push(new AudioPacketHeader { Sequence = (ushort)seq, FrameCount = Frames, Channels = (byte)ch, SampleRate = 48000 }, pcm);
+    }
+
+    // Before 2026-12-27 the delay of a network stall stayed for good.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Delay_after_a_stall_goes_away_without_a_gap(int ch)
+    {
+        int pre = 80 * 48 * ch;
+        var jb = new JitterBuffer { PrebufferSamples = pre };
+        int seq = 0;
+        Play(jb, ref seq, 100, ch);
+        for (int i = 0; i < 40; i++) PushOne(jb, seq++, ch, 1000);   // 400 ms more is waiting
+        Assert.True(jb.QueuedSamples > 400 * 48 * ch);
+        var got = Play(jb, ref seq, 1200, ch);                       // 12 s
+        Assert.InRange(jb.QueuedSamples, pre - Frames * ch, pre + 40 * 48 * ch);
+        Assert.Equal(0, jb.QueuedSamples % ch);
+        Assert.All(got, s => Assert.InRange(s, 999, 1000));          // no silence, no click at the cut
+    }
+
+    [Fact]
+    public void Normal_delay_is_left_alone()
+    {
+        var jb = new JitterBuffer { PrebufferSamples = 80 * 48 };
+        int seq = 0;
+        Play(jb, ref seq, 3000, 1);
+        Assert.Equal(0, jb.TrimmedSamples);
+    }
+
+    [Fact]
+    public void Nothing_playing_does_not_pile_up()
+    {
+        var jb = new JitterBuffer { PrebufferSamples = 80 * 48 };
+        for (int i = 0; i < 1000; i++) PushOne(jb, i, 1, 1000);
+        Assert.InRange(jb.QueuedSamples, 1, 48000);
+    }
+
     [Fact]
     public void Swapped_packets_come_out_in_order()
     {

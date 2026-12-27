@@ -39,6 +39,22 @@ public sealed class RemoteAudioSetup
     public bool TxAgcOn { get; set; }
 
     public override string ToString() => Name;
+
+    /// <summary>This setup is for the path (and RADE version) running now.</summary>
+    public bool Fits(bool digital, bool rade, bool radeV1) =>
+        Digital == digital && (!digital || Rade == rade) && (!(digital && rade) || RadeV1 == radeV1);
+
+    /// <summary>The first of the given names whose setup fits what runs now; null = none, show no name.</summary>
+    public static RemoteAudioSetup? Find(List<RemoteAudioSetup> setups, bool digital, bool rade, bool radeV1, params string?[] names)
+    {
+        foreach (string? name in names)
+        {
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            var s = setups.Find(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (s != null && s.Fits(digital, rade, radeV1)) return s;
+        }
+        return null;
+    }
 }
 
 /// <summary>

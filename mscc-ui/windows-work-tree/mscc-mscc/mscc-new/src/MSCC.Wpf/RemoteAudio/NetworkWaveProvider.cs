@@ -28,6 +28,11 @@ public sealed class NetworkWaveProvider : IWaveProvider
 
     public WaveFormat WaveFormat => _format;
 
+    private long _lastReadTick = Environment.TickCount64;
+
+    /// <summary>When the sound device last asked for audio (Environment.TickCount64).</summary>
+    public long LastReadTick => Interlocked.Read(ref _lastReadTick);
+
     /// <summary>Linear gain 0..1 (thread-safe). Applied while packing PCM for playback.</summary>
     public float Volume
     {
@@ -54,6 +59,7 @@ public sealed class NetworkWaveProvider : IWaveProvider
 
     public int Read(byte[] buffer, int offset, int count)
     {
+        Interlocked.Exchange(ref _lastReadTick, Environment.TickCount64);
         // count is bytes; stereo s16 → 4 bytes per frame
         int frames = count / 4;
         if (frames <= 0)

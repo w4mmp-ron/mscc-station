@@ -62,6 +62,11 @@ public sealed class RemoteMicSender : IDisposable
     public RadeTxStream? Rade { get; set; }
 
     public bool IsRunning { get; private set; }
+
+    private long _lastDataTick;
+
+    /// <summary>Not running, or no sound from the device for 3 s (it sends silence too): unplugged.</summary>
+    public bool Stalled => !IsRunning || Environment.TickCount64 - Interlocked.Read(ref _lastDataTick) > 3000;
     public long PacketsSent => Interlocked.Read(ref _packetsSent);
     public long SamplesSent => Interlocked.Read(ref _samplesSent);
     public string? DeviceName { get; private set; }
@@ -225,6 +230,7 @@ public sealed class RemoteMicSender : IDisposable
                     if (e.Exception is not null)
                         Log?.Invoke("Mic stopped: " + e.Exception.Message);
                 };
+                Interlocked.Exchange(ref _lastDataTick, Environment.TickCount64);
                 IsRunning = true;
                 wi.StartRecording();
                 _waveIn = wi;
@@ -303,6 +309,7 @@ public sealed class RemoteMicSender : IDisposable
         if (!IsRunning || e.BytesRecorded <= 0 || _waveIn is null)
             return;
 
+        Interlocked.Exchange(ref _lastDataTick, Environment.TickCount64);
         int bytesPerFrame = _waveIn.WaveFormat.Channels * 2;
         int frames = e.BytesRecorded / bytesPerFrame;
         if (frames <= 0)
