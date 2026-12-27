@@ -95,8 +95,7 @@ Place next to the GUI (typical `C:\mscc-net9`):
 | Script | Purpose |
 |--------|---------|
 | `Initialize.bat` | One-time defaults → LocalAppData (blocked after first run by flag file) |
-| **`MSCC-Remote.exe`** | Desktop-friendly WinForms host tool: start/stop/restart backends, legacy/MKII keyer, desktop shortcut button |
-| `Start-MsccServers.bat [start\|stop\|restart\|status\|legacy\|mkii\|keyer]` | Same actions as script (Task Scheduler / CLI); bat still fine for boot |
+| `Start-MsccServers.bat [start\|stop\|restart\|status\|legacy\|mkii\|keyer]` | Start / stop the servers and set the keyer (menu, Task Scheduler or command line) |
 | `Install-MsccServers-AtBoot.bat` | Logon task as **current user** (not SYSTEM) |
 
 Remote client: set Server IP to the radio PC; **Launch Servers** off.

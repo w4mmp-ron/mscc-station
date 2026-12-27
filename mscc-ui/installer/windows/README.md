@@ -5,7 +5,7 @@ Actual Installer (10.8) project for MSCC on Windows. Replaces building from `C:\
 - `MSCC.aip`: the project (the only one). Its paths are relative to this folder (SourceDir = `payload`,
   SetupFolder = `..\..\..\installers\windows`, Readme = `settings-note.rtf`), so it builds on any PC.
 - `payload\`: exactly what gets installed to `<SystemDrive>\mscc-net9`.
-- `stage.ps1`: copies the build outputs (servers, client, remote, deploy scripts, factory) into `payload\`.
+- `stage.ps1`: copies the build outputs (servers, client, deploy scripts, factory) into `payload\`.
 
 ## Release steps
 1. Build the client (`dotnet build -c Release`) and the Windows servers.
@@ -22,12 +22,11 @@ Actual Installer (10.8) project for MSCC on Windows. Replaces building from `C:\
 ## payload sources
 | Files | Source |
 |---|---|
-| ms-sdr-MKII, mscc-recv, Mscc-trans, MsccRemotePhones, portaudio_x86, pthreadVC2, libusb-1.0 (ms-sdr 3.214+, WinUSB), msvcr100 + vcruntime140 (Microsoft Visual C++ x86 runtime files the servers need, 2026-12-26) | `Release\windows-wpf\` (stage.ps1) |
+| ms-sdr-MKII, mscc-recv, Mscc-trans, portaudio_x86, pthreadVC2, libusb-1.0 (ms-sdr 3.214+, WinUSB), msvcr100 + vcruntime140 (Microsoft Visual C++ x86 runtime files the servers need, 2026-12-26) | `Release\windows-wpf\` (stage.ps1) |
 | MSCC.Wpf, MSCC.Core, CommunityToolkit, NAudio, System.IO.Ports, runtimes\win | client Release build (stage.ps1; the Android / Linux / Mac folders in runtimes\ are left out) |
-| MSCC-Remote.* | MSCC.Remote Release build (stage.ps1) |
 | Start-MsccServers.bat, runhidden.vbs | `mscc-new\deploy\` (stage.ps1) |
 | factory\ | `worktrees\factory` (stage.ps1) |
-| init-files\, Install-MsccServers-AtBoot.bat, mscc-remote.ico | fixed, kept here (from C:\mscc-net9, 2026-11-10). mscc-init.exe and Initialize.bat removed 2026-12-26: the client does their job (Initialize.bat could wipe a working setup) |
+| init-files\, Install-MsccServers-AtBoot.bat | fixed, kept here (from C:\mscc-net9, 2026-11-10). mscc-init.exe and Initialize.bat removed 2026-12-26: the client does their job (Initialize.bat could wipe a working setup). MSCC-Remote and MsccRemotePhones removed 2026-12-27: Start-MsccServers.bat and the client's own remote audio do their jobs |
 | PSoC Firmware\ (one folder per radio) | newest `<Radio>-<major>.<minor>-WinUSB` and `-Zadig` `.hex/.cyacd` from each `radio-psoc-firmware\<tree>\Release\` (stage.ps1; both must be there; old files in the folder are removed) |
 | firmware-files.txt | written by stage.ps1: the current PSoC, Black Pill and keyer firmware files; at start the WPF client deletes any other firmware file in those folders (the installer never removes old files; `FirmwareCleanup.cs`) |
 | Black Pill Firmware\ (stm32-app-flash, dfu-util, ST-Link scripts + 25 MHz bins) | `firmware-programmers\windows\stm32-flash` + `psoc-replacement-stm32\proficio-stm32f411-25MHz\release` (stage.ps1; ships only the version named in `$bpVersion`, change it after testing a new one) |

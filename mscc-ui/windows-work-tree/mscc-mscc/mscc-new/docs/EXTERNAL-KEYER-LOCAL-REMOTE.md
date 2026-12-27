@@ -61,14 +61,7 @@ Example: Linux already configured legacy (`PROFICIO-MKII=0`) via mscc-init.
 
 On the **radio** machine (no full MSCC client required):
 
-**Preferred (desktop icon):** run **`C:\mscc-net9\MSCC-Remote.exe`**
-
-- Window: Start / Stop / Restart / Status / **Legacy CW** / **MKII**
-- **Create desktop shortcut** once so it sits next to MSCC.Wpf
-- CLI (Task Scheduler / scripts):  
-  `MSCC-Remote.exe legacy` · `MSCC-Remote.exe mkii` · `MSCC-Remote.exe start` · …
-
-**Or batch (same actions):**
+Use `Start-MsccServers.bat` (double-click for the menu, or):
 
 ```bat
 cd /d C:\mscc-net9
@@ -104,7 +97,7 @@ Is Launch Servers ON and Server IP loopback?
 
 | Step | Where | Action |
 |------|--------|--------|
-| 1 | Radio PC | `MSCC-Remote.exe` → Legacy CW or MKII (or `MSCC-Remote.exe legacy`) |
+| 1 | Radio PC | `Start-MsccServers.bat legacy` or `Start-MsccServers.bat mkii` |
 | 2 | Radio PC | Confirm Status / keyer line in the app |
 | 3 | Client PC | Launch Servers **unchecked**; Server IP = radio PC |
 | 4 | Client PC | CW tab: match checkbox to host mode (checked = legacy) |
@@ -147,7 +140,6 @@ Optional boot: `Install-MsccServers-AtBoot.bat` starts backends at logon; after 
 
 ## Related files
 
-- Windows host GUI: `C:\mscc-net9\MSCC-Remote.exe` (source `src/MSCC.Remote/`)
 - Windows host bat: `C:\mscc-net9\Start-MsccServers.bat` (source under `mscc-new/deploy/`)
 - Windows host README: `Start-MsccServers-README.txt`
 - Linux: mscc-init + `~/mscc.ini`

@@ -3,14 +3,11 @@ MSCC backend server launcher
 
 Location:  same folder as ms-sdr / recv / trans (e.g. C:\mscc-net9)
 
-  MSCC-Remote.exe                    Preferred: WinForms app + desktop icon
-                                     (start/stop/restart, legacy/MKII, shortcut button)
   Start-MsccServers.bat              Menu or silent start/stop (scripts / boot)
   runhidden.vbs                      Helper (used by the bat)
   Install-MsccServers-AtBoot.bat     One-click: start backends at logon
 
 Does NOT start MSCC.Wpf.exe.
-CLI for the GUI tool:  MSCC-Remote.exe start|stop|restart|status|legacy|mkii|keyer
 
 Interactive menu
 ----------------

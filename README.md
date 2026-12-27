@@ -37,7 +37,7 @@ Ubuntu files are not in this repo (removed 2026-12-04).
   │ Avalonia (Stew)     │   opcodes   │ (Linux Pi or Windows)      │
   └──────────┬──────────┘              └────────────┬─────────────┘
              │                                      │ USB / I²C
-   optional: MsccRemotePhones                 ┌─────┴──────┐
+   remote audio: in the client                ┌─────┴──────┐
    (operator AF over UDP)                     ▼            ▼
                                          PSoC / STM32    PIC keyer
 ```
@@ -50,7 +50,7 @@ Ubuntu files are not in this repo (removed 2026-12-04).
 
 | Path | Role |
 |------|------|
-| **`mscc-ui/windows-work-tree/`** | **Windows WPF** client (`MSCC.Wpf`), shared **`MSCC.Core`**, Windows servers (`ms-sdr-MKII`, recv/trans), **`MSCC-Remote`** host helper |
+| **`mscc-ui/windows-work-tree/`** | **Windows WPF** client (`MSCC.Wpf`), shared **`MSCC.Core`**, Windows servers (`ms-sdr-MKII`, recv/trans) |
 | Avalonia | in Stew's own repo (https://github.com/N8VET/multus-mscc); removed from this repo 2026-12-04 |
 
 | Concern | Edit |
@@ -98,7 +98,7 @@ Pi work lives under **`rpi/`**.
 
 | Path | Notes |
 |------|--------|
-| `mscc-remote-audio/` | **MsccRemotePhones** (Windows), test tools, notes |
+| `mscc-remote-audio/` | Old **MsccRemotePhones** program (remote audio is now in the client), test tools, notes |
 | Opcode | `CMD_SET_AUDIO_DEVICE` (`0x9B`): **0** Digital, **1** Phones local, **2** Remote |
 | Ports | RX phones **9100**, TX mic **9101** (MSA1) |
 

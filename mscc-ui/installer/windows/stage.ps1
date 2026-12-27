@@ -11,7 +11,6 @@ $ui      = Resolve-Path (Join-Path $here '..\..')                  # mscc-ui
 $wt      = Join-Path $ui 'windows-work-tree'
 $rel     = Join-Path $ui 'Release\windows-wpf'
 $client  = Join-Path $wt 'mscc-mscc\mscc-new\src\MSCC.Wpf\bin\Release\net9.0-windows'
-$remote  = Join-Path $wt 'mscc-mscc\mscc-new\src\MSCC.Remote\bin\Release\net9.0-windows'
 $deploy  = Join-Path $wt 'mscc-mscc\mscc-new\deploy'
 $factory = Resolve-Path (Join-Path $ui '..\factory')
 
@@ -26,8 +25,6 @@ function Copy-Set($from, $names) {
 
 Write-Host "Servers ($rel)"
 Copy-Set $rel @('ms-sdr-MKII.exe','mscc-recv.exe','Mscc-trans.exe',
-                'MsccRemotePhones.exe','MsccRemotePhones.dll',
-                'MsccRemotePhones.deps.json','MsccRemotePhones.runtimeconfig.json',
                 'portaudio_x86.dll','pthreadVC2.dll',
                 'libusb-1.0.dll',   # 2026-11-16: ms-sdr 3.214+ (WinUSB, pill 3.17+ without Zadig)
                 'msvcr100.dll',     # 2026-12-26: Visual C++ 2010 x86, needed by pthreadVC2.dll (all three servers)
@@ -45,12 +42,6 @@ if (Test-Path $client) {
 $rt = Join-Path $payload 'runtimes'
 if (-not (Test-Path (Join-Path $rt 'win\lib\net9.0\System.IO.Ports.dll'))) { throw "missing in payload: runtimes\win System.IO.Ports.dll" }
 Get-ChildItem $rt | Where-Object { $_.Name -ne 'win' } | Remove-Item -Recurse -Force
-
-Write-Host "Remote ($remote)"
-if (Test-Path $remote) {
-    Copy-Set $remote @('MSCC-Remote.exe','MSCC-Remote.dll',
-                       'MSCC-Remote.deps.json','MSCC-Remote.runtimeconfig.json')
-} else { Write-Warning "missing: $remote (MSCC-Remote not refreshed)" }
 
 Write-Host "Scripts ($deploy)"
 Copy-Set $deploy @('Start-MsccServers.bat','runhidden.vbs')

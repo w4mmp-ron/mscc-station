@@ -16,7 +16,7 @@ Runtime 9** (not the plain ".NET Runtime", which cannot run it, and not the SDK)
 <https://dotnet.microsoft.com/en-us/download/dotnet/9.0>, section **.NET Desktop Runtime 9.0.x**,
 install **both the x64 and the x86** Windows installers (the setup checks for the x86 one; the
 client runs on the x64 one). Ignore the page's "end of support" note: MSCC is built for .NET 9.
-Remote audio (`MsccRemotePhones.exe`) runs on it too since R12-26-0.
+Remote audio is part of the client.
 Without it the setup asks to install it, opens that page and waits at "Click Retry to continue":
 install both, then click **Retry**.
 
