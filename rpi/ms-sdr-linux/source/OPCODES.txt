@@ -32,7 +32,7 @@ More room: 0x0B extended subs (table at the end), 0xD3 overload values.
 0x12  UNUSED    defined, never used: CMD_RPI_SET_TEMPERATURE
 0x13  USED      CMD_MFC_AUTO_ZERO (PiMS WinMS)
 0x14  USED      CMD_MFC_SET_ZERO (PiMS WinMS)
-0x15  USED      CMD_SET_CW_CARRIER (PiMS PiRX PiTX WinMS WinRX WinTX Pill; Proficio / Ultimus MKII PTT PSoC 3.247+, MKII ATU 4.248+, Legacy 1.238+; Geminus MKII 2.157+, Legacy 5.155+); defined, never used: CMD_SET_IO
+0x15  USED      CMD_SET_CW_CARRIER (PiMS PiRX PiTX WinMS WinRX WinTX Pill; NOT in PSoC firmware: removed from all five trees 2026-12-26, R12-26-5); defined, never used: CMD_SET_IO
 0x16  UNUSED    defined, never used: CMD_GET_IO, CMD_MFC_SET_FAVS
 0x17  UNUSED    defined, never used: CMD_MFC_SET_STEP, CMD_SET_FILTER
 0x18  UNUSED    defined, never used: CMD_MFC_SET_TUNE, CMD_SET_RX_BAND_FILTER
@@ -225,7 +225,7 @@ More room: 0x0B extended subs (table at the end), 0xD3 overload values.
 0xD3  USED      CMD_SET_TX_HICUT (PiMS PiRX PiTX WinMS WinRX WinTX WPF)
 0xD4  USED      CMD_GET_SET_SMETER (PiMS PiRX WinMS WinRX WPF)
 0xD5  USED      CMD_GET_SET_PANADAPTER (PiMS PiRX WinMS WinRX WPF)
-0xD6  USED      CMD_VOX (WinMS WinTX WPF 2026-12-13; PiMS PiTX next): VOX, 16-bit (sub << 8) | value. Client -> ms-sdr -> trans: 0x01 on/off, 0x02 threshold -dBFS 0..60, 0x03 hang 10 ms units; trans -> ms-sdr: 0x10 key, 0x11 unkey, 0x12 mic level -dBFS (-> client); ms-sdr -> client + trans: 0x13 VOX transmit 1/0
+0xD6  USED      CMD_VOX (PiMS PiTX WinMS WinTX WPF, 2026-12-13): VOX, 16-bit (sub << 8) | value. Client -> ms-sdr -> trans: 0x01 on/off, 0x02 threshold -dBFS 0..60, 0x03 hang 10 ms units; trans -> ms-sdr: 0x10 key, 0x11 unkey, 0x12 mic level -dBFS (-> client); ms-sdr -> client + trans: 0x13 VOX transmit 1/0
 0xD7  USED      CMD_TX_TIME_LIMIT (PiMS WinMS WPF, 2026-12-22): client -> ms-sdr, 16-bit minutes, 0 = off; mscc.ini TX_TIME_LIMIT= is the start value
 0xD8  UNUSED    defined, never used: CMD_GET_LAST_USED_MODE
 0xD9  UNUSED    defined, never used: CMD_GET_LAST_USED_BAND
