@@ -263,6 +263,14 @@ static void ini(void)
     f = fopen(p, "r"); update_iq_ini_file(); fgets(b, sizeof b, f); fclose(f);
     CHECK(!strcmp(b, "OLD CONTENT\n"), "recv-iq.ini: replaced in one step");
 }
+static void freq_test(void)
+{
+    extern uint8_t G_Pause_Panadapter, G_Pause_Panadapter_Reload, G_Pan_Flush_History; int k;
+    static const int f[] = { 10000000, 10000100, 14200000 };
+    G_Pause_Panadapter = G_Pause_Panadapter_Reload = G_Pan_Flush_History = 0;
+    for (k = 0; k < 3; k++) { cmd(CMD_SET_MAIN_FREQ, f[k]); CHECK(G_rx_freq == f[k], "receive frequency from ms-sdr is stored (%d)", G_rx_freq); }
+    CHECK(!G_Pause_Panadapter && !G_Pause_Panadapter_Reload && !G_Pan_Flush_History, "tuning does not pause or clear the spectrum");
+}
 static void access_test(void)
 {
     struct ifaddrs *l, *i; char lan[40] = ""; int s; unsigned char b[5] = { CMD_SET_MAIN_MODE, W_AM };
@@ -310,6 +318,7 @@ int main(int argc, char **argv)
     if (GROUP("fm: FM")) fm_test();
     if (GROUP("cw: CW filters (H6)")) cw_test();
     if (GROUP("extras: noise reduction and notch")) extras();
+    if (GROUP("freq: receive frequency from ms-sdr")) freq_test();
     if (GROUP("access: who may command the receiver (H1)")) access_test();
     rc = check_result("recv");
     snprintf(c, sizeof c, "rm -rf %s", work); system(c);

@@ -51,6 +51,7 @@ TCHAR G_serial_number[80] = {0};
 char G_Multus_serial_number[80] = {0};
 char G_Usb_serial_number[80] = {0};
 uint32_t G_tune_freq;
+static volatile int g_recv_freq = 0;   /* receive frequency (Hz, RIT included) as told to recv; 0 = none yet */
 uint8_t G_serial_number_success = TRUE;
 uint8_t G_cw_firmware_option = 0;
 int G_Hw_Started = TRUE;
@@ -524,6 +525,8 @@ void* Flusher_thread(void* t) {
             if (G_network_initialized) {
                 /* ms-sdr -> cores: tagged keep-alive (payload = client-style source id) */
                 SDRcore_recv_send_param(CMD_SET_KEEP_ALIVE, KEEP_ALIVE_FROM_CLIENT);
+                if (g_recv_freq != 0)       /* again, for a recv that was started later */
+                    SDRcore_recv_send_param(CMD_SET_MAIN_FREQ, g_recv_freq);
                 SDRcore_trans_send_param(CMD_SET_KEEP_ALIVE, KEEP_ALIVE_FROM_CLIENT);
             }
             if (G_MSCC_Initialized == 1 || G_client_session_active) {
@@ -1306,6 +1309,11 @@ int SetHWLO_queue(long rx_freq, long raw_freq) {
         SDRcore_trans_send_param(CMD_SET_SDR_CORE_BAND, G_band_normal);
         SDRcore_recv_send_param(CMD_SET_SDR_CORE_BAND, G_band_normal);
         previous_band = G_band_normal;
+    }
+    if (status != FALSE && g_recv_freq != (int) tune_freq) {     /* recv only stores it */
+        g_recv_freq = (int) tune_freq;
+        if (G_network_initialized)
+            SDRcore_recv_send_param(CMD_SET_MAIN_FREQ, g_recv_freq);
     }
     return status;
 }

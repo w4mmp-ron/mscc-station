@@ -48,11 +48,11 @@ uint8_t G_Digital_Volume_ATTN = 0;
 uint8_t G_Pause_Panadapter = FALSE;
 uint8_t G_Pause_Panadapter_Reload = FALSE;
 int G_Pause_Panadapter_Cycles = 0;
+volatile int G_rx_freq = 0;     /* receive frequency from ms-sdr (Hz, RIT included); 0 = not known yet */
 uint8_t G_Pan_Flush_History = FALSE;
 
 /* Band / large LO: longer blank. Small steps: brief blank so live glitch is not painted. */
 #define PAN_PAUSE_LARGE_LO_FRAMES  20
-#define PAN_PAUSE_SMALL_STEP_FRAMES 5
 
 static void Trigger_Panadapter_Pause(int frames) {
     G_Pause_Panadapter = TRUE;
@@ -654,8 +654,6 @@ void *UDP_Thread(void *my_param) {
     uint8_t previous_G_tx_mode = 0;
     int iq_init_status = 0;
     uint8_t invalid_cw_pitch = FALSE;
-    long delta_freq = 0;
-    long previous_freq = 0;
 
 
 #pragma pack(1)
@@ -744,20 +742,7 @@ void *UDP_Thread(void *my_param) {
         case CMD_SET_MAIN_FREQ:
             op_code_data_32 = (int*)&buf[1];
             memcpy(&i_opcode_data, op_code_data_32, 4);
-            delta_freq = (labs)(previous_freq - i_opcode_data);
-            if (previous_freq != 0 && i_opcode_data != previous_freq) {
-                if (delta_freq >= 100000) {
-                    /* Large LO step → Si5351 PLL reset */
-                    Trigger_Panadapter_Pause(PAN_PAUSE_LARGE_LO_FRAMES);
-                } else {
-                    /* 1 kHz / slow steps: brief blank + flush (avoids left-side smear) */
-                    Trigger_Panadapter_Pause(PAN_PAUSE_SMALL_STEP_FRAMES);
-                }
-            }
-            previous_freq = i_opcode_data;
-            print_time();
-            fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_MAIN_FREQ. freq: %d, delta: %ld, pause_frames: %d\n",
-                line_number++, i_opcode_data, delta_freq, G_Pause_Panadapter_Cycles);
+            G_rx_freq = i_opcode_data;      /* sent on every change and with the keep-alive: only store it */
             break;
 
             case CMD_SET_AUDIO_DEVICE:

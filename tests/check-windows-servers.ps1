@@ -1,6 +1,7 @@
 # Compile the three Windows servers to a temp folder, to prove the sources build.
 # No version bump, no copying (the projects' build events are off), no server is run.
-# Then servers\test_win_audio.c: their sound device code with a pretended PortAudio (no sound card is opened).
+# Then servers\test_win_audio.c: their sound device code with a pretended PortAudio (no sound card is opened),
+# and servers\test_wwv.c: recv's WWV time decoder through its real audio callback.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $win = Join-Path $root 'mscc-ui\windows-work-tree'
@@ -38,6 +39,14 @@ if (-not $bad) {
             "if exist test_win_audio.exe (.\test_win_audio.exe) else (echo FAIL  $($s[0]) sound device test does not build & type build.log)",
             'if errorlevel 1 set BAD=1', 'if not exist test_win_audio.exe set BAD=1'
     }
+    $src = Join-Path $win 'SDRcore-recv'
+    Copy-Item "$src\libs\portaudio_x86.dll" "$out\SDRcore-recv\test"
+    $objs = (Get-ChildItem "$out\SDRcore-recv\obj\*.obj" | Where-Object Name -ne 'main.obj' | ForEach-Object { "`"$($_.FullName)`"" }) -join ' '
+    $bat += "cd /d `"$out\SDRcore-recv\test`"", 'del test_wwv.exe 2>nul',
+        ("cl /nologo /w /O2 /MT /DWIN32 /DNDEBUG /D_CONSOLE /FImfc.h /I`"$src`" /I`"$src\sources`" /I`"$PSScriptRoot\servers`" `"$PSScriptRoot\servers\test_wwv.c`" $objs" +
+         " `"$src\libs\pthreadVC2.lib`" `"$src\libs\portaudio_x86.lib`" user32.lib shell32.lib ole32.lib advapi32.lib /Fe:test_wwv.exe /link /LTCG >wwv-build.log 2>&1"),
+        'if exist test_wwv.exe (.\test_wwv.exe) else (echo FAIL  WWV test does not build & type wwv-build.log)',
+        'if errorlevel 1 set BAD=1', 'if not exist test_wwv.exe set BAD=1'
     $bat += 'if defined BAD exit /b 1', 'exit /b 0'
     Set-Content "$out\test.cmd" $bat -Encoding ascii
     $r = cmd /c "$out\test.cmd"

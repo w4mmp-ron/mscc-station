@@ -36,6 +36,7 @@ static void ms(int n) { usleep((useconds_t)n * 1000); }
 /* ---- fake cores ---- */
 static volatile int core_tx[2] = { -1, -1 }, core_packets[2];
 static volatile int core_alc[2];
+static volatile int core_freq, core_freqs, core_repeats;     /* recv: receive frequency; repeats = right after a keep-alive */
 static volatile int core_mode[2], core_band[2], core_cal_power = -1, core_cal_done;
 static int udp(const char *ip, int port)
 {
@@ -50,13 +51,15 @@ static int udp(const char *ip, int port)
 static void *core_thread(void *arg)
 {
     int i = (int)(long)arg, s = udp("127.0.0.1", i ? P_TX : P_RX);
-    unsigned char b[2048];
+    unsigned char b[2048]; int last = -1, before;
     for (;;) {
         int n = recv(s, b, sizeof b, 0);
         if (n < 2) continue;
         core_packets[i]++;
+        before = last; last = b[0];
         if (b[0] == CMD_SET_TX_ON) core_tx[i] = b[1];
         if (b[0] == CMD_SET_MAIN_MODE) core_mode[i] = b[1];
+        if (b[0] == CMD_SET_MAIN_FREQ && i == 0) { int f; memcpy(&f, b + 1, 4); core_freq = f; if (before == CMD_SET_KEEP_ALIVE) core_repeats++; else core_freqs++; }
         if (b[0] == CMD_SET_SDR_CORE_BAND) core_band[i] = b[1] | b[2] << 8;
         if (b[0] == CMD_SET_BAND_POWER_POWER) core_cal_power = b[1] | b[2] << 8;
         if (b[0] == CMD_SET_CALIBRATION_FINISHED) core_cal_done++;
@@ -325,6 +328,14 @@ static void radio_lost(int c)
 {
     char text[4200]; pthread_t t; int i;
     pthread_create(&t, NULL, Freq_Dequeue_thread, NULL);
+    operate(c, 10000000, MODE_AM);
+    CHECK(WAIT(core_freq == 10000000, 1000), "recv is told the receive frequency (%d)", core_freq);
+    ms(100); i = core_freqs; put4(c, CMD_SET_MAIN_FREQ, 10000000); ms(100);
+    CHECK(core_freqs == i, "same frequency again: not sent again (%d)", core_freqs - i);
+    put4(c, CMD_SET_MAIN_FREQ, 10000100);
+    CHECK(WAIT(core_freq == 10000100 && core_freqs == i + 1, 1000), "a 100 Hz step: sent once (%d)", core_freq);
+    core_freq = 0; i = core_repeats;
+    CHECK(WAIT(core_freq == 10000100 && core_repeats > i, 2000), "a recv started later gets it with the keep-alive");
     for (i = 0; i < 2; i++) {
         operate(c, 7123000, MODE_LSB); ms(50);
         while (message_queue_dequeue(text)) ;

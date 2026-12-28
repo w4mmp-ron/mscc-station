@@ -1,0 +1,98 @@
+/* sdrcore-recv (Windows): the WWV time decoder, fed with radio I/Q through recv's real audio callback.
+ * Built by check-windows-servers.ps1. No sound card is opened and no server is run.
+ *   test_wwv               the checks
+ *   test_wwv hash FREQ     plays a fixed signal with that receive frequency, prints a checksum of the audio */
+#define main recv_main
+#include "main.c"
+#undef main
+#include "check.h"
+#include "wwv.h"
+
+#define RATE 96000
+#define BLK 2048
+#define PI2 6.283185307179586
+static double fed;                      /* seconds played since the last start */
+static double wall;                     /* the test's clock, seconds */
+static unsigned long test_clock(void) { return (unsigned long) (wall * 1000); }
+
+/* 2026-12-27 18:41:17.30 UTC = day 361. Bits written out by hand: minute 41+n, hour 18, day 361, year 26 */
+static int symbol(int sec, int minute)
+{
+    int i; static const int ones[] = { 5, 6, 23, 25, 30, 36, 37, 40, 41, 50, 52, 56 };
+    if (sec == 0) return 3;
+    if (sec % 10 == 9) return 2;
+    if (sec >= 10 && sec <= 13) return minute % 10 >> (sec - 10) & 1;
+    if (sec >= 15 && sec <= 17) return minute / 10 >> (sec - 15) & 1;
+    for (i = 0; i < 12; i++) if (ones[i] == sec) return 1;
+    return 0;
+}
+static unsigned rnd = 1;
+static double noise(void) { rnd = rnd * 1664525u + 1013904223u; return rnd / 4294967296.0 - 0.5; }
+static unsigned long long sum = 14695981039346656037ull;
+
+static void play(double secs)
+{
+    static float iq[BLK * 2], out[BLK * 2];
+    static const double ends[] = { 0.2, 0.5, 0.8, 0 };
+    int b, i, blocks = (int) (secs * RATE / BLK + 0.5);
+    for (b = 0; b < blocks; b++) {
+        for (i = 0; i < BLK; i++) {
+            double t = 41 * 60 + 17.3 + fed + (double) i / RATE, p = t - floor(t), m, a;
+            int s = (int) t % 60, min = (int) t / 60;
+            m = (p >= 0.03 && p < ends[symbol(s, min)] ? 0.18 : 0.032) * sin(PI2 * 100 * p);
+            if (p < 0.005 && s != 29 && s != 59) m += 0.95 * sin(PI2 * 1000 * p);
+            else if (p > 0.03 && p < 0.99 && s < 45) m += 0.5 * sin(PI2 * 500 * p);
+            a = 0.01 * (1 + m);
+            p = PI2 * 0.125 * ((b * BLK + i) % 8);              /* 12 kHz: where the dial is */
+            iq[i * 2] = (float) (a * cos(p) + 0.004 * noise());
+            iq[i * 2 + 1] = (float) (-a * sin(p) + 0.004 * noise());
+        }
+        sdrAudioCallback(iq, out, BLK, NULL, 0, NULL);
+        for (i = 0; i < BLK * 2; i++) { unsigned v; memcpy(&v, &out[i], 4); sum = (sum ^ v) * 1099511628211ull; }
+        fed += (double) BLK / RATE;
+        wall += (double) BLK / RATE;
+    }
+}
+static int collected(void) { wwv_result r; unsigned g; long end; wwv_decode_collected(&r, &g, &end); return (int) ((end + 500) / 1000); }
+static int in_log(const char *what)
+{ char l[400]; int n = 0; FILE *f; fflush(G_fp_logfile); f = fopen("wwv.log", "r"); while (fgets(l, sizeof l, f)) if (strstr(l, what)) n++; fclose(f); return n; }
+
+int main(int argc, char **argv)
+{
+    pthread_t t; wwv_result r; unsigned gen; long end; double err; DWORD t0; int i, hash = argc == 3 && !strcmp(argv[1], "hash");
+    G_fp_logfile = fopen(hash ? "NUL" : "wwv.log", "w");
+    mystate.nfft = FFTSIZE; mystate.filtertaps = FILTERTAPS; mystate.samplerate = SAMPLERATE;
+    mystate.frames = mystate.nfft - mystate.filtertaps; mystate.opmode = MODE_AM; G_mode = 'A';
+    mystate.iqReversed = 1; mystate.iMult = mystate.qMult = 1.0f;
+    mycalstate.Cycle_Count = 65536; mycalstate.calbuffer = calloc(65536, sizeof (sp_cplx));
+    setFilterOffsets(75.0f, 2700.0f);
+    initDSP();
+    G_volumeLevel = 1.0f; G_all_threads_run = 1;
+    wwv_clock_ms = test_clock;
+    pthread_create(&t, NULL, WWV_thread, NULL); Sleep(300);
+    if (hash) { G_rx_freq = atoi(argv[2]); play(20); printf("%016llx %d\n", sum, collected()); fflush(stdout); _exit(0); }
+
+    play(3);                               CHECK(collected() == 0, "frequency not known: nothing is collected");
+    G_rx_freq = 14200000; play(3);         CHECK(collected() == 0, "not on a WWV frequency: nothing is collected");
+    G_rx_freq = 10000000; mystate.opmode = MODE_USB; play(3); CHECK(collected() == 0, "WWV frequency in USB: nothing is collected");
+    mystate.opmode = MODE_AM; play(3);     CHECK(collected() == 3, "10 MHz in AM: collecting (%d s)", collected());
+    play(3);                               CHECK(collected() == 6, "goes on (%d s)", collected());
+    G_rx_freq = 15000000; play(2);         CHECK(collected() == 2, "another WWV frequency: starts over (%d s)", collected());
+    G_tx_mode = TRUE; play(1); G_tx_mode = FALSE; play(4); CHECK(collected() == 4, "after transmitting: starts over (%d s)", collected());
+    wall += 1; play(2);                    CHECK(collected() == 2, "a second of sound lost: starts over (%d s)", collected());
+    mystate.opmode = MODE_USB; play(1);    CHECK(collected() == 0, "leaving AM: stopped");
+    mystate.opmode = MODE_AM; fed = 0; play(130);
+    t0 = GetTickCount();
+    i = wwv_decode_collected(&r, &gen, &end);
+    printf("        decoding %d s took %lu ms\n", i, GetTickCount() - t0);
+    err = wwv_utc_at(&r, end / 1000.0) - (1798396877.3 + fed);
+    CHECK(i > 0 && r.locked, "time and date are found (lead %.0f %.0f %.0f)", r.sync, r.time, r.date);
+    CHECK(fabs(err) < 0.06, "right to %.0f ms (receive delay)", err * 1000);
+    for (i = 0; i < 100 && !in_log("WWV: TIME"); i++) Sleep(100);
+    CHECK(in_log("WWV: TIME 2026-12-27 18:43:") == 1, "the time is in the log, once");
+    CHECK(in_log("listening on 10.000 MHz") || in_log("listening on 15.000 MHz"), "the log says where it listens");
+    G_rx_freq = 14200000; play(1);
+    for (i = 0; i < 30 && !in_log("WWV: stopped"); i++) Sleep(100);
+    CHECK(in_log("WWV: stopped") >= 1 && collected() == 0, "tuned away: stopped");
+    i = check_result("recv WWV (Windows)"); fflush(NULL); _exit(i);
+}
