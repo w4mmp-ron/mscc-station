@@ -60,6 +60,9 @@ Both rails stay on screen whatever tab is open.
 **Connect / Disconnect**  
 Click Connect to connect to the radio. If Launch Servers is checked, Connect also starts the servers on this PC. While connected the button reads Disconnect. Click it to disconnect (and to stop the servers that Connect launched).
 
+**"Multus IQ" in the Windows eject list**  
+Windows lists the radio as "Multus IQ" under Safely Remove Hardware. You don't need to eject it: close MSCC, then unplug or switch off the radio. If you eject it by accident, unplug the USB cable and plug it in again, then click Disconnect and Connect in MSCC.
+
 **Setup note (orange text)**  
 Appears under Connect when something isn't set up yet, for example no speaker chosen in SETTINGS → Audio, or no COM port. It disappears when everything is set.
 
