@@ -248,6 +248,10 @@ Details and pictures: `.mscc-coord/NOTE-FOR-RON-TX-EDGE-COMB-DAC-SOFT-MUTE-2026-
 
 ## VOX, Phones audio, CW carrier per mode (2026-12-13, shipped in R12-13-0 as WPF 12.13.0)
 
+**The CW carrier lines below are history.** Since R12-17-3 the client keeps the stored CW carrier off
+(CW_CARRIER=0) and has no box for it. Since R12-26-5 no PSoC firmware contains it, and the servers
+never use it on a PSoC radio. Never put it back: rule 1 in the repo `CLAUDE.md`.
+
 Installed in C:\mscc-net9 and tested good: ms-sdr 3.237, Mscc-trans 3.181, WPF 12.13.8 (12.13.7: client-side VOX
 in RADE, RadeVoxTick in MainViewModel.Vox.cs; 12.13.8: FreeDV Reporter and Tuning Knob ShowInTaskbar=True). Server VOX
 (0xD6, vox.c in ms-sdr + trans), mic-name start match (3.173), CW carrier never stops a stream with the

@@ -14,6 +14,12 @@ $client  = Join-Path $wt 'mscc-mscc\mscc-new\src\MSCC.Wpf\bin\Release\net9.0-win
 $deploy  = Join-Path $wt 'mscc-mscc\mscc-new\deploy'
 $factory = Resolve-Path (Join-Path $ui '..\factory')
 
+# 2026-12-27 (Ron): stop before anything is copied if a PSoC tree has stored CW carrier code or a
+# Release folder holds firmware that is not in radio-psoc-firmware\approved-firmware.txt.
+$fwCheck = Resolve-Path (Join-Path $ui '..\tests\check-firmware.ps1')
+& $fwCheck -Source -Release
+if ($LASTEXITCODE) { throw 'firmware check failed, nothing copied (see above)' }
+
 function Copy-Set($from, $names) {
     foreach ($n in $names) {
         $src = Join-Path $from $n
@@ -134,6 +140,9 @@ $fwLines += Get-ChildItem (Join-Path $payload 'Keyer Firmware') -File -Filter '*
 $fwLines = $fwLines | ForEach-Object { if ($_ -is [IO.FileInfo]) { $_.FullName.Substring($payload.Length).TrimStart('\') } else { $_ } }
 Set-Content -Path $fwList -Value $fwLines -Encoding ascii
 Write-Host "firmware-files.txt: $(($fwLines | Where-Object { $_ -notlike '#*' }).Count) files"
+
+& $fwCheck -Payload
+if ($LASTEXITCODE) { throw 'firmware check failed: do not build the installer from this payload (see above)' }
 
 $files = Get-ChildItem $payload -Recurse -File
 Write-Host ("payload: {0} files, {1:N1} MB" -f $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

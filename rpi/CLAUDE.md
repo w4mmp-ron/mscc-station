@@ -133,8 +133,11 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
   **Black Pill 3.29+:** gaps / in_drop count receive only; transmit (+ 2 s) shows as `tx N s (Nx,
   in_drop_tx .., gaps_tx ..)` and never marks `<<<` (with `CW_CARRIER=2`, or `=1` before ms-sdr 3.233, recv stops reading during
   transmit). out_under still counts about one per trans stream stop.
-- **Stored CW carrier (Pi servers since R11-25-1):** `CW_CARRIER=1;` in `~/.local/mscc/mscc.ini`, hand-edited
-  (Ron 2026-11-25: no MSCC Init checkbox for now). proficio runs it on (=1).
+- **Stored CW carrier: NOT for PSoC radios (Ron; rule 1 in the repo `CLAUDE.md`).** Removed from all
+  five PSoC trees in R12-26-5 after it hung a radio; ms-sdr 3.245+ ignores `CW_CARRIER` on a PSoC radio.
+  Only the Black Pill firmware (3.25 and later) still has it. The rest of this entry is about that.
+- **Stored CW carrier, Black Pill only (Pi servers since R11-25-1):** `CW_CARRIER=1;` in `~/.local/mscc/mscc.ini`, hand-edited
+  (Ron 2026-11-25: no MSCC Init checkbox for now). proficio had it on (=1) until 2026-12-26, now 0.
   **Since ms-sdr 3.233 / Windows 3.237 (Ron 2026-12-13): `=1` = CW mode only** (ms-sdr sends trans 0x15 1/0
   on mode change, recv stays off); `=2` = all modes as before, for the Zero (zero2 set to 2 on 12-13,
   backup mscc.ini.bak-20261213). Same day, Pi trans 3.170 + ms-sdr 3.233 (from Windows trans

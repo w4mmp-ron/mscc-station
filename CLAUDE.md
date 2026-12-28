@@ -5,12 +5,47 @@ The rules are the same for both. "The owner" below means whoever is running the 
 Machine-specific notes stay in the folder files: `rpi/CLAUDE.md` (Ron's Pi / STM32 work) and
 `mscc-ui/windows-work-tree/CLAUDE.md` (Stew's Windows work). Grok follows `AGENTS.md`.
 
+## Firm rules (Ron 2026-12-27: never break these)
+
+**[check]** = a script stops the tests or the installer build when the rule is broken. The others
+depend on you: go through this list before saying a job is done.
+
+Firmware
+1. **No stored CW carrier in any PSoC firmware**, in none of the five trees: the whole feature, not
+   only its newest change. It hung a radio on 2026-12-26. Never merge the `cw-carrier` branch. **[check]**
+2. **Only firmware Ron approved goes into the installers.** The list is
+   `radio-psoc-firmware/approved-firmware.txt` (file names and checksums, all radios, Black Pill and
+   keyer). Add a file only after Ron's OK. Never the original (stock) firmware. **[check]**
+3. A PSoC fix or feature goes into all five trees, unless Ron says otherwise.
+4. PSoC version numbers restarted on 2026-12-26: 1.200 is newer than 1.249.
+
+Radio and computers
+5. **Never key the radio** and never flash it unless Ron says so.
+6. **Never run a server program** (ms-sdr, recv, trans), not even with `--version`: it wipes the log
+   and settings. Read the version from the source or with `strings`.
+7. **No builds on squireoaks, ever.** 64-bit Pi builds on proficio, 32-bit on mscc-zero2.
+8. Ask before installing on Ron's PC or a Pi. A normal WPF build overwrites `C:\mscc-net9`; use the
+   no-copy build (see Build notes).
+9. Tests never touch the real settings files.
+
+Git and releases
+10. Commit, push and publish only when Ron says so ("commit and push", "cut release"). Don't remind.
+11. No Avalonia, no Ubuntu and no notes for Stew in a release. DRM work is never pushed.
+12. User texts (release notes, manuals, change log) never say "ours" or "built by us".
+
+Saying it is done
+13. **Never say something is in, out, fixed or tested without checking it in that same job, and show
+    the result.** If only part of it was removed, say what is still there. (On 2026-12-18 the release
+    notes said "no cw-carrier code" while the older carrier code was still in all five trees.)
+14. When Ron gives a new firm rule, add it here, and make it a check if a script can test it.
+
 ## Keywords
 
 | The owner says | Claude does |
 |---|---|
 | "build", "build R...", "make the installer" | Builds only. Installers go into `installers/`. Nothing is committed, pushed or published. |
 | "update the notes" | Edits the notes only. No commit. |
+| **"commit and push"** | Finishes the notes and docs that belong to the work, then one commit and a push. No release. |
 | **"cut release"** | Runs the checklist below: installers, docs, one commit, push, GitHub Release. (Was "finished" until 2026-11-27; "finished" is now a normal word, not a keyword.) |
 | "stop" | Stops at once. |
 
@@ -18,14 +53,14 @@ Machine-specific notes stay in the folder files: `rpi/CLAUDE.md` (Ron's Pi / STM
 owner what came in (who, when, one line each). Run `git fetch` again before the push at
 "cut release"; if the other person pushed meanwhile, rebase and rebuild whatever their changes touch.
 
-**Nothing goes into git before "cut release"**, notes included. Don't ask "shall I commit?" after
-each step; the owner says "cut release" when the job is done.
+**Nothing goes into git before "commit and push" or "cut release"**, notes included. Don't ask "shall I commit?" after
+each step; the owner says it when the job is done.
 
 ## Working style
 
 - Short, plain answers. Say what was checked and what wasn't.
 - **Ask before editing:** give the diagnosis and the proposed fix, and edit once the owner says OK.
-- One commit per release, with `git add` of specific paths only (other people and tools work
+- One commit per job or release, with `git add` of specific paths only (other people and tools work
   in this repo too).
 - READMEs, how-tos and notes for the other person: the command first, then plain instructions.
 - Notes for the other person go in `.mscc-coord/NOTE-FOR-STEW-*.md` / `NOTE-FOR-RON-*.md`. Word
@@ -96,6 +131,9 @@ both sides in the same release:
        `ClientVersion.txt` to one less and build once more. For a number-only build that leaves
        `C:\mscc-net9` alone: `dotnet build MSCC.Wpf.csproj -c Release -p:CustomAfterMicrosoftCommonTargets=<file>`,
        where the file holds `<Project><Target Name="CopyToMsccNet9" /></Project>`.
+     - **stage.ps1 checks the firmware** (`tests/check-firmware.ps1`) and stops on carrier code or a
+       firmware file that is not on the approved list. Don't work around it: ask Ron. For approved new
+       firmware, replace its lines in `radio-psoc-firmware/approved-firmware.txt`.
      - **stage.ps1 copies the client from the local WPF build.** Afterwards run
        `git status mscc-ui/installer/windows/payload` and look: only the files that belong in this
        release may change. If the payload already had a newer client or servers (the other person's

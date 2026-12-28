@@ -1,0 +1,40 @@
+# Firmware files that may be in the installers (checked by tests\check-firmware.ps1; used by run-tests.ps1 and stage.ps1).
+# SHA256 (text files without CR), then the path in mscc-ui\installer\windows\payload.
+# Add or change a line only after Ron approves the new firmware. First list: the files of R12-27-9.
+89decef82750d69d20ec96f3cbf30b7e77017a6a152c2c2dbea0f6376ea21fc3  Black Pill Firmware\BlackPill-25MHz-3.31-app.bin
+6f0cb05f8f6993c37521642c89f757637f5bd3a8992abb1c7e6f9d15f55fe41d  Black Pill Firmware\BlackPill-25MHz-3.31-boot-app.bin
+fa14df6a309774d7e73f619d2269305456a8671bb0094b21076f4bde32578b2e  Black Pill Firmware\bootload-PA8.bin
+d53df21c3804dc94bae47d758a36f83b213843239e04b286f2b1517b8e2dbd9f  Keyer Firmware\Keyer-MCU-app-20261216.hex
+9adac0faafdd2e178510fa752402ba91917dafb9fa1e56f2f7150f49d0d601e0  Keyer Firmware\Keyer-MCU-full-20261216.hex
+2beead18cbd2cd667e32f791fa16abb47cefb96ab166a6c441f093b6caa89372  PSoC Firmware\Geminus-MKII\Geminus-MKII-2.1-WinUSB.cyacd
+bc4fff220d1486645b92ab2318cf3254a7df171aaca395d76535b8e9b420274e  PSoC Firmware\Geminus-MKII\Geminus-MKII-2.1-WinUSB.hex
+df4f02d3387c65c5e3b0ca9a7cd4d69dbd5f04dbd173f86157d82a840806b467  PSoC Firmware\Geminus-MKII\Geminus-MKII-2.1-Zadig.cyacd
+9c4ab0e7eb9c3297e0ce3287e0ebdc72b8c9dd1dc2e9d70d66f6ab932fc24d45  PSoC Firmware\Geminus-MKII\Geminus-MKII-2.1-Zadig.hex
+16650b1fe174ba59bfe2a9e42ceb381172cafea8a3f09d929034531705f16df2  PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.1-WinUSB.cyacd
+ee1404064b88a364d3a87378d53103790eec61328924dc1545b5de9ef2edb56e  PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.1-WinUSB.hex
+d4c20cc7563c953924a8820ef599a7f92d52440f335ed72afb6004c772c3d730  PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.1-Zadig.cyacd
+d2d1f7658b0c2e5f4756830b388568553964bcbaaa999ae57f203905b9367e2a  PSoC Firmware\Geminus-legacy\Geminus-Legacy-5.1-Zadig.hex
+63ce1bcff5ee39190c3ecb3e8311911befd7cd4bf5618bca70d285b4b29c1973  PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.200-WinUSB.cyacd
+e04c4e1c981fab69008d6ce345815ab9cf4ae1f90c9e01bc62d64368f84fba05  PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.200-WinUSB.hex
+20b32a434c587de6224e6d1ea8c4f4f39f62cf3ad3ff39bb22dc95175201fcb6  PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.200-Zadig.cyacd
+446bee16338ddc7ca4b51de304bb4ec12bb80e29905c2ffd037e589b10c092a7  PSoC Firmware\Proficio-MKII-ATU\Proficio-MKII-ATU-4.200-Zadig.hex
+f91713d921a38f1202c026d09aeba943feb7dca282a46836a20888b8b4891f80  PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.200-WinUSB.cyacd
+bf719d838fc1231087ab432bcfe7c1e68e38a9ba80ea3f2c23f30174f80c58a2  PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.200-WinUSB.hex
+60fad787119a3f28e43836d4e36989b57b43dcf3047055e79bc9d1e76ba8802e  PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.200-Zadig.cyacd
+6aba0af1585f7ca07e77019e7cb8b2e1f5c4fe90e3f4246357d3777ee0277405  PSoC Firmware\Proficio-MKII-PTT\Proficio-MKII-PTT-3.200-Zadig.hex
+97b9547d1c2594932ea2dcdf67d51367ac789ea2b23ef947e8839f2076484ad3  PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.200-WinUSB.cyacd
+b792f1c36caf70273d2d0d5e0bcf9ba0ad2ab8db89981768ce0eb2b08388c761  PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.200-WinUSB.hex
+e2eeca0c4b52a0949ddb38180adf5d626f2a38005355b3d4823db118e75b91b6  PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.200-Zadig.cyacd
+73ba4f69504d288e45adfa64ef1c53dd8944e08a23cd7260ca9b8db83003ba1d  PSoC Firmware\Proficio-legacy\Proficio-Legacy-1.200-Zadig.hex
+21ae4c2fc5bb1894dde60b424166c161a4db57b50b4dfe52030a29d8a6b8557f  PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.200-WinUSB.cyacd
+4873499ed109296f7e9e609a78d61efaeadbb2a49c38d134739021294b6f5457  PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.200-WinUSB.hex
+c2b9daab98c60184ccef8946b1d5f08d41b5ddb45da06038dda917d6d25a5de6  PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.200-Zadig.cyacd
+30a88cc765dca92bd364bab0f7da8a288a1e8b86bb2dbbd7d54db0fbf5022f62  PSoC Firmware\Ultimus-Legacy\Ultimus-Legacy-6.200-Zadig.hex
+849ffc45946db0a2f238275a4e401ce28c60438de809e5b7f5f0d3a8da5ad49a  PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.200-WinUSB.cyacd
+250cc655ccb919d4f4748a396f7e2175cc375692dce752b783e08cf5b1589fae  PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.200-WinUSB.hex
+27ee5beea42512217534f98de8adecde55fd206370f88e19b1e6f86a6617ac8a  PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.200-Zadig.cyacd
+0807f5173846383ff1909f6e9de28304069a427fc3863b57bd23cd191a690713  PSoC Firmware\Ultimus-MKII-ATU\Ultimus-MKII-ATU-7.200-Zadig.hex
+7afec64c2740481aa0e0dc30fddea635c8555cea874986a84d5b4b0730c5cd99  PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.200-WinUSB.cyacd
+b77f24f1dc70d4453e66a864a0b7bd5b823c9467a92d7027553e48fac8f89c41  PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.200-WinUSB.hex
+237670feabb6df37e18d81f2daccbf41b9785df2240203c697018edb8d227116  PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.200-Zadig.cyacd
+ddcd41a56f859169f48bf1b95525613c536b91a6207df863f2a0290a2476f084  PSoC Firmware\Ultimus-MKII-PTT\Ultimus-MKII-PTT-8.200-Zadig.hex

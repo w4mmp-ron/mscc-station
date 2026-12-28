@@ -1,4 +1,4 @@
-# Everything: server tests (WSL Debian), Core / RADE tests (.NET) and compile checks of the client and the Windows servers.
+# Everything: firmware rules (check-firmware.ps1), server tests (WSL Debian), Core / RADE tests (.NET) and compile checks of the client and the Windows servers.
 #   .\run-tests.ps1              all
 #   .\run-tests.ps1 -NoWindows   without the Windows compile check
 # Nothing here opens USB, a sound card or the servers' real ports, or starts a server program.
@@ -7,6 +7,7 @@ $env:MSCC_TESTS_ALL = '1'
 $here = $PSScriptRoot
 $linux = '/mnt/' + $here.Substring(0, 1).ToLower() + $here.Substring(2).Replace('\', '/')
 $fail = 0
+& "$here\check-firmware.ps1"; if ($LASTEXITCODE) { $fail++ }
 $win = if (-not $NoWindows) { Start-Job { param($f) powershell -NoProfile -ExecutionPolicy Bypass -File $f; "EXIT $LASTEXITCODE" } -ArgumentList "$here\check-windows-servers.ps1" }
 $srv = Start-Job { param($l) wsl.exe -d Debian -- bash "$l/servers/run-server-tests.sh"; "EXIT $LASTEXITCODE" } -ArgumentList $linux
 dotnet build "$here\..\mscc-ui\windows-work-tree\mscc-mscc\mscc-new\src\MSCC.Wpf\MSCC.Wpf.csproj" --nologo -v q -clp:ErrorsOnly "-p:CustomAfterMicrosoftCommonTargets=$here\no-side-effects.targets"
