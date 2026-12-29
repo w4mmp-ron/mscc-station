@@ -2,6 +2,7 @@
 #include "mscc_resampler.h"
 #include "remote_phones.h"
 #include "cw_carrier_rx.h"
+#include "wwv.h"
 
 
 #define RON 1
@@ -45,6 +46,7 @@ int UDP_thread_rc;
 
 //For the flusher Thread
 pthread_t p_Flusher_thread;
+pthread_t p_WWV_thread;
 pthread_t p_CW_Carrier_RX_thread;   /* cw-carrier 3.190 */
 int Flusher_thread_rc;
 
@@ -980,6 +982,10 @@ int main(int argc, char **argv) {
     print_time();
     fprintf(G_fp_logfile, "[%d] main -> Starting Flusher Thread\n", line_number++);
     /* cw-carrier 3.190: idle until ms-sdr sends CMD_SET_CW_CARRIER 1 */
+    if (pthread_create(&p_WWV_thread, NULL, WWV_thread, NULL) != 0) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] Start up of WWV thread failed\n", line_number++);
+    }
     if (pthread_create(&p_CW_Carrier_RX_thread, NULL, CW_Carrier_RX_thread, NULL) != 0) {
         print_time();
         fprintf(G_fp_logfile, "[%d] Start up of CW_Carrier_RX thread failed\n", line_number++);

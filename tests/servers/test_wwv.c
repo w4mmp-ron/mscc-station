@@ -1,5 +1,5 @@
-/* sdrcore-recv (Windows): the WWV time decoder, fed with radio I/Q through recv's real audio callback.
- * Built by check-windows-servers.ps1. No sound card is opened and no server is run.
+/* sdrcore-recv: the WWV time decoder, fed with radio I/Q through recv's real audio callback.
+ * Built by check-windows-servers.ps1 (Windows recv) and build-tests.sh (Pi recv). No sound card is opened and no server is run.
  *   test_wwv               the checks
  *   test_wwv hash FREQ     plays a fixed signal with that receive frequency, prints a checksum of the audio */
 #define main recv_main
@@ -7,6 +7,15 @@
 #undef main
 #include "check.h"
 #include "wwv.h"
+#ifdef _WIN32
+#define SYSTEM "Windows"
+#define WWV_LOG "wwv.log"
+#define NO_LOG "NUL"
+#else
+#define SYSTEM "Pi"
+#define WWV_LOG "/tmp/mscc-test-wwv.log"
+#define NO_LOG "/dev/null"
+#endif
 
 #define RATE 96000
 #define BLK 2048
@@ -55,12 +64,12 @@ static void play(double secs)
 }
 static int collected(void) { wwv_result r; unsigned g; long end; wwv_decode_collected(&r, &g, &end); return (int) ((end + 500) / 1000); }
 static int in_log(const char *what)
-{ char l[400]; int n = 0; FILE *f; fflush(G_fp_logfile); f = fopen("wwv.log", "r"); while (fgets(l, sizeof l, f)) if (strstr(l, what)) n++; fclose(f); return n; }
+{ char l[400]; int n = 0; FILE *f; fflush(G_fp_logfile); f = fopen(WWV_LOG, "r"); while (fgets(l, sizeof l, f)) if (strstr(l, what)) n++; fclose(f); return n; }
 
 int main(int argc, char **argv)
 {
-    pthread_t t; wwv_result r; unsigned gen; long end; double err; DWORD t0; int i, hash = argc == 3 && !strcmp(argv[1], "hash");
-    G_fp_logfile = fopen(hash ? "NUL" : "wwv.log", "w");
+    pthread_t t; wwv_result r; unsigned gen; long end; double err; unsigned long t0, (*real_clock)(void) = wwv_clock_ms; int i, hash = argc == 3 && !strcmp(argv[1], "hash");
+    G_fp_logfile = fopen(hash ? NO_LOG : WWV_LOG, "w");
     mystate.nfft = FFTSIZE; mystate.filtertaps = FILTERTAPS; mystate.samplerate = SAMPLERATE;
     mystate.frames = mystate.nfft - mystate.filtertaps; mystate.opmode = MODE_AM; G_mode = 'A';
     mystate.iqReversed = 1; mystate.iMult = mystate.qMult = 1.0f;
@@ -82,9 +91,9 @@ int main(int argc, char **argv)
     wall += 1; play(2);                    CHECK(collected() == 2, "a second of sound lost: starts over (%d s)", collected());
     mystate.opmode = MODE_USB; play(1);    CHECK(collected() == 0, "leaving AM: stopped");
     mystate.opmode = MODE_AM; fed = 0; play(130);
-    t0 = GetTickCount();
+    t0 = real_clock();
     i = wwv_decode_collected(&r, &gen, &end);
-    printf("        decoding %d s took %lu ms\n", i, GetTickCount() - t0);
+    printf("        decoding %d s took %lu ms\n", i, real_clock() - t0);
     err = wwv_utc_at(&r, end / 1000.0) - (1798396877.3 + fed);
     CHECK(i > 0 && r.locked, "time and date are found (lead %.0f %.0f %.0f)", r.sync, r.time, r.date);
     CHECK(fabs(err) < 0.06, "right to %.0f ms (receive delay)", err * 1000);
@@ -94,5 +103,5 @@ int main(int argc, char **argv)
     G_rx_freq = 14200000; play(1);
     for (i = 0; i < 30 && !in_log("WWV: stopped"); i++) Sleep(100);
     CHECK(in_log("WWV: stopped") >= 1 && collected() == 0, "tuned away: stopped");
-    i = check_result("recv WWV (Windows)"); fflush(NULL); _exit(i);
+    i = check_result("recv WWV (" SYSTEM ")"); fflush(NULL); _exit(i);
 }

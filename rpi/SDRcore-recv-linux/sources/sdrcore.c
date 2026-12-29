@@ -2,6 +2,7 @@
  *               (1992 - 2018)  James L Barber				*
  *************************************************************/
 #include "extern.h"
+#include "wwv.h"
 /*#include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -182,6 +183,7 @@ void fastconv(sp_cplx *in, sp_cplx *out, int frames)
         int isamps = 0;
         int osamps = 0;
         int sbcut = 0;
+        int wwv_on;
         static int meterblocks = 0;
         sp_float magaccum = 0.0f;
         sp_float mag;
@@ -241,6 +243,7 @@ void fastconv(sp_cplx *in, sp_cplx *out, int frames)
         /* Write the result out. because a forward FFT was used for the inverse FFT, the output is in the imag part */
 
         osamps = 0;
+        wwv_on = wwv_block(mystate.opmode == MODE_AM);
         for (i = mystate.filtertaps; i < mystate.nfft; i++) {
                 mag = sqrt((samp[i].real * samp[i].real) + (samp[i].imag * samp[i].imag));
                 magaccum += (mag * 100000.0f);
@@ -259,6 +262,7 @@ void fastconv(sp_cplx *in, sp_cplx *out, int frames)
                         af = mag - am_dc_x1 + AM_DC_BLOCK_A * am_dc_y1;
                         am_dc_x1 = mag;
                         am_dc_y1 = af;
+                        if (wwv_on) wwv_sample(af);
                         samp[i].real = af;
                         samp[i].imag = af;
                 }

@@ -85,7 +85,8 @@ SRCS = \
 	sources/tonegen.c \
 	sources/udp_thread.c \
 	sources/wsfirgen.c \
-	sources/cw_carrier_rx.c
+	sources/cw_carrier_rx.c \
+	sources/wwv.c
 
 CXX_SRCS = \
 	sources/mscc_resampler.cpp \
