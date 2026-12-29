@@ -919,7 +919,7 @@ int main(int argc, char **argv) {
         if (g_open_failed) {
             print_time();
             fprintf(G_fp_logfile,
-                "[%d] main. operator mic open failed (%d) — OUTPUT-ONLY I/Q (no mic)\n",
+                "[%d] main. operator mic open failed (%d) - OUTPUT-ONLY I/Q (no mic)\n",
                 line_number++, status);
             Core_Send_Message("OPERATOR MIC FAILED TO OPEN\nVOICE TX WITH THE LOCAL MIC WILL NOT WORK", 0);   /* trans 3.158 (as Pi) */
         }

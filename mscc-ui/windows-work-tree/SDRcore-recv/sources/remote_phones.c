@@ -133,7 +133,7 @@ static void load_config(void)
         if (G_fp_logfile) {
             print_time();
             fprintf(G_fp_logfile,
-                "[%d] remote_phones: ENABLED but HOST empty — disabled\n",
+                "[%d] remote_phones: ENABLED but HOST empty - disabled\n",
                 line_number++);
         }
     }
@@ -234,7 +234,7 @@ static int start_sender(void)
         if (G_fp_logfile) {
             print_time();
             fprintf(G_fp_logfile,
-                "[%d] remote_phones: dest → %s:%d mute_local=%d MONITOR=%d\n",
+                "[%d] remote_phones: dest -> %s:%d mute_local=%d MONITOR=%d\n",
                 line_number++, g_host, g_port, g_monitor ? 0 : 1, g_monitor);
             fflush(G_fp_logfile);
         }
@@ -270,7 +270,7 @@ static int start_sender(void)
     if (G_fp_logfile) {
         print_time();
         fprintf(G_fp_logfile,
-            "[%d] remote_phones: ENABLED → %s:%d (MSA1 48k mono) mute_local=%d MONITOR=%d\n",
+            "[%d] remote_phones: ENABLED -> %s:%d (MSA1 48k mono) mute_local=%d MONITOR=%d\n",
             line_number++, g_host, g_port, g_monitor ? 0 : 1, g_monitor);
         fflush(G_fp_logfile);
     }
@@ -322,7 +322,7 @@ void remote_phones_set_host(unsigned int ip_nbo)
     if (G_fp_logfile) {
         print_time();
         fprintf(G_fp_logfile,
-            "[%d] remote_phones: HOST → %s (live)\n", line_number++, g_host);
+            "[%d] remote_phones: HOST -> %s (live)\n", line_number++, g_host);
         fflush(G_fp_logfile);
     }
 }

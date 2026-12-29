@@ -42,7 +42,7 @@ int Apply_Appliance_Startup(void)
     if (!G_network_initialized) {
         print_time(0);
         fprintf(G_fp_logfile,
-            "[%d] Apply_Appliance_Startup. SKIP — network not ready\n", line_number++);
+            "[%d] Apply_Appliance_Startup. SKIP - network not ready\n", line_number++);
         return -1;
     }
 
@@ -79,7 +79,7 @@ int Apply_Appliance_Startup(void)
         } else {
             print_time(0);
             fprintf(G_fp_logfile,
-                "[%d] Apply_Appliance_Startup. WARNING: bad MODE in startup.ini (%c) — skip core mode\n",
+                "[%d] Apply_Appliance_Startup. WARNING: bad MODE in startup.ini (%c) - skip core mode\n",
                 line_number++, G_mode);
         }
         /* Radio USB mode (same path as GUI mode button) */
@@ -87,7 +87,7 @@ int Apply_Appliance_Startup(void)
     }
 
     print_time(0);
-    fprintf(G_fp_logfile, "[%d] Apply_Appliance_Startup. Band=%d — queue LO to Proficio\n",
+    fprintf(G_fp_logfile, "[%d] Apply_Appliance_Startup. Band=%d - queue LO to Proficio\n",
         line_number++, G_band_normal);
     freq_queue_add(G_tune_freq);
 
@@ -1175,7 +1175,7 @@ void * Command_Processor(void *my_param) {
     if (G_Client_Host_Name[0] == '\0') {
         strcpy(G_Client_Host_Name, "127.0.0.1");
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Command_Interface. MSCC_IP empty — defaulting to 127.0.0.1\n",
+        fprintf(G_fp_logfile, "[%d] Command_Interface. MSCC_IP empty - defaulting to 127.0.0.1\n",
             line_number++);
     }
     gui_ip[0] = '\0';
@@ -1194,7 +1194,7 @@ void * Command_Processor(void *my_param) {
     }
     if (gui_ip[0] == '\0') {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Command_Interface. Client Host FAILED: NOT FOUND: Name: %s — using 127.0.0.1\n",
+        fprintf(G_fp_logfile, "[%d] Command_Interface. Client Host FAILED: NOT FOUND: Name: %s - using 127.0.0.1\n",
             line_number++, G_Client_Host_Name);
         strcpy(gui_ip, "127.0.0.1");
         strcpy(G_Client_Host_Name, "127.0.0.1");
@@ -2121,7 +2121,7 @@ void * Command_Processor(void *my_param) {
         case CMD_SET_REMOTE_RX_HOST:
             print_time(0);
             fprintf(G_fp_logfile,
-                "[%d] Command_Interface. CMD_SET_REMOTE_RX_HOST → recv 0x%08x\n",
+                "[%d] Command_Interface. CMD_SET_REMOTE_RX_HOST -> recv 0x%08x\n",
                 line_number++, (unsigned)i_opcode_data);
             SDRcore_recv_send_param(CMD_SET_REMOTE_RX_HOST, i_opcode_data);
             break;
@@ -2129,7 +2129,7 @@ void * Command_Processor(void *my_param) {
         case CMD_SET_REMOTE_RX_CTRL:
             print_time(0);
             fprintf(G_fp_logfile,
-                "[%d] Command_Interface. CMD_SET_REMOTE_RX_CTRL → recv 0x%08x\n",
+                "[%d] Command_Interface. CMD_SET_REMOTE_RX_CTRL -> recv 0x%08x\n",
                 line_number++, (unsigned)i_opcode_data);
             SDRcore_recv_send_param(CMD_SET_REMOTE_RX_CTRL, i_opcode_data);
             break;
@@ -2415,7 +2415,7 @@ void * Command_Processor(void *my_param) {
             if (!G_proficio_mkii) {
                 print_time(0);
                 fprintf(G_fp_logfile,
-                    "[%d] CMD_SET_KEYER_MEMORY ignored — legacy (PROFICIO-MKII=0)\n",
+                    "[%d] CMD_SET_KEYER_MEMORY ignored - legacy (PROFICIO-MKII=0)\n",
                     line_number++);
             } else if (cw_record.keyer_Installed == 1) {
                 int p = (int)t_opcode_data & 0xFF;
@@ -2439,7 +2439,7 @@ void * Command_Processor(void *my_param) {
                 Keyer_Memory_Param(p);
             } else {
                 print_time(0);
-                fprintf(G_fp_logfile, "[%d] CMD_SET_KEYER_MEMORY ignored — keyer not installed\n",
+                fprintf(G_fp_logfile, "[%d] CMD_SET_KEYER_MEMORY ignored - keyer not installed\n",
                     line_number++);
             }
             break;
@@ -2607,7 +2607,7 @@ void Send_CW_params_to_gui(void) {
 
     if (cmd_value != 1) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Send_CW_params_to_gui. Keyer not installed — only SET_KEYER_INSTALLED sent\n",
+        fprintf(G_fp_logfile, "[%d] Send_CW_params_to_gui. Keyer not installed - only SET_KEYER_INSTALLED sent\n",
                 line_number++);
         return;
     }
@@ -2729,7 +2729,7 @@ int initialize_keyer() {
         /* No PIC keyer: still push hang time for Proficio CW */
         cmd_value = cw_record.tx_hold;
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] initialize_keyer. keyer not installed — SET_TX_HOLD only data=%d\n",
+        fprintf(G_fp_logfile, "[%d] initialize_keyer. keyer not installed - SET_TX_HOLD only data=%d\n",
             line_number++, cmd_value);
         status = Radio_send_parameters(SET_TX_HOLD, cmd_value, 1);
     }
@@ -2917,7 +2917,7 @@ int get_cw_params() {
         if (cw_ini == NULL) {
             /* Create a minimal default so Linux/WSL can run without Windows MSCC-NET9 tree */
             print_time(0);
-            fprintf(G_fp_logfile, "[%d] get_cw_params Open: FAILED — creating default %s\n",
+            fprintf(G_fp_logfile, "[%d] get_cw_params Open: FAILED - creating default %s\n",
                 line_number++, file_name);
             cw_ini = Safe_open(file_name);
             if (cw_ini != NULL) {
@@ -3190,7 +3190,7 @@ int initialize_mscc() {
         if (fp_mscc_ini == NULL) {
             /* Default for WSL: client on same machine via localhost */
             print_time(0);
-            fprintf(G_fp_logfile, "[%d] initialize_mscc Open: FAILED — creating default %s\n",
+            fprintf(G_fp_logfile, "[%d] initialize_mscc Open: FAILED - creating default %s\n",
                 line_number++, file_name);
             fp_mscc_ini = Safe_open(file_name);
             if (fp_mscc_ini != NULL) {

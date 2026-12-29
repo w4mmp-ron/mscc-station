@@ -1140,7 +1140,7 @@ int Start_Serial_Port() {
         }
         else {
             print_time(0);
-            fprintf(G_fp_logfile, "[%d] Start_Serial_Port. comm-port.ini missing — CAT disabled\n", line_number++);
+            fprintf(G_fp_logfile, "[%d] Start_Serial_Port. comm-port.ini missing - CAT disabled\n", line_number++);
             fp_Comm_port_ini = Safe_open(file_name);
             if (fp_Comm_port_ini != NULL) {
                 fprintf(fp_Comm_port_ini,

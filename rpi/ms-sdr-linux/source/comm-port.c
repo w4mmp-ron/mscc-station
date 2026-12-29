@@ -857,7 +857,7 @@ int open_comm_port() {
 
     if (G_comm_port[0] == '\0') {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] open_comm_port. G_comm_port empty — refusing open\n", line_number++);
+        fprintf(G_fp_logfile, "[%d] open_comm_port. G_comm_port empty - refusing open\n", line_number++);
         return FALSE;
     }
 
@@ -1200,7 +1200,7 @@ int Start_Serial_Port() {
         else {
 create_default_ini:
             print_time(0);
-            fprintf(G_fp_logfile, "[%d] Start_Serial_Port. No/invalid ini — writing default and opening\n",
+            fprintf(G_fp_logfile, "[%d] Start_Serial_Port. No/invalid ini - writing default and opening\n",
                 line_number++);
             fp_Comm_port_ini = Safe_open(file_name);
             if (fp_Comm_port_ini != NULL) {
@@ -1233,7 +1233,7 @@ create_default_ini:
         }
     } else {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Start_Serial_Port. HOME not set — CAT disabled\n", line_number++);
+        fprintf(G_fp_logfile, "[%d] Start_Serial_Port. HOME not set - CAT disabled\n", line_number++);
     }
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Start_Serial_Port. FINISHED open=%d port=%s\n",

@@ -31,7 +31,7 @@ void *Flusher_thread(void *t) {
             if (G_keep_alive <= previous_keep_alive) {
                 print_time();
                 fprintf(G_fp_logfile,
-                    "[%d] Keep Alive FAILED — no CMD_SET_KEEP_ALIVE (0xF4) from ms-sdr; sdrcore-recv stopping\n",
+                    "[%d] Keep Alive FAILED - no CMD_SET_KEEP_ALIVE (0xF4) from ms-sdr; sdrcore-recv stopping\n",
                     line_number++);
                 fflush(G_fp_logfile);
                 MessageBoxA(NULL, "MS-SDR has stopped sending KeepAlive Messages. sdrcore-recv will now terminate",

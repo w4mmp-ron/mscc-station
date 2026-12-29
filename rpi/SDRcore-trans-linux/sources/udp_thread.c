@@ -539,7 +539,7 @@ void *UDP_Thread(void *my_param) {
                     dig_idx == NO_INPUT_DEVICE) {
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL: invalid digital index %d — using operator mic\n",
+                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL: invalid digital index %d - using operator mic\n",
                         line_number++, dig_idx);
                     dig_idx = op_idx;
                 }
@@ -550,14 +550,14 @@ void *UDP_Thread(void *my_param) {
                     if (dig_idx < 0 || dig_idx >= MAX_INPUT_DEVICES) {
                         print_time();
                         fprintf(G_fp_logfile,
-                            "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL: no digital or operator mic — output-only I/Q\n",
+                            "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL: no digital or operator mic - output-only I/Q\n",
                             line_number++);
                         stream_status = manage_stream(1, -1, 2);
                         break;
                     }
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL: no operator mic — opening digital mic idx %d\n",
+                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL: no operator mic - opening digital mic idx %d\n",
                         line_number++, dig_idx);
                 } else {
                     stream_status = manage_stream(0, G_input_devices[op_idx].device_index,
@@ -582,14 +582,14 @@ void *UDP_Thread(void *my_param) {
                         print_time();
                         fprintf(G_fp_logfile,
                             "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL open pa=%d ch=2 name='%s' "
-                            "(mixed API → dual stream directly)\n",
+                            "(mixed API -> dual stream directly)\n",
                             line_number++, dig_dev,
                             G_digital_input_devices[dig_idx].name);
                         stream_status = manage_stream(1, dig_dev, 2);
                         if (stream_status != 0) {
                             print_time();
                             fprintf(G_fp_logfile,
-                                "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL stream failed (%d) — output-only I/Q\n",
+                                "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE DIGITAL stream failed (%d) - output-only I/Q\n",
                                 line_number++, stream_status);
                             stream_status = manage_stream(1, -1, 2);
                         }
@@ -608,7 +608,7 @@ void *UDP_Thread(void *my_param) {
                 if (op_idx < 0 || op_idx >= MAX_INPUT_DEVICES) {
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE OPERATOR: invalid operator index %d — output-only I/Q\n",
+                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE OPERATOR: invalid operator index %d - output-only I/Q\n",
                         line_number++, op_idx);
                     G_audio_mode = OPERATOR_AUDIO;
                     stream_status = manage_stream(0, 0, 2);
@@ -647,7 +647,7 @@ void *UDP_Thread(void *my_param) {
                 if (op_idx < 0 || op_idx >= MAX_INPUT_DEVICES) {
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE REMOTE: invalid operator index %d — output-only I/Q (MSA1 still)\n",
+                        "[%d] UDP Thread. CMD_SET_AUDIO_DEVICE REMOTE: invalid operator index %d - output-only I/Q (MSA1 still)\n",
                         line_number++, op_idx);
                     G_audio_mode = t_opcode_data;
                     remote_mic_reset_stream();
@@ -1297,7 +1297,7 @@ void *UDP_Thread(void *my_param) {
                     if (t_opcode_data != 100) {
                         print_time();
                         fprintf(G_fp_logfile,
-                            "[%d] UDP Thread. CMD_SET_MIC_VOLUME %d in remote mode %d — force 100 (MSA1 has client level)\n",
+                            "[%d] UDP Thread. CMD_SET_MIC_VOLUME %d in remote mode %d - force 100 (MSA1 has client level)\n",
                             line_number++, t_opcode_data, (int)G_audio_mode);
                     }
                     t_opcode_data = 100;

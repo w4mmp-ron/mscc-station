@@ -239,7 +239,7 @@ static void load_config(void)
         if (G_fp_logfile) {
             print_time();
             fprintf(G_fp_logfile,
-                "[%d] remote_mic: My_getenv failed — using default PORT %d BUFFER_MS %d (target %u frames, resync above %u)\n",
+                "[%d] remote_mic: My_getenv failed - using default PORT %d BUFFER_MS %d (target %u frames, resync above %u)\n",
                 line_number++, g_port, g_buffer_ms, g_fill_target, g_fill_resync_high);
         }
         return;
@@ -252,7 +252,7 @@ static void load_config(void)
         if (G_fp_logfile) {
             print_time();
             fprintf(G_fp_logfile,
-                "[%d] remote_mic: no %s — using default PORT %d BUFFER_MS %d (target %u frames, resync above %u)\n",
+                "[%d] remote_mic: no %s - using default PORT %d BUFFER_MS %d (target %u frames, resync above %u)\n",
                 line_number++, path, g_port, g_buffer_ms, g_fill_target, g_fill_resync_high);
         }
         return;

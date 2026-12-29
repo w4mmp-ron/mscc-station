@@ -314,7 +314,7 @@ static double pick_mic_sample_rate(const PaStreamParameters *in_params,
             print_time();
             fprintf(G_fp_logfile,
                 "[%d] pick_mic_sample_rate. distrust 96k probe "
-                "(default=%.0f) — will dual/resample\n",
+                "(default=%.0f) - will dual/resample\n",
                 line_number++, idi->defaultSampleRate);
         }
     }
@@ -1338,14 +1338,14 @@ int main(int argc, char **argv) {
                     G_input_devices[G_input_device_index];
                 print_time();
                 fprintf(G_fp_logfile,
-                    "[%d] main. Digital mic not found — fallback to operator mic index %d ('%s')\n",
+                    "[%d] main. Digital mic not found - fallback to operator mic index %d ('%s')\n",
                     line_number++, G_digital_input_device_index,
                     G_input_devices[G_input_device_index].name);
                 Core_Send_Message("DIGITAL MIC NOT FOUND (digital-microphone.ini)\nDIGITAL MODES WILL USE THE OPERATOR MIC", 0);
             } else {
                 print_time();
                 fprintf(G_fp_logfile,
-                    "[%d] main. Digital mic not found and no operator mic — leave unset\n",
+                    "[%d] main. Digital mic not found and no operator mic - leave unset\n",
                     line_number++);
             }
         } else {
@@ -1419,7 +1419,7 @@ int main(int argc, char **argv) {
             if (status) {
                 print_time();
                 fprintf(G_fp_logfile,
-                    "[%d] main. operator mic open failed (%d) — I/Q TX only so keep-alive lives\n",
+                    "[%d] main. operator mic open failed (%d) - I/Q TX only so keep-alive lives\n",
                     line_number++, status);
                 Core_Send_Message("OPERATOR MIC FAILED TO OPEN\nVOICE TX WITH THE LOCAL MIC WILL NOT WORK", 0);
                 status = manage_stream(1, -1, 2);
@@ -1473,7 +1473,7 @@ error:
         fprintf(G_fp_logfile, "[%d] Error number: %d\n", line_number++, err);
         print_time();
         fprintf(G_fp_logfile, "[%d] Error message: %s\n", line_number++,
-            err != paNoError ? Pa_GetErrorText(err) : "(no PortAudio error — missing device)");
+            err != paNoError ? Pa_GetErrorText(err) : "(no PortAudio error - missing device)");
         print_time();
         fprintf(G_fp_logfile, "[%d] sdrcore-trans terminating (audio init failed)\n", line_number++);
         fflush(G_fp_logfile);

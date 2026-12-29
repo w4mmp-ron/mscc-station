@@ -758,7 +758,7 @@ void *UDP_Thread(void *my_param) {
                         print_time();
                         fprintf(G_fp_logfile,
                             "[%d] UDP Thread. DIGITAL: no matched digi speaker "
-                            "(set digital-speaker.ini e.g. VirtualA or MSCC_Cable_Out) — reopen operator\n",
+                            "(set digital-speaker.ini e.g. VirtualA or MSCC_Cable_Out) - reopen operator\n",
                             line_number++);
                         stream_status = open_output(0);
                         break;
@@ -1031,7 +1031,7 @@ void *UDP_Thread(void *my_param) {
                     }
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. PAN RESOLUTION %s → %d bins (index %d, %s) "
+                        "[%d] UDP Thread. PAN RESOLUTION %s -> %d bins (index %d, %s) "
                         "was %d  segments=%d  Ybuf=%u bytes\n",
                         line_number++,
                         (old_pix != G_Panadapter_Pixels) ? "CHANGED" : "unchanged",
@@ -1046,7 +1046,7 @@ void *UDP_Thread(void *my_param) {
                     G_Panadapter_Blocks = (uint8_t)t_opcode_data;
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. PAN REFRESH BLOCKS %s → %d (was %d) "
+                        "[%d] UDP Thread. PAN REFRESH BLOCKS %s -> %d (was %d) "
                         "(legacy rate, not bin resolution)\n",
                         line_number++,
                         (old_blocks != G_Panadapter_Blocks) ? "CHANGED" : "unchanged",
@@ -1145,7 +1145,7 @@ void *UDP_Thread(void *my_param) {
                     G_Smoothing = t_opcode_data + 2;
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] UDP Thread. PAN SMOOTHING %s → %d (raw index %d, was %d)\n",
+                        "[%d] UDP Thread. PAN SMOOTHING %s -> %d (raw index %d, was %d)\n",
                         line_number++,
                         (old_smooth != G_Smoothing) ? "CHANGED" : "unchanged",
                         G_Smoothing, t_opcode_data, old_smooth);
@@ -1167,7 +1167,7 @@ void *UDP_Thread(void *my_param) {
                 print_time();
                 fprintf(G_fp_logfile,
                     "[%d] UDP Thread. PAN BASE/grid cmd received raw=%d s_data=%d "
-                    "(recv core does not apply display grid base — usually client-only)\n",
+                    "(recv core does not apply display grid base - usually client-only)\n",
                     line_number++, t_opcode_data, s_opcode_data);
                 fflush(G_fp_logfile);
                 break;

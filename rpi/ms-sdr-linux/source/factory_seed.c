@@ -264,7 +264,7 @@ static int place_cal_file(const char *live, const char *line, const char *kind,
         if (!file_exists(calp)) {
             if (copy_file(livep, calp)) {
                 print_time(0);
-                fprintf(G_fp_logfile, "[%d] cal bootstrap live→line=%s %s\n",
+                fprintf(G_fp_logfile, "[%d] cal bootstrap live->line=%s %s\n",
                         line_number++, line, leaf);
             }
         } else {
@@ -288,7 +288,7 @@ static int place_cal_file(const char *live, const char *line, const char *kind,
     if (facp[0] && file_exists(facp) && copy_file(facp, livep)) {
         copy_file(facp, calp);
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] cal seed factory→line=%s %s\n", line_number++, line, leaf);
+        fprintf(G_fp_logfile, "[%d] cal seed factory->line=%s %s\n", line_number++, line, leaf);
         return 1;
     }
 

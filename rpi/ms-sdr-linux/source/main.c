@@ -1125,7 +1125,7 @@ int SetModeRxTx(int transmit, int tx_delay) {
     } else {
         print_time(0);
         fprintf(G_fp_logfile,
-            "[%d] SetModeRxTx . SKIP USB PTT — transceiver not initialized\n",
+            "[%d] SetModeRxTx . SKIP USB PTT - transceiver not initialized\n",
             line_number++);
     }
     if (ret == FALSE) {
@@ -1590,7 +1590,7 @@ int main(int argc, char **argv) {
         if (G_network_initialized) {
             print_time(0);
             fprintf(G_fp_logfile,
-                "[%d] main. Network ready — reload cal if a live file was replaced, then Apply_Appliance_Startup\n",
+                "[%d] main. Network ready - reload cal if a live file was replaced, then Apply_Appliance_Startup\n",
                 line_number++);
             Radio_cal_startup_load("startup");
             Cw_carrier_startup();   /* cw-carrier: off unless mscc.ini CW_CARRIER=1 */
@@ -1598,7 +1598,7 @@ int main(int argc, char **argv) {
         } else {
             print_time(0);
             fprintf(G_fp_logfile,
-                "[%d] main. WARNING: network not ready — appliance startup deferred to client connect\n",
+                "[%d] main. WARNING: network not ready - appliance startup deferred to client connect\n",
                 line_number++);
         }
     }

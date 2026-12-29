@@ -292,7 +292,7 @@ static double pick_play_sample_rate(const PaStreamParameters *out_params,
             print_time();
             fprintf(G_fp_logfile,
                 "[%d] pick_play_sample_rate. distrust 96k probe "
-                "(default=%.0f) — will dual/resample\n",
+                "(default=%.0f) - will dual/resample\n",
                 line_number++, odi->defaultSampleRate);
         }
     }
@@ -495,7 +495,7 @@ void Audio_Device_Error(PaError err) {
         fprintf(G_fp_logfile, "[%d] Error number: %d\n", line_number++, err);
         print_time();
         fprintf(G_fp_logfile, "[%d] Error message: %s\n", line_number++,
-            err != paNoError ? Pa_GetErrorText(err) : "(no PortAudio error — missing device)");
+            err != paNoError ? Pa_GetErrorText(err) : "(no PortAudio error - missing device)");
         print_time();
         fprintf(G_fp_logfile, "[%d] sdrcore-recv terminating (audio init failed)\n", line_number++);
         fflush(G_fp_logfile);
@@ -1210,7 +1210,7 @@ int main(int argc, char **argv) {
                 G_output_device_index = 0;
             print_time();
             fprintf(G_fp_logfile,
-                "[%d] main. operator-speaker.ini unmatched (Windows name?) — "
+                "[%d] main. operator-speaker.ini unmatched (Windows name?) - "
                 "using output slot %d name='%s'\n",
                 line_number++, G_output_device_index,
                 G_output_device_index != NO_OUTPUT_DEVICE &&

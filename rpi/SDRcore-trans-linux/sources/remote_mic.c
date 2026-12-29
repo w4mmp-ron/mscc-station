@@ -242,7 +242,7 @@ static void load_config(void)
         if (G_fp_logfile) {
             print_time();
             fprintf(G_fp_logfile,
-                "[%d] remote_mic: no %s — using default PORT %d\n",
+                "[%d] remote_mic: no %s - using default PORT %d\n",
                 line_number++, path, g_port);
         }
         return;

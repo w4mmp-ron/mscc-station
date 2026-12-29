@@ -1188,7 +1188,7 @@ void *UDP_Thread(void *my_param) {
                     if (t_opcode_data != 100) {
                         print_time();
                         fprintf(G_fp_logfile,
-                            "[%d] UDP Thread. CMD_SET_MIC_VOLUME %d in remote mode %d — force 100 (MSA1 has client level)\n",
+                            "[%d] UDP Thread. CMD_SET_MIC_VOLUME %d in remote mode %d - force 100 (MSA1 has client level)\n",
                             line_number++, t_opcode_data, (int)G_audio_mode);
                     }
                     t_opcode_data = 100;

@@ -35,7 +35,7 @@ void *Flusher_thread(void *t) {
                 if (G_keep_alive <= previous_keep_alive) {
                     print_time();
                     fprintf(G_fp_logfile,
-                        "[%d] Flusher_thread. Keep Alive failed — no CMD_SET_KEEP_ALIVE (0xF4) from ms-sdr; stopping\n",
+                        "[%d] Flusher_thread. Keep Alive failed - no CMD_SET_KEEP_ALIVE (0xF4) from ms-sdr; stopping\n",
                         line_number++);
                     fflush(G_fp_logfile);
                     MessageBoxA(NULL, "Keep Alive failed.  sdrcore_trans will terminate", "SDRCore-Trans", MB_OK | MB_ICONSTOP);

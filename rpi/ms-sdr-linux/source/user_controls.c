@@ -551,7 +551,7 @@ int User_Controls_Apply_To_Cores() {
     if (!G_network_initialized) {
         print_time(0);
         fprintf(G_fp_logfile,
-            "[%d] User_Controls_Apply_To_Cores. SKIP — network not initialized\n",
+            "[%d] User_Controls_Apply_To_Cores. SKIP - network not initialized\n",
             line_number++);
         return -1;
     }
@@ -1390,7 +1390,7 @@ int User_Controls_Process(uint8_t command, char *buf, byte extened) {
                             nr == 0 ? "off" : "on");
                     } else {
                         fprintf(G_fp_logfile,
-                            "[%d] User_Controls_Process . CMD_SET_NR . NR_VALUE=%d (%s) — unchanged\n",
+                            "[%d] User_Controls_Process . CMD_SET_NR . NR_VALUE=%d (%s) - unchanged\n",
                             line_number++, (int)nr,
                             nr == 0 ? "off" : "on");
                     }
@@ -1439,7 +1439,7 @@ int User_Controls_Process(uint8_t command, char *buf, byte extened) {
                 if (t_opcode_data > 10) {
                     print_time(0);
                     fprintf(G_fp_logfile,
-                        "[%d] User_Controls_Process . CMD_GET_SET_PANADAPTER_REFRESH: %d invalid — using 6\n",
+                        "[%d] User_Controls_Process . CMD_GET_SET_PANADAPTER_REFRESH: %d invalid - using 6\n",
                         line_number++, t_opcode_data);
                     t_opcode_data = 6;
                 }

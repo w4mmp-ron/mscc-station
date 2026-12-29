@@ -2248,7 +2248,7 @@ void * Command_Processor(void *my_param) {
         case CMD_SET_REMOTE_RX_HOST:
             print_time(0);
             fprintf(G_fp_logfile,
-                "[%d] Command_Interface. CMD_SET_REMOTE_RX_HOST → recv 0x%08x\n",
+                "[%d] Command_Interface. CMD_SET_REMOTE_RX_HOST -> recv 0x%08x\n",
                 line_number++, (unsigned)i_opcode_data);
             SDRcore_recv_send_param(CMD_SET_REMOTE_RX_HOST, i_opcode_data);
             break;
@@ -2256,7 +2256,7 @@ void * Command_Processor(void *my_param) {
         case CMD_SET_REMOTE_RX_CTRL:
             print_time(0);
             fprintf(G_fp_logfile,
-                "[%d] Command_Interface. CMD_SET_REMOTE_RX_CTRL → recv 0x%08x\n",
+                "[%d] Command_Interface. CMD_SET_REMOTE_RX_CTRL -> recv 0x%08x\n",
                 line_number++, (unsigned)i_opcode_data);
             SDRcore_recv_send_param(CMD_SET_REMOTE_RX_CTRL, i_opcode_data);
             break;
@@ -2542,7 +2542,7 @@ void * Command_Processor(void *my_param) {
             if (!G_proficio_mkii) {
                 print_time(0);
                 fprintf(G_fp_logfile,
-                    "[%d] CMD_SET_KEYER_MEMORY ignored — legacy (PROFICIO-MKII=0)\n",
+                    "[%d] CMD_SET_KEYER_MEMORY ignored - legacy (PROFICIO-MKII=0)\n",
                     line_number++);
             } else if (cw_record.keyer_Installed == 1) {
                 int p = (int)t_opcode_data & 0xFF;
@@ -2566,7 +2566,7 @@ void * Command_Processor(void *my_param) {
                 Keyer_Memory_Param(p);
             } else {
                 print_time(0);
-                fprintf(G_fp_logfile, "[%d] CMD_SET_KEYER_MEMORY ignored — keyer not installed\n",
+                fprintf(G_fp_logfile, "[%d] CMD_SET_KEYER_MEMORY ignored - keyer not installed\n",
                     line_number++);
             }
             break;
@@ -2823,7 +2823,7 @@ int initialize_keyer() {
         /* No PIC keyer: still push hang time for Proficio CW */
         cmd_value = cw_record.tx_hold;
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] initialize_keyer. keyer not installed — SET_TX_HOLD only data=%d\n",
+        fprintf(G_fp_logfile, "[%d] initialize_keyer. keyer not installed - SET_TX_HOLD only data=%d\n",
             line_number++, cmd_value);
         status = Radio_send_parameters(SET_TX_HOLD, cmd_value, 1);
     }

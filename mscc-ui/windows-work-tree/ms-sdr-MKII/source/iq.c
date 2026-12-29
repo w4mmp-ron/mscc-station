@@ -153,7 +153,7 @@ int IQ_calibration(uint8_t command, char *buffer) {
                 if (!Factory_reseed_live_file("iq", "iq.ini")) {
                     print_time(0);
                     fprintf(G_fp_logfile,
-                        "[%d] IQ_calibration . CMD_SET_IQ_DEFAULTS . factory iq missing — trans built-in fallback\n",
+                        "[%d] IQ_calibration . CMD_SET_IQ_DEFAULTS . factory iq missing - trans built-in fallback\n",
                         line_number++);
                 }
                 SDRcore_trans_send_param(CMD_SET_IQ_DEFAULTS, 1);

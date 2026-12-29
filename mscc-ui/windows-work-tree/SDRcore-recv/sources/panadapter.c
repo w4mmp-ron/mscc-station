@@ -291,7 +291,7 @@ void *Panadapter_thread(void *t) {
                     pause_cycle_count = 0;
                     Clear_Panadapter_Average_History();
                     print_time();
-                    fprintf(G_fp_logfile, "[%d] Panadapter_thread. Pause complete — resume spectrum\n",
+                    fprintf(G_fp_logfile, "[%d] Panadapter_thread. Pause complete - resume spectrum\n",
                         line_number++);
                 }
             }

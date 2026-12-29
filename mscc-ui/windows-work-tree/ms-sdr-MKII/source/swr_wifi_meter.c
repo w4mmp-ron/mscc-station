@@ -715,7 +715,7 @@ void *Swr_wifi_meter_main(void *param)
 
     if (swr_wifi_bind(G_swr_wifi_port) != 0) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Swr_wifi_meter_main. bind failed — thread exit\n",
+        fprintf(G_fp_logfile, "[%d] Swr_wifi_meter_main. bind failed - thread exit\n",
             line_number++);
         pthread_exit(0);
         return NULL;

@@ -883,7 +883,7 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
             if (!Factory_reseed_live_file("freq", "freq_cal.ini")) {
                 print_time(0);
                 fprintf(G_fp_logfile,
-                    "[%d] CMD_SET_CAL_RESET. factory freq missing — last-resort Create_PPM_ini (PCB)\n",
+                    "[%d] CMD_SET_CAL_RESET. factory freq missing - last-resort Create_PPM_ini (PCB)\n",
                     line_number++);
                 Create_PPM_ini();
             }
