@@ -30,13 +30,16 @@ unsigned long freq_queue_add(unsigned long freq) {
     if (freq != 0) {
         /* 3.243 (AF5Z): RIT always in the receive LO; the radio transmits on its own transmit LO
          * (no RIT), so it no longer matters if this runs during TX. Was: && !G_TX. */
-        if (G_Rit_Status) {
+        if (G_Rit_Status && !G_cal_no_rit) {
             /* 3.202 (as Pi): G_Rit_Offset is signed; never below 0 Hz */
             long long f = (long long)freq + (long long)G_Rit_Offset;
             if (f < 0)
                 f = 0;
             freq = (unsigned long)f;
         }
+        /* MANUAL frequency calibration: the same shift the radio makes for this many hundredths of a ppm */
+        if (G_cal_manual_ppm)
+            freq = (unsigned long)((double)freq - (double)freq * G_cal_manual_ppm / 1e8 + 0.5);
         if (!E_queue_busy) {
             E_queue_busy = TRUE;
             if (E_freq_queue_front == (E_freq_queue_rear + 1) % MAX_COMMAND_QUEUE) {

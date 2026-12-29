@@ -37,6 +37,7 @@ static void ms(int n) { usleep((useconds_t)n * 1000); }
 static volatile int core_tx[2] = { -1, -1 }, core_packets[2];
 static volatile int core_alc[2];
 static volatile int core_freq, core_freqs, core_repeats;     /* recv: receive frequency; repeats = right after a keep-alive */
+static volatile int core_cal_at, core_cal_answer;           /* recv: 1 = answer calibration steps, carrier at core_cal_at */
 static volatile int core_mode[2], core_band[2], core_cal_power = -1, core_cal_done;
 static int udp(const char *ip, int port)
 {
@@ -63,6 +64,13 @@ static void *core_thread(void *arg)
         if (b[0] == CMD_SET_SDR_CORE_BAND) core_band[i] = b[1] | b[2] << 8;
         if (b[0] == CMD_SET_BAND_POWER_POWER) core_cal_power = b[1] | b[2] << 8;
         if (b[0] == CMD_SET_CALIBRATION_FINISHED) core_cal_done++;
+        if (i == 0 && (b[0] == CMD_SET_CALIBRATION_FINISHED || (core_cal_answer && b[0] == CMD_SET_CALIBRATION_START))) {   /* recv always answers the end */
+            unsigned char r[5] = { CMD_SET_CAL_DATA_PROCESSED, 1 }; int at = core_cal_at;
+            struct sockaddr_in m = { 0 };
+            m.sin_family = AF_INET; m.sin_port = htons(P_MS); m.sin_addr.s_addr = inet_addr("127.0.0.1");
+            if (b[0] == CMD_SET_CALIBRATION_FINISHED) { r[0] = CMD_SET_CALIBRATION_DATA; memcpy(r + 1, &at, 4); }
+            sendto(s, r, 5, 0, (struct sockaddr *)&m, sizeof m);
+        }
     }
     return NULL;
 }
@@ -323,6 +331,99 @@ static void lost_in_calibration(int c)
     force_rx();
 }
 
+static void send_frequencies(void)      /* the thread that sends the frequency to the radio, once */
+{ static int on; pthread_t t; if (!on++) pthread_create(&t, NULL, Freq_Dequeue_thread, NULL); }
+
+/* ---- frequency calibration: the correction reaches the radio ---- */
+extern volatile int fake_ppm_int, fake_ppm_dec, fake_ppm_late, fake_ppm_sets;
+extern volatile long fake_lo;
+#define RADIO_PPM (fake_ppm_int * 100 + fake_ppm_dec)
+static int said(int s, int op, int *value, int millis)      /* next packet with this opcode */
+{
+    unsigned char b[4096]; int n;
+    for (; millis > 0; millis -= 5) {
+        while ((n = recv(s, b, sizeof b, MSG_DONTWAIT)) > 0)
+            if (b[0] == op) { *value = 0; memcpy(value, b + 1, n >= 5 ? 4 : 2); if (n < 5) *value = (short)*value; return 1; }
+        ms(5);
+    }
+    return 0;
+}
+static int run_auto(int c, int mode, int carrier)            /* returns what the client is told */
+{
+    int v = -1;
+    core_cal_at = carrier; core_cal_answer = 1; listen_for(c, 60);
+    put(c, CMD_SET_FREQ_CAL_CHECK, 0); put(c, CMD_SET_CAL_MODE, mode); put4(c, CMD_START_CALIBRATE, 20000000);
+    said(c, CMD_SET_CALIBRATION_FINISHED, &v, 20000);
+    core_cal_answer = 0;
+    return v;
+}
+static void correction(int c)
+{
+    int v, i; long lo;
+    put_file("freq_cal.ini", "PPM_INT=0,PPM_DEC=-46,DELTA=0;\nCALIBRATION_TEMPERATURE=40;\n");   /* another radio's file */
+    fake_ppm_int = -1; fake_ppm_dec = -60;
+    send_frequencies();
+    operate(c, 20000000, MODE_AM);
+
+    /* CHECK: nothing changes in the radio, and the start point stays the radio's own value */
+    core_cal_at = 19999987; core_cal_answer = 1; i = fake_ppm_sets;
+    put(c, CMD_SET_FREQ_CAL_CHECK, 1); v = -1; said(c, CMD_SET_CALIBRATION_FINISHED, &v, 20000); core_cal_answer = 0;
+    CHECK(v == 1 && fake_ppm_sets == i && RADIO_PPM == -160, "CHECK changes nothing in the radio (%d, %d)", v, RADIO_PPM);
+    CHECK(G_int == -1 && G_dec == -60, "CHECK keeps the radio's own value as start point (%d %d)", G_int, G_dec);
+
+    fake_ppm_late = 1;
+    v = run_auto(c, 0, 19999987);
+    CHECK(v == 1 && RADIO_PPM == -95, "AUTO COARSE: -1.60 and 13 Hz off gives -0.95 (%d, %d)", v, RADIO_PPM);
+    fake_ppm_late = 1;                                       /* the fault seen on 2026-12-29 */
+    v = run_auto(c, 1, 20000008);
+    CHECK(v == 1 && RADIO_PPM == -135 && fake_ppm_late == 0, "value taken too early by the radio: sent again (%d, %d)", v, RADIO_PPM);
+    v = run_auto(c, 1, 19999999);
+    CHECK(v == 1 && RADIO_PPM == -130, "0.05 ppm is not lost (%d)", RADIO_PPM);
+
+    fake_ppm_late = -1; i = fake_ppm_sets;
+    v = run_auto(c, 1, 20000010);
+    CHECK(v == CALIBRATION_NOT_STORED && fake_ppm_sets - i == 5, "radio never takes it: the client is told (%d, %d tries)", v, fake_ppm_sets - i);
+    CHECK(G_int * 100 + G_dec == RADIO_PPM, "start point = what the radio has");
+    fake_ppm_late = 0;
+    fake_ppm_int = -1; fake_ppm_dec = -30;
+
+    /* RIT */
+    ms(60); lo = fake_lo;
+    G_Rit_Offset = 300; G_Rit_Status = 1; freq_queue_add(G_tune_freq);
+    CHECK(WAIT(fake_lo == lo + 300, 1000), "RIT moves the receiver (%ld)", fake_lo - lo);
+    core_cal_answer = 0; put(c, CMD_SET_FREQ_CAL_CHECK, 0); put(c, CMD_SET_CAL_MODE, 1); put4(c, CMD_START_CALIBRATE, 20000000);
+    ms(150);
+    CHECK(fake_lo < lo + 100, "RIT is left out during a calibration (%ld)", fake_lo - lo);
+    core_cal_answer = 1; put(c, CMD_SET_CAL_ABORT, 1); ms(150); core_cal_answer = 0;
+    CHECK(WAIT(fake_lo == lo + 300, 1000), "RIT is back afterwards (%ld)", fake_lo - lo);
+    G_Rit_Status = 0; G_Rit_Offset = 0; freq_queue_add(G_tune_freq); WAIT(fake_lo == lo, 1000);
+
+    /* MANUAL */
+    i = fake_ppm_sets; listen_for(c, 60);
+    put(c, CMD_SET_FORCE_CALIBRATION, 1); v = 9999; said(c, CMD_SET_CAL_SET_FINE, &v, 1000);
+    CHECK(v == -130, "MANUAL: the client is told the correction in use (%d)", v);
+    put(c, CMD_SET_CAL_SET_FINE, 25); said(c, CMD_SET_CAL_SET_FINE, &v, 1000);
+    CHECK(v == -105 && WAIT(fake_lo == lo - 5, 1000), "0.25 ppm = 5 Hz at 20 MHz (%d, %ld)", v, fake_lo - lo);
+    put(c, CMD_SET_CAL_SET_FINE, -25);
+    CHECK(WAIT(fake_lo == lo + 5, 1000), "minus works too (%ld)", fake_lo - lo);
+    put(c, CMD_SET_CAL_SET_COARSE, 1);
+    CHECK(WAIT(fake_lo == lo - 20, 1000), "whole ppm from an older client (%ld)", fake_lo - lo);
+    CHECK(fake_ppm_sets == i && RADIO_PPM == -130, "nothing is stored while stepping");
+    put(c, CMD_SET_FORCE_CALIBRATION, 0); put(c, CMD_SET_CALIBRATION_FINISHED, 0);
+    CHECK(WAIT(fake_lo == lo, 1000) && fake_ppm_sets == i, "not accepted: as before (%ld)", fake_lo - lo);
+    put(c, CMD_SET_FORCE_CALIBRATION, 1); put(c, CMD_SET_FORCE_CALIBRATION, 0); put(c, CMD_SET_CALIBRATION_FINISHED, 1); ms(100);
+    CHECK(fake_ppm_sets == i && RADIO_PPM == -130, "accepted without a step: the decimals stay (%d)", RADIO_PPM);
+    put(c, CMD_SET_FORCE_CALIBRATION, 1); put(c, CMD_SET_CAL_SET_FINE, -40); put(c, CMD_SET_FORCE_CALIBRATION, 0);
+    put(c, CMD_SET_CALIBRATION_FINISHED, 1);
+    CHECK(WAIT(RADIO_PPM == -170, 1000) && WAIT(fake_lo == lo, 1000), "accepted: stored, shift gone (%d, %ld)", RADIO_PPM, fake_lo - lo);
+    i = fake_ppm_sets;
+    put(c, CMD_SET_FORCE_CALIBRATION, 1); put(c, CMD_SET_CAL_SET_FINE, 500);
+    CHECK(WAIT(fake_lo == lo - 100, 1000), "MANUAL again (%ld)", fake_lo - lo);
+    leave(c);
+    CHECK(WAIT(fake_lo == lo, 1000) && fake_ppm_sets == i, "client gone during MANUAL: radio as before (%ld)", fake_lo - lo);
+    force_rx();
+}
+
 /* ---- the WWV time goes from recv to the client as it is ---- */
 static void wwv_time(int c)
 {
@@ -343,8 +444,8 @@ static void wwv_time(int c)
 /* ---- H3: USB to the radio fails ---- */
 static void radio_lost(int c)
 {
-    char text[4200]; pthread_t t; int i;
-    pthread_create(&t, NULL, Freq_Dequeue_thread, NULL);
+    char text[4200]; int i;
+    send_frequencies();
     operate(c, 10000000, MODE_AM);
     CHECK(WAIT(core_freq == 10000000, 1000), "recv is told the receive frequency (%d)", core_freq);
     ms(100); i = core_freqs; put4(c, CMD_SET_MAIN_FREQ, 10000000); ms(100);
@@ -570,6 +671,7 @@ int main(int argc, char **argv)
     if (GROUP("wwv: the time goes to the client")) wwv_time(c);
     if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
     if (GROUP("access: who may operate (H1)")) who_may_operate(c);
+    if (GROUP("calibration: frequency correction reaches the radio")) correction(c);
     if (GROUP("radio: USB fails (H3)")) radio_lost(c);   /* last: ends with the radio gone */
     rc = check_result("ms-sdr");
     snprintf(cmd, sizeof cmd, "rm -rf %s", home); system(cmd);

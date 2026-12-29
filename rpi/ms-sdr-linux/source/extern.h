@@ -355,6 +355,8 @@ extern void Calibration_tuned(uint32_t from, uint32_t to);
 extern void Calibration_ended(void);
 extern void Calibration_release(void);
 extern void Frequency_calibration_release(void);
+extern uint8_t G_cal_no_rit;
+extern int G_cal_manual_ppm;
 extern void Power_calibration_release(void);
 extern int IQ_is_cal_freq(uint32_t freq);
 extern void Tx_limit_set(int minutes, const char *from);

@@ -201,6 +201,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<int>? CalStatusReported;
     public event Action<int>? CalAbortStateReported;
     public event Action<int>? CalDeltaReported;
+    public event Action<int>? CalPpmReported;
 
     public event Action<bool>? TxSetByServerReported;
     public event Action<int>? VoxLevelReported;
@@ -2006,6 +2007,15 @@ public class UdpRadioService : IRadioService, IDisposable
                     int val = BitConverter.ToInt16(e.Payload, 0);
                     CalAbortStateReported?.Invoke(val);
                     DebugMonitor.MonitorTextBoxText($" Processed cal abort state: {val} (1=drain done, 2=start refused)");
+                }
+                break;
+
+            case Opcodes.CMD_SET_CAL_SET_FINE:
+                if (e.Payload.Length >= 4)
+                {
+                    int val = BitConverter.ToInt32(e.Payload, 0);
+                    CalPpmReported?.Invoke(val);
+                    DebugMonitor.MonitorTextBoxText($" Processed cal ppm (hundredths): {val}");
                 }
                 break;
 

@@ -181,6 +181,7 @@ public partial class MainWindow : Window
                 vm.RadioService.CalStatusReported += OnCalStatusReported;
                 vm.RadioService.CalAbortStateReported += OnCalAbortStateReported;
                 vm.RadioService.CalDeltaReported += OnCalDeltaReported;
+                vm.RadioService.CalPpmReported += OnCalPpmReported;
             }
 
             // Hook close (X button / Alt-F4 / system close) so we can send CMD_SET_STOP (0xFF) to ms-sdr
@@ -1373,6 +1374,7 @@ public partial class MainWindow : Window
                 vm.RadioService.CalStatusReported -= OnCalStatusReported;
                 vm.RadioService.CalAbortStateReported -= OnCalAbortStateReported;
                 vm.RadioService.CalDeltaReported -= OnCalDeltaReported;
+                vm.RadioService.CalPpmReported -= OnCalPpmReported;
 
                 vm.FirmwarePersonalityFromRadio -= OnFirmwarePersonalityFromRadio;
                 vm.FrequencyReportedForConnectSafety -= OnFrequencyReportedForConnectSafety;
@@ -1724,9 +1726,11 @@ public partial class MainWindow : Window
     private int _lastCalDelta = 0;
     private bool _freqCalHaveDelta;
 
-    // Manual PPM: each step does USB EEPROM-style cal + dual LO retune — must rate-limit.
-    private const int FreqCalManualPpmMin = -100;
-    private const int FreqCalManualPpmMax = 100;
+    // Manual PPM, in hundredths of a ppm. An older server knows whole ppm only (and never reports the ppm).
+    private const int FreqCalManualPpmMin = -10000;
+    private const int FreqCalManualPpmMax = 10000;
+    private bool _freqCalFineSteps;
+    private int? _freqCalRadioPpm;
     private const int FreqCalManualPpmMinIntervalMs = 300;
     private int _freqCalManualPpm;
     private int _freqCalManualPpmLastSent = int.MinValue;
@@ -1768,6 +1772,7 @@ public partial class MainWindow : Window
             FreqCalStatusLabel.Text = "MANUAL CALIBRATION";
             FreqCalStatusLabel.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xFF, 0xAA));
 
+            _freqCalFineSteps = false;     // set when the server reports the ppm
             ResetFreqCalManualPpmUi(sendToRadio: false);
             SetFreqCalManualPpmButtonsEnabled(true);
 
@@ -1828,12 +1833,13 @@ public partial class MainWindow : Window
     {
         if (!_freqCalManualMode || ViewModel == null) return;
 
-        int next = Math.Clamp(_freqCalManualPpm + delta, FreqCalManualPpmMin, FreqCalManualPpmMax);
+        int step = _freqCalFineSteps && (Keyboard.Modifiers & ModifierKeys.Control) == 0 ? 5 : 100;
+        int next = Math.Clamp(_freqCalManualPpm + delta * step, FreqCalManualPpmMin, FreqCalManualPpmMax);
         if (next == _freqCalManualPpm) return;
 
         _freqCalManualPpm = next;
         if (FreqCalPPMValue != null)
-            FreqCalPPMValue.Text = _freqCalManualPpm.ToString(CultureInfo.InvariantCulture);
+            FreqCalPPMValue.Text = FreqCalPpmText(_freqCalManualPpm);
 
         // UI updates immediately; radio is rate-limited (each step = USB cal + dual LO retune).
         ScheduleFreqCalManualPpmSend();
@@ -1895,8 +1901,11 @@ public partial class MainWindow : Window
         int val = _freqCalManualPpm;
         _freqCalManualPpmLastSent = val;
         _freqCalManualPpmLastSendUtc = DateTime.UtcNow;
-        _ = ViewModel.RadioService.SetCalSetCoarseAsync(val);
-        ViewModel.MonitorTextBoxText($" Freq Cal: Coarse PPM set to {val}");
+        if (_freqCalFineSteps)
+            _ = ViewModel.RadioService.SetCalSetFineAsync(val);
+        else
+            _ = ViewModel.RadioService.SetCalSetCoarseAsync(val / 100);
+        ViewModel.MonitorTextBoxText($" Freq Cal: MANUAL shift {FreqCalPpmText(val)} ppm");
     }
 
     private void StopFreqCalManualPpmTimer()
@@ -2328,7 +2337,9 @@ public partial class MainWindow : Window
             if (ok && FreqCalProgress != null)
                 FreqCalProgress.Value = 100;
 
-            if (ok && _freqCalHaveDelta && Math.Abs(_lastCalDelta) < 10000)
+            if (value == 2)
+                statusText += "\r\n" + FreqCalNotStoredText;
+            else if (ok && _freqCalHaveDelta && Math.Abs(_lastCalDelta) < 10000)
                 statusText += "\r\n" + FreqCalSuccessDetail(wasAuto, _lastCalDelta);
             else if (!ok && !wasAuto)
                 statusText += "\r\nError may be more than 50 Hz. Run AUTO (COARSE).";
@@ -2350,7 +2361,37 @@ public partial class MainWindow : Window
         else
         {
             ViewModel?.MonitorTextBoxText($" Freq Cal: status received: {value}");
+            if (value == 2 && FreqCalStatusLabel != null)      // MANUAL accept or RESET
+            {
+                FreqCalStatusLabel.Text = "NOT STORED\r\n" + FreqCalNotStoredText;
+                FreqCalStatusLabel.Foreground = FreqCalFailBrush;
+            }
         }
+    }
+
+    private const string FreqCalNotStoredText = "The radio did not take the new value. Try again.";
+
+    private static string FreqCalPpmText(int hundredths) =>
+        hundredths == 0 ? "0" : (hundredths / 100.0).ToString("+0.00;-0.00", CultureInfo.InvariantCulture);
+
+    /// <summary>The correction in use, from the server: when MANUAL starts, after a MANUAL step and after each result.</summary>
+    private void OnCalPpmReported(int value)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => OnCalPpmReported(value));
+            return;
+        }
+        _freqCalRadioPpm = value;
+        ViewModel?.MonitorTextBoxText($" Freq Cal: correction in use {FreqCalPpmText(value)} ppm");
+        if (FreqCalStatusLabel == null) return;
+        if (_freqCalManualMode)
+        {
+            _freqCalFineSteps = true;
+            FreqCalStatusLabel.Text = $"MANUAL CALIBRATION\r\nCorrection {FreqCalPpmText(value)} ppm";
+        }
+        else if (FreqCalStatusLabel.Text is "MANUAL CALIBRATED" or "NOT CALIBRATED" or "RESET")
+            FreqCalStatusLabel.Text += $"\r\nCorrection {FreqCalPpmText(value)} ppm";
     }
 
     private void OnCalDeltaReported(int value)
@@ -2380,13 +2421,14 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Second line under AUTO COMPLETED / CHECK COMPLETED. |delta| &lt;= 5 on CHECK adds " (good)".</summary>
-    private static string FreqCalSuccessDetail(bool auto, int delta)
+    private string FreqCalSuccessDetail(bool auto, int delta)
     {
+        string ppm = _freqCalRadioPpm is int p ? $"\r\nCorrection {FreqCalPpmText(p)} ppm" : "";
         if (auto)
-            return $"Was {delta} Hz off, now corrected. Run CHECK.";
+            return $"Was {delta} Hz off, now corrected. Run CHECK." + ppm;
         string line = $"Error now {delta} Hz";
         if (Math.Abs(delta) <= 5)
             line += " (good)";
-        return line;
+        return line + ppm;
     }
 }

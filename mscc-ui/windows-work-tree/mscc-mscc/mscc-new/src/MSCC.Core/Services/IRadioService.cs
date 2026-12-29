@@ -379,7 +379,8 @@ public interface IRadioService : IDisposable
     Task SetCalibrationFinishedAsync(bool accept, CancellationToken cancellationToken = default);
 
     event Action<int> CalProgressReported;
-    event Action<int> CalStatusReported; // 1 = success, 0 = fail for check etc.
+    event Action<int> CalStatusReported; // 1 = success, 0 = fail for check etc., 2 = the radio did not take the new correction
+    event Action<int> CalPpmReported; // correction in use, hundredths of a ppm
     event Action<int> CalAbortStateReported; // 1 = drain done, 2 = start refused
     event Action<int> CalDeltaReported; // frequency offset in Hz reported after check/cal
     Task SetMicVolumeAsync(int value, CancellationToken cancellationToken = default); // 0-100 main mic volume

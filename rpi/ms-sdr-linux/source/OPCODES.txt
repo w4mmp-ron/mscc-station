@@ -185,7 +185,7 @@ More room: 0x0B extended subs (table at the end), 0xD3 overload values.
 0xAB  USED      CMD_CALIBRATION_MASTER_RESET (PiMS WinMS)
 0xAC  USED      CMD_CALIBRATION_TUNE (PiMS WinMS WPF)
 0xAD  USED      CMD_SERVER_REPORT (PiMS WPF); defined, never used: CMD_SET_COMMIT_POWER_VALUES
-0xAE  USED      CMD_SET_CAL_SET_FINE (PiMS WinMS WPF)
+0xAE  USED      CMD_SET_CAL_SET_FINE (PiMS WinMS WPF): both ways, hundredths of a ppm: MANUAL shift / correction in use
 0xAF  USED      CMD_SET_STANDARD_CARRIER (PiMS WinMS)
 0xB0  USED      CMD_GET_FREQ_INIT (PiMS WinMS WPF)
 0xB1  USED      CMD_SET_DISPLAY_MODE (PiMS WinMS)

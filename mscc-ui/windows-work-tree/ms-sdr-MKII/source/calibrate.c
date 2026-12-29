@@ -18,8 +18,6 @@ int previous_temperature = 0;
 uint8_t G_Calibration_reset = FALSE;
 INT32 delta = 0;
 
-static INT32 manual_integer_part = 0;
-static INT32 manual_decimal_part = 0;
 
 uint32_t G_calibration_freq = 0;
 int G_calibration_element = 0;
@@ -79,6 +77,47 @@ static int Cal_Abort_Drain_Blocks_Start(void) {
     Gui_send_param(CMD_SET_CAL_ABORT, 2);
     return 1;
 }
+/* 3.253 (2026-12-29): the frequency correction in the radio, in hundredths of a ppm. */
+uint8_t G_cal_no_rit = FALSE;           /* a calibration is on: RIT is left out (freq_queue.c) */
+int G_cal_manual_ppm = 0;               /* MANUAL: shift done here, the radio is written on ACCEPT only */
+static uint8_t cal_manual = FALSE;      /* MANUAL is on */
+static int cal_manual_base = 0;         /* the radio's correction when MANUAL started */
+#define CAL_PPM_LIMIT 12700             /* the radio keeps the whole ppm in a signed byte */
+
+/* The correction the radio applies now. */
+static int Radio_get_ppm(int *ppm) {
+    INT16 int_part = 0;
+    INT16 dec_part = 0;
+
+    if (Radio_lost())
+        return FALSE;
+    if (usbControlMsgIN(CMD_GET_PPM_INT, 0xA55A, 0, (char*) &int_part, sizeof (int_part)) < (int) sizeof (int_part) ||
+            usbControlMsgIN(CMD_GET_PPM_DEC, 0xA55A, 0, (char*) &dec_part, sizeof (dec_part)) < (int) sizeof (dec_part))
+        return FALSE;
+    if (int_part < -128 || int_part > 127 || dec_part < -99 || dec_part > 99)
+        return FALSE;
+    *ppm = int_part * 100 + dec_part;
+    return TRUE;
+}
+
+/* A calibration starts from what the radio applies, not from freq_cal.ini: the file can be from
+ * another radio or an older run. */
+static void Cal_start_from_radio(void) {
+    int ppm = 0;
+
+    if (Radio_get_ppm(&ppm)) {
+        G_int = (INT8) (ppm / 100);
+        G_dec = (INT8) (ppm % 100);
+    }
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Cal_start_from_radio. G_int: %d, G_dec: %d\n", line_number++, G_int, G_dec);
+}
+
+/* The correction in use, to the client (hundredths of a ppm). */
+static void Cal_report_ppm(void) {
+    Gui_send_param(CMD_SET_CAL_SET_FINE, G_int * 100 + G_dec + G_cal_manual_ppm);
+}
+
 uint8_t mode_number;
 uint8_t previous_mode_number;
 char previous_mode = 'N';
@@ -329,25 +368,14 @@ float Convert_PPM_To_Float(int Int_part, int Dec_part) {
 }
 
 void Convert_PPM_To_Int(float ppm_f, int *int_part, int *dec_part) {
-    float temp_ppm = 0.0;
+    /* rounded to hundredths; less than 0.1 used to become 0 */
+    int ppm = (int) (ppm_f * 100.0f + (ppm_f < 0.0f ? -0.5f : 0.5f));
 
+    *int_part = ppm / 100;
+    *dec_part = ppm % 100;
     print_time(1);
-    fprintf(G_fp_logfile, "[%d] Convert_PPM_To_Int. fppm: %f \n", line_number++, ppm_f);
-    *int_part = (int) ppm_f;
-    temp_ppm = ppm_f - (float) *int_part;
-    if (temp_ppm < 0.00000) {
-        temp_ppm = temp_ppm * -1;
-    }
-    if (temp_ppm < 0.10000000) {
-        *dec_part = 0;
-    } else {
-        *dec_part = ((INT32) (ppm_f * N_DECIMAL_POINTS_PRECISION) % N_DECIMAL_POINTS_PRECISION);
-    }
-    print_time(0);
     fprintf(G_fp_logfile, "[%d] Convert_PPM_To_Int. ppm_f: %.3f integer_part %d, decimal_part %d\n",
             line_number++, ppm_f, *int_part, *dec_part);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Convert_PPM_To_Int. Finished\n", line_number++);
 }
 
 float calculate_ppm(uint32_t frequency) {
@@ -388,43 +416,68 @@ int Calibrate_Si5351_Set_PPM(uint32_t frequency) {//This is called by Process_Fr
             line_number++, coarse_ppm, fine_ppm, total_ppm);
     Convert_PPM_To_Int(total_ppm, &int_part, &dec_part);
     status = Freq_Set_Transceiver_Calibration(int_part, dec_part);
-    Update_PPM_ini(int_part, dec_part, delta);
-    Init_PPM();
-    G_Calibration_reset = TRUE;
+    if (status) {
+        Update_PPM_ini(int_part, dec_part, delta);
+        Init_PPM();
+        G_Calibration_reset = TRUE;
+    }
+    Cal_start_from_radio();
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Set_PPM. total_int_part: %d,total_dec_part: %d, Delta: %d\n", line_number++,
             int_part, dec_part, delta);
+    G_cal_no_rit = FALSE;
     G_mode = previous_mode;
     G_tune_freq = previous_freq;
     ModeChanged(previous_mode);
     freq_queue_add(G_tune_freq);
     SDRcore_recv_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
     SDRcore_trans_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-    Gui_send_param(CMD_SET_CALIBRATION_FINISHED, CALIBRATION_SUCCESS);
-    Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, delta);
+    Cal_report_ppm();
+    Gui_send_param(CMD_SET_CALIBRATION_FINISHED, status ? CALIBRATION_SUCCESS : CALIBRATION_NOT_STORED);
+    Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, status ? delta : 10000);
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Set_PPM. FINISHED\n", line_number++);
     return status;
 }
 
+/* Sets the correction in the radio, which keeps it in its EEPROM. TRUE = the radio has it.
+ * The PSoC firmware marks a value as received before it has arrived and can then store the one it
+ * had before (AUTO "corrected", the next CHECK still showed the old error, 2026-12-29). So the value
+ * is read back and sent again until it is right. */
 int Freq_Set_Transceiver_Calibration(int int_part, int dec_part) {
-    //This is used to adjust the Si5351 frequency. The value is in Hertz. The value is stored in the PSoC EEPROM
-    int r0, r1 = 0;
+    int want = int_part * 100 + dec_part;
+    int got = 0;
+    int tries = 0;
+    int readable = FALSE;
+    int sent = FALSE;
+    int status = FALSE;
 
-    G_dll_active = TRUE;
     print_time(1);
-    fprintf(G_fp_logfile, "[%d] Freq_Set_Transceiver_Calibration. Calling Radio_send_parameters. int_part:%d\n",
-            line_number++, int_part);
-    r0 = Radio_send_parameters(CMD_SET_XTAL_INT, int_part, 1);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Freq_Set_Transceiver_Calibration. Calling Radio_send_parameters. dec_part: %d\n",
-            line_number++, dec_part);
-    r1 = Radio_send_parameters(CMD_SET_XTAL_DEC, dec_part, 1);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Freq_Set_Transceiver_Calibration. int_part: %d, dec_part: %d, FINISHED\n", line_number++,
-            int_part, dec_part);
+    fprintf(G_fp_logfile, "[%d] Freq_Set_Transceiver_Calibration. int_part: %d, dec_part: %d\n",
+            line_number++, int_part, dec_part);
+    if (want < -CAL_PPM_LIMIT || want > CAL_PPM_LIMIT) {
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Freq_Set_Transceiver_Calibration. Out of range, not sent\n", line_number++);
+        return FALSE;
+    }
+    G_dll_active = TRUE;
+    while (tries < 5 && !status && !Radio_lost()) {
+        tries++;
+        sent = Radio_send_parameters(CMD_SET_XTAL_INT, int_part, 1) > 0;
+        sent = Radio_send_parameters(CMD_SET_XTAL_DEC, dec_part, 1) > 0 && sent;
+        Sleep(60);
+        if (Radio_get_ppm(&got)) {
+            readable = TRUE;
+            status = (got == want);
+        }
+    }
+    if (!readable && sent)
+        status = TRUE;          /* cannot be read back: sent every time, as good as before */
     G_dll_active = FALSE;
-    return ((r0 | r1));
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] Freq_Set_Transceiver_Calibration. %s after %d time(s). wanted: %d, radio has: %d, read back: %d\n",
+            line_number++, status ? "Set" : "NOT SET", tries, want, got, readable);
+    return status;
 }
 
 void Report_Calibration(int calibration_increment) {
@@ -443,6 +496,7 @@ int Calibrate_Si5351_Initialize() //This is called by Process_Frequency_Calibrat
     previous_mode = G_mode;
     previous_freq = G_tune_freq;
     previous_mode_number = mode_to_number(G_mode);
+    G_cal_no_rit = TRUE;
     /* Do not echo CMD_SET_MAIN_MODE to the GUI: wire 2 is both USB and DIG-U. */
     ModeChanged('C');
     Sleep(50);
@@ -498,6 +552,7 @@ int Calibrate_Si5351_Failed(uint32_t frequency) {//This is called by Process_Fre
     print_time(1);
     fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Failed. Operation FAILED.\n", line_number++);
     G_check_calibration = 0;
+    G_cal_no_rit = FALSE;
     G_mode = previous_mode;
     G_tune_freq = previous_freq;
     ModeChanged(previous_mode);
@@ -558,12 +613,14 @@ int Check_Calibration_PPM(uint32_t frequency) {//This is called by Process_Frequ
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Check_Calibration_PPM. total_int_part: %d,total_dec_part: %d, delta: %d\n",
             line_number++, total_int_part, total_dec_part, delta);
+    G_cal_no_rit = FALSE;
     G_mode = previous_mode;
     G_tune_freq = previous_freq;
     ModeChanged(previous_mode);
     freq_queue_add(G_tune_freq);
     SDRcore_recv_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
     SDRcore_trans_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
+    Cal_report_ppm();
     Gui_send_param(CMD_SET_CALIBRATION_FINISHED, CALIBRATION_SUCCESS);
     Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, delta);
     print_time(0);
@@ -588,7 +645,7 @@ void Process_Check_Calibration(uint8_t command, char *buf, uint8_t state) {
         case CMD_SET_FREQ_CAL_CHECK:
             //previous_delta = G_delta_drift_int;
             G_Proficio_Allow_Temp_Check = FALSE;
-            Init_PPM();
+            Cal_start_from_radio();
             print_time(1);
             fprintf(G_fp_logfile, "[%d] Check_Calibration. G_int: %d, G_dec: %d\n",
                     line_number++, G_int, G_dec);
@@ -636,44 +693,67 @@ void Process_Check_Calibration(uint8_t command, char *buf, uint8_t state) {
     }
 }
 
-int Adjust_int_Part(int int_part) {
-    int status = 0;
-
-    manual_decimal_part = 0;
-    manual_integer_part = G_int + int_part;
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Adjust_int_Part. int_part: %d, manual_integer_part: %d,G_int:%d  \n",
-            line_number++, int_part, manual_integer_part, G_int);
-    status = Freq_Set_Transceiver_Calibration(manual_integer_part, manual_decimal_part);
-    freq_queue_add(G_tune_freq + 10);
+/* MANUAL: the shift is made here (freq_queue.c), so nothing is stored until ACCEPT and a client
+ * that goes away leaves the radio as it was. */
+static void Manual_start(void) {
+    Cal_start_from_radio();
+    cal_manual_base = G_int * 100 + G_dec;
+    G_cal_manual_ppm = 0;
+    G_cal_no_rit = TRUE;
+    cal_manual = TRUE;
     freq_queue_add(G_tune_freq);
-    //Spectrum_Waterfall_send_param(CMD_SET_SPECTRUM_WATERFALL_FREQ, G_tune_freq);
-    return status;
+    Cal_report_ppm();
 }
 
-int Manual_Calibration_Set(uint8_t status) {
+static void Manual_step(int ppm) {
+    if (!cal_manual)
+        Manual_start();
+    if (cal_manual_base + ppm > CAL_PPM_LIMIT)
+        ppm = CAL_PPM_LIMIT - cal_manual_base;
+    if (cal_manual_base + ppm < -CAL_PPM_LIMIT)
+        ppm = -CAL_PPM_LIMIT - cal_manual_base;
+    G_cal_manual_ppm = ppm;
+    print_time(1);
+    fprintf(G_fp_logfile, "[%d] Manual_step. radio: %d, shift: %d (hundredths of a ppm)\n",
+            line_number++, cal_manual_base, ppm);
+    freq_queue_add(G_tune_freq);
+    Cal_report_ppm();
+}
+
+int Manual_Calibration_Set(uint8_t accept) {
+    int status = TRUE;
+    int ppm = cal_manual_base + G_cal_manual_ppm;
+    int changed = G_cal_manual_ppm != 0;
 
     print_time(1);
-    fprintf(G_fp_logfile, "[%d] Manual_Calibration_Set. status: %d \n",
-            line_number++, status);
-    if (status == TRUE) {
-        Update_PPM_ini(manual_integer_part, manual_decimal_part, 0);
-
-    } else {
-        status = Freq_Set_Transceiver_Calibration(G_int, G_dec);
-        Update_PPM_ini(G_int, G_dec, 0);
+    fprintf(G_fp_logfile, "[%d] Manual_Calibration_Set. accept: %d, on: %d, ppm: %d\n",
+            line_number++, accept, cal_manual, ppm);
+    if (!cal_manual)
+        return FALSE;
+    cal_manual = FALSE;
+    G_cal_manual_ppm = 0;
+    G_cal_no_rit = FALSE;
+    if (accept && changed) {
+        status = Freq_Set_Transceiver_Calibration(ppm / 100, ppm % 100);
+        if (status) {
+            Update_PPM_ini(ppm / 100, ppm % 100, 0);
+            Init_PPM();
+        }
+        Cal_start_from_radio();
     }
-    Init_PPM();
-    //Spectrum_Waterfall_send_param(CMD_SET_SPECTRUM_WATERFALL_FREQ, G_tune_freq);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Manual_Calibration_Set. G_int: %d,G_dec: %d. FINISHED \n",
-            line_number++, G_int, G_dec);
+    freq_queue_add(G_tune_freq);
+    Cal_report_ppm();
+    if (!status)
+        Gui_send_param(CMD_SET_CALIBRATION_FINISHED, CALIBRATION_NOT_STORED);
     return status;
 }
 
 /* Client gone: a running frequency calibration is stopped, nothing is stored. */
 void Frequency_calibration_release(void) {
     char buf[8] = {0};
+
+    if (cal_manual)
+        Manual_Calibration_Set(FALSE);
 
     if (auto_calibration_state == CALIBRATION_RUNNING || check_calibration_state == CALIBRATION_RUNNING ||
             auto_calibration_state == CALIBRATION_COMPLETE || check_calibration_state == CALIBRATION_COMPLETE)
@@ -690,25 +770,32 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
     static int i_opcode_data;
     static uint32_t u_int_data = 0;
     static uint8_t opcode_data_8_bit;
+    INT16 opcode_data_16_bit = 0;
 
     op_code_data_32 = (int*) &buf[1];
     memcpy(&i_opcode_data, op_code_data_32, 4);
     opcode_data_8_bit = (uint8_t) (buf[1]);
+    memcpy(&opcode_data_16_bit, &buf[1], 2);
     switch (command) {
         case CMD_SET_CALIBRATION_FINISHED: //This is called by the client
             Manual_Calibration_Set(opcode_data_8_bit);
             break;
 
         case CMD_SET_CAL_SET_COARSE: //This is called by the client
-            Adjust_int_Part(i_opcode_data);
+            Manual_step(opcode_data_16_bit * 100);
+            break;
+
+        case CMD_SET_CAL_SET_FINE: //MANUAL shift in hundredths of a ppm. Also sent to the client: the correction in use
+            Manual_step(opcode_data_16_bit);
             break;
 
         case CMD_SET_FORCE_CALIBRATION: //This is called by the client
             print_time(1);
             fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_FORCE_CALIBRATION. G_tune_freq: %d\n",
                     line_number++, G_tune_freq);
-            previous_freq = G_tune_freq;
-            freq_queue_add(G_tune_freq);
+            /* 1 = MANUAL starts. 0 comes before the client asks to accept: MANUAL ends with CMD_SET_CALIBRATION_FINISHED */
+            if (opcode_data_8_bit == 1)
+                Manual_start();
             break;
 
         case CMD_SET_FREQ_CAL_CHECK: //This is called by the client 
@@ -740,6 +827,8 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
                 break;
             print_time(1);
             fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_START_CALIBRATE. \n", line_number++);
+            Manual_Calibration_Set(FALSE);
+            Cal_start_from_radio();
             freq_queue_add(G_tune_freq);
             G_Proficio_Allow_Temp_Check = FALSE;
             G_delta_drift_int = 0;
@@ -768,6 +857,7 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
             }
             if (owed || old_match) {
                 Reset_Calibration_Run_State();
+                G_cal_no_rit = FALSE;
                 G_mode = previous_mode;
                 G_tune_freq = previous_freq;
                 ModeChanged(previous_mode);
@@ -865,7 +955,6 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
                 case 1: //Fine Mode
                     G_max_element = 100;
                     G_element_increament = 1;
-                    Freq_Set_Transceiver_Calibration(G_int, G_dec);
                     break;
             }
             print_time(0);
@@ -890,7 +979,8 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
             Init_PPM();
             switch (reset_type) {
                 case 1:
-                    Freq_Set_Transceiver_Calibration(G_int, G_dec);
+                    if (!Freq_Set_Transceiver_Calibration(G_int, G_dec))
+                        Gui_send_param(CMD_SET_CALIBRATION_FINISHED, CALIBRATION_NOT_STORED);
                     //Spectrum_Waterfall_send_param(CMD_SET_SPECTRUM_WATERFALL_FREQ, G_tune_freq);
                     print_time(0);
                     fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CAL_RESET. reset_type %d, FINISHED\n",
@@ -901,6 +991,8 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
                     Update_PPM_ini(0, 0, 0);
                     break;
             }
+            Cal_start_from_radio();
+            Cal_report_ppm();
             freq_queue_add(G_tune_freq);
             break;
 

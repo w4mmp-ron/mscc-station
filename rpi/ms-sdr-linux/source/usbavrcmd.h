@@ -315,6 +315,7 @@
 #define CALIBRATION_COMPLETE 3
 #define CALIBRATION_SUCCESS 1
 #define CALIBRAITON_FAIL 0
+#define CALIBRATION_NOT_STORED 2    /* the radio did not take the new correction */
 #define MAX_CALIBRATION_ELEMENT 1200
 #define CW_SNAP_CYCLE_COUNT 65536
 

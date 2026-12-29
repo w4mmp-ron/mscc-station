@@ -818,7 +818,7 @@ How close the measurement must get before it calls the job done. AUTO and CHECK 
 Automatic calibration against the carrier you're tuned to, COARSE or FINE.
 
 **MANUAL**  
-Adjust by ear: the carrier is heard as a 600 Hz tone. Use MANUAL steps - / + one step at a time, then click MANUAL again; MSCC asks "ACCEPT THIS MANUAL CALIBRATION SETTING?". You can't leave the tab while MANUAL is on.
+Adjust by ear: the carrier is heard as a 600 Hz tone. Use - / + to change the correction: 0.05 ppm per click, or 1 ppm with Ctrl + click. Then click MANUAL again; MSCC asks "ACCEPT THIS MANUAL CALIBRATION SETTING?". The radio stores the new correction only when you answer Yes. You can't leave the tab while MANUAL is on.
 
 **CHECK**  
 Measures the error without changing anything. It looks only within ±50 Hz; if the radio is further off (for example right after RESET), CHECK fails and suggests AUTO (COARSE).
@@ -829,8 +829,8 @@ Returns to the factory calibration, after asking.
 **STOP**  
 Ends an AUTO or CHECK run. The calibration is not changed.
 
-**MANUAL steps** and **ST:**  
-The number of MANUAL steps taken, and the status: RUNNING or CHECKING in amber, then COMPLETED in green with a number in Hz, FAILED in red, or STOPPED.
+**MANUAL ppm** and **ST:**  
+The change made in MANUAL, and the status with the correction in use in ppm: RUNNING or CHECKING in amber, then COMPLETED in green with a number in Hz, FAILED in red, or STOPPED.
 
 ---
 
