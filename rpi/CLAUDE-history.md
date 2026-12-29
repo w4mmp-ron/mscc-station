@@ -2804,3 +2804,7 @@ Reading / investigating is fine.
 - **2026-12-27, Pi recv 3.165 / trans 3.177 (mscc 1.0.134, all four packages; put into release R12-27-9 the same day in place of 1.0.133; not tested with a radio):** of the Windows fixes the Pi only lacked one:
   `audio_start()` in audio_recover.c reads the device list again, by name, when `/proc/asound/cards` changed since the last time
   (a card unplugged while another device was in use; its number could belong to a stranger). Four new checks in test_audio.c.
+- **R12-29-3 (2026-12-29, Ron "cut release"):** WWV clock: recv (Windows 3.170, Pi 3.169, `wwv.c`) sends the WWV time once a second as 0x5C
+  (0 off, 1 searching, else Unix seconds), ms-sdr (3.252 / 3.248) passes it on, WPF 12.29.3 shows it (`WwvClock.cs`); UTC over the
+  spectrum's center line. trans 3.188 / 3.178: log texts only. Pi mscc 1.0.135 arm64 (proficio) + armhf (mscc-zero2) + Zero both: only control
+  and the three servers differ. Clock tested on proficio; servers installed on zero2 and mscc-zero2, not run there. Firmware unchanged.

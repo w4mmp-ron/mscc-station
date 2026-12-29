@@ -2,6 +2,33 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-29-3 — 2026-12-29  (WPF 12.29.3; Windows ms-sdr 3.252, recv 3.170, trans 3.188; Pi mscc 1.0.135 with ms-sdr 3.248, recv 3.169, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### WWV clock
+- **New: a WWV clock next to LOCAL and UTC**, above the spectrum on the MAIN tab (TIME DISPLAY in the S/W window). It shows the time received over the air from WWV, not the computer's clock.
+- It needs AM on 2.5, 5, 10, 15, 20 or 25 MHz (within 100 Hz). Otherwise it shows WWV AM REQUIRED.
+- It shows SEARCHING... first; the time usually comes after 3 to 5 minutes, later when the signal is weak or fading. If the signal fades after that, the clock runs on for up to 10 minutes.
+- The computer's clock is never changed.
+- **Update the servers too** (this PC or the Pi). With older servers the clock always shows WWV AM REQUIRED.
+
+### Clock row
+- UTC now sits over the center line of the spectrum, with LOCAL to its left and WWV to its right.
+- LOCAL and UTC change right on the second. They could be up to a second late.
+
+### Logs
+- Server logs: some characters (long dash, arrow) showed as garbage in log viewers. They are plain characters now.
+
+### Tested
+- With a Proficio Legacy: the WWV clock on 10 MHz with the servers on a Pi 5. With the servers on Windows, the WWV time was tested on 5 MHz in the logs only, not yet on the screen.
+- Not tried: the new servers on a Pi Zero 2 W and on 32-bit Raspberry Pi OS. Transmit was not tested again; in trans only log texts changed.
+- All automated client and server tests pass, and every file in the installers was checked.
+
+### Outstanding issues
+- **Pi Zero 2 W with a PSoC radio:** `CW_CARRIER=2` no longer has any effect there. The Zero's USB can't carry the receive and transmit streams at once, so receive or transmit may break up. Not tested; use a Pi 4 or 5 with these radios. A Zero with a Black Pill is not affected.
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio may stay off until you Disconnect and Connect. The new servers try to start them again by themselves; not tried yet.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-27-9 — 2026-12-27  (WPF 12.27.9; Windows recv 3.166 and trans 3.187; Pi mscc 1.0.134 with recv 3.165 and trans 3.177; Windows ms-sdr 3.249, Pi ms-sdr 3.245, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Sound devices (servers on the Windows PC)
