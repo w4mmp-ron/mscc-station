@@ -144,6 +144,10 @@ Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
   3.172-3.181 / ms-sdr 3.236-3.237): server VOX (0xD6), Phones auto level + drive 1.0, full-duplex
   mic stream never stopped by CW carrier, no restart on a repeated same-mic audio device, clean
   exit, TXDIAG log line at key-up. Source on V:, test-built in /tmp on proficio; Ron builds/installs.
+  **Since Pi ms-sdr 3.249 / Windows 3.253 (Ron 2026-12-29): Pi Zero 2 W only**, with a Black Pill or a PSoC
+  radio with the firmware from `radio-psoc-firmware/cw-carrier` (x.220 - x.235, Geminus x.21 - x.99). Pi ms-sdr reads
+  `/proc/device-tree/model`; on any other computer, and always on Windows, `CW_CARRIER` is ignored
+  (one line in ms-sdr.log). Test: group "cw carrier" in `tests/servers/test_ms_sdr.c`.
 - **Parked:** NR warble fix (Ron 2026-11-01: leave it, NR works well; lower level = less
   warble). Sync AM (off the list). Complex Goertzel for FREQ CAL and FM transmit (future ideas,
   see `CLAUDE-history.md`, 2026-11-15). CW ramp length by speed (Ron 2026-11-02, just a thought): the key

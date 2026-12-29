@@ -1,7 +1,6 @@
 /*
- * cw-carrier (2026-11-20, separate cw-carrier repo): the radio (Black Pill 3.90+; PSoC MKII PTT
- * 3.247+ / ATU 4.248+ / Legacy 1.238+ since ms-sdr 3.230;
- * Geminus MKII 2.157+ / Legacy 5.155+ since 3.231) plays a
+ * cw-carrier (2026-11-20, separate cw-carrier repo): the radio (Black Pill 3.90+, or a PSoC
+ * radio with the cw-carrier firmware, see below) plays a
  * stored 1 ms CW carrier block, so sdrcore-trans need not stream to the radio while
  * receiving or in CW, and sdrcore-recv stops receive during voice / digital transmit.
  * For a Pi Zero 2 W, whose USB loses receive when both streams run.
@@ -26,8 +25,24 @@
 #define CWC_PIECES        6
 #define CWC_CHECK_SECONDS 5
 
- /* 2026-12-26 (Ron): never on a PSoC radio. Its stored carrier (firmware 2026-12-05 to 12-26) could hang
- * the radio's USB; newer firmware has no carrier. Black Pill only. */
+/* PSoC radios (3.249, Ron 2026-12-29): only with the firmware from radio-psoc-firmware/cw-carrier. The radio is
+ * asked, but the old PSoC firmware with the carrier (2026-12-05 to 12-26: 1.238 - 1.249, 3.247 - 3.253,
+ * 4.248 - 4.254, 5.155 - 5.161, 2.157 - 2.163) says yes too and could hang the radio's USB. So the number must
+ * also be one of the cw-carrier folder: Proficio / Ultimus 220 - 235, Geminus 21 - 99. */
+#define CWC_PSOC_MINOR_MIN    220
+#define CWC_PSOC_MINOR_MAX    235
+#define CWC_GEMINUS_MINOR_MIN 21
+#define CWC_GEMINUS_MINOR_MAX 99
+
+static int psoc_carrier_firmware(void) {
+    if (G_firmware_type != FIRMWARE_TYPE_PSOC) {
+        return 0;
+    }
+    if (G_major_version == FIRMWARE_MAJOR_GEMINUS_MKII || G_major_version == FIRMWARE_MAJOR_GEMINUS_LEGACY) {
+        return G_minor_version >= CWC_GEMINUS_MINOR_MIN && G_minor_version <= CWC_GEMINUS_MINOR_MAX;
+    }
+    return G_minor_version >= CWC_PSOC_MINOR_MIN && G_minor_version <= CWC_PSOC_MINOR_MAX;
+}
 
 uint8_t G_cw_carrier_ini = FALSE;   /* mscc.ini CW_CARRIER= : 0 off, 1 CW mode only, 2 all modes */
 uint8_t G_cw_carrier_ok = FALSE;    /* option on and the radio has the feature */
@@ -66,22 +81,44 @@ static int radio_status(void) {
     return (r == 1) ? (int)b : -1;
 }
 
+/* 3.249 (Ron 2026-12-29): only on a Pi Zero 2 W. Every other computer copes with both USB streams,
+ * so CW_CARRIER in mscc.ini is ignored there. Model text: "Raspberry Pi Zero 2 W Rev 1.0". */
+const char *G_cw_carrier_model_file = "/proc/device-tree/model";   /* the tests use their own file */
+
+static int is_pi_zero2(void) {
+    char model[80] = { 0 };
+    FILE *fp = fopen(G_cw_carrier_model_file, "r");
+
+    if (fp == NULL) {
+        return 0;
+    }
+    (void) !fread(model, 1, sizeof(model) - 1, fp);
+    fclose(fp);
+    return strstr(model, "Raspberry Pi Zero 2") != NULL;
+}
+
 void Cw_carrier_startup(void) {
     int st;
 
     if (!G_cw_carrier_ini) {
         return;
     }
-    if (G_firmware_type != FIRMWARE_TYPE_STM32) {      /* PSoC: not asked, never used */
+    if (!is_pi_zero2()) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER is set but this is a PSoC radio: off\n",
+        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER is set but this is not a Pi Zero 2 W: off\n",
                 line_number++);
+        return;
+    }
+    if (G_firmware_type != FIRMWARE_TYPE_STM32 && !psoc_carrier_firmware()) {      /* not asked, never used */
+        print_time(0);
+        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER is set but PSoC firmware %d.%d is not a cw-carrier version: off\n",
+                line_number++, G_major_version, G_minor_version);
         return;
     }
     st = radio_status();
     if (st < 0 || (st & 0x01) == 0) {
         print_time(0);
-        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. radio has no stored CW carrier (status %d, needs pill 3.90+): off\n",
+        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. radio has no stored CW carrier (status %d): off\n",
                 line_number++, st);
         return;
     }

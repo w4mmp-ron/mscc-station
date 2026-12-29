@@ -64,32 +64,15 @@ static int radio_status(void) {
     return (r == 1) ? (int)b : -1;
 }
 
+/* 3.253 (Ron 2026-12-29): never on Windows. Only a Pi Zero 2 W needs it (Pi ms-sdr 3.249), so CW_CARRIER in
+ * mscc.ini is ignored here: G_cw_carrier_ok stays FALSE and the rest of this file does nothing. */
 void Cw_carrier_startup(void) {
-    int st;
-
     if (!G_cw_carrier_ini) {
         return;
     }
-    if (G_firmware_type != FIRMWARE_TYPE_STM32) {      /* PSoC: not asked, never used */
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER is set but this is a PSoC radio: off\n",
-                line_number++);
-        return;
-    }
-    st = radio_status();
-    if (st < 0 || (st & 0x01) == 0) {
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. radio has no stored CW carrier (status %d, needs pill 3.90+): off\n",
-                line_number++, st);
-        return;
-    }
-    G_cw_carrier_ok = TRUE;
     print_time(0);
-    fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. ON (radio status %d, CW_CARRIER=%d)\n",
-            line_number++, st, (int) G_cw_carrier_ini);
-    g_trans_on = -1;   /* 3.237: tell both servers the state for the current mode */
-    g_recv_on = -1;
-    Cw_carrier_mode(G_mode);
+    fprintf(G_fp_logfile, "[%d] Cw_carrier_startup. CW_CARRIER is set but this is Windows, not a Pi Zero 2 W: off\n",
+            line_number++);
 }
 
 /* Command_Interface: [0x15][384 bytes] from trans. */

@@ -8,6 +8,8 @@ volatile int fake_usb_down, fake_radio_off, fake_refuse = -1, fake_reopens, fake
 /* Amplifier calibration store (0xC8 types 8 / 9), on when fake_qro = 1. */
 volatile int fake_qro, fake_qro_mask, fake_qro_value[12], fake_qro_asked;
 BOOL srReopen(void) { fake_reopens++; if (fake_radio_off) return FALSE; fake_usb_down = 0; return TRUE; }
+/* Stored CW carrier: status byte of 0x15 (bit 0 = the radio has it). */
+volatile int fake_carrier, fake_carrier_asked;
 void *srUsbHandle = (void *)1;
 int srUsbTimeout = 500;
 int usbControlMsgIN(int cmd, int value, int index, char *buffer, int buflen)
@@ -23,6 +25,7 @@ int usbControlMsgIN(int cmd, int value, int index, char *buffer, int buflen)
         buffer[0] = (char)(v & 0xff); buffer[1] = (char)((v >> 8) & 0xff);
         return 2;
     }
+    if (cmd == CMD_SET_CW_CARRIER) { fake_carrier_asked++; if (fake_carrier < 0) return fake_carrier; buffer[0] = (char)fake_carrier; return 1; }
     if (cmd == CMD_GET_PTT) { buffer[0] = (char)fake_footswitch; return 1; }
     return buflen;
 }

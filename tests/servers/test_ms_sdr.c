@@ -533,6 +533,66 @@ static void amplifier_in_radio(void)
     fake_qro = 0; G_firmware_type = type; G_major_version = major; G_minor_version = minor;
 }
 
+/* ---- stored CW carrier: only a Pi Zero 2 W with CW_CARRIER set, and a Black Pill or cw-carrier PSoC firmware ---- */
+extern volatile int fake_carrier, fake_carrier_asked;
+extern const char *G_cw_carrier_model_file;
+static int carrier_on(const char *model, int type, int ini, int radio)
+{
+    static char path[300];
+    int on;
+    snprintf(path, sizeof path, "%s/model", dir);
+    if (model) put_file("model", model); else unlink(path);
+    G_cw_carrier_model_file = path;
+    G_firmware_type = type; G_cw_carrier_ini = ini; fake_carrier = radio; G_cw_carrier_ok = FALSE;
+    Cw_carrier_startup();
+    on = G_cw_carrier_ok;
+    Cw_carrier_stop();
+    return on;
+}
+static int psoc_on(const char *model, int major, int minor, int ini, int radio)
+{
+    int on, a = G_major_version, b = G_minor_version;
+    G_major_version = major; G_minor_version = minor; fake_carrier_asked = 0;
+    on = carrier_on(model, FIRMWARE_TYPE_PSOC, ini, radio);
+    G_major_version = a; G_minor_version = b;
+    return on;
+}
+static void carrier_only_zero2(void)
+{
+    static const int good[8][2] = { {1,220}, {6,220}, {3,220}, {8,220}, {4,220}, {7,220}, {5,21}, {2,21} };
+    static const int normal[8][2] = { {1,200}, {6,200}, {3,200}, {8,200}, {4,200}, {7,200}, {5,1}, {2,1} };
+    /* first and last released version of the old carrier that could hang the USB: these say yes when asked */
+    static const int old[10][2] = { {1,238}, {1,249}, {3,247}, {3,253}, {4,248}, {4,254}, {5,155}, {5,161}, {2,157}, {2,163} };
+    int i;
+    char t[90];
+    const char *zero2 = "Raspberry Pi Zero 2 W Rev 1.0", *real = G_cw_carrier_model_file;
+    int type = G_firmware_type, ini = G_cw_carrier_ini;
+    CHECK(!strcmp(real, "/proc/device-tree/model"), "the model is read from /proc/device-tree/model");
+    CHECK(carrier_on(zero2, FIRMWARE_TYPE_STM32, 2, 1), "Zero 2 W + Black Pill + CW_CARRIER=2: on");
+    CHECK(carrier_on(zero2, FIRMWARE_TYPE_STM32, 1, 1), "Zero 2 W + Black Pill + CW_CARRIER=1: on");
+    CHECK(!carrier_on(zero2, FIRMWARE_TYPE_STM32, 0, 1), "Zero 2 W, CW_CARRIER=0: off");
+    for (i = 0; i < 8; i++) {
+        snprintf(t, sizeof t, "Zero 2 W + PSoC %d.%d (cw-carrier): on", good[i][0], good[i][1]);
+        CHECK(psoc_on(zero2, good[i][0], good[i][1], 2, 1), t);
+        snprintf(t, sizeof t, "Zero 2 W + PSoC %d.%d (normal): off, not asked", normal[i][0], normal[i][1]);
+        CHECK(!psoc_on(zero2, normal[i][0], normal[i][1], 2, 1) && !fake_carrier_asked, t);
+    }
+    for (i = 0; i < 10; i++) {
+        snprintf(t, sizeof t, "Zero 2 W + PSoC %d.%d (old carrier): off, not asked", old[i][0], old[i][1]);
+        CHECK(!psoc_on(zero2, old[i][0], old[i][1], 2, 1) && !fake_carrier_asked, t);
+    }
+    CHECK(psoc_on(zero2, 1, 220, 1, 1), "PSoC 1.220, CW_CARRIER=1: on");
+    CHECK(!psoc_on(zero2, 1, 220, 0, 1), "PSoC 1.220, CW_CARRIER=0: off");
+    CHECK(!psoc_on(zero2, 1, 225, 2, -9) && fake_carrier_asked == 1, "PSoC 1.225 that refuses the question: off");
+    CHECK(!psoc_on("Raspberry Pi 5 Model B Rev 1.0", 1, 220, 2, 1) && !fake_carrier_asked, "Pi 5 + PSoC 1.220: off, not asked");
+    CHECK(!carrier_on(zero2, FIRMWARE_TYPE_STM32, 2, 0), "Zero 2 W + old Black Pill without it: off");
+    CHECK(!carrier_on("Raspberry Pi 5 Model B Rev 1.0", FIRMWARE_TYPE_STM32, 2, 1), "Pi 5: off");
+    CHECK(!carrier_on("Raspberry Pi 4 Model B Rev 1.5", FIRMWARE_TYPE_STM32, 2, 1), "Pi 4: off");
+    CHECK(!carrier_on("Raspberry Pi Zero W Rev 1.1", FIRMWARE_TYPE_STM32, 2, 1), "first Pi Zero W: off");
+    CHECK(!carrier_on(NULL, FIRMWARE_TYPE_STM32, 2, 1), "no model file (not a Pi): off");
+    G_cw_carrier_model_file = real; G_firmware_type = type; G_cw_carrier_ini = ini; fake_carrier = 0;
+}
+
 int main(int argc, char **argv)
 {
     char home[] = "/tmp/mscc-test-home-XXXXXX", cmd[400];
@@ -567,6 +627,7 @@ int main(int argc, char **argv)
     if (GROUP("limit: transmit time limit")) tx_limit(c);
     if (GROUP("calibration: client lost (H4)")) lost_in_calibration(c);
     if (GROUP("calibration: amplifier values in the radio")) amplifier_in_radio();
+    if (GROUP("cw carrier: Pi Zero 2 W only")) carrier_only_zero2();
     if (GROUP("wwv: the time goes to the client")) wwv_time(c);
     if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
     if (GROUP("access: who may operate (H1)")) who_may_operate(c);
