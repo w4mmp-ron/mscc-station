@@ -84,8 +84,9 @@ Git repo root: `C:\Users\Ron\.grok\worktrees`.
 Closed and Stew items moved to the end of `rpi/CLAUDE-history.md` on 2026-12-09 (section "Open list tidy").
 
 **Rules now:** no pause on the Pi servers (Ron 2026-12-06: "I own the PI stuff"). The WPF client is Ron's
-(since 2026-11-28) and goes into the Windows installer at "cut release". Never change or rebuild the Windows
-servers (Stew's pushed builds go in as they are). No notes or lists for Stew (since 2026-12-04); Ubuntu and
+(since 2026-11-28) and goes into the Windows installer at "cut release". The Windows
+servers are ours since R12-11-0 (Ron 2026-12-11): a Pi server change also goes into
+`mscc-ui/windows-work-tree` in the same step, and we build them (see "Cut release" above). No notes or lists for Stew (since 2026-12-04); Ubuntu and
 Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
 
 **Current list:**
