@@ -57,7 +57,7 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 
 ### Raspberry Pi (mscc 1.0.134)
 - The Pi servers already kept running when a headset was unplugged. New: if the sound cards changed while you were using another device, Phones and Digital still open the device you chose, never another card.
-- recv 3.165 and trans 3.177. Tested with simulated sound cards only, **not yet with a radio**. If you have a problem, 1.0.133 is in release R12-27-0.
+- recv 3.165 and trans 3.177. Tested with simulated sound cards only, **not yet with a radio**.
 
 ### Tested
 - On Windows with a radio: headset unplugged and plugged in again, RADE, TUN, 2 TONE, QRP CAL, bands and VFOs.
