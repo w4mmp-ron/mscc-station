@@ -1,0 +1,5 @@
+# build output of the five trees (made again by every build); the bootloaders keep theirs
+/Proficio-Ultimus-*/*.cydsn/DP8051/
+/Proficio-Ultimus-*/*.cydsn/codegentemp/
+/Geminus-*/Geminus.cydsn/DP8051/
+/Geminus-*/Geminus.cydsn/codegentemp/
