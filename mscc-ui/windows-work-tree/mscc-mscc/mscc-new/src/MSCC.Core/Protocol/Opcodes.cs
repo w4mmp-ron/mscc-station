@@ -156,6 +156,9 @@ public static class Opcodes
     public const byte CMD_GET_SET_STARTUP_BAND     = 0xF6;
     public const byte CMD_SET_TRANSVERTER          = 0xA9;
 
+    /// <summary>recv → ms-sdr → client, once a second: 0 = off, 1 = searching, else the time received from WWV (Unix seconds).</summary>
+    public const byte CMD_SET_WWV_TIME = 0x5C;
+
     // Panadapter / Spectrum (from backend)
     public const byte CMD_GET_SET_PANADAPTER = 0xD5;
     /// <summary>

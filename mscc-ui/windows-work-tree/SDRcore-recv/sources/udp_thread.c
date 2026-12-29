@@ -441,6 +441,16 @@ uint16_t CW_snap_Send_calibration_data() {
     return tune_delta;
 }
 
+/* WWV time for the client, through ms-sdr (wwv.c): 0 off, 1 searching, else Unix seconds */
+void Send_wwv_time(int value) {
+    char buf[5];
+
+    if (si_ms_sdr.sin_port == 0) return;
+    buf[0] = CMD_SET_WWV_TIME;
+    memcpy(&buf[1], &value, 4);
+    sendto(ms_sdr_s, buf, 5, 0, (struct sockaddr *) &si_ms_sdr, slen);
+}
+
 void *Send_smeter_thread(void *param) {
     //uint16_t average_signal = 0;
     sp_float f_smeter = 0;

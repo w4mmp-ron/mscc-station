@@ -22,6 +22,7 @@
 #define PI2 6.283185307179586
 static double fed;                      /* seconds played since the last start */
 static double wall;                     /* the test's clock, seconds */
+static unsigned long (*wwv_real_clock)(void);
 static unsigned long test_clock(void) { return (unsigned long) (wall * 1000); }
 
 /* 2026-12-27 18:41:17.30 UTC = day 361. Bits written out by hand: minute 41+n, hour 18, day 361, year 26 */
@@ -62,6 +63,14 @@ static void play(double secs)
         wall += (double) BLK / RATE;
     }
 }
+/* what the client is sent: 0 off, 1 searching, else the time */
+static int sent[2000]; static volatile int sents;
+static void got(int v) { if (sents < 2000) sent[sents++] = v; }
+/* like play(), at the speed of a real radio: the time goes out on the second */
+static void hear(double secs)
+{ double t0 = wall; unsigned long s0 = wwv_real_clock(); while (wall - t0 < secs) { play((double) BLK / RATE); while (wwv_real_clock() - s0 < (wall - t0) * 1000) Sleep(5); } }
+static int in_order(int from)       /* every second once, none left out */
+{ int i; for (i = from + 1; i < sents; i++) if (sent[i] != sent[i - 1] + 1) return 0; return sents - from; }
 static int collected(void) { wwv_result r; unsigned g; long end; wwv_decode_collected(&r, &g, &end); return (int) ((end + 500) / 1000); }
 static int in_log(const char *what)
 { char l[400]; int n = 0; FILE *f; fflush(G_fp_logfile); f = fopen(WWV_LOG, "r"); while (fgets(l, sizeof l, f)) if (strstr(l, what)) n++; fclose(f); return n; }
@@ -78,6 +87,7 @@ int main(int argc, char **argv)
     initDSP();
     G_volumeLevel = 1.0f; G_all_threads_run = 1;
     wwv_clock_ms = test_clock;
+    wwv_real_clock = real_clock; wwv_send = got;
     pthread_create(&t, NULL, WWV_thread, NULL); Sleep(300);
     if (hash) { G_rx_freq = atoi(argv[2]); play(20); printf("%016llx %d\n", sum, collected()); fflush(stdout); _exit(0); }
 
@@ -100,8 +110,18 @@ int main(int argc, char **argv)
     for (i = 0; i < 100 && !in_log("WWV: TIME"); i++) Sleep(100);
     CHECK(in_log("WWV: TIME 2026-12-27 18:43:") == 1, "the time is in the log, once");
     CHECK(in_log("listening on 10.000 MHz") || in_log("listening on 15.000 MHz"), "the log says where it listens");
+    CHECK(sents > 1 && sent[0] == 1, "client: told that it is searching");
+    Sleep(700); i = sents; hear(4.3);
+    CHECK(in_order(i) >= 4, "client: each second once, none left out (%d)", sents - i);
+    CHECK(sent[sents - 1] == (int) floor(1798396877.3 + fed) || sent[sents - 1] == (int) floor(1798396877.3 + fed - 0.1), "client: the right time (%.1f s off)", 1798396877.3 + fed - sent[sents - 1]);
+    wall += 1; fed += 1; Sleep(700); i = sents; hear(3.3);
+    CHECK(collected() < 5 && in_order(i) >= 3, "client: sound lost, the time runs on (%d)", sents - i);
+    wall += 601; fed += 601; play(0.1); Sleep(1200);
+    CHECK(sent[sents - 1] == 1, "client: 10 minutes without a sure time: searching again");
     G_rx_freq = 14200000; play(1);
     for (i = 0; i < 30 && !in_log("WWV: stopped"); i++) Sleep(100);
     CHECK(in_log("WWV: stopped") >= 1 && collected() == 0, "tuned away: stopped");
+    CHECK(sent[sents - 1] == 0, "client: told that it is off");
+    i = sents; play(1); Sleep(700); CHECK(sents == i, "client: nothing more is sent");
     i = check_result("recv WWV (" SYSTEM ")"); fflush(NULL); _exit(i);
 }

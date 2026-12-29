@@ -456,6 +456,8 @@ public interface IRadioService : IDisposable
     /// <summary>Server message text from ms-sdr (extended 0x0B sub 0x30, Gui_Add_Message), e.g.
     /// "SWR METER FAULT\nSWR=3.10  FWD=50.0W  REF=13.0W" or a thread failure.</summary>
     event Action<string> ServerErrorReported;
+    /// <summary>WWV time from recv (0x5C), once a second: 0 = off, 1 = searching, else Unix seconds.</summary>
+    event Action<uint> WwvTimeReported;
     event Action<double> AmpTempReported;
     event Action<int> AmpCurrentReported; // mA
     /// <summary>Proficio/radio firmware (CMD_GET_SET_FIRMWARE_VERSION 0xB2) → UI FW:</summary>

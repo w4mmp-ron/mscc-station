@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.27.9. Draft, 2026-12-27.
+Client version 12.29.3. Draft, 2026-12-29.
 
 <div style="page-break-after: always"></div>
 
@@ -265,8 +265,14 @@ These are good references for FREQ CAL. RWM sends a plain carrier for the first 
 
 The spectrum (top) and waterfall (below) are centered on the active VFO.
 
-**Clock**  
-Local and UTC time above the spectrum. Turn it on with TIME DISPLAY in the S/W window.
+**Clocks**  
+Local, UTC and WWV time above the spectrum; UTC is over the center line. Turn them on with TIME DISPLAY in the S/W window. LOCAL and UTC are the computer's clock. WWV is the time received over the air from the WWV time station:
+
+- **WWV AM REQUIRED:** tune to WWV (2.5, 5, 10, 15, 20 or 25 MHz, within 100 Hz) and select AM.
+- **SEARCHING...:** MSCC is reading the time code. This usually takes 3 to 5 minutes, longer when the signal is weak or fading.
+- **Time and date (UTC):** received from WWV. If the signal fades, the clock runs on for up to 10 minutes, then searches again.
+
+Tuning away, changing the mode or transmitting starts the search over. The volume and mute don't matter. MSCC never sets the computer's clock. The servers must be as new as the client; with older servers WWV AM REQUIRED always shows.
 
 **Shaded band**  
 Your receive filter passband.
@@ -1025,7 +1031,7 @@ dB numbers down the left side.
 Right-click a signal on the spectrum to mark it and show its frequency and level. Right-click the marker to remove it. Left-click still tunes.
 
 **TIME DISPLAY**  
-Local and UTC time above the spectrum.
+Local, UTC and WWV time above the spectrum (see Clocks in Part 1).
 
 ![The S/W window, bottom](images/sw-window-2.png)
 

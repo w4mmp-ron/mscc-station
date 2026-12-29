@@ -2023,6 +2023,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _localDateDisplay = "01.01.24";
     [ObservableProperty] private string _utcTimeDisplay = "00:00:00";
     [ObservableProperty] private string _utcDateDisplay = "01.01.24";
+    /// <summary>WWV clock: "WWV AM REQUIRED" until the receiver is in AM on a WWV frequency (0x5C from the server).</summary>
+    [ObservableProperty] private string _wwvTimeDisplay = "WWV AM REQUIRED";
+    [ObservableProperty] private string _wwvDateDisplay = "";
+    private readonly WwvClock _wwvClock = new();
 
     [ObservableProperty] private int _mainTabIndex = 0;
 
@@ -9100,6 +9104,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         svc.ProficioTempReported += t => { ProficioTempC = t; };
         svc.HeatSinkTempReported += t => { HeatSinkTempC = t; HeatSinkSeen = true; };
+        svc.WwvTimeReported += v => RunOnUi(() =>
+        {
+            _wwvClock.Report(v, Environment.TickCount64);
+            UpdateWwvDisplay();
+        });
         // ms-sdr server messages (0x0B/0x30): SWR METER FAULT, thread failures, bias ...
         svc.ServerErrorReported += text => RunOnUi(() =>
         {
@@ -9359,9 +9368,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void StartClockTimer()
     {
         if (_clockTimer != null) return;
-        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _clockTimer.Tick += (s, e) => UpdateTimeDisplays();
+        // Each wait ends just after the next full second, so LOCAL and UTC change on the second.
+        _clockTimer = new DispatcherTimer(DispatcherPriority.Normal);
+        _clockTimer.Tick += (s, e) =>
+        {
+            UpdateTimeDisplays();
+            if (_clockTimer != null)
+                _clockTimer.Interval = TimeSpan.FromMilliseconds(WwvClock.MsToNextSecond(DateTime.UtcNow));
+        };
         UpdateTimeDisplays();
+        _clockTimer.Interval = TimeSpan.FromMilliseconds(WwvClock.MsToNextSecond(DateTime.UtcNow));
         _clockTimer.Start();
         MonitorTextBoxText(" Clock timer started (1s for time + midnight log reset check)");
     }
@@ -9376,8 +9392,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void UpdateWwvDisplay()
+    {
+        (WwvTimeDisplay, WwvDateDisplay) = _wwvClock.At(Environment.TickCount64);
+    }
+
     private void UpdateTimeDisplays()
     {
+        UpdateWwvDisplay();   // "WWV AM REQUIRED" 5 seconds after the last message
         var now = DateTime.Now;
         var utc = DateTime.UtcNow;
         LocalTimeDisplay = now.ToString("HH:mm:ss");

@@ -74,6 +74,7 @@
 #define CMD_GET_BAND_POWER 0xB4 
 #define CMD_GET_SET_SDRCORE_RECV_VERSION 0xB5
 #define CMD_SET_MAIN_FREQ 0xB6
+#define CMD_SET_WWV_TIME 0x5C   /* recv -> ms-sdr -> client: 0 off, 1 searching, else WWV time (Unix seconds) */
 #define CMD_SET_MAIN_MODE 0xB7
 #define CMD_GET_MODE_INIT 0xB8
 #define CMD_GET_BAND_INIT 0xB9

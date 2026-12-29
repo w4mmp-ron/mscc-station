@@ -16,6 +16,7 @@ int wwv_block(int am_mode);
 void wwv_sample(double af);
 
 void *WWV_thread(void *arg);
+void Send_wwv_time(int value);                  /* udp_thread.c */
 
 /* UTC (Unix seconds) sent by WWV at t seconds from the start of the recording */
 double wwv_utc_at(const wwv_result *r, double t);
@@ -25,4 +26,5 @@ int wwv_decode_collected(wwv_result *r, unsigned *generation, long *end_ms);
 int wwv_decode_audio(const float *x, int n, int rate, wwv_result *r);
 
 extern unsigned long (*wwv_clock_ms)(void);     /* the tests put their own clock here */
+extern void (*wwv_send)(int value);             /* and see here what the client is sent */
 #endif

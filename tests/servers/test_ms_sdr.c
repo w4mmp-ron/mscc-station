@@ -323,6 +323,23 @@ static void lost_in_calibration(int c)
     force_rx();
 }
 
+/* ---- the WWV time goes from recv to the client as it is ---- */
+static void wwv_time(int c)
+{
+    static const int times[] = { 0, 1, 1798521731 };
+    unsigned char b[4096]; int rx = udp("127.0.0.1", 0), i, n, v, tries;
+    connect_client(c);
+    for (i = 0; i < 3; i++) {
+        put4(rx, CMD_SET_WWV_TIME, times[i]);
+        for (tries = 0, v = -1; tries < 200; tries++) {
+            n = recv(c, b, sizeof b, 0);
+            if (n == 5 && b[0] == CMD_SET_WWV_TIME) { memcpy(&v, b + 1, 4); break; }
+        }
+        CHECK(v == times[i], "WWV time from recv reaches the client (%d)", v);
+    }
+    leave(c); close(rx);
+}
+
 /* ---- H3: USB to the radio fails ---- */
 static void radio_lost(int c)
 {
@@ -550,6 +567,7 @@ int main(int argc, char **argv)
     if (GROUP("limit: transmit time limit")) tx_limit(c);
     if (GROUP("calibration: client lost (H4)")) lost_in_calibration(c);
     if (GROUP("calibration: amplifier values in the radio")) amplifier_in_radio();
+    if (GROUP("wwv: the time goes to the client")) wwv_time(c);
     if (GROUP("reconnect: session comes back (H2)")) reconnect(c);
     if (GROUP("access: who may operate (H1)")) who_may_operate(c);
     if (GROUP("radio: USB fails (H3)")) radio_lost(c);   /* last: ends with the radio gone */

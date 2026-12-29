@@ -1002,14 +1002,29 @@
                         <Border Grid.Row="0" Margin="4,0,4,4" HorizontalAlignment="Stretch"
                                 Visibility="{Binding TimeDisplayOn, Converter={StaticResource BoolToVisibilityConverter}}"
                                 Background="{DynamicResource UiWellInnerBrush}" Padding="4" CornerRadius="2">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="LOCAL " Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="{Binding LocalTimeDisplay}" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="13" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding LocalDateDisplay}" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,16,0"/>
-                                <TextBlock Text="UTC " Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                <TextBlock Text="{Binding UtcTimeDisplay}" Foreground="{DynamicResource UiAccentBrush}" FontSize="13" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding UtcDateDisplay}" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                            </StackPanel>
+                            <!-- The UTC digits sit exactly over the spectrum's centre line: two equal columns beside them. -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Text="LOCAL " Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBlock Text="{Binding LocalTimeDisplay}" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="13" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding LocalDateDisplay}" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,30,0"/>
+                                    <TextBlock Text="UTC " Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding UtcTimeDisplay}" Foreground="{DynamicResource UiAccentBrush}" FontSize="13" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding UtcDateDisplay}" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,30,0"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="WWV " Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                        <TextBlock Text="{Binding WwvTimeDisplay}" Foreground="{DynamicResource UiAccentBrush}" FontSize="13" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding WwvDateDisplay}" Foreground="{DynamicResource UiMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
                         </Border>
                         <!-- Spectrum in a VFO-style bezel (Stew's Avalonia steel faceplate). -->
                         <Border Grid.Row="1" Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">

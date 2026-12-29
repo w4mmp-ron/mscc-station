@@ -168,6 +168,8 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<double>? ProficioTempReported;
     public event Action<int>? HeatSinkTempReported;
     public event Action<string>? ServerErrorReported;
+    public event Action<uint>? WwvTimeReported;
+    private readonly WwvTimeLog _wwvTimeLog = new();
     public event Action<bool>? TransmitStoppedByServer;
     public event Action<double>? AmpTempReported;
     public event Action<int>? AmpCurrentReported;
@@ -1855,6 +1857,7 @@ public class UdpRadioService : IRadioService, IDisposable
              e.Opcode != Opcodes.CMD_GET_TRANSCEIVER_TEMP &&
              e.Opcode != Opcodes.CMD_GET_POTENTIA_TEMPERATURE &&
              e.Opcode != Opcodes.CMD_SET_ALC &&
+             e.Opcode != Opcodes.CMD_SET_WWV_TIME &&   // once a second; WwvTimeLog writes one line a minute
              !(e.Opcode == Opcodes.CMD_VOX && e.Payload.Length >= 2 && e.Payload[1] == Opcodes.VOX_SUB_LEVEL) &&   // VOX level, 10/s
              !quietExtendedSwr))
         {
@@ -2473,6 +2476,16 @@ public class UdpRadioService : IRadioService, IDisposable
                     int iq = BitConverter.ToInt32(e.Payload, 0);
                     IqValueReported?.Invoke(iq);
                     DebugMonitor.MonitorTextBoxText($" Processed CMD_GET_IQ_VALUE (0x8B): {iq}");
+                }
+                break;
+
+            case Opcodes.CMD_SET_WWV_TIME:
+                if (e.Payload.Length >= 4)
+                {
+                    uint wwvValue = BitConverter.ToUInt32(e.Payload, 0);
+                    if (_wwvTimeLog.Next(wwvValue, DateTime.UtcNow) is string wwv)
+                        DebugMonitor.MonitorTextBoxText(wwv);
+                    WwvTimeReported?.Invoke(wwvValue);
                 }
                 break;
 

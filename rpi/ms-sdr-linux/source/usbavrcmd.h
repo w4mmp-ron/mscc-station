@@ -48,7 +48,7 @@
 //   0x15-0x1B  CMD_SET_IO / GET_IO / SET_FILTER / RX + TX band filter (PE0FKO)
 //   0x15-0x1D  CMD_MFC_SET_* (MFC code is not built on the Pi)
 //   0x1E       CMD_SET_GUI_STAR
-//   0x5C       CMD_GET_SET_PANADAPTER_AVERAGE
+//   (0x5C taken 2026-12-29: CMD_SET_WWV_TIME, recv -> ms-sdr -> client)
 //   0x83       CMD_GET_SET_PANADAPTER_STATUS
 //   0x84       CMD_GET_SET_SMETER_STATUS
 //   (0xAD taken 2026-11-26: CMD_SERVER_REPORT, see below)
@@ -303,7 +303,7 @@
 #define CMD_GET_SET_PANADAPTER_FILL 0x59
 #define CMD_GET_SET_PANADAPTER_LINE 0x5A
 #define CMD_GET_SET_PANADAPTER_MARKER 0x5B
-//#define CMD_GET_SET_PANADAPTER_AVERAGE 0x5C  /* reclaimed 2026-11-05 */
+#define CMD_SET_WWV_TIME 0x5C   /* recv -> client: 0 off, 1 searching, else WWV time (Unix seconds) */
 #define CMD_GET_SET_PANADAPTER_BACKGROUND 0x5D
 #define CMD_GET_SET_PANADAPTER_CURSOR 0x5E
 #define CMD_GET_SET_PANADAPTER_REFRESH 0x5F

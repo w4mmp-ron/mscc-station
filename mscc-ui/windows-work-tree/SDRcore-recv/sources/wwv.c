@@ -2,7 +2,7 @@
  * WWV time code decoder (2026-12-28). Runs only in AM with the receive frequency on a WWV frequency.
  * The audio callback only adds up the 100 Hz and 1000 Hz levels per millisecond (after the AM
  * detector, before the AGC). A low-priority thread decodes the last 10 minutes once a minute and
- * writes the time to the log. The PC clock is never set and never used for decoding.
+ * writes the time to the log; the client gets it once a second (0x5C). The PC clock is never set and never used for decoding.
  *
  * The code: one pulse of 100 Hz per second, starting 30 ms after the second.
  *   ends at 0.2 s = 0,  0.5 s = 1,  0.8 s = marker,  second 0 has no pulse.
@@ -17,6 +17,7 @@
 #define WWV_RING_MS   (WWV_KEEP_MS + 60000L)
 #define WWV_FIRST_MS  120000L           /* first try, then every minute */
 #define WWV_EVERY_MS  60000L
+#define WWV_HOLD_MS   600000L           /* the client's time runs on this long after the last sure one */
 #define WWV_JUMP_MS   300.0             /* sound and clock moved apart: sound was lost, start over */
 #define WWV_MIN_LEAD  8.0               /* one second can give 6.2 at most: at least two must agree */
 #define WWV_LOW       0.22              /* level between pulses, plus what an AGC adds */
@@ -408,6 +409,43 @@ static void say(const char *text)
     fprintf(G_fp_logfile, "[%d] WWV: %s\n", line_number++, text);
 }
 
+/* ---- the time for the client: 0 off, 1 searching, else WWV time (Unix seconds), each once a second ---- */
+void (*wwv_send)(int value) = Send_wwv_time;
+static int g_sure;                                      /* g_sure_utc was the time at g_sure_at */
+static double g_sure_utc;
+static unsigned long g_sure_at;
+
+/* Returns how many ms WWV_thread may sleep. */
+static int tell_client(void)
+{
+    static int on, freq;
+    static unsigned long told;
+    static double last;
+    unsigned long now = wwv_clock_ms();
+    double utc, whole, left;
+
+    if (!g_on || g_freq != freq) {                      /* tuned away */
+        g_sure = 0;
+        last = 0;
+        freq = g_freq;
+        if (!g_on) { if (on) wwv_send(0); on = 0; return 500; }
+        on = 0;
+    }
+    if (g_sure && now - g_sure_at > WWV_HOLD_MS) { g_sure = 0; last = 0; }
+    if (!g_sure) {
+        if (!on || now - told >= 1000) { wwv_send(1); told = now; }
+        on = 1;
+        return 500;
+    }
+    on = 1;
+    utc = g_sure_utc + (now - g_sure_at) / 1000.0;
+    whole = floor(utc);
+    /* a new minute's reading moves the time a few ms: never the same second twice */
+    if (whole > last || whole < last - 2) { wwv_send((int) whole); last = whole; }
+    left = (whole + 1 - utc) * 1000 + 1;
+    return left < 500 ? (int) left : 500;
+}
+
 void *WWV_thread(void *arg)
 {
     unsigned seen = 0;
@@ -420,7 +458,7 @@ void *WWV_thread(void *arg)
     if (!make_ring((int) mystate.samplerate)) { say("not available (memory or sample rate)"); return NULL; }
     while (G_all_threads_run) {
         unsigned gen = g_generation;
-        Sleep(500);
+        Sleep(tell_client());
         if (gen != seen) {
             seen = gen;
             next = WWV_FIRST_MS;
@@ -432,6 +470,7 @@ void *WWV_thread(void *arg)
             wwv_result r;
             long end;
             int used;
+            unsigned long at = wwv_clock_ms();
             FILETIME ft;
             ULARGE_INTEGER pc;
             GetSystemTimeAsFileTime(&ft);
@@ -440,6 +479,7 @@ void *WWV_thread(void *arg)
             if (!used || gen != g_generation || gen != seen) continue;      /* tuned away meanwhile */
             if (r.locked) {
                 double utc = wwv_utc_at(&r, end / 1000.0);
+                g_sure_utc = utc; g_sure_at = at; g_sure = 1;
                 time_t whole = (time_t) floor(utc);
                 struct tm t;
                 pc.LowPart = ft.dwLowDateTime; pc.HighPart = ft.dwHighDateTime;

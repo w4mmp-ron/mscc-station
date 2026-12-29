@@ -698,6 +698,10 @@ void Gui_get_param(uint8_t op_code, char *buffer) {
             Process_Frequency_Calibration(op_code, buffer);
             break;
 
+        case CMD_SET_WWV_TIME: /* 3.252: from recv, passed on as it is */
+            Gui_send_param(CMD_SET_WWV_TIME, i_opcode_data);
+            break;
+
         case CMD_GET_SET_SMETER: //This is call by the sdrcore_recv server
             //smeter = Smeter_Average(s_opcode_data);
             smeter = s_opcode_data;
