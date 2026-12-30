@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.29.3. Draft, 2026-12-29.
+Client version 12.29.9. Draft, 2026-12-29.
 
 <div style="page-break-after: always"></div>
 
@@ -795,7 +795,7 @@ Clears the amplifier calibration on every band, after a warning. Until you redo 
 
 ![The FREQ CAL tab](images/freq-cal-tab.png)
 
-*The FREQ CAL tab, idle. The tab switched the radio to CW and zoomed the spectrum*
+*The FREQ CAL tab after a CHECK. The tab switched the radio to CW and zoomed the spectrum*
 
 FREQ CAL corrects the radio's frequency against a steady carrier of known frequency: a time station such as WWV or RWM on HF, or 198, 660 or 880 kHz on a Geminus. Use the USER band button to get there. Any other carrier works too, for example a local AM station or a signal generator, if you know its exact frequency.
 

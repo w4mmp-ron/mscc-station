@@ -2808,3 +2808,7 @@ Reading / investigating is fine.
   (0 off, 1 searching, else Unix seconds), ms-sdr (3.252 / 3.248) passes it on, WPF 12.29.3 shows it (`WwvClock.cs`); UTC over the
   spectrum's center line. trans 3.188 / 3.178: log texts only. Pi mscc 1.0.135 arm64 (proficio) + armhf (mscc-zero2) + Zero both: only control
   and the three servers differ. Clock tested on proficio; servers installed on zero2 and mscc-zero2, not run there. Firmware unchanged.
+- **R12-29-9 (2026-12-29, Ron "cut release"):** FREQ CAL: recv (Windows 3.171, Pi 3.170, `freq_cal.c`) measures the carrier in 4 s, ms-sdr (3.255 / 4.0)
+  calculates, stores with read-back and moves the frequency a little so the PSoC does not stay 100 Hz off in CW; WPF 12.29.9. Pi ms-sdr 4.0 follows
+  3.255 (one byte). Pi mscc 1.0.136 arm64 (proficio) + armhf (mscc-zero2) + Zero both: only control, ms-sdr and recv differ. Installed on proficio,
+  zero2 and mscc-zero2, not tested with a radio on a Pi. trans and all firmware unchanged.

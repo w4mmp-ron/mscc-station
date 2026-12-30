@@ -2,6 +2,35 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-29-9 — 2026-12-29  (WPF 12.29.9; Windows ms-sdr 3.255, recv 3.171, trans 3.188; Pi mscc 1.0.136 with ms-sdr 4.0, recv 3.170, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### Frequency calibration (FREQ CAL tab)
+- **Much faster: AUTO and CHECK take about 5 seconds instead of 70**, and measure to a small fraction of a Hz.
+- **AUTO asks first.** It shows how far off the radio is and the new correction, and stores it only when you click Yes. If the radio is right already, it says ALREADY CORRECT.
+- A weak or unsteady signal is refused: MSCC says so and stores nothing. LOOSE is gone, you no longer choose.
+- **Any steady carrier can be the reference** if you know its exact frequency, not only WWV: useful for radios with only 2200 and 630 m.
+- MANUAL: 0.05 ppm per click, 1 ppm with Ctrl + click. The correction in use is shown in ppm.
+- Fixed: the radio could keep its old correction. The servers now read it back and send it again if needed.
+- Fixed: in CW the radio could stay 100 Hz off after a new correction, until the frequency was changed.
+- New layout: buttons in the middle, progress bar beside them, RESULT on two lines.
+- **Update the client and the servers together.** With older servers AUTO and CHECK still take about 70 seconds.
+- The radio itself corrects in whole Hz, so CHECK can still show up to about 1 Hz.
+
+### Version number
+- Pi ms-sdr goes from 3.248 to 4.0. The number after the point can't be higher than 255, so 4.0 follows 3.255.
+
+### Tested
+- With a Proficio Legacy and the servers on Windows, on WWV 5 MHz: AUTO, CHECK and MANUAL. After a correction, CHECK showed less than 1 Hz.
+- **Not yet tested with a radio: the new servers on any Raspberry Pi**, other radios than the Proficio Legacy, FREQ CAL with a weak signal, RESET, and the new client with older servers.
+- Transmit was not tested again; the transmit server is unchanged.
+- All automated client and server tests pass, and every file in the installers was checked.
+
+### Outstanding issues
+- **Pi Zero 2 W with a PSoC radio:** `CW_CARRIER=2` no longer has any effect there. The Zero's USB can't carry the receive and transmit streams at once, so receive or transmit may break up. Not tested; use a Pi 4 or 5 with these radios. A Zero with a Black Pill is not affected.
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio may stay off until you Disconnect and Connect. The new servers try to start them again by themselves; not tried yet.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-29-3 — 2026-12-29  (WPF 12.29.3; Windows ms-sdr 3.252, recv 3.170, trans 3.188; Pi mscc 1.0.135 with ms-sdr 3.248, recv 3.169, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### WWV clock
