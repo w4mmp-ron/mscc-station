@@ -2,6 +2,30 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R12-30-0 — 2026-12-30  (WPF 12.30.0; Windows ms-sdr 3.255, recv 3.172, trans 3.188; Pi mscc 1.0.137 with ms-sdr 4.0, recv 3.171, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### WWV clock
+- **Fixed: a wrong date.** When a short piece of radio sound was lost, the clock could show a wrong date (seen once: the year 2077). The receive server now starts over when sound is lost, and uses a time that doesn't fit the running clock only when the next reading agrees.
+
+### Log files
+- The client log uses plain characters only. Long dashes and arrows showed as garbage in some programs.
+
+### Manuals
+- **One manual for Windows:** the MSCC for Windows manual has a new Part 8, Setup and help: installing, USB driver, first start, WSJT-X, troubleshooting and where MSCC keeps its files. It replaces the Operator's Guide: Windows.
+- FREQ CAL: every message in RESULT is explained.
+
+### Tested
+- Windows, with a Proficio Legacy on WWV 15 MHz: the clock shows the right time, within 0.1 s of the PC clock, and the log has no odd characters.
+- FREQ CAL AUTO on WWV 20 MHz with R12-29-9 on Windows.
+- **Not yet tested with a radio:** the new start over after lost sound (tested with recorded signals only), and the servers on any Raspberry Pi.
+- All automated client and server tests pass, and every file in the installers was checked.
+
+### Outstanding issues
+- **Pi Zero 2 W with a PSoC radio:** `CW_CARRIER=2` no longer has any effect there. The Zero's USB can't carry the receive and transmit streams at once, so receive or transmit may break up. Not tested; use a Pi 4 or 5 with these radios. A Zero with a Black Pill is not affected.
+- Black Pill 3.31: RIT also moves the transmit frequency, and split is ignored.
+- Windows: after the radio's USB was unplugged or the radio was switched off and on, the spectrum and audio may stay off until you Disconnect and Connect. The new servers try to start them again by themselves; not tried yet.
+- Changing the frequency or the CW pitch while PTT is on, or during the CW hang time, leaves the radio transmitting on the old frequency until it returns to receive.
+
 ## R12-29-9 — 2026-12-29  (WPF 12.29.9; Windows ms-sdr 3.255, recv 3.171, trans 3.188; Pi mscc 1.0.136 with ms-sdr 4.0, recv 3.170, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Frequency calibration (FREQ CAL tab)

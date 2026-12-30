@@ -2816,3 +2816,6 @@ Reading / investigating is fine.
   over when sound is lost and uses a time that does not fit the clock only when the next one agrees. Client log: plain characters only (WPF 12.30.0).
   Tested by the server and client tests; Windows build installed on Ron's PC, long run still to be read; the Pi one is not built or tested on a Pi.
   Manuals: WPF manual Part 8 "Setup and help", FREQ CAL results; Operator's Guide: Windows and the old MSCC-WPF-User-Manual removed.
+- **R12-30-0 (2026-12-30, Ron "Update the Pi servers if needed, install the Pi servers on all Pis. commit / push / cut-release"):** the 12-30 changes above in a release.
+  WPF 12.30.0, Windows recv 3.172 (= the files on Ron's PC); Pi mscc 1.0.137 arm64 (proficio) + armhf (mscc-zero2) + Zero both: only control and recv 3.171
+  differ. recv installed on proficio, zero2 and mscc-zero2 (old one in ~/mscc/bak-20261230-recv-3.170), not run there. ms-sdr, trans and all firmware unchanged.

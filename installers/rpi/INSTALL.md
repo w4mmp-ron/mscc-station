@@ -14,10 +14,10 @@ releases stay there for roll-back). Put the `.deb` file in a folder on the Pi an
 
 | Package | Version | |
 |---|---|---|
-| `mscc` | 1.0.136 | required: servers (ms-sdr 4.0, recv 3.170, trans 3.178), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
-| `mscc` (Zero) | 1.0.136+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
-| `mscc` (32-bit) | 1.0.136 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.136_armhf.deb` instead of the `arm64` one |
-| `mscc` (32-bit Zero) | 1.0.136+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.136+zero1_armhf.deb` |
+| `mscc` | 1.0.137 | required: servers (ms-sdr 4.0, recv 3.171, trans 3.178), PortAudio, MSCC Init, MSCC Volume, PSoC + Black Pill + keyer firmware and flash tools (window "Black Pill Firmware Update" since 1.0.85) |
+| `mscc` (Zero) | 1.0.137+zero1 | Pi Zero 2 W only: use `mscc_*+zero*_arm64.deb` instead of the normal `mscc` |
+| `mscc` (32-bit) | 1.0.137 | 32-bit Raspberry Pi OS (Trixie) only: `mscc_1.0.137_armhf.deb` instead of the `arm64` one |
+| `mscc` (32-bit Zero) | 1.0.137+zero1 | Pi Zero 2 W on 32-bit Raspberry Pi OS (Trixie): `mscc_1.0.137+zero1_armhf.deb` |
 
 ```bash
 cd /path/to/the/downloaded/debs

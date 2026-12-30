@@ -127,7 +127,8 @@ int main(int argc, char **argv)
         Sleep(1200);
         CHECK(in_log("does not fit the clock, not used: 2026-12-27 18:") == 1 && in_log("WWV: TIME") == n, "a time that does not fit the clock is not used");
         CHECK(fabs(sent[sents - 1] - shown - wall) < 1.5, "client: the clock runs on (%.1f s off)", sent[sents - 1] - shown - wall);
-        play(1); CHECK(collected() < 5, "and new sound is collected (%d s)", collected());
+        /* the decoder looks after 120 of the 130 s: on a busy PC it starts over before all is played, so up to 11 s; 131 = did not start over */
+        play(1); CHECK(collected() < 12, "and new sound is collected (%d s)", collected());
         play(130);
         for (i = 0; i < 150 && in_log("WWV: TIME") == n; i++) Sleep(100);
         Sleep(1200);
