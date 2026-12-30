@@ -7,6 +7,6 @@
 //   Windows: auto-incremented on every build (PreBuildEvent / increment-version.ps1)
 //   Linux:   set by hand, once per change (`make bump-version`); a build does not change it
 // Packed wire format: high byte = minor (0-255), low byte = major.
-#define VERSION_MAJOR 3
-#define VERSION_MINOR 251
+#define VERSION_MAJOR 4
+#define VERSION_MINOR 0
 #define VERSION_MS_SDRCORE ((((VERSION_MINOR) << 8) & 0xff00) | ((VERSION_MAJOR) & 0x00ff))

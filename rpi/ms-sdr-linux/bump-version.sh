@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bump VERSION_MINOR in source/version.h by one (0..255, wraps). Run by hand: make bump-version.
+# Bump VERSION_MINOR in source/version.h by one; after 255 the next major starts (3.255 -> 4.0). Run by hand: make bump-version.
 # Linux equivalent of Windows PreBuildEvent for Core version (CMD 0xB3).
 set -e
 ROOT=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -11,12 +11,10 @@ if [ ! -f "$FILE" ]; then
 fi
 
 TMP="$FILE.tmp.$$"
-awk '
-  $1 == "#define" && $2 == "VERSION_MINOR" {
-    n = $3 + 1
-    if (n > 255) n = 0
-    $3 = n
-  }
+OLD=$(awk '$1=="#define" && $2=="VERSION_MINOR" { print $3 + 0; exit }' "$FILE")
+awk -v old="$OLD" '
+  $1 == "#define" && $2 == "VERSION_MAJOR" && old >= 255 { $3 = $3 + 1 }
+  $1 == "#define" && $2 == "VERSION_MINOR" { $3 = old >= 255 ? 0 : old + 1 }
   { print }
 ' "$FILE" > "$TMP"
 

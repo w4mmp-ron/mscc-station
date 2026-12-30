@@ -89,7 +89,8 @@ The Pi and Windows servers do the same job and are kept functionally identical (
   Versions Addendum" and never carry version numbers in their text.
 - Windows ms-sdr bumps its own `VERSION_MINOR` on every build (pre-build event). Pi ms-sdr does not
   (since 2026-12-01): raise it by hand once per change (`make bump-version`). recv / trans:
-  `VERSION_MINOR` in `sources/extern.h`, bumped by hand.
+  `VERSION_MINOR` in `sources/extern.h`, bumped by hand. The minor number has one byte, so 255 is the
+  last one: ms-sdr goes from 3.255 to 4.0 (both scripts do this since 2026-12-29); recv / trans by hand.
 
 ## "Cut release" checklist
 

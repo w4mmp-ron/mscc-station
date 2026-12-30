@@ -13,8 +13,15 @@ if ($content -notmatch '#define\s+VERSION_MINOR\s+(\d+)') {
 $old = [int]$Matches[1]
 $new = $old + 1
 if ($new -gt 255) {
-    # Wire protocol packs minor into one byte
+    # Wire protocol packs minor into one byte: 3.255 -> 4.0
     $new = 0
+    if ($content -notmatch '#define\s+VERSION_MAJOR\s+(\d+)') {
+        Write-Error "VERSION_MAJOR not found in $versionFile"
+        exit 1
+    }
+    $major = [int]$Matches[1] + 1
+    $content = $content -replace '#define\s+VERSION_MAJOR\s+\d+', "#define VERSION_MAJOR $major"
+    Write-Host "VERSION_MAJOR -> $major"
 }
 $updated = $content -replace '#define\s+VERSION_MINOR\s+\d+', "#define VERSION_MINOR $new"
 # Preserve final newline style
