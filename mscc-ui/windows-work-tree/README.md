@@ -47,7 +47,7 @@ Protocol or behavior changes here should be ported to Linux (or listed for Ron) 
 | Doc | Location |
 |-----|----------|
 | WPF overview | `mscc-mscc/mscc-new/README.md` |
-| User manual | `mscc-mscc/mscc-new/docs/MSCC-WPF-User-Manual.docx` |
+| User manual | `docs/manuals/MSCC-WPF-Manual.pdf` (from the top of the repo) |
 | Keyer memory UDP behavior | `mscc-mscc/mscc-new/docs/KEYER-MEMORY-GUI-UDP-BEHAVIOR.md` |
 
 ---

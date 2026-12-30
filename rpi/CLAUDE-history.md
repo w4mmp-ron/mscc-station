@@ -2812,3 +2812,7 @@ Reading / investigating is fine.
   calculates, stores with read-back and moves the frequency a little so the PSoC does not stay 100 Hz off in CW; WPF 12.29.9. Pi ms-sdr 4.0 follows
   3.255 (one byte). Pi mscc 1.0.136 arm64 (proficio) + armhf (mscc-zero2) + Zero both: only control, ms-sdr and recv differ. Installed on proficio,
   zero2 and mscc-zero2, not tested with a radio on a Pi. trans and all firmware unchanged.
+- **2026-12-30 (no release, Ron "commit and push"):** WWV clock: 0.15 s of lost radio sound gave the year 2077. recv (Windows 3.172, Pi 3.171) starts
+  over when sound is lost and uses a time that does not fit the clock only when the next one agrees. Client log: plain characters only (WPF 12.30.0).
+  Tested by the server and client tests; Windows build installed on Ron's PC, long run still to be read; the Pi one is not built or tested on a Pi.
+  Manuals: WPF manual Part 8 "Setup and help", FREQ CAL results; Operator's Guide: Windows and the old MSCC-WPF-User-Manual removed.

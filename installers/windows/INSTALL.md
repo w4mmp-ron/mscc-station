@@ -39,7 +39,7 @@ driver (WinUSB) when the radio is plugged in. The PSoC firmware comes as two fil
 version: `-WinUSB` does the same (a PC that has the Zadig driver must remove it after the firmware
 update: Burning PSoC Firmware guide, "Remove the Zadig driver"); `-Zadig` keeps the Zadig driver,
 for programs that need it, such as HDSDR. Older PSoC firmware, the `-Zadig` files and older Black
-Pill firmware need the Zadig driver once per PC (Operator's Guide 2.4).
+Pill firmware need the Zadig driver once per PC ([MSCC for Windows manual](../../docs/manuals/MSCC-WPF-Manual.pdf), Part 8, USB driver).
 
 Factory calibration tables are installed next to the servers (`C:\mscc-net9\factory\`). The
 radio keeps its own calibration (firmware with the calibration store); the client says at

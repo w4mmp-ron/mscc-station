@@ -181,6 +181,7 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
             pa_glitch_log_skip--;
         }
     }
+    if (statusFlags & (paInputOverflow | paInputUnderflow)) wwv_sound_lost();
 
     /*
      * recv 3.149: TX mute without stopping the stream. recv used to call

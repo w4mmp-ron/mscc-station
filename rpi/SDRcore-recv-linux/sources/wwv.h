@@ -14,6 +14,8 @@ typedef struct {
 /* Audio callback: call once per block; 1 = collecting, then call wwv_sample() for every sample. */
 int wwv_block(int am_mode);
 void wwv_sample(double af);
+/* Audio callback, before the block: the sound system lost radio sound, so the seconds collected so far do not line up. */
+void wwv_sound_lost(void);
 
 void *WWV_thread(void *arg);
 void Send_wwv_time(int value);                  /* udp_thread.c */

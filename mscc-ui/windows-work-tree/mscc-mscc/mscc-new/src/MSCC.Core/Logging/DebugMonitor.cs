@@ -69,7 +69,7 @@ public static class DebugMonitor
             return;
         }
 
-        string messageText = _lineCount++ + text;
+        string messageText = _lineCount++ + Plain(text);
 
         // Always write to file (original LogWrite is unconditional)
         WriteLogEntry(messageText);
@@ -77,6 +77,15 @@ public static class DebugMonitor
         // Raise for UI (original would append only if !monitor_suspend)
         LogMessage?.Invoke(messageText);
     }
+
+    /// <summary>
+    /// Long dashes, arrows and the like as plain characters: many log viewers show them as garbage.
+    /// Letters with accents (names of sound devices, Windows messages) stay as they are.
+    /// </summary>
+    public static string Plain(string text) => System.Text.Ascii.IsValid(text) ? text : text
+        .Replace("\u2014", "-").Replace("\u2013", "-").Replace("\u2212", "-")       // long dash, short dash, minus
+        .Replace("\u2192", "->").Replace("\u2190", "<-").Replace("\u2194", "<->")   // arrows
+        .Replace("\u2026", "...").Replace("\u00B7", "-").Replace("\u2022", "-");    // dots, middle dot, bullet
 
     private static void WriteLogEntry(string logMessage)
     {

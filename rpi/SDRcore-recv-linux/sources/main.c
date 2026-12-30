@@ -418,8 +418,8 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
     unsigned int i;
     audio_ticks++;
     (void) timeInfo;
-    (void) statusFlags;
     (void) userData;
+    if (statusFlags & (paInputOverflow | paInputUnderflow)) wwv_sound_lost();
 
     if (inputBuffer == NULL) {
         for (i = 0; i < framesPerBuffer; i++) {
@@ -444,8 +444,8 @@ static int sdrIqOnlyCallback(const void *inputBuffer, void *outputBuffer,
     audio_ticks++;
     (void)outputBuffer;
     (void)timeInfo;
-    (void)statusFlags;
     (void)userData;
+    if (statusFlags & (paInputOverflow | paInputUnderflow)) wwv_sound_lost();
 
     if (inputBuffer == NULL || framesPerBuffer > 4096u)
         return paContinue;

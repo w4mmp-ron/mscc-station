@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.29.9. Draft, 2026-12-29.
+Client version 12.30.0. Draft, 2026-12-30.
 
 <div style="page-break-after: always"></div>
 
@@ -823,15 +823,29 @@ Adjust by ear: the carrier is heard as a 600 Hz tone. Use - / + to change the co
 Measures the error without changing anything. It shows the error in Hz, the correction in use and how far the signal is above the noise.
 
 **RESET**  
-Returns to the factory calibration, after asking.
+Returns to the factory calibration, after asking. Run AUTO next: until then, CHECK first tells you that the calibration was reset. Click OK to run CHECK anyway.
 
 **STOP**  
 Ends an AUTO or CHECK run. The calibration is not changed.
 
 With older servers a run still takes about 70 seconds, and AUTO needs two runs.
 
-**MANUAL ppm** and **RESULT:**  
-The change made in MANUAL, and the status with the correction in use in ppm: MEASURING or CHECKING in amber, then COMPLETED in green with a number in Hz, FAILED in red, or STOPPED.
+**MANUAL ppm** is the change you make in MANUAL. **RESULT:** shows how the run is going and how it ended, with the correction in use in ppm:
+
+| RESULT | Meaning |
+| --- | --- |
+| MEASURING, CHECKING | AUTO or CHECK is running. Wait about 5 seconds. |
+| STORING | You answered Yes; the new correction is going to the radio. |
+| AUTO COMPLETED | The new correction is stored. Run CHECK to confirm. |
+| CHECK COMPLETED | The error in Hz. Nothing was changed. |
+| ALREADY CORRECT | AUTO found nothing to correct. |
+| NOT CHANGED | You answered No. The radio keeps its old correction. |
+| AUTO FAILED, CHECK FAILED | It did not work; the reason follows. |
+| NOT STORED | The radio did not take the MANUAL or RESET value. Try again. |
+| MANUAL CALIBRATED | You accepted the MANUAL setting; it is stored. |
+| NOT CALIBRATED | You did not accept the MANUAL setting. |
+| RESET | The factory calibration is back. Run AUTO. |
+| STOPPED | You clicked STOP. Nothing was changed. |
 
 ---
 
@@ -1307,3 +1321,140 @@ For grays: while lit, R, G and B move together.
 
 **OK / Cancel**  
 Use the color, or keep the old one.
+
+---
+
+## Part 8: Setup and help
+
+### Installing
+
+You need a Windows PC with a free USB port, the radio's USB cable, and a speaker or headphones. A microphone is only needed for voice. A mouse with a wheel makes tuning much easier.
+
+1. Install Microsoft's **.NET Desktop Runtime 9**, both the x64 and the x86 version, from <https://dotnet.microsoft.com/en-us/download/dotnet/9.0>. Once per PC.
+2. Download the newest `mscc-net9-R...-install.exe` from the [Releases page](https://github.com/w4mmp-ron/mscc-station/releases) and run it. It installs MSCC and the servers in `C:\mscc-net9` and puts **MSCC-NET9** on the desktop.
+3. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
+
+To upgrade, close MSCC and run the newer installer over the old version. Your settings and calibration are kept. More details are in the [Windows install guide](https://github.com/w4mmp-ron/mscc-station/blob/main/installers/windows/INSTALL.md).
+
+The numbers tell you how new a version is: R12-29-9 is December 29, build 9. The title bar shows the same number as 12.29.9.
+
+### USB driver
+
+Most radios need nothing: with the `-WinUSB` radio firmware, or Black Pill firmware 3.17 or newer, Windows installs its own driver when you plug the radio in.
+
+You need the Zadig driver, once per PC, only if the radio has older firmware or the `-Zadig` firmware (for programs such as HDSDR):
+
+1. Connect the radio by USB and switch it on.
+2. Download Zadig from <https://zadig.akeo.ie/> and start it.
+3. Choose **Multus SDR Control** in the list. If it isn't there, click **Options → List All Devices** first.
+4. The driver box should show **libusb-win32**. Click **Install Driver**.
+
+**Never use Zadig on "Multus IQ Sound".** That is the radio's sound device and it must keep its Windows driver.
+
+If you change to the `-WinUSB` firmware later, remove the Zadig driver. With it left on, the radio stops answering in CW. The steps are in [Burning PSoC Firmware](https://github.com/w4mmp-ron/mscc-station/blob/main/docs/MSCC-Burning-PSoC-Firmware.md).
+
+### First start
+
+1. Connect the radio by USB and switch it on.
+2. Start MSCC from the **MSCC-NET9** icon. Windows Firewall asks about MSCC.Wpf: click **Allow**.
+3. Open the SETTINGS tab. Under **Audio**, choose your speaker or headphones in **Operator (phones) Out**. This is the only setting you must make.
+4. To transmit voice, choose your microphone in **Operator (phones) Mic**. For digital modes, see WSJT-X below. Leave what you don't use empty.
+5. On the left rail, check **Launch Servers** and leave Host at 127.0.0.1 and Port at 8888.
+6. Click **Connect**. The first time, Windows Firewall asks about the three servers, Mscc-trans, mscc-recv and ms-sdr-MKII: click **Allow** for each.
+
+When the radio is connected, the button reads Disconnect and the title bar shows your radio and its firmware (FW).
+
+### Radio firmware
+
+MSCC keeps the calibration in the radio, so the radio's firmware must be new enough. If it isn't, MSCC says "RADIO FIRMWARE UPDATE REQUIRED" after you connect.
+
+Compare the FW number in the title bar with the [Software Versions Addendum](https://github.com/w4mmp-ron/mscc-station/blob/main/docs/manuals/MSCC-Software-Versions-Addendum.pdf). PSoC firmware numbers started again in December 2026: 1.200 is newer than 1.249.
+
+The firmware files come with the installer. How to update: [Updating Firmware](https://github.com/w4mmp-ron/mscc-station/blob/main/docs/manuals/MSCC-Updating-Firmware.pdf). An update keeps your calibration.
+
+### WSJT-X and other digital programs
+
+To your digital program, MSCC looks like a Kenwood TS-2000. You need two extra programs, which MSCC does not install: a virtual audio cable (for example VB-Audio CABLE) for the sound, and a pair of linked COM ports (for example com0com) for control of the radio (CAT).
+
+These steps are for a radio on this PC. With a radio on another computer, use the Remote Audio window (Part 7).
+
+**Once, in MSCC** (SETTINGS tab):
+
+1. **Digital Out** = the cable's input (CABLE Input).
+2. **Digital Mic** = the cable's output (CABLE Output).
+3. **COM Port** = one port of the pair, Baud 9600.
+4. Disconnect and Connect.
+
+**Once, in WSJT-X:**
+
+| Setting | Value |
+| --- | --- |
+| Rig | Kenwood TS-2000 |
+| Serial port | The other port of the pair |
+| Baud rate, handshake | 9600, none |
+| PTT method | CAT |
+| Mode | None (you choose DIG-U in MSCC) |
+| Split operation | None |
+| Audio input | CABLE Output |
+| Audio output | CABLE Input |
+
+Click **Test CAT**, then **Test PTT**. Test PTT puts the radio in transmit: connect an antenna or a dummy load first.
+
+**Each time you operate:**
+
+1. Select **DIG-U** in MSCC. The audio switches to Digital by itself.
+2. Keep the WSJT-X transmit tone around 1500 Hz.
+3. Click **Tune** in WSJT-X and set **Digital Mic Gain** on the left rail. Keep the ALC meter low, in the green.
+4. Leave **AMP** off unless an amplifier is in line and you have done AMP CAL.
+
+### Letting someone else use this radio
+
+To let MSCC on another computer in your home network operate the radio on this PC:
+
+1. Connect as usual, with Launch Servers checked, and leave MSCC open. Closing it stops the servers.
+2. Find this PC's address: open Command Prompt, type `ipconfig` and look for **IPv4 Address**.
+3. On the other computer, type that address in **Host** and click Connect.
+
+Only one client can operate the radio at a time. To run the servers without MSCC open, use `Start-MsccServers.bat` in `C:\mscc-net9`. `Install-MsccServers-AtBoot.bat` starts them each time you sign in to Windows.
+
+### Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| "Setup needed" when you click Connect | Choose your speaker or headphones in SETTINGS → Audio → Operator (phones) Out. |
+| "Setup note" in orange | Only a reminder of something not set, such as a COM port. You can still connect. |
+| "Set up audio (Mic) in the Settings tab to transmit voice" | Choose your microphone in SETTINGS → Audio, then Disconnect and Connect. CW and TUN work without one. |
+| "Set up digital audio (Digital Mic) ..." | The same, for Digital Mic. |
+| You clicked Cancel when the firewall asked | Windows Security → Firewall & network protection → Allow an app through firewall → Change settings. Check the program you cancelled, then start MSCC again. |
+| "RADIO FIRMWARE UPDATE REQUIRED" | Update the radio's firmware. See Radio firmware above. |
+| "THE RADIO IS NOT ANSWERING ON USB" | Don't update the firmware for this. Close MSCC, check the USB cable, switch the radio off and on, and start MSCC again. |
+| "Server Not Responding" | Click Yes to keep waiting or No to close MSCC. Check the USB cable, the radio's power and, for a radio elsewhere, the network. |
+| No FW number in the title bar | Disconnect, check the USB cable and the radio's power, then Connect. |
+| The radio stops answering in CW | The Zadig driver is still there with `-WinUSB` firmware. See USB driver above. |
+| MSCC still talks to the old radio after you changed Host | Disconnect, then Connect. |
+| Strange sound, or no sound, after you plugged in or removed a USB device | SETTINGS → Audio → Refresh, choose your devices again, then Disconnect and Connect. |
+| The CW paddle does nothing | Check that you are in CW. With the built-in keyer of an MKII radio, "Use external electronic keyer (legacy)" on the CW tab must be off. A Legacy radio has no built-in keyer: use a straight key or an external keyer. |
+| WSJT-X keys the radio but the power is very low | Keep the transmit tone around 1500 Hz, turn AMP off if no amplifier is in line, raise Digital Mic Gain, and check the power slider. |
+| Nothing helps | SETTINGS → Reset configuration to defaults. Your calibration, favorites and logs are kept. |
+
+### Asking for help
+
+Post on the [Multus forum](https://multussdr.groups.io/g/main/topics). Say what you did, what you expected and what happened, and attach your log files: see **Zip MSCC log files** in Part 7. Make the zip before you restart MSCC, because a restart starts new logs.
+
+### Where MSCC keeps its files
+
+You only need this if someone helping you asks for a file. The files are in `%LocalAppData%\MSCC-NET9`; paste that into the address bar of File Explorer.
+
+| What | File |
+| --- | --- |
+| Screen, window and other client settings | `MSCC_Client.ini` |
+| Last frequency, mode and filters per band | `MSCC_LastUsed.ini`, `MSCC_LastUsed_VFOB.ini` |
+| Favorites | `MSCC_Favorites.ini` |
+| Remote audio setups | `MSCC_RemoteSetups.ini` |
+| Audio devices and COM port | `operator-speaker.ini`, `operator-microphone.ini`, `digital-speaker.ini`, `digital-microphone.ini`, `comm-port.ini` |
+| Server settings | `mscc.ini` |
+| Calibration files | `power_cal.ini` (QRP CAL), `iq.ini` (TX IQ), `recv-iq.ini` (RX IQ), `amplifier_cal.ini` (AMP CAL), `freq_cal.ini` (FREQ CAL) |
+| Copies made by Save settings | `cal`, one folder per kind of radio |
+| Logs | `logs` |
+
+The server settings, calibration files and server logs are on the computer the radio is connected to. The factory calibration tables are in `C:\mscc-net9\factory`.

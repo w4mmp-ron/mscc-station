@@ -22,6 +22,7 @@
 #define WWV_EVERY_MS  60000L
 #define WWV_HOLD_MS   600000L           /* the client's time runs on this long after the last sure one */
 #define WWV_JUMP_MS   300.0             /* sound and clock moved apart: sound was lost, start over */
+#define WWV_FIT_S     1.0               /* a new time may differ this much from the running clock */
 #define WWV_MIN_LEAD  8.0               /* one second can give 6.2 at most: at least two must agree */
 #define WWV_LOW       0.22              /* level between pulses, plus what an AGC adds */
 #define WWV_DEEP      0.05              /* the real level between pulses on the air */
@@ -44,6 +45,8 @@ static volatile long g_count = 0;               /* milliseconds collected since 
 static volatile unsigned g_generation = 0;      /* +1 at every start and stop */
 static volatile int g_on = 0;
 static volatile int g_freq = 0;
+static volatile int g_lost = 0;                 /* 1 = start over at the next block */
+static volatile int g_again = 0;                /* 1 = this start is a start over on the same frequency */
 static float *g_cos100, *g_sin100, *g_cos1000, *g_sin1000;     /* one 10 ms period, made by WWV_thread */
 static int g_per_ms, g_at, g_in_ms;
 static double g_sum[4];
@@ -70,6 +73,8 @@ static int make_tables(int rate)
     return 1;
 }
 
+void wwv_sound_lost(void) { g_lost = 1; }
+
 int wwv_block(int am_mode)
 {
     static unsigned last_block;
@@ -83,7 +88,7 @@ int wwv_block(int am_mode)
         return 0;
     }
     now = wwv_clock_ms();
-    if (g_on && freq == g_freq && audio_ticks == last_block + 1) {
+    if (g_on && !g_lost && freq == g_freq && audio_ticks == last_block + 1) {
         double d = (double) (unsigned long) (now - started) - (double) g_count;
         if (fabs(d - drift) < WWV_JUMP_MS) {
             drift += (d - drift) * 0.001;       /* follows the slow difference of the two clocks */
@@ -92,6 +97,8 @@ int wwv_block(int am_mode)
         }
     }
     /* start, or start over */
+    g_lost = 0;
+    g_again = g_on && freq == g_freq;
     last_block = audio_ticks;
     started = now;
     drift = 0;
@@ -452,6 +459,22 @@ static int tell_client(void)
     return left < 500 ? (int) left : 500;
 }
 
+/* A sure time that does not fit the running clock is used only when the next one, from new sound, says the same.
+ * (2026-12-30: 0.15 s of lost sound in the middle of the 10 minutes gave the year 2077.) */
+static int fits_clock(double utc, unsigned long at)
+{
+    static int other;
+    static double other_utc;
+    static unsigned long other_at;
+    if (!g_sure || fabs(utc - g_sure_utc - (at - g_sure_at) / 1000.0) < WWV_FIT_S
+            || (other && fabs(utc - other_utc - (at - other_at) / 1000.0) < WWV_FIT_S)) {
+        other = 0;
+        return 1;
+    }
+    other = 1; other_utc = utc; other_at = at;
+    return 0;
+}
+
 void *WWV_thread(void *arg)
 {
     unsigned seen = 0;
@@ -468,7 +491,7 @@ void *WWV_thread(void *arg)
         if (gen != seen) {
             seen = gen;
             next = WWV_FIRST_MS;
-            if (g_on) { snprintf(text, sizeof text, "listening on %.3f MHz AM", g_freq / 1e6); say(text); }
+            if (g_on) { snprintf(text, sizeof text, g_again ? "sound was interrupted, starting over on %.3f MHz AM" : "listening on %.3f MHz AM", g_freq / 1e6); say(text); }
             else if (listening) say("stopped");
             listening = g_on;
         }
@@ -484,12 +507,14 @@ void *WWV_thread(void *arg)
             if (!used || gen != g_generation || gen != seen) continue;      /* tuned away meanwhile */
             if (r.locked) {
                 double utc = wwv_utc_at(&r, end / 1000.0);
-                g_sure_utc = utc; g_sure_at = at; g_sure = 1;
+                int fits = fits_clock(utc, at);
+                if (fits) { g_sure_utc = utc; g_sure_at = at; g_sure = 1; }
+                else wwv_sound_lost();                  /* the next reading comes from new sound only */
                 time_t whole = (time_t) floor(utc);
                 struct tm t;
                 gmtime_r(&whole, &t);
-                snprintf(text, sizeof text, "TIME %04d-%02d-%02d %02d:%02d:%02d UTC (PC clock %+.1f s), from %d s, lead %.0f %.0f %.0f",
-                        t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec,
+                snprintf(text, sizeof text, "%s %04d-%02d-%02d %02d:%02d:%02d UTC (PC clock %+.1f s), from %d s, lead %.0f %.0f %.0f",
+                        fits ? "TIME" : "does not fit the clock, not used:", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec,
                         (double) pc.tv_sec + pc.tv_nsec / 1e9 - utc, used, r.sync, r.time, r.date);
             } else
                 snprintf(text, sizeof text, "%s, after %d s, lead %.0f %.0f %.0f (8 needed)", r.reason, used, r.sync, r.time, r.date);

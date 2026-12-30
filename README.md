@@ -21,7 +21,7 @@ git clone https://github.com/w4mmp-ron/mscc-station.git
 |------|-------|
 | **Installers** (pick your computer) | [`installers/`](installers/) — [`windows/`](installers/windows/), [`rpi/`](installers/rpi/) (Pi OS 64-bit) |
 | **What changed** | Windows: [`installers/windows/CHANGELOG.md`](installers/windows/CHANGELOG.md) · Raspberry Pi: see git history for `installers/rpi/` |
-| **Operator's guides (PDF)** | [`docs/manuals/`](docs/manuals/README.md) — Windows Operator's Guide Release 0; Linux/Raspberry Pi and Remote (preliminary) |
+| **Manuals (PDF)** | [`docs/manuals/`](docs/manuals/README.md) — MSCC for Windows manual; Linux/Raspberry Pi and Remote Operator's Guides (preliminary) |
 | **Problems / questions** | https://multussdr.groups.io/g/main/topics |
 
 Ubuntu files are not in this repo (removed 2026-12-04).

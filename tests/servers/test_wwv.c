@@ -21,6 +21,7 @@
 #define BLK 2048
 #define PI2 6.283185307179586
 static double fed;                      /* seconds played since the last start */
+static PaStreamCallbackFlags flags;     /* what the sound system reports with the next blocks */
 static double wall;                     /* the test's clock, seconds */
 static unsigned long (*wwv_real_clock)(void);
 static unsigned long test_clock(void) { return (unsigned long) (wall * 1000); }
@@ -57,7 +58,7 @@ static void play(double secs)
             iq[i * 2] = (float) (a * cos(p) + 0.004 * noise());
             iq[i * 2 + 1] = (float) (-a * sin(p) + 0.004 * noise());
         }
-        sdrAudioCallback(iq, out, BLK, NULL, 0, NULL);
+        sdrAudioCallback(iq, out, BLK, NULL, flags, NULL);
         for (i = 0; i < BLK * 2; i++) { unsigned v; memcpy(&v, &out[i], 4); sum = (sum ^ v) * 1099511628211ull; }
         fed += (double) BLK / RATE;
         wall += (double) BLK / RATE;
@@ -99,6 +100,9 @@ int main(int argc, char **argv)
     G_rx_freq = 15000000; play(2);         CHECK(collected() == 2, "another WWV frequency: starts over (%d s)", collected());
     G_tx_mode = TRUE; play(1); G_tx_mode = FALSE; play(4); CHECK(collected() == 4, "after transmitting: starts over (%d s)", collected());
     wall += 1; play(2);                    CHECK(collected() == 2, "a second of sound lost: starts over (%d s)", collected());
+    flags = paOutputUnderflow; play(1); flags = 0; CHECK(collected() == 3, "speaker late, no radio sound lost: goes on (%d s)", collected());
+    flags = paInputOverflow; play(0.01); play((double) BLK / RATE); flags = 0; play(2);
+                                           CHECK(collected() == 2, "a short piece of radio sound lost: starts over (%d s)", collected());
     mystate.opmode = MODE_USB; play(1);    CHECK(collected() == 0, "leaving AM: stopped");
     mystate.opmode = MODE_AM; fed = 0; play(130);
     t0 = real_clock();
@@ -116,6 +120,20 @@ int main(int argc, char **argv)
     CHECK(sent[sents - 1] == (int) floor(1798396877.3 + fed) || sent[sents - 1] == (int) floor(1798396877.3 + fed - 0.1), "client: the right time (%.1f s off)", 1798396877.3 + fed - sent[sents - 1]);
     wall += 1; fed += 1; Sleep(700); i = sents; hear(3.3);
     CHECK(collected() < 5 && in_order(i) >= 3, "client: sound lost, the time runs on (%d)", sents - i);
+    {   /* another time, 5 minutes off, received without a mistake: used only when it comes twice */
+        double shown = 1798396877.3 + fed - wall; int n = in_log("WWV: TIME");
+        fed += 300; flags = paInputOverflow; play((double) BLK / RATE); flags = 0; play(130);
+        for (i = 0; i < 150 && !in_log("does not fit the clock, not used: 2026-12-27 18:"); i++) Sleep(100);
+        Sleep(1200);
+        CHECK(in_log("does not fit the clock, not used: 2026-12-27 18:") == 1 && in_log("WWV: TIME") == n, "a time that does not fit the clock is not used");
+        CHECK(fabs(sent[sents - 1] - shown - wall) < 1.5, "client: the clock runs on (%.1f s off)", sent[sents - 1] - shown - wall);
+        play(1); CHECK(collected() < 5, "and new sound is collected (%d s)", collected());
+        play(130);
+        for (i = 0; i < 150 && in_log("WWV: TIME") == n; i++) Sleep(100);
+        Sleep(1200);
+        CHECK(in_log("WWV: TIME") == n + 1, "the same time again, from new sound: used");
+        CHECK(fabs(sent[sents - 1] - shown - 300 - wall) < 1.5, "client: gets it (%.1f s off)", sent[sents - 1] - shown - 300 - wall);
+    }
     wall += 601; fed += 601; play(0.1); Sleep(1200);
     CHECK(sent[sents - 1] == 1, "client: 10 minutes without a sure time: searching again");
     G_rx_freq = 14200000; play(1);

@@ -2,7 +2,7 @@
 
 **Release R12-29-9** · 2026-12-29
 
-The Operator's Guides describe how MSCC works; this addendum lists the version numbers that
+The manuals describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
 when only version numbers do. Downloads and what changed in each release:
 <https://github.com/w4mmp-ron/mscc-station/releases> (Windows details: `installers/windows/CHANGELOG.md`).
@@ -34,7 +34,7 @@ Servers: recv measures the carrier for FREQ CAL and reads the time from WWV; the
 The calibration is stored in the radio. This release needs the PSoC firmware below. The
 title bar shows **FW: major.minor**; the major number tells which radio it is. The PSoC
 numbers started again on 2026-12-26: **1.200 is newer than 1.249.** If yours is not the one below,
-update it (Operator's Guide, Chapter 3).
+update it (Updating Firmware guide).
 
 | Radio | Firmware | Status |
 |---|---|---|
