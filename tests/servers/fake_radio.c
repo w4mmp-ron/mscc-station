@@ -11,8 +11,19 @@ volatile int fake_qro, fake_qro_mask, fake_qro_value[12], fake_qro_asked;
  * firmware: the radio then stores the value it got before. -1 = never taken. */
 volatile int fake_ppm_int, fake_ppm_dec, fake_ppm_late, fake_ppm_sets;
 static volatile int fake_ppm_in_int, fake_ppm_in_dec;
-/* Last receive frequency sent to the radio (LO, Hz). */
-volatile long fake_lo;
+/* Last receive frequency sent to the radio (LO, Hz), and what the radio really makes of it (before the crystal's error).
+ * A new correction makes the PSoC firmware tune 100 Hz too high once and then back. In CW it does each of these steps,
+ * and uses the correction, only when the frequency changes (seen on a radio, 2026-12-30). */
+volatile long fake_lo, fake_real_lo;
+static volatile int fake_bump, fake_cw;
+static void fake_tune(void)
+{
+    long hz = fake_lo + (fake_bump == 1 ? 100 : 0);
+    fake_real_lo = hz - (long)(hz / 1e6 * (fake_ppm_int * 100 + fake_ppm_dec) / 100);
+    fake_bump = fake_bump == 1 ? 2 : 0;
+}
+static void fake_run(void) { if (!fake_cw) do fake_tune(); while (fake_bump); }
+void fake_radio_ppm(int ppm) { fake_ppm_int = ppm / 100; fake_ppm_dec = ppm % 100; fake_bump = 0; fake_tune(); }
 BOOL srReopen(void) { fake_reopens++; if (fake_radio_off) return FALSE; fake_usb_down = 0; return TRUE; }
 void *srUsbHandle = (void *)1;
 int srUsbTimeout = 500;
@@ -50,7 +61,9 @@ int usbControlMsgOUT(int cmd, int value, int index, char *buffer, int buflen)
       fake_ppm_in_dec = (signed char)buffer[0]; fake_ppm_int = fake_ppm_in_int; fake_ppm_sets++;
       fake_ppm_dec = fake_ppm_late ? old : fake_ppm_in_dec;
       if (fake_ppm_late < 0) fake_ppm_in_dec = old; else if (fake_ppm_late) fake_ppm_late--;
+      fake_bump = 1; fake_run();
   }
+  if (cmd == SET_CW_MODE) { fake_cw = buffer[0] == 'C'; fake_run(); }
   fake_sent[cmd & 0xff]++; return buflen; }
 void *srOpen(int v, int p, const TCHAR *a, const TCHAR *b, const TCHAR *c, int n, int *status)
 { (void)v; (void)p; (void)a; (void)b; (void)c; (void)n; if (status) *status = 1; return srUsbHandle; }
@@ -58,6 +71,7 @@ void srClose(void) {}
 BOOL srGetVersion(int *major, int *minor) { *major = 3; *minor = 99; return TRUE; }
 BOOL srSetPTTGetCWInp(int ptt, int *key)
 { if (fake_usb_down) return FALSE; fake_ptt = ptt; fake_ptt_calls++; if (key) *key = 0; return TRUE; }
-BOOL srSetFreq(double f, int a) { (void)a; if (fake_usb_down) return FALSE; fake_lo = (long)(f < 1000 ? f * 1e6 + 0.5 : f + 0.5); fake_sent[CMD_SET_FREQ]++; return TRUE; }
+BOOL srSetFreq(double f, int a)
+{ long lo = (long)(f < 1000 ? f * 1e6 + 0.5 : f + 0.5); (void)a; if (fake_usb_down) return FALSE; if (lo != fake_lo) { fake_lo = lo; fake_tune(); fake_run(); } fake_sent[CMD_SET_FREQ]++; return TRUE; }
 BOOL srSetTxFreq(double f) { (void)f; if (fake_usb_down) return FALSE; fake_sent[CMD_SET_RADIO_TX_FREQ]++; return TRUE; }
 BOOL srGetFreq(double *f) { if (f) *f = 14.0; return TRUE; }

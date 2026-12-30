@@ -182,6 +182,7 @@ public partial class MainWindow : Window
                 vm.RadioService.CalAbortStateReported += OnCalAbortStateReported;
                 vm.RadioService.CalDeltaReported += OnCalDeltaReported;
                 vm.RadioService.CalPpmReported += OnCalPpmReported;
+                vm.RadioService.CalResultReported += OnCalResultReported;
             }
 
             // Hook close (X button / Alt-F4 / system close) so we can send CMD_SET_STOP (0xFF) to ms-sdr
@@ -1375,6 +1376,7 @@ public partial class MainWindow : Window
                 vm.RadioService.CalAbortStateReported -= OnCalAbortStateReported;
                 vm.RadioService.CalDeltaReported -= OnCalDeltaReported;
                 vm.RadioService.CalPpmReported -= OnCalPpmReported;
+                vm.RadioService.CalResultReported -= OnCalResultReported;
 
                 vm.FirmwarePersonalityFromRadio -= OnFirmwarePersonalityFromRadio;
                 vm.FrequencyReportedForConnectSafety -= OnFrequencyReportedForConnectSafety;
@@ -1720,6 +1722,9 @@ public partial class MainWindow : Window
     private bool _freqCalInProgress = false;
     /// <summary>True while AUTO sweep is running (vs CHECK-only).</summary>
     private bool _freqCalIsAuto = false;
+    private readonly FreqCal _freqCal = new();
+    private bool _freqCalAskToStore;            // AUTO is measuring; the question comes with the result
+    private DispatcherTimer? _freqCalProgressTimer;
     private bool _freqCalAbortDrainPending;
     private DispatcherTimer? _freqCalAbortDrainTimer;
     private const string FreqCalStoppedWaitText = "STOPPED — wait…";
@@ -1777,7 +1782,6 @@ public partial class MainWindow : Window
             SetFreqCalManualPpmButtonsEnabled(true);
 
             // Disable other buttons during manual
-            FreqCalLooseButton.IsEnabled = false;
             FreqCalAutoButton.IsEnabled = false;
             FreqCalCheckButton.IsEnabled = false;
             FreqCalResetButton.IsEnabled = false;
@@ -1794,7 +1798,6 @@ public partial class MainWindow : Window
             FlushFreqCalManualPpmPending(force: true);
 
             // Exit manual, ask to accept like original
-            FreqCalLooseButton.IsEnabled = true;
             FreqCalAutoButton.IsEnabled = !_freqCalAbortDrainPending;
             FreqCalCheckButton.IsEnabled = !_freqCalAbortDrainPending;
             FreqCalResetButton.IsEnabled = true;
@@ -1914,21 +1917,6 @@ public partial class MainWindow : Window
             _freqCalManualPpmTimer.Stop();
     }
 
-    private void FreqCalLooseButton_Click(object sender, RoutedEventArgs e)
-    {
-        // Placeholder - toggle loose/tight for cal sensitivity
-        if (FreqCalLooseButton.Content.ToString() == "LOOSE")
-        {
-            FreqCalLooseButton.Content = "TIGHT";
-            if (ViewModel != null) _ = ViewModel.RadioService.SetCalLooseAsync(false);
-        }
-        else
-        {
-            FreqCalLooseButton.Content = "LOOSE";
-            if (ViewModel != null) _ = ViewModel.RadioService.SetCalLooseAsync(true);
-        }
-    }
-
     private void FreqCalAutoButton_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel == null) return;
@@ -1950,87 +1938,162 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Clear prior AUTO/CHECK completed UI before the coarse/fine dialog (green must not linger).
         ResetFreqCalVisuals("");
-
-        // Same wording pattern as original: Yes = COARSE, No = FINE, Cancel = abort
-        var calibrationType = MessageBox.Show(
-            "COARSE OR FINE CALIBRATION?\r\n\r\n" +
-            "YES  = COARSE  (±250 Hz, 5 Hz steps)\r\n" +
-            "NO   = FINE    (±50 Hz, 1 Hz steps)\r\n" +
-            "CANCEL = do not start",
-            "MSCC AUTO FREQUENCY CALIBRATION",
-            MessageBoxButton.YesNoCancel,
-            MessageBoxImage.Question,
-            MessageBoxResult.Cancel);
-
-        if (calibrationType == MessageBoxResult.Cancel)
+        long freqHz = ViewModel.RadioState.ActiveVfo.FrequencyHz;
+        if (!FreqCal.IsKnownCarrier(freqHz) &&
+            MessageBox.Show(FreqCal.StationQuestion(freqHz), "MSCC", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                            MessageBoxResult.No) != MessageBoxResult.Yes)
         {
-            ViewModel.MonitorTextBoxText(" Freq Cal: AUTO cancelled");
+            ViewModel.MonitorTextBoxText($" Freq Cal: AUTO cancelled, {freqHz} Hz is not a known station");
             return;
         }
 
-        bool coarse = calibrationType == MessageBoxResult.Yes;
+        SetFreqCalCwFilterAndPitch();
+        ViewModel.MonitorTextBoxText($" Freq Cal: AUTO started, f={freqHz}");
+        StartFreqCalMeasurement(auto: true);
+    }
 
-        // Force CW filter 200 Hz and pitch 600 Hz (Goertzel listens at ~600 Hz)
+    /// <summary>200 Hz filter and 600 Hz pitch: older servers listen at 600 Hz only.</summary>
+    private void SetFreqCalCwFilterAndPitch()
+    {
+        if (ViewModel == null) return;
         if (ViewModel.CwFilterIndex != 2)
             ViewModel.CwFilterIndex = 2;
         if (ViewModel.CwPitchIndex != 1)
             ViewModel.CwPitchIndex = 1;
+    }
 
-        bool loose = FreqCalLooseButton?.Content?.ToString() == "LOOSE";
-
-        int freqHz = 0;
-        try
+    /// <summary>AUTO and CHECK both measure without changing anything. AUTO then asks to store the result.</summary>
+    private void StartFreqCalMeasurement(bool auto)
+    {
+        SetFreqCalControlsEnabled(false);
+        SetFreqCalRunActive(true);
+        _freqCalIsAuto = auto;
+        _freqCalAskToStore = auto;
+        _freqCal.Clear();
+        ResetFreqCalVisuals(auto ? "MEASURING\r\n!WAIT!" : "CHECKING\r\n!WAIT!");
+        ShowFreqCalRunningHint(": about 5 seconds");
+        StartFreqCalProgressTimer();
+        _ = SendFreqCalAsync(auto ? "AUTO" : "CHECK", async radio =>
         {
-            // Best-effort: original sent Target_Calibration_Frequency; server uses G_tune_freq
-            long f = ViewModel.RadioState.ActiveVfo.FrequencyHz;
-            if (f > 0 && f <= int.MaxValue)
-                freqHz = (int)f;
-        }
-        catch { /* ignore */ }
+            await radio.SetCalLooseAsync(true).ConfigureAwait(true);        // for older servers
+            await radio.SetCalCheckAsync(true).ConfigureAwait(true);
+        });
+    }
 
+    /// <summary>An older server cannot store a CHECK: it measures again in steps (70 s) and stores that.</summary>
+    private void StartFreqCalOldAuto(bool coarse)
+    {
+        int freqHz = (int)Math.Clamp(ViewModel?.RadioState.ActiveVfo.FrequencyHz ?? 0, 0, int.MaxValue);
         SetFreqCalControlsEnabled(false);
         SetFreqCalRunActive(true);
         _freqCalIsAuto = true;
-        ResetFreqCalVisuals(coarse
-            ? "RUNNING COARSE\r\n!WAIT!"
-            : "RUNNING FINE\r\n!WAIT!");
+        _freqCalAskToStore = false;
+        ResetFreqCalVisuals("RUNNING\r\n!WAIT!");
         ShowFreqCalRunningHint();
-
-        ViewModel.MonitorTextBoxText(
-            $" Freq Cal: AUTO starting ({(coarse ? "COARSE" : "FINE")}, loose={loose}, f={freqHz})");
-
-        // Ordered send: loose → clear check-only → mode → START (must not race)
-        _ = StartFreqCalAutoAsync(loose, coarse, freqHz);
+        // In this order: loose, not check-only, mode, start
+        _ = SendFreqCalAsync("AUTO", async radio =>
+        {
+            await radio.SetCalLooseAsync(true).ConfigureAwait(true);
+            await radio.SetCalCheckAsync(false).ConfigureAwait(true);
+            await radio.SetCalModeAsync(coarse ? 0 : 1).ConfigureAwait(true);
+            await radio.StartCalibrateAsync(freqHz).ConfigureAwait(true);
+        });
     }
 
-    private async System.Threading.Tasks.Task StartFreqCalAutoAsync(bool loose, bool coarse, int freqHz)
+    private async System.Threading.Tasks.Task SendFreqCalAsync(string what, Func<IRadioService, System.Threading.Tasks.Task> send)
     {
         if (ViewModel == null) return;
         try
         {
-            await ViewModel.RadioService.SetCalLooseAsync(loose).ConfigureAwait(true);
-            // Not check-only: finish path must apply PPM, not CHECK-only reporting
-            await ViewModel.RadioService.SetCalCheckAsync(false).ConfigureAwait(true);
-            await ViewModel.RadioService.SetCalModeAsync(coarse ? 0 : 1).ConfigureAwait(true);
-            await ViewModel.RadioService.StartCalibrateAsync(freqHz).ConfigureAwait(true);
-            ViewModel.MonitorTextBoxText(" Freq Cal: AUTO start commands sent");
+            await send(ViewModel.RadioService).ConfigureAwait(true);
+            ViewModel.MonitorTextBoxText($" Freq Cal: {what} commands sent");
         }
         catch (Exception ex)
         {
             SetFreqCalRunActive(false);
             _freqCalIsAuto = false;
+            _freqCalAskToStore = false;
             SetFreqCalControlsEnabled(true);
             if (FreqCalStatusLabel != null)
             {
-                FreqCalStatusLabel.Text = "AUTO FAILED";
+                FreqCalStatusLabel.Text = what + " FAILED";
                 FreqCalStatusLabel.Foreground = FreqCalFailBrush;
             }
             ClearFreqCalRunningHint();
-            ViewModel.MonitorTextBoxText($" Freq Cal: AUTO start error: {ex.Message}");
+            ViewModel.MonitorTextBoxText($" Freq Cal: {what} send error: {ex.Message}");
             CompleteFreqCalRestoreIfPending();
         }
+    }
+
+    /// <summary>AUTO has measured: ask, then let the server store it.</summary>
+    private async void AskToStoreFreqCal(int status)
+    {
+        await System.Threading.Tasks.Task.Delay(200);       // the whole Hz of an older server come after the status
+        if (_freqCalInProgress) return;
+        bool good = status == 1 && (_freqCal.Reason ?? 0) == 0;
+        MessageBoxResult answer = MessageBoxResult.No;
+        if (!_freqCalTabActive || ViewModel == null)
+            good = false;                                   // tab left meanwhile: nothing is stored
+        else if (!_freqCal.FromNewServer)
+            answer = MessageBox.Show(
+                (good ? $"The radio is about {_lastCalDelta} Hz off."
+                      : "No carrier found within 50 Hz. Search 250 Hz up and down?") +
+                "\r\n\r\nThis server measures once more to correct the radio, which takes about 70 seconds. Go ahead?",
+                "MSCC", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        else if (good && !_freqCal.AlreadyCorrect(_freqCalRadioPpm))
+            answer = MessageBox.Show(_freqCal.StoreQuestion(ViewModel.RadioState.ActiveVfo.FrequencyHz, _freqCalRadioPpm),
+                "MSCC", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+        if (answer == MessageBoxResult.Yes && _freqCalTabActive && ViewModel != null && !_freqCalInProgress)
+        {
+            ViewModel.MonitorTextBoxText(" Freq Cal: AUTO result accepted");
+            if (!_freqCal.FromNewServer)
+            {
+                StartFreqCalOldAuto(coarse: !good);
+                return;
+            }
+            SetFreqCalRunActive(true);
+            _freqCalIsAuto = true;
+            FreqCalStatusLabel.Text = "STORING";
+            _ = SendFreqCalAsync("AUTO", radio => radio.StoreCalCheckAsync());
+            return;
+        }
+
+        SetFreqCalControlsEnabled(true);
+        if (FreqCalStatusLabel != null)
+        {
+            string detail = good ? _freqCal.Detail(false, _lastCalDelta, _freqCalRadioPpm) : _freqCal.FailText();
+            FreqCalStatusLabel.Text = ((_freqCal.AlreadyCorrect(_freqCalRadioPpm) ? "ALREADY CORRECT" : good ? "NOT CHANGED" : "AUTO FAILED") + (good ? FreqCal.Gap : "\r\n") + detail).TrimEnd();
+            FreqCalStatusLabel.Foreground = good ? FreqCalIdleBrush : FreqCalFailBrush;
+        }
+        ViewModel?.MonitorTextBoxText(" Freq Cal: AUTO ended, nothing stored");
+        CompleteFreqCalRestoreIfPending();
+    }
+
+    private void OnCalResultReported(int sub, int value)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => OnCalResultReported(sub, value));
+            return;
+        }
+        _freqCal.Report(sub, value);
+    }
+
+    /// <summary>The bar follows the 5 s of a measurement. An older server sends its own steps, see OnCalProgressReported.</summary>
+    private void StartFreqCalProgressTimer()
+    {
+        if (_freqCalProgressTimer == null)
+        {
+            _freqCalProgressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            _freqCalProgressTimer.Tick += (_, _) =>
+            {
+                if (!_freqCalInProgress || FreqCalProgress.Value >= 96) _freqCalProgressTimer.Stop();
+                else FreqCalProgress.Value += 2;
+            };
+        }
+        _freqCalProgressTimer.Start();
     }
 
     private void FreqCalCheckButton_Click(object sender, RoutedEventArgs e)
@@ -2058,49 +2121,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Force CW filter 200Hz and pitch 600Hz like original (for check)
-        if (ViewModel.CwFilterIndex != 2) // 200Hz
-        {
-            ViewModel.CwFilterIndex = 2;
-        }
-        if (ViewModel.CwPitchIndex != 1) // 600Hz
-        {
-            ViewModel.CwPitchIndex = 1;
-        }
-
-        SetFreqCalControlsEnabled(false);
-        SetFreqCalRunActive(true);
-        _freqCalIsAuto = false;
-        ResetFreqCalVisuals("CHECKING\r\n!WAIT!");
-        ShowFreqCalRunningHint();
+        SetFreqCalCwFilterAndPitch();
         ViewModel.MonitorTextBoxText(" Freq Cal: CHECK started");
-        _ = StartFreqCalCheckAsync();
-    }
-
-    private async System.Threading.Tasks.Task StartFreqCalCheckAsync()
-    {
-        if (ViewModel == null) return;
-        try
-        {
-            bool loose = FreqCalLooseButton?.Content?.ToString() == "LOOSE";
-            await ViewModel.RadioService.SetCalLooseAsync(loose).ConfigureAwait(true);
-            await ViewModel.RadioService.SetCalCheckAsync(true).ConfigureAwait(true);
-            ViewModel.MonitorTextBoxText(" Freq Cal: CHECK start commands sent");
-        }
-        catch (Exception ex)
-        {
-            SetFreqCalRunActive(false);
-            _freqCalIsAuto = false;
-            SetFreqCalControlsEnabled(true);
-            if (FreqCalStatusLabel != null)
-            {
-                FreqCalStatusLabel.Text = "CHECK FAILED";
-                FreqCalStatusLabel.Foreground = FreqCalFailBrush;
-            }
-            ClearFreqCalRunningHint();
-            ViewModel.MonitorTextBoxText($" Freq Cal: CHECK start error: {ex.Message}");
-            CompleteFreqCalRestoreIfPending();
-        }
+        StartFreqCalMeasurement(auto: false);
     }
 
     /// <summary>
@@ -2124,12 +2147,12 @@ public partial class MainWindow : Window
     }
 
     private const string FreqCalRunningHintText =
-        "Calibration running — don't change tabs or settings until it finishes.";
+        "Don't change tabs or settings until it finishes.";
 
-    private void ShowFreqCalRunningHint()
+    private void ShowFreqCalRunningHint(string time = "")
     {
         if (FreqCalRunningHint == null) return;
-        FreqCalRunningHint.Text = FreqCalRunningHintText;
+        FreqCalRunningHint.Text = "Measuring" + time + ". " + FreqCalRunningHintText;
         FreqCalRunningHint.Visibility = Visibility.Visible;
     }
 
@@ -2153,7 +2176,6 @@ public partial class MainWindow : Window
     {
         bool sweep = enabled && !_freqCalAbortDrainPending;
         if (FreqCalResetButton != null) FreqCalResetButton.IsEnabled = enabled;
-        if (FreqCalLooseButton != null) FreqCalLooseButton.IsEnabled = enabled;
         if (FreqCalAutoButton != null) FreqCalAutoButton.IsEnabled = sweep;
         if (FreqCalCheckButton != null) FreqCalCheckButton.IsEnabled = sweep;
         if (FreqCalManualButton != null) FreqCalManualButton.IsEnabled = enabled;
@@ -2238,6 +2260,7 @@ public partial class MainWindow : Window
     {
         SetFreqCalRunActive(false);
         _freqCalIsAuto = false;
+        _freqCalAskToStore = false;
         _freqCalRestorePending = false;
         if (_freqCalManualMode)
         {
@@ -2279,6 +2302,7 @@ public partial class MainWindow : Window
             ViewModel?.MonitorTextBoxText($" Freq Cal: progress {value} ignored (not running)");
             return;
         }
+        _freqCalProgressTimer?.Stop();
         _freqCalProgressSteps++;
         if (FreqCalProgress != null)
             FreqCalProgress.Value = Math.Min(_freqCalProgressSteps, 100);
@@ -2323,11 +2347,22 @@ public partial class MainWindow : Window
         SetFreqCalRunActive(false);
         _freqCalIsAuto = false;
 
+        if (wasInProgress && _freqCalAskToStore)
+        {
+            _freqCalAskToStore = false;
+            if (FreqCalProgress != null)
+                FreqCalProgress.Value = value == 1 ? 100 : 0;
+            ViewModel?.MonitorTextBoxText($" Freq Cal: AUTO measured, status {value}");
+            ClearFreqCalRunningHint();
+            AskToStoreFreqCal(value);
+            return;
+        }
+
         SetFreqCalControlsEnabled(true);
 
         if (wasInProgress)
         {
-            bool ok = value == 1;
+            bool ok = value == 1 && (_freqCal.Reason ?? 0) == 0;
             string statusText;
             if (wasAuto)
                 statusText = ok ? "AUTO COMPLETED" : "AUTO FAILED";
@@ -2340,9 +2375,11 @@ public partial class MainWindow : Window
             if (value == 2)
                 statusText += "\r\n" + FreqCalNotStoredText;
             else if (ok && _freqCalHaveDelta && Math.Abs(_lastCalDelta) < 10000)
-                statusText += "\r\n" + FreqCalSuccessDetail(wasAuto, _lastCalDelta);
+                statusText += FreqCal.Gap + _freqCal.Detail(wasAuto, _lastCalDelta, _freqCalRadioPpm);
+            else if (!ok && _freqCal.FromNewServer)
+                statusText += "\r\n" + _freqCal.FailText();
             else if (!ok && !wasAuto)
-                statusText += "\r\nError may be more than 50 Hz. Run AUTO (COARSE).";
+                statusText += "\r\nError may be more than 50 Hz. Run AUTO.";
             if (wasAuto && ok)
                 _freqCalResetPendingAuto = false;
             _lastCalDelta = 0;
@@ -2371,8 +2408,7 @@ public partial class MainWindow : Window
 
     private const string FreqCalNotStoredText = "The radio did not take the new value. Try again.";
 
-    private static string FreqCalPpmText(int hundredths) =>
-        hundredths == 0 ? "0" : (hundredths / 100.0).ToString("+0.00;-0.00", CultureInfo.InvariantCulture);
+    private static string FreqCalPpmText(int hundredths) => FreqCal.Ppm(hundredths);
 
     /// <summary>The correction in use, from the server: when MANUAL starts, after a MANUAL step and after each result.</summary>
     private void OnCalPpmReported(int value)
@@ -2412,23 +2448,11 @@ public partial class MainWindow : Window
             (FreqCalStatusLabel.Text == "AUTO COMPLETED" || FreqCalStatusLabel.Text == "CHECK COMPLETED"))
         {
             bool auto = FreqCalStatusLabel.Text == "AUTO COMPLETED";
-            FreqCalStatusLabel.Text += "\r\n" + FreqCalSuccessDetail(auto, value);
+            FreqCalStatusLabel.Text += FreqCal.Gap + _freqCal.Detail(auto, value, _freqCalRadioPpm);
             _lastCalDelta = 0;
             _freqCalHaveDelta = false;
         }
 
         ViewModel?.MonitorTextBoxText($" Freq Cal: Delta received: {value} Hz");
-    }
-
-    /// <summary>Second line under AUTO COMPLETED / CHECK COMPLETED. |delta| &lt;= 5 on CHECK adds " (good)".</summary>
-    private string FreqCalSuccessDetail(bool auto, int delta)
-    {
-        string ppm = _freqCalRadioPpm is int p ? $"\r\nCorrection {FreqCalPpmText(p)} ppm" : "";
-        if (auto)
-            return $"Was {delta} Hz off, now corrected. Run CHECK." + ppm;
-        string line = $"Error now {delta} Hz";
-        if (Math.Abs(delta) <= 5)
-            line += " (good)";
-        return line + ppm;
     }
 }

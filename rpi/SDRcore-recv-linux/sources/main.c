@@ -3,6 +3,7 @@
 #include "remote_phones.h"
 #include "cw_carrier_rx.h"
 #include "wwv.h"
+#include "freq_cal.h"
 
 
 #define RON 1
@@ -346,6 +347,7 @@ static void process_iq_to_stereo(const SAMPLE *in, SAMPLE *out, unsigned long fr
 
     framesToComplex(inbuffer, incplx, outcplx, framesPerBuffer);
     complex_shift(incplx, framesPerBuffer);
+    freq_cal_samples(incplx, (int) framesPerBuffer);
     if (mycalstate.calStart == TRUE)
         doRxCalibrate(incplx, framesPerBuffer);
     fastconv(incplx, outcplx, (int)framesPerBuffer);

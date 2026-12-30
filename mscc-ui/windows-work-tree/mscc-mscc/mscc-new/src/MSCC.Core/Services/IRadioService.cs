@@ -378,6 +378,10 @@ public interface IRadioService : IDisposable
     Task AbortCalibrationAsync(CancellationToken cancellationToken = default);
     Task SetCalibrationFinishedAsync(bool accept, CancellationToken cancellationToken = default);
 
+    /// <summary>Store what the last CHECK found (ms-sdr 3.251 Pi / 3.254 Windows and newer).</summary>
+    Task StoreCalCheckAsync(CancellationToken cancellationToken = default);
+
+    event Action<int, int> CalResultReported; // CMD_SERVER_REPORT sub-codes 2-4, see FreqCal
     event Action<int> CalProgressReported;
     event Action<int> CalStatusReported; // 1 = success, 0 = fail for check etc., 2 = the radio did not take the new correction
     event Action<int> CalPpmReported; // correction in use, hundredths of a ppm

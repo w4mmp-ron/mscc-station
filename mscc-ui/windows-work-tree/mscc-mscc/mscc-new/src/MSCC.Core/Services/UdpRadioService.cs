@@ -202,6 +202,7 @@ public class UdpRadioService : IRadioService, IDisposable
     public event Action<int>? CalAbortStateReported;
     public event Action<int>? CalDeltaReported;
     public event Action<int>? CalPpmReported;
+    public event Action<int, int>? CalResultReported;
 
     public event Action<bool>? TxSetByServerReported;
     public event Action<int>? VoxLevelReported;
@@ -1205,6 +1206,13 @@ public class UdpRadioService : IRadioService, IDisposable
         if (!_started) return;
         DebugMonitor.MonitorTextBoxText($" Send Calibration Finished: {accept}");
         await _transport.SendAsync(Opcodes.CMD_SET_CALIBRATION_FINISHED, (short)(accept ? 1 : 0), cancellationToken);
+    }
+
+    public async Task StoreCalCheckAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_started) return;
+        DebugMonitor.MonitorTextBoxText(" Send Calibration: store the last CHECK");
+        await _transport.SendAsync(Opcodes.CMD_SET_CALIBRATION_FINISHED, (short)2, cancellationToken);
     }
 
     public async Task SetStepAsync(int index, CancellationToken cancellationToken = default)
@@ -2453,6 +2461,12 @@ public class UdpRadioService : IRadioService, IDisposable
                     bool none = e.Payload[1] != 0;
                     DebugMonitor.MonitorTextBoxText($" Server report: no local operator audio = {(none ? 1 : 0)}");
                     NoOperatorAudioReported?.Invoke(none);
+                }
+                else if (e.Payload.Length >= 4 && e.Payload[0] is >= 2 and <= 4)    // FREQ CAL result
+                {
+                    int value = BitConverter.ToInt32(e.Payload, 0) >> 8;
+                    DebugMonitor.MonitorTextBoxText($" Server report: freq cal {e.Payload[0]} = {value}");
+                    CalResultReported?.Invoke(e.Payload[0], value);
                 }
                 break;
 

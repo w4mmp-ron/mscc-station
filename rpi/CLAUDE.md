@@ -90,6 +90,15 @@ servers are ours since R12-11-0 (Ron 2026-12-11): a Pi server change also goes i
 Avalonia are in his own repo, and "cut release" builds no Ubuntu packages.
 
 **Current list:**
+- **PSoC firmware: frequency correction, 3 faults (examined 2026-12-29, Ron: "just keep this in your list", not started):**
+  same in all five trees. (1) a new ppm is used before it has arrived over USB, so the old value can be stored;
+  (2) the 100 Hz jump after a new ppm, which stays in CW until the frequency changes; (3) the correction is cut to
+  whole Hz. ms-sdr already works around 1 and 2. Fixing 3 needs a firmware version check in ms-sdr (Pi + Windows).
+  Proficio Legacy first. Ask Ron before starting. Details: note `project-freq-cal.md`.
+- **FREQ CAL deviation bar (idea 2026-12-29, Ron: "no, put in the sdrcore plan", not started):** live bar on the FREQ CAL
+  tab, under RESULT, zero in the centre, about +-10 Hz, with the number: how far the radio is from the carrier. Mainly for
+  MANUAL. Green within 1 Hz, amber beyond, gray "no signal". recv measures about 1 s of signal, twice a second, while the
+  tab is open; ms-sdr passes it on (Pi + Windows); hidden with older servers. Ask Ron before starting.
 - **CTUN (plan only 2026-12-06, not started):** centre-locked tuning for WPF + Pi servers.
 - **2026-12-13 work, committed d144b551 + manual 2fe1488b (details `CLAUDE-history.md` 2026-12-13):**
   server VOX, Phones auto level, peak ALC meter, CW carrier per mode, mic-jam fixes. Windows: ms-sdr

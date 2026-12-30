@@ -1,6 +1,7 @@
 #include "extern.h"
 #include "remote_phones.h"
 #include "wwv.h"
+#include "freq_cal.h"
 #include "cw_carrier_rx.h"
 #include "mme_list.h"
 
@@ -222,6 +223,7 @@ static int sdrAudioCallback(const void *inputBuffer, void *outputBuffer,
         /**************************** IF SHIFT -12000 Hz *********************************/
         //ifShiftDown(incplx, framesPerBuffer);
         complex_shift(incplx, framesPerBuffer);
+        freq_cal_samples(incplx, (int) framesPerBuffer);
 
         /********************** Run calibration DSP, if engaged *************************/
         if (mycalstate.calStart == TRUE) doRxCalibrate(incplx, framesPerBuffer);

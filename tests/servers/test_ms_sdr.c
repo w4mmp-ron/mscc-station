@@ -8,6 +8,7 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <sys/stat.h>
+#include <math.h>
 
 extern volatile int fake_ptt, fake_footswitch;
 extern void *Flusher_thread(void *t);
@@ -37,7 +38,10 @@ static void ms(int n) { usleep((useconds_t)n * 1000); }
 static volatile int core_tx[2] = { -1, -1 }, core_packets[2];
 static volatile int core_alc[2];
 static volatile int core_freq, core_freqs, core_repeats;     /* recv: receive frequency; repeats = right after a keep-alive */
-static volatile int core_cal_at, core_cal_answer;           /* recv: 1 = answer calibration steps, carrier at core_cal_at */
+/* recv, FREQ CAL. core_cal_answer: 0 none, 1 good, 2 too weak, 3 not steady, 4 as an older recv.
+ * core_xtal: the correction (hundredths of a ppm) this radio really needs; the carrier is off by what is missing. */
+static volatile int core_cal_answer, core_xtal, core_cal_req, core_cal_reqs, core_cal_extra;
+static double core_cal_offset(void);
 static volatile int core_mode[2], core_band[2], core_cal_power = -1, core_cal_done;
 static int udp(const char *ip, int port)
 {
@@ -64,12 +68,16 @@ static void *core_thread(void *arg)
         if (b[0] == CMD_SET_SDR_CORE_BAND) core_band[i] = b[1] | b[2] << 8;
         if (b[0] == CMD_SET_BAND_POWER_POWER) core_cal_power = b[1] | b[2] << 8;
         if (b[0] == CMD_SET_CALIBRATION_FINISHED) core_cal_done++;
-        if (i == 0 && (b[0] == CMD_SET_CALIBRATION_FINISHED || (core_cal_answer && b[0] == CMD_SET_CALIBRATION_START))) {   /* recv always answers the end */
-            unsigned char r[5] = { CMD_SET_CAL_DATA_PROCESSED, 1 }; int at = core_cal_at;
+        if (i == 0 && b[0] == CMD_SET_CALIBRATION_START) {
+            unsigned char r[8] = { CMD_SET_CALIBRATION_DATA }; int req, off, a;
             struct sockaddr_in m = { 0 };
+            memcpy(&req, b + 1, 4); core_cal_req = req; core_cal_reqs++;
             m.sin_family = AF_INET; m.sin_port = htons(P_MS); m.sin_addr.s_addr = inet_addr("127.0.0.1");
-            if (b[0] == CMD_SET_CALIBRATION_FINISHED) { r[0] = CMD_SET_CALIBRATION_DATA; memcpy(r + 1, &at, 4); }
-            sendto(s, r, 5, 0, (struct sockaddr *)&m, sizeof m);
+            ms(60); a = core_cal_answer;
+            off = (int)floor((core_cal_offset() + core_cal_extra) * 1000 + 0.5);
+            memcpy(r + 1, &off, 4); r[5] = 45; r[6] = req >> 24 & 15; r[7] = (unsigned char)a;
+            if (a == 4) { r[0] = CMD_SET_CAL_DATA_PROCESSED; r[1] = 1; }
+            if (a) sendto(s, r, a == 4 ? 5 : 8, 0, (struct sockaddr *)&m, sizeof m);
         }
     }
     return NULL;
@@ -336,8 +344,12 @@ static void send_frequencies(void)      /* the thread that sends the frequency t
 
 /* ---- frequency calibration: the correction reaches the radio ---- */
 extern volatile int fake_ppm_int, fake_ppm_dec, fake_ppm_late, fake_ppm_sets;
-extern volatile long fake_lo;
+extern volatile long fake_lo, fake_real_lo;
+extern void fake_radio_ppm(int ppm);
 #define RADIO_PPM (fake_ppm_int * 100 + fake_ppm_dec)
+extern int G_cal_time_limit;
+static double core_cal_offset(void)     /* where the radio really is */
+{ return fake_lo - fake_real_lo - fake_lo / 1e6 * core_xtal / 100; }
 static int said(int s, int op, int *value, int millis)      /* next packet with this opcode */
 {
     unsigned char b[4096]; int n;
@@ -348,53 +360,118 @@ static int said(int s, int op, int *value, int millis)      /* next packet with 
     }
     return 0;
 }
-static int run_auto(int c, int mode, int carrier)            /* returns what the client is told */
+/* everything the client is told about a run, until the last message (0x6B) */
+static struct { int status, delta, ppm, error, new_ppm, db, reason; } told;
+static int hear_result(int s)
 {
-    int v = -1;
-    core_cal_at = carrier; core_cal_answer = 1; listen_for(c, 60);
-    put(c, CMD_SET_FREQ_CAL_CHECK, 0); put(c, CMD_SET_CAL_MODE, mode); put4(c, CMD_START_CALIBRATE, 20000000);
-    said(c, CMD_SET_CALIBRATION_FINISHED, &v, 20000);
-    core_cal_answer = 0;
-    return v;
+    unsigned char b[4096]; int n, v, t;
+    memset(&told, 0, sizeof told); told.status = told.reason = -1; told.new_ppm = told.error = 99999;
+    for (t = 0; t < 4000; t += 5, ms(5))
+        while ((n = recv(s, b, sizeof b, MSG_DONTWAIT)) > 0) {
+            if (n < 5) continue;
+            memcpy(&v, b + 1, 4);
+            if (b[0] == CMD_SET_CAL_SET_FINE) told.ppm = v;
+            if (b[0] == CMD_SET_CALIBRATION_FINISHED) told.status = v;
+            if (b[0] == CMD_SERVER_REPORT && b[1] == SERVER_REPORT_CAL_ERROR) told.error = v >> 8;
+            if (b[0] == CMD_SERVER_REPORT && b[1] == SERVER_REPORT_CAL_NEW_PPM) told.new_ppm = v >> 8;
+            if (b[0] == CMD_SERVER_REPORT && b[1] == SERVER_REPORT_CAL_SIGNAL) { told.db = v >> 8 & 255; told.reason = v >> 16; }
+            if (b[0] == CMD_GET_SET_CAL_FREQ_DELTA) { told.delta = v; return told.status; }
+        }
+    return -1;
+}
+static int run_check(int c, int answer)
+{ core_cal_answer = answer; listen_for(c, 60); put(c, CMD_SET_FREQ_CAL_CHECK, 1); return hear_result(c); }
+static int run_auto(int c)              /* as older clients start it */
+{
+    core_cal_answer = 1; listen_for(c, 60);
+    put(c, CMD_SET_CAL_LOOSE, 1); put(c, CMD_SET_FREQ_CAL_CHECK, 0); put(c, CMD_SET_CAL_MODE, 0); put4(c, CMD_START_CALIBRATE, 20000000);
+    return hear_result(c);
 }
 static void correction(int c)
 {
     int v, i; long lo;
     put_file("freq_cal.ini", "PPM_INT=0,PPM_DEC=-46,DELTA=0;\nCALIBRATION_TEMPERATURE=40;\n");   /* another radio's file */
-    fake_ppm_int = -1; fake_ppm_dec = -60;
+    fake_radio_ppm(-160);
     send_frequencies();
     operate(c, 20000000, MODE_AM);
 
-    /* CHECK: nothing changes in the radio, and the start point stays the radio's own value */
-    core_cal_at = 19999987; core_cal_answer = 1; i = fake_ppm_sets;
-    put(c, CMD_SET_FREQ_CAL_CHECK, 1); v = -1; said(c, CMD_SET_CALIBRATION_FINISHED, &v, 20000); core_cal_answer = 0;
-    CHECK(v == 1 && fake_ppm_sets == i && RADIO_PPM == -160, "CHECK changes nothing in the radio (%d, %d)", v, RADIO_PPM);
-    CHECK(G_int == -1 && G_dec == -60, "CHECK keeps the radio's own value as start point (%d %d)", G_int, G_dec);
+    G_firmware_type = FIRMWARE_TYPE_PSOC;
+    ms(100);
+    /* CHECK: nothing changes in the radio; the client is told everything */
+    core_xtal = -95; i = fake_ppm_sets; v = core_cal_reqs;
+    CHECK(run_check(c, 1) == 1 && fake_ppm_sets == i && RADIO_PPM == -160, "CHECK changes nothing in the radio (%d, %d)", told.status, RADIO_PPM);
+    CHECK(core_cal_reqs == v + 1 && core_cal_req < 0 && (core_cal_req >> 12 & 4095) == 800 && (core_cal_req & 4095) == -G_CW_Offset, "recv is asked once, with the CW pitch in use (0x%X)", core_cal_req);
+    CHECK(told.new_ppm == -95 && told.ppm == -160 && told.delta == 12 && told.error == 1201 && told.db == 45 && told.reason == 0,
+          "the client is told: new %d, in use %d, %d Hz, %d, %d dB, %d", told.new_ppm, told.ppm, told.delta, told.error, told.db, told.reason);
+    CHECK(G_tune_freq == 20000000 && G_mode == 'A', "back to 20 MHz AM (%u %c)", G_tune_freq, G_mode);
+    listen_for(c, 60); put(c, CMD_SET_CALIBRATION_FINISHED, CALIBRATION_STORE_CHECK);
+    CHECK(hear_result(c) == 1 && RADIO_PPM == -95 && told.ppm == -95 && told.delta == 12, "stored when the client says so (%d, %d)", told.status, RADIO_PPM);
+    i = fake_ppm_sets; listen_for(c, 60); put(c, CMD_SET_CALIBRATION_FINISHED, CALIBRATION_STORE_CHECK);
+    CHECK(hear_result(c) == 2 && fake_ppm_sets == i, "stored once only (%d)", told.status);
+    CHECK(run_check(c, 1) == 1 && abs(told.error) < 100 && abs(told.new_ppm + 95) <= 1, "CHECK afterwards: %d x 0.01 Hz, %d", told.error, told.new_ppm);
+    put(c, CMD_SET_FORCE_CALIBRATION, 1); put(c, CMD_SET_CALIBRATION_FINISHED, 0); ms(100);
+    listen_for(c, 60); put(c, CMD_SET_CALIBRATION_FINISHED, CALIBRATION_STORE_CHECK);
+    CHECK(hear_result(c) == 2 && fake_ppm_sets == i, "MANUAL in between: the old CHECK is not stored");
 
-    fake_ppm_late = 1;
-    v = run_auto(c, 0, 19999987);
-    CHECK(v == 1 && RADIO_PPM == -95, "AUTO COARSE: -1.60 and 13 Hz off gives -0.95 (%d, %d)", v, RADIO_PPM);
-    fake_ppm_late = 1;                                       /* the fault seen on 2026-12-29 */
-    v = run_auto(c, 1, 20000008);
-    CHECK(v == 1 && RADIO_PPM == -135 && fake_ppm_late == 0, "value taken too early by the radio: sent again (%d, %d)", v, RADIO_PPM);
-    v = run_auto(c, 1, 19999999);
-    CHECK(v == 1 && RADIO_PPM == -130, "0.05 ppm is not lost (%d)", RADIO_PPM);
-
-    fake_ppm_late = -1; i = fake_ppm_sets;
-    v = run_auto(c, 1, 20000010);
-    CHECK(v == CALIBRATION_NOT_STORED && fake_ppm_sets - i == 5, "radio never takes it: the client is told (%d, %d tries)", v, fake_ppm_sets - i);
+    /* AUTO, as older clients do it */
+    core_xtal = -135; fake_ppm_late = 1;                    /* the fault seen on 2026-12-29 */
+    CHECK(run_auto(c) == 1 && RADIO_PPM == -135 && fake_ppm_late == 0 && told.delta == -9, "AUTO; value taken too early by the radio: sent again (%d, %d, %d)", told.status, RADIO_PPM, told.delta);
+    core_xtal = 3000; CHECK(run_auto(c) == 1 && RADIO_PPM == 3000, "over 600 Hz off in one run (%d, %d Hz)", RADIO_PPM, told.delta);
+    fake_ppm_late = -1; i = fake_ppm_sets; core_xtal = -130;
+    CHECK(run_auto(c) == CALIBRATION_NOT_STORED && fake_ppm_sets - i == 5, "radio never takes it: the client is told (%d, %d tries)", told.status, fake_ppm_sets - i);
     CHECK(G_int * 100 + G_dec == RADIO_PPM, "start point = what the radio has");
-    fake_ppm_late = 0;
-    fake_ppm_int = -1; fake_ppm_dec = -30;
+    fake_ppm_late = 0; fake_radio_ppm(-130); i = fake_ppm_sets;
+
+    /* Ron's test of 2026-12-30: on the FREQ CAL tab the radio is in CW all the time */
+    put(c, CMD_SET_MAIN_MODE, MODE_CW); put4(c, CMD_SET_MAIN_FREQ, 5000000); ms(100); core_xtal = -96;
+    put(c, CMD_SET_FORCE_CALIBRATION, 1); put(c, CMD_SET_CAL_SET_FINE, 134); put(c, CMD_SET_FORCE_CALIBRATION, 0); put(c, CMD_SET_CALIBRATION_FINISHED, 1);
+    CHECK(WAIT(RADIO_PPM == 4, 1000), "CW: MANUAL puts it 1 ppm off (%d)", RADIO_PPM); ms(150);
+    CHECK(labs(fake_real_lo - fake_lo) <= 1, "CW: a new correction does not leave the radio 100 Hz off (%ld Hz)", fake_real_lo - fake_lo);
+    CHECK(run_check(c, 1) == 1 && abs(told.new_ppm + 96) <= 1, "CW: the measurement asks for -0.96 (%d, %d Hz)", told.new_ppm, told.delta);
+    listen_for(c, 60); put(c, CMD_SET_CALIBRATION_FINISHED, CALIBRATION_STORE_CHECK); hear_result(c);
+    CHECK(run_check(c, 1) == 1 && abs(told.new_ppm + 96) <= 1 && abs(told.error) < 100, "CW: CHECK right after storing sees the new correction (%d x 0.01 Hz)", told.error);
+    v = fake_ppm_sets; put(c, CMD_SET_CAL_RESET, 1); WAIT(fake_ppm_sets > v, 1000); ms(150);
+    CHECK(labs(fake_real_lo - fake_lo) < 200 && fake_real_lo == fake_lo - (long)(fake_lo / 1e6 * RADIO_PPM / 100), "CW: RESET too (%ld Hz, %d)", fake_real_lo - fake_lo, RADIO_PPM);
+    put4(c, CMD_SET_MAIN_FREQ, 20000000); put(c, CMD_SET_MAIN_MODE, MODE_AM); ms(100);
+    fake_radio_ppm(-130); core_xtal = -130; i = fake_ppm_sets;
+
+    /* no good signal, no answer, a wrong station */
+    CHECK(run_check(c, 2) == 0 && told.reason == CAL_REASON_WEAK && told.delta == 10000, "too weak (%d, reason %d)", told.status, told.reason);
+    CHECK(run_check(c, 3) == 0 && told.reason == CAL_REASON_UNSTEADY, "not steady (%d, reason %d)", told.status, told.reason);
+    CHECK(run_check(c, 4) == 0 && told.reason == CAL_REASON_NO_ANSWER, "older recv: failed, said at once (%d, reason %d)", told.status, told.reason);
+    v = G_cal_time_limit; G_cal_time_limit = 200;
+    CHECK(run_check(c, 0) == 0 && told.reason == CAL_REASON_NO_ANSWER && G_mode == 'A', "no answer: failed after the time limit (%d, reason %d)", told.status, told.reason);
+    G_cal_time_limit = v;
+    core_cal_extra = -1500;
+    CHECK(run_check(c, 1) == 1 && told.reason == CAL_REASON_TOO_FAR && told.new_ppm == 99999 && abs(told.delta - 1500) <= 1, "75 ppm off is not believed (reason %d, %d Hz)", told.reason, told.delta);
+    CHECK(run_auto(c) == 0 && told.reason == CAL_REASON_TOO_FAR, "nor stored by AUTO (%d)", told.status);
+    core_cal_extra = 0;
+    core_cal_answer = 1; listen_for(c, 60); put(c, CMD_SET_FREQ_CAL_CHECK, 1); put(c, CMD_SET_CAL_ABORT, 1); v = 0;
+    said(c, CMD_SET_CAL_ABORT, &v, 1000); ms(150);
+    listen_for(c, 100);
+    CHECK(v == 1 && !seen[CMD_SET_CALIBRATION_FINISHED] && G_mode == 'A', "stopped at once; the late answer is dropped (%d)", v);
+    CHECK(run_check(c, 1) == 1, "and the next run works at once (%d)", told.status);
+    core_cal_answer = 1; listen_for(c, 60); put(c, CMD_SET_FREQ_CAL_CHECK, 1); ms(20); put4(c, CMD_SET_MAIN_FREQ, 20000500);
+    CHECK(hear_result(c) == 0 && told.reason == CAL_REASON_UNSTEADY && G_tune_freq == 20000500, "tuned away meanwhile: no result, tuning stays (%d, %u)", told.reason, G_tune_freq);
+    CHECK(fake_ppm_sets == i && RADIO_PPM == -130, "none of these changed the radio");
+
+    /* Geminus: whole Hz are big steps down there */
+    put4(c, CMD_SET_MAIN_FREQ, 880000); ms(100); core_xtal = -330;
+    CHECK(run_check(c, 1) == 1 && (core_cal_req >> 12 & 4095) == 55 && abs(told.new_ppm + 330) <= 1, "880 kHz: %d for -330", told.new_ppm);
+    listen_for(c, 60); put(c, CMD_SET_CALIBRATION_FINISHED, CALIBRATION_STORE_CHECK); hear_result(c); v = RADIO_PPM;
+    CHECK(run_check(c, 1) == 1 && abs(v + 330) <= 1 && abs(told.new_ppm + 330) <= 1 && abs(told.error) < 100, "the next CHECK asks for the same (%d, %d x 0.01 Hz)", told.new_ppm, told.error);
+    put4(c, CMD_SET_MAIN_FREQ, 198000); ms(100);
+    CHECK(run_check(c, 1) == 1 && abs(told.new_ppm + 330) <= 1, "198 kHz gives the same (%d)", told.new_ppm);
+    put4(c, CMD_SET_MAIN_FREQ, 20000000); core_cal_answer = 0; ms(100);
+    fake_radio_ppm(-130);
 
     /* RIT */
     ms(60); lo = fake_lo;
     G_Rit_Offset = 300; G_Rit_Status = 1; freq_queue_add(G_tune_freq);
     CHECK(WAIT(fake_lo == lo + 300, 1000), "RIT moves the receiver (%ld)", fake_lo - lo);
-    core_cal_answer = 0; put(c, CMD_SET_FREQ_CAL_CHECK, 0); put(c, CMD_SET_CAL_MODE, 1); put4(c, CMD_START_CALIBRATE, 20000000);
-    ms(150);
+    put4(c, CMD_START_CALIBRATE, 20000000); ms(150);
     CHECK(fake_lo < lo + 100, "RIT is left out during a calibration (%ld)", fake_lo - lo);
-    core_cal_answer = 1; put(c, CMD_SET_CAL_ABORT, 1); ms(150); core_cal_answer = 0;
+    put(c, CMD_SET_CAL_ABORT, 1); ms(150);
     CHECK(WAIT(fake_lo == lo + 300, 1000), "RIT is back afterwards (%ld)", fake_lo - lo);
     G_Rit_Status = 0; G_Rit_Offset = 0; freq_queue_add(G_tune_freq); WAIT(fake_lo == lo, 1000);
 

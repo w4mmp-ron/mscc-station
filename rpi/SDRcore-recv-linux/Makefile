@@ -86,7 +86,8 @@ SRCS = \
 	sources/udp_thread.c \
 	sources/wsfirgen.c \
 	sources/cw_carrier_rx.c \
-	sources/wwv.c
+	sources/wwv.c \
+	sources/freq_cal.c
 
 CXX_SRCS = \
 	sources/mscc_resampler.cpp \

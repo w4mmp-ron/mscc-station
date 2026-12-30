@@ -107,16 +107,16 @@ More room: 0x0B extended subs (table at the end), 0xD3 overload values.
 0x5D  USED      CMD_GET_SET_PANADAPTER_BACKGROUND (PiMS WinMS)
 0x5E  USED      CMD_GET_SET_PANADAPTER_CURSOR (PiMS WinMS)
 0x5F  USED      CMD_GET_SET_PANADAPTER_REFRESH (PiMS PiRX WinMS WinRX WPF)
-0x60  USED      CMD_SET_CALIBRATION_START (PiMS PiRX WinMS WinRX); defined, never used: CMD_GET_FW_FEATURE
-0x61  USED      CMD_SET_CALIBRATION_DATA (PiMS PiRX WinMS WinRX); defined, never used: CMD_GET_ADC_INPUTS
-0x62  USED      CMD_SET_CALIBRATION_FINISHED (PiMS PiRX WinMS WinRX WPF)
-0x63  USED      CMD_SET_CAL_LOOSE (PiMS PiRX WinMS WinRX WPF); defined, never used: CMD_SET_CAL_LOW_VALUE
+0x60  USED      CMD_SET_CALIBRATION_START (PiMS PiRX WinMS WinRX); defined, never used: CMD_GET_FW_FEATURE; to recv: run, range, pitch (recv freq_cal.h)
+0x61  USED      CMD_SET_CALIBRATION_DATA (PiMS PiRX WinMS WinRX); defined, never used: CMD_GET_ADC_INPUTS; from recv: offset 0.001 Hz, dB, run, status
+0x62  USED      CMD_SET_CALIBRATION_FINISHED (PiMS PiRX WinMS WinRX WPF); client value 2 = store the last CHECK; to recv = stop
+0x63  USED      CMD_SET_CAL_LOOSE (PiMS WinMS WPF): ignored since 3.251; defined, never used: CMD_SET_CAL_LOW_VALUE
 0x64  USED      CMD_CW_SNAP_DATA_PROCESSED (PiMS PiRX WinMS WinRX); defined, never used: CMD_RM_PA_HIGH_TEMP, CMD_SET_CAL_MID_VALUE
 0x65  USED      CMD_CW_SNAP_SET_DELTA (PiMS PiRX WinMS WinRX); defined, never used: CMD_RM_PA_BIAS, CMD_SET_CAL_HIGH_VALUE
 0x66  USED      CMD_SET_CAL_DATA_PROCESSED (PiMS PiRX WinMS WinRX); defined, never used: CMD_RM_PA_SWR
 0x67  USED      CMD_SET_CW_SNAP_FREQ (PiMS WinMS); defined, never used: CMD_SET_CAL_FREQUENCY
 0x68  USED      CMD_SET_CAL_RESET (PiMS WinMS WPF); defined, never used: CMD_SET_CAL_COURSE
-0x69  USED      CMD_SET_CAL_MODE (PiMS WinMS WPF); defined, never used: CMD_SET_CAL_FINE
+0x69  USED      CMD_SET_CAL_MODE (PiMS WinMS WPF): ignored since 3.251; defined, never used: CMD_SET_CAL_FINE
 0x6A  USED      CMD_SET_CALIBRATIION_PROGRESS (PiMS WinMS WPF)
 0x6B  USED      CMD_GET_SET_CAL_FREQ_DELTA (PiMS WinMS WPF)
 0x6C  USED      CMD_CW_SNAP_START (PiMS PiRX WinMS WinRX)
@@ -184,7 +184,7 @@ More room: 0x0B extended subs (table at the end), 0xD3 overload values.
 0xAA  USED      CMD_SET_BAND_VOLUME_DEFAULTS (PiMS WinMS); defined, never used: CMD_SET_BAND_POWER_DEFAULTS
 0xAB  USED      CMD_CALIBRATION_MASTER_RESET (PiMS WinMS)
 0xAC  USED      CMD_CALIBRATION_TUNE (PiMS WinMS WPF)
-0xAD  USED      CMD_SERVER_REPORT (PiMS WPF); defined, never used: CMD_SET_COMMIT_POWER_VALUES
+0xAD  USED      CMD_SERVER_REPORT (PiMS WPF); defined, never used: CMD_SET_COMMIT_POWER_VALUES; sub-codes 2-4: FREQ CAL result (usbavrcmd.h)
 0xAE  USED      CMD_SET_CAL_SET_FINE (PiMS WinMS WPF): both ways, hundredths of a ppm: MANUAL shift / correction in use
 0xAF  USED      CMD_SET_STANDARD_CARRIER (PiMS WinMS)
 0xB0  USED      CMD_GET_FREQ_INIT (PiMS WinMS WPF)

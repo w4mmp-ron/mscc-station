@@ -110,6 +110,9 @@
     <ClCompile Include="sources\wwv.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="sources\freq_cal.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="sources\remote_phones.c">
       <Filter>Source Files</Filter>
     </ClCompile>

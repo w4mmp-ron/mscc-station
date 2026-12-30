@@ -513,6 +513,8 @@ void* Flusher_thread(void* t) {
 
         Tx_limit_tick();
 
+        Frequency_calibration_tick();
+
         /* cw-carrier: radio still has its CW block? (a radio reset clears it) */
         Cw_carrier_tick();
 

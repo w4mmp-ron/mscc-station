@@ -355,6 +355,7 @@ extern void Calibration_tuned(uint32_t from, uint32_t to);
 extern void Calibration_ended(void);
 extern void Calibration_release(void);
 extern void Frequency_calibration_release(void);
+extern void Frequency_calibration_tick(void);
 extern uint8_t G_cal_no_rit;
 extern int G_cal_manual_ppm;
 extern void Power_calibration_release(void);

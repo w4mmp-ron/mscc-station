@@ -16,75 +16,31 @@
 
 
 int G_Calibration_temperature = 0;
-int previous_temperature = 0;
 uint8_t G_Calibration_reset = FALSE;
 INT32 delta = 0;
 
 
-uint32_t G_calibration_freq = 0;
-int G_calibration_element = 0;
-int G_calibration_limit;
-int G_max_element = MAX_CALIBRATION_ELEMENT;
-int G_element_increament = 1;
 uint8_t G_Standard_Carrier_number = 0;
-
-//int PPM_file_exists = 0;
-uint32_t G_cycle_count = 65536;
-uint8_t G_check_calibration = FALSE;
-static uint8_t cal_abort_pending = FALSE;
-static int auto_calibration_state = 0;
-static int auto_calibration_initialized = 0;
-static int auto_calibration_count = 0;
-static int auto_calibration_increament = 0;
-static int check_calibration_state = 0;
-static int check_calibration_initialized = 0;
-static int check_calibration_count = 0;
-static int check_calibration_increament = 0;
-
-static void Reset_Calibration_Run_State(void) {
-    auto_calibration_state = 0;
-    auto_calibration_initialized = 0;
-    auto_calibration_count = 0;
-    auto_calibration_increament = 0;
-    check_calibration_state = 0;
-    check_calibration_initialized = 0;
-    check_calibration_count = 0;
-    check_calibration_increament = 0;
-    G_check_calibration = 0;
-}
-
-static uint64_t cal_abort_since = 0;
 
 static uint64_t Cal_Now_Ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000u + (uint64_t)(ts.tv_nsec / 1000000);
 }
-#define CAL_ABORT_DRAIN_MS 35000
 
-static void Cal_Abort_Drain_Done(const char *why) {
-    cal_abort_pending = FALSE;
-    cal_abort_since = 0;
-    Gui_send_param(CMD_SET_CAL_ABORT, 1);
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: drain done (%s)\n", line_number++, why);
-}
+/* FREQ CAL (AUTO, CHECK): recv measures the carrier in one go, about 4.5 s (its freq_cal.c). */
+enum { CAL_OFF, CAL_AUTO, CAL_CHECK };
+static volatile int cal_running = CAL_OFF;
+static pthread_mutex_t cal_lock = PTHREAD_MUTEX_INITIALIZER;    /* an answer and the time limit can come together */
+static uint64_t cal_since = 0;
+static int cal_run = 0;                 /* number of the run, to know its answer */
+static uint32_t cal_freq = 0;
+static int cal_new_known = FALSE;       /* the last CHECK can be stored: */
+static int cal_new_ppm = 0;             /* the correction it asks for */
+static int cal_new_delta = 0;
+int G_cal_time_limit = 10000;           /* ms without an answer from recv */
+#define CAL_PPM_BELIEVED 6000           /* 60 ppm: no crystal is further off, so the station is */
 
-static int Cal_Abort_Drain_Blocks_Start(void) {
-    uint64_t elapsed;
-    if (!cal_abort_pending)
-        return 0;
-    elapsed = Cal_Now_Ms() - cal_abort_since;
-    if (elapsed >= CAL_ABORT_DRAIN_MS) {
-        Cal_Abort_Drain_Done("timeout");
-        return 0;
-    }
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: start refused, drain pending (%lu ms)\n",
-            line_number++, (unsigned long)elapsed);
-    Gui_send_param(CMD_SET_CAL_ABORT, 2);
-    return 1;
-}
 /* 3.250 (2026-12-29): the frequency correction in the radio, in hundredths of a ppm. */
 uint8_t G_cal_no_rit = FALSE;           /* a calibration is on: RIT is left out (freq_queue.c) */
 int G_cal_manual_ppm = 0;               /* MANUAL: shift done here, the radio is written on ACCEPT only */
@@ -126,7 +82,6 @@ static void Cal_report_ppm(void) {
     Gui_send_param(CMD_SET_CAL_SET_FINE, G_int * 100 + G_dec + G_cal_manual_ppm);
 }
 
-uint8_t mode_number;
 uint8_t previous_mode_number;
 char previous_mode = 'N';
 uint32_t previous_freq;
@@ -360,90 +315,19 @@ BOOL Set_Calibration_Freq(long freq) {
     return r;
 }
 
-float Convert_PPM_To_Float(int Int_part, int Dec_part) {
-    float ppm_value = 0.0f;
+/* A new correction makes the PSoC firmware tune 100 Hz too high and then back. In CW it does each of these
+ * steps, and uses the correction, only when the frequency changes: it stayed 100 Hz off, and AUTO took that
+ * for an error (Ron, 2026-12-30). So the frequency is moved a little, with time for the radio to follow. */
+static void Cal_settle_radio(void) {
+    static const int away[] = { 10, 20, 10, 0 };
+    int i;
 
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Convert_PPM_To_Float. Int_part: %d, Dec_part: %d \n",
-            line_number++, Int_part, Dec_part);
-    ppm_value = (float) Int_part;
-    ppm_value = ppm_value + (float) ((float) Dec_part / 100.0f);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Convert_PPM_To_Float. Finished. ppm_value: %f, Int_part: %d, Dec_part: %d \n",
-            line_number++, ppm_value, Int_part, Dec_part);
-    return ppm_value;
-}
-
-void Convert_PPM_To_Int(float ppm_f, int *int_part, int *dec_part) {
-    /* rounded to hundredths; less than 0.1 used to become 0 */
-    int ppm = (int) (ppm_f * 100.0f + (ppm_f < 0.0f ? -0.5f : 0.5f));
-
-    *int_part = ppm / 100;
-    *dec_part = ppm % 100;
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Convert_PPM_To_Int. ppm_f: %.3f integer_part %d, decimal_part %d\n",
-            line_number++, ppm_f, *int_part, *dec_part);
-}
-
-float calculate_ppm(uint32_t frequency) {
-    int32_t real_Hz = 0;
-    float f_ppm = 0.0f;
-
-    real_Hz = frequency;
-    delta = real_Hz - G_tune_freq;
-    delta = (delta * -1);
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] calculate_ppm. Real Frequency: %d, Tune Frequency: %d, delta: %d\n",
-            line_number++, real_Hz, G_tune_freq, delta);
-    f_ppm = (float) ((float) ((1000000 * delta)) / (float) G_tune_freq);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] calculate_ppm. f_ppm: %.3f \n",
-            line_number++, f_ppm);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] calculate_ppm. Finished\n", line_number++);
-    return f_ppm;
-}
-
-int Calibrate_Si5351_Set_PPM(uint32_t frequency) {//This is called by Process_Frequency_Calibration()
-    int status = 0;
-    float coarse_ppm = 0.0f;
-    float fine_ppm = 0.0f;
-    float total_ppm = 0.0f;
-    int int_part = 0;
-    int dec_part = 0;
-
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Set_PPM. offset freq: %d\n", line_number++, frequency);
-    coarse_ppm = Convert_PPM_To_Float(G_int, G_dec);
-    fine_ppm = calculate_ppm(frequency);
-    total_ppm = coarse_ppm + fine_ppm;
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Set_PPM. coarse_ppm: %f, fine_ppm: %f, total_ppm: %f\n",
-            line_number++, coarse_ppm, fine_ppm, total_ppm);
-    Convert_PPM_To_Int(total_ppm, &int_part, &dec_part);
-    status = Freq_Set_Transceiver_Calibration(int_part, dec_part);
-    if (status) {
-        Update_PPM_ini(int_part, dec_part, delta);
-        Init_PPM();
-        G_Calibration_reset = TRUE;
+    if (G_tune_freq == 0 || G_TX)
+        return;
+    for (i = 0; i < 4; i++) {
+        freq_queue_add(G_tune_freq + away[i]);
+        Sleep(60);
     }
-    Cal_start_from_radio();
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Set_PPM. total_int_part: %d,total_dec_part: %d, Delta: %d\n", line_number++,
-            int_part, dec_part, delta);
-    G_cal_no_rit = FALSE;
-    G_mode = previous_mode;
-    G_tune_freq = previous_freq;
-    ModeChanged(previous_mode);
-    freq_queue_add(G_tune_freq);
-    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-    SDRcore_trans_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-    Cal_report_ppm();
-    Gui_send_param(CMD_SET_CALIBRATION_FINISHED, status ? CALIBRATION_SUCCESS : CALIBRATION_NOT_STORED);
-    Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, status ? delta : 10000);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Set_PPM. FINISHED\n", line_number++);
-    return status;
 }
 
 /* Sets the correction in the radio, which keeps it in its EEPROM. TRUE = the radio has it.
@@ -480,221 +364,166 @@ int Freq_Set_Transceiver_Calibration(int int_part, int dec_part) {
     if (!readable && sent)
         status = TRUE;          /* cannot be read back: sent every time, as good as before */
     G_dll_active = FALSE;
+    Cal_settle_radio();
     print_time(0);
     fprintf(G_fp_logfile, "[%d] Freq_Set_Transceiver_Calibration. %s after %d time(s). wanted: %d, radio has: %d, read back: %d\n",
             line_number++, status ? "Set" : "NOT SET", tries, want, got, readable);
     return status;
 }
 
-void Report_Calibration(int calibration_increment) {
-    Gui_send_param(CMD_SET_CALIBRATIION_PROGRESS, calibration_increment);
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Report_Calibration. calibration_increment %d \n",
-            line_number++, calibration_increment);
+int Manual_Calibration_Set(uint8_t accept);
+
+/* Everything the calibration changed goes back. */
+static void Cal_restore(void) {
+    G_cal_no_rit = FALSE;
+    G_mode = previous_mode;
+    if (G_tune_freq == cal_freq)
+        G_tune_freq = previous_freq;
+    ModeChanged(previous_mode);
+    freq_queue_add(G_tune_freq);
+    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
+    SDRcore_trans_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
+    G_Proficio_Allow_Temp_Check = TRUE;
 }
 
-int Calibrate_Si5351_Initialize() //This is called by Process_Frequency_Calibration()
-{
-    int status = TRUE;
+/* What is running, and it is not running any more. */
+static int Cal_take(void) {
+    int kind;
 
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Initialize. \n", line_number++);
+    pthread_mutex_lock(&cal_lock);
+    kind = cal_running;
+    cal_running = CAL_OFF;
+    pthread_mutex_unlock(&cal_lock);
+    return kind;
+}
+
+static void Cal_start(int kind) {
+    int pitch = -G_CW_Offset;
+    int range;
+
+    if (cal_running) {
+        print_time(1);
+        fprintf(G_fp_logfile, "[%d] Cal_start. Already running, ignored\n", line_number++);
+        return;
+    }
+    Manual_Calibration_Set(FALSE);
+    cal_new_known = FALSE;
+    Cal_start_from_radio();
+    G_Proficio_Allow_Temp_Check = FALSE;
     previous_mode = G_mode;
     previous_freq = G_tune_freq;
     previous_mode_number = mode_to_number(G_mode);
     G_cal_no_rit = TRUE;
+    G_delta_drift_int = 0;
     /* Do not echo CMD_SET_MAIN_MODE to the GUI: wire 2 is both USB and DIG-U. */
     ModeChanged('C');
     Sleep(50);
-    G_delta_drift_int = 0;
-    mode_number = mode_to_number('C');
-    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, mode_number);
-    SDRcore_trans_send_param(CMD_SET_MAIN_MODE, mode_number);
-    G_calibration_freq = G_tune_freq - (G_max_element / 2);
-    G_calibration_element = 0;
-    G_calibration_limit = G_max_element;
-    status = CALIBRATION_INITIALIZED;
-    Sleep(100);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Initialize. host_calibration_freq: %d, G_calibration_freq: %d, FINISHED \n",
-            line_number++, G_tune_freq, G_calibration_freq);
-    return status;
+    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, mode_to_number('C'));
+    SDRcore_trans_send_param(CMD_SET_MAIN_MODE, mode_to_number('C'));
+    cal_freq = G_tune_freq;
+    Cal_settle_radio();
+    /* 40 ppm for the radio and 20 Hz for a broadcast station */
+    range = (int) (cal_freq * 40e-6) + 20;
+    if (range < 50)
+        range = 50;
+    if (range > 800)
+        range = 800;
+    cal_run = (cal_run + 1) & 15;
+    cal_since = Cal_Now_Ms();
+    cal_running = kind;
+    print_time(1);
+    fprintf(G_fp_logfile, "[%d] Cal_start. %s at %u Hz, run %d, range +-%d Hz, pitch %d Hz\n", line_number++,
+            kind == CAL_AUTO ? "AUTO" : "CHECK", cal_freq, cal_run, range, pitch);
+    SDRcore_recv_send_param(CMD_SET_CALIBRATION_START,
+            (int) (0x80000000u | (uint32_t) cal_run << 24 | (uint32_t) range << 12 | (uint32_t) pitch));
 }
 
-int Calibrate_Si5351_Continue() { //This is called by Process_Frequency_Calibration
-    int status = 0;
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Continue.\n", line_number++);
-    if (G_calibration_element <= G_calibration_limit) {
-        G_delta_drift_int = 0;
-        freq_queue_add(G_calibration_freq);
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Continue. Calling SDRcore_recv_send_param. Param: %X, Element %d, Calibration Freq: %d\n",
-                line_number++, CMD_SET_CALIBRATION_START, G_calibration_element, G_calibration_freq);
-        SDRcore_recv_send_param(CMD_SET_CALIBRATION_START, G_calibration_freq);
-        //Spectrum_Waterfall_send_param(CMD_SET_SPECTRUM_WATERFALL_FREQ, G_calibration_freq);
-        G_calibration_freq = G_calibration_freq + G_element_increament;
-        G_calibration_element = G_calibration_element + G_element_increament;
-        status = CALIBRATION_RUNNING;
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Continue. Element %d, Calibration Freq: %d\n",
-                line_number++, G_calibration_element, G_calibration_freq);
-    } else {
-        status = CALIBRATION_COMPLETE;
-        SDRcore_recv_send_param(CMD_SET_CALIBRATION_FINISHED, 1);
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Continue. CALIBRATION_COMPLETE. Element %d, Calibration Freq: %d\n",
-                line_number++, G_calibration_element, G_calibration_freq);
+/* The correction (hundredths of a ppm) that takes away an error of offset Hz: carrier above (+) or below (-) the dial. */
+static int Cal_new_ppm(double offset) {
+    double lo = ((double) cal_freq + SSB_OFFSET + G_CW_Offset) / 1e6;       /* MHz: what the radio really makes */
+    double applied = (G_int * 100 + G_dec) / 100.0 * lo;                    /* Hz the radio corrects now */
+    double ppm;
+
+    if (G_firmware_type == FIRMWARE_TYPE_PSOC)
+        applied = (double) (int) applied;       /* whole Hz only, toward 0 (si5351a.c) */
+    ppm = (applied - offset) / lo * 100.0;
+    return (int) (ppm < 0.0 ? ppm - 0.5 : ppm + 0.5);
+}
+
+/* Stores a measured correction. */
+static int Cal_store(int ppm, int hz) {
+    int status = Freq_Set_Transceiver_Calibration(ppm / 100, ppm % 100);
+
+    cal_new_known = FALSE;
+    if (status) {
+        Update_PPM_ini(ppm / 100, ppm % 100, hz);
+        Init_PPM();
+        G_Calibration_reset = TRUE;
     }
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Continue. Element %d, Calibration Freq: %d. FINISHED\n",
-            line_number++, G_calibration_element, G_calibration_freq);
-    return status;
-}
-
-int Calibrate_Si5351_Failed(uint32_t frequency) {//This is called by Process_Frequency_Calibration()
-    (void)frequency;
-    static int status = 0;
-
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Failed. Operation FAILED.\n", line_number++);
-    G_check_calibration = 0;
-    G_cal_no_rit = FALSE;
-    G_mode = previous_mode;
-    G_tune_freq = previous_freq;
-    ModeChanged(previous_mode);
+    Cal_start_from_radio();
     freq_queue_add(G_tune_freq);
-    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-    SDRcore_trans_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-    status = FALSE;
-    print_time(0);
-    G_Proficio_Allow_Temp_Check = TRUE;
-    Gui_send_param(CMD_SET_CALIBRATION_FINISHED, CALIBRAITON_FAIL);
-    Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, 10000);
-    G_Calibration_temperature = previous_temperature;
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Failed. FINISHED\n", line_number++);
     return status;
 }
 
-int Check_Calibration_Continue() { //This is called by Process_Frequency_Calibration()
-    int status = 0;
-    print_time(1);
-    fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Continue Called\n", line_number++);
-    if (G_calibration_element <= G_calibration_limit) {
-        freq_queue_add(G_calibration_freq);
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] Calibrate_Si5351_Continue. Calling SDRcore_recv_send_param. Param: %X, Element %d, Calibration Freq: %u\n",
-                line_number++, CMD_SET_CALIBRATION_START, G_calibration_element, G_calibration_freq);
-        SDRcore_recv_send_param(CMD_SET_CALIBRATION_START, G_calibration_freq);
-        //Spectrum_Waterfall_send_param(CMD_SET_SPECTRUM_WATERFALL_FREQ, G_calibration_freq);
-        G_calibration_freq = G_calibration_freq + G_element_increament;
-        G_calibration_element = G_calibration_element + G_element_increament;
-        status = CALIBRATION_RUNNING;
-    } else {
-        status = CALIBRATION_COMPLETE;
-        G_Proficio_Allow_Temp_Check = TRUE;
-        SDRcore_recv_send_param(CMD_SET_CALIBRATION_FINISHED, 1);
+/* The end of a run. offset: carrier above (+) or below (-) the dial, 0.001 Hz; db: over the noise */
+static void Cal_result(int kind, int reason, int offset, int db) {
+    int ppm = 0;
+    int status = CALIBRAITON_FAIL;
+
+    delta = 10000;
+    if (reason == CAL_REASON_OK && G_tune_freq != cal_freq)
+        reason = CAL_REASON_UNSTEADY;           /* tuned away meanwhile */
+    Cal_restore();
+    if (reason == CAL_REASON_OK) {
+        delta = offset < 0 ? (-offset + 500) / 1000 : -((offset + 500) / 1000);
+        ppm = Cal_new_ppm(offset / 1000.0);
+        if (ppm < -CAL_PPM_BELIEVED || ppm > CAL_PPM_BELIEVED)
+            reason = CAL_REASON_TOO_FAR;
     }
-    return status;
-}
-
-int Check_Calibration_PPM(uint32_t frequency) {//This is called by Process_Frequency_Calibration()
-    int status = 0;
-    float coarse_ppm = 0.0f;
-    float fine_ppm = 0.0f;
-    float total_ppm = 0.0f;
-    int total_int_part = 0;
-    int total_dec_part = 0;
-
     print_time(1);
-    fprintf(G_fp_logfile, "[%d] Check_Calibration_PPM. delta freq: %d\n", line_number++, frequency);
-    coarse_ppm = Convert_PPM_To_Float(G_int, G_dec);
-    fine_ppm = calculate_ppm(frequency);
-    total_ppm = coarse_ppm + fine_ppm;
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Check_Calibration_PPM. coarse_ppm: %f, fine_ppm: %f, total_ppm: %f\n", line_number++,
-            coarse_ppm, fine_ppm, total_ppm);
-    Convert_PPM_To_Int(total_ppm, &total_int_part, &total_dec_part);
-    G_Calibration_temperature = previous_temperature;
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Check_Calibration_PPM. total_int_part: %d,total_dec_part: %d, delta: %d\n",
-            line_number++, total_int_part, total_dec_part, delta);
-    G_cal_no_rit = FALSE;
-    G_mode = previous_mode;
-    G_tune_freq = previous_freq;
-    ModeChanged(previous_mode);
-    freq_queue_add(G_tune_freq);
-    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-    SDRcore_trans_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
+    fprintf(G_fp_logfile, "[%d] Cal_result. %s at %u Hz, reason %d (0 = good), offset %.3f Hz, %d dB over the noise, correction %d -> %d\n",
+            line_number++, kind == CAL_AUTO ? "AUTO" : "CHECK", cal_freq, reason, offset / 1000.0, db, G_int * 100 + G_dec, ppm);
+    if (reason == CAL_REASON_OK || (reason == CAL_REASON_TOO_FAR && kind == CAL_CHECK)) {
+        status = CALIBRATION_SUCCESS;
+        Gui_send_param(CMD_SERVER_REPORT, SERVER_REPORT_24(SERVER_REPORT_CAL_ERROR, (offset < 0 ? -offset + 5 : -offset - 5) / 10));
+    }
+    if (reason == CAL_REASON_OK) {
+        if (kind == CAL_CHECK) {
+            cal_new_ppm = ppm;
+            cal_new_delta = delta;
+            cal_new_known = TRUE;
+            Gui_send_param(CMD_SERVER_REPORT, SERVER_REPORT_24(SERVER_REPORT_CAL_NEW_PPM, ppm));
+        } else if (!Cal_store(ppm, delta))
+            status = CALIBRATION_NOT_STORED;
+    }
+    Gui_send_param(CMD_SERVER_REPORT, SERVER_REPORT_24(SERVER_REPORT_CAL_SIGNAL, (db & 0xFF) | reason << 8));
     Cal_report_ppm();
-    Gui_send_param(CMD_SET_CALIBRATION_FINISHED, CALIBRATION_SUCCESS);
-    Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, delta);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Check_Calibration_PPM. Finished\n", line_number++);
-    return status;
+    Gui_send_param(CMD_SET_CALIBRATION_FINISHED, status);
+    Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, status == CALIBRATION_SUCCESS ? delta : 10000);
 }
 
-void Process_Check_Calibration(uint8_t command, char *buf, uint8_t state) {
-    (void)command;
-    static int *op_code_data_32;
-    static int i_opcode_data;
-    static uint8_t opcode_data_8_bit;
+/* Flusher_thread, once a second: recv is gone, or the radio went to transmit. */
+void Frequency_calibration_tick(void) {
+    int kind;
 
-    op_code_data_32 = (int*) &buf[1];
-    memcpy(&i_opcode_data, op_code_data_32, 4);
-    opcode_data_8_bit = (uint8_t) (buf[1]);
+    if (!cal_running || Cal_Now_Ms() - cal_since < (uint64_t) G_cal_time_limit)
+        return;
+    kind = Cal_take();
+    if (!kind)
+        return;
+    SDRcore_recv_send_param(CMD_SET_CALIBRATION_FINISHED, 1);
+    Cal_result(kind, CAL_REASON_NO_ANSWER, 0, 0);
+}
 
-    switch (state) {
-        case CMD_SET_FREQ_CAL_CHECK:
-            //previous_delta = G_delta_drift_int;
-            G_Proficio_Allow_Temp_Check = FALSE;
-            Cal_start_from_radio();
-            print_time(1);
-            fprintf(G_fp_logfile, "[%d] Check_Calibration. G_int: %d, G_dec: %d\n",
-                    line_number++, G_int, G_dec);
-            G_max_element = 100;
-            G_element_increament = 1;
-            check_calibration_initialized = Calibrate_Si5351_Initialize();
-            if (check_calibration_initialized == CALIBRATION_INITIALIZED) {
-                SDRcore_recv_send_param(CDM_SET_CALIBRATE_CYCLE_COUNT, G_cycle_count);
-                check_calibration_state = Check_Calibration_Continue(i_opcode_data);
-            }
-            break;
-        case CMD_SET_CALIBRATION_DATA: //The SDRcore-recv calibration routine has finished
-            print_time(1);
-            fprintf(G_fp_logfile, "[%d] Check_Calibration. CMD_SET_CALIBRATION_DATA \n", line_number++);
-            if (i_opcode_data == 0) {//The SDRcore-recv calibration routine failed
-                Calibrate_Si5351_Failed(i_opcode_data);
-            } else {
-                Check_Calibration_PPM(i_opcode_data);
-            }
-            check_calibration_state = 0;
-            check_calibration_initialized = 0;
-            check_calibration_count = 0;
-            check_calibration_increament = 0;
-            G_Proficio_Allow_Temp_Check = TRUE;
-            break;
-        case CMD_SET_CAL_DATA_PROCESSED: //The SDRcore-recv calibration routine is running 
-            print_time(1);
-            fprintf(G_fp_logfile, "[%d] Check_Calibration. CMD_SET_CAL_DATA_PROCESSED \n", line_number++);
-            if (opcode_data_8_bit == CALIBRATION_SUCCESS) { // and returned the current frequency under test
-                if (check_calibration_state == CALIBRATION_RUNNING) {
-                    check_calibration_state = Check_Calibration_Continue(i_opcode_data);
-                    Report_Calibration(check_calibration_increament);
-                    check_calibration_count++;
-                    check_calibration_increament++;
-                }
-            } else {
-                Calibrate_Si5351_Failed(i_opcode_data);
-                check_calibration_state = 0;
-                check_calibration_initialized = 0;
-                check_calibration_count = 0;
-                check_calibration_increament = 0;
-                Sleep(100);
-                G_check_calibration = FALSE;
-            }
+static void Cal_abort(void) {
+    int kind = Cal_take();
+
+    if (kind) {
+        SDRcore_recv_send_param(CMD_SET_CALIBRATION_FINISHED, 1);
+        Cal_restore();
     }
+    print_time(1);
+    fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: %s\n", line_number++, kind ? "stopped" : "nothing was running");
 }
 
 /* MANUAL: the shift is made here (freq_queue.c), so nothing is stored until ACCEPT and a client
@@ -702,6 +531,7 @@ void Process_Check_Calibration(uint8_t command, char *buf, uint8_t state) {
 static void Manual_start(void) {
     Cal_start_from_radio();
     cal_manual_base = G_int * 100 + G_dec;
+    cal_new_known = FALSE;
     G_cal_manual_ppm = 0;
     G_cal_no_rit = TRUE;
     cal_manual = TRUE;
@@ -754,14 +584,11 @@ int Manual_Calibration_Set(uint8_t accept) {
 
 /* Client gone: a running frequency calibration is stopped, nothing is stored. */
 void Frequency_calibration_release(void) {
-    char buf[8] = {0};
-
     if (cal_manual)
         Manual_Calibration_Set(FALSE);
-
-    if (auto_calibration_state == CALIBRATION_RUNNING || check_calibration_state == CALIBRATION_RUNNING ||
-            auto_calibration_state == CALIBRATION_COMPLETE || check_calibration_state == CALIBRATION_COMPLETE)
-        Process_Frequency_Calibration(CMD_SET_CAL_ABORT, buf);
+    if (cal_running)
+        Cal_abort();
+    cal_new_known = FALSE;
 }
 
 int Process_Frequency_Calibration(uint8_t command, char *buf) {
@@ -778,6 +605,15 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
     memcpy(&opcode_data_16_bit, &buf[1], 2);
     switch (command) {
         case CMD_SET_CALIBRATION_FINISHED: //This is called by the client
+            if (opcode_data_8_bit == CALIBRATION_STORE_CHECK) {     /* keep what the last CHECK found */
+                int hz = cal_new_delta;
+                int stored = cal_new_known && !cal_running && Cal_store(cal_new_ppm, hz);
+
+                Cal_report_ppm();
+                Gui_send_param(CMD_SET_CALIBRATION_FINISHED, stored ? CALIBRATION_SUCCESS : CALIBRATION_NOT_STORED);
+                Gui_send_param(CMD_GET_SET_CAL_FREQ_DELTA, stored ? hz : 10000);
+                break;
+            }
             Manual_Calibration_Set(opcode_data_8_bit);
             break;
 
@@ -798,21 +634,9 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
                 Manual_start();
             break;
 
-        case CMD_SET_FREQ_CAL_CHECK: //This is called by the client 
-            if (opcode_data_8_bit == 1 && Cal_Abort_Drain_Blocks_Start())
-                break;
-            G_check_calibration = opcode_data_8_bit;
-            if (G_check_calibration == 1) {
-                print_time(1);
-                fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_FREQ_CAL_CHECK. Calling Check_Calibration. G_check_only: %d\n",
-                        line_number++, G_check_calibration);
-                Process_Check_Calibration(command, buf, CMD_SET_FREQ_CAL_CHECK);
-                previous_temperature = G_Calibration_temperature;
-            }
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_FREQ_CAL_CHECK. G_check_only: %d\n",
-                    line_number++, G_check_calibration);
-
+        case CMD_SET_FREQ_CAL_CHECK: //This is called by the client: 1 = measure, change nothing
+            if (opcode_data_8_bit == 1)
+                Cal_start(CAL_CHECK);
             break;
 
         case CMD_SET_STANDARD_CARRIER: //This is called by client before starting calibration
@@ -822,148 +646,48 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
             Set_Calibration_Freq((long) i_opcode_data);
             break;
 
-        case CMD_START_CALIBRATE: //This is called by the client
-            if (Cal_Abort_Drain_Blocks_Start())
-                break;
-            print_time(1);
-            fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_START_CALIBRATE. \n", line_number++);
-            Manual_Calibration_Set(FALSE);
-            Cal_start_from_radio();
-            freq_queue_add(G_tune_freq);
-            G_Proficio_Allow_Temp_Check = FALSE;
-            G_delta_drift_int = 0;
-            previous_temperature = G_Calibration_temperature;
-            auto_calibration_initialized = Calibrate_Si5351_Initialize();
-            if (auto_calibration_initialized == CALIBRATION_INITIALIZED) {
-                SDRcore_recv_send_param(CDM_SET_CALIBRATE_CYCLE_COUNT, G_cycle_count);
-                auto_calibration_state = Calibrate_Si5351_Continue();
-            }
+        case CMD_START_CALIBRATE: //This is called by the client: measure and store
+            Cal_start(CAL_AUTO);
             break;
 
-        case CMD_SET_CAL_ABORT: {
-            int stepping = (auto_calibration_state == CALIBRATION_RUNNING ||
-                            check_calibration_state == CALIBRATION_RUNNING);
-            int finishing = (auto_calibration_state == CALIBRATION_COMPLETE ||
-                             check_calibration_state == CALIBRATION_COMPLETE);
-            int owed = stepping || finishing;
-            int old_match = (auto_calibration_initialized == CALIBRATION_INITIALIZED ||
-                             check_calibration_initialized == CALIBRATION_INITIALIZED ||
-                             G_check_calibration ||
-                             stepping);
-            print_time(1);
-            if (owed) {
-                cal_abort_pending = TRUE;
-                cal_abort_since = Cal_Now_Ms();
+        case CMD_SET_CAL_ABORT:
+            Cal_abort();
+            Gui_send_param(CMD_SET_CAL_ABORT, 1);
+            break;
+
+        case CMD_SET_CALIBRATION_DATA: { //From recv: offset in 0.001 Hz, dB, run, status (1 good, 2 too weak, 3 not steady)
+            int kind;
+
+            if (!cal_running || buf[6] != cal_run) {
+                print_time(1);
+                fprintf(G_fp_logfile, "[%d] CMD_SET_CALIBRATION_DATA. Not for this run, dropped\n", line_number++);
+                break;
             }
-            if (owed || old_match) {
-                Reset_Calibration_Run_State();
-                G_cal_no_rit = FALSE;
-                G_mode = previous_mode;
-                G_tune_freq = previous_freq;
-                ModeChanged(previous_mode);
-                freq_queue_add(G_tune_freq);
-                SDRcore_recv_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-                SDRcore_trans_send_param(CMD_SET_MAIN_MODE, previous_mode_number);
-                G_Calibration_temperature = previous_temperature;
-                G_Proficio_Allow_Temp_Check = TRUE;
-                if (stepping)
-                    SDRcore_recv_send_param(CMD_SET_CALIBRATION_FINISHED, 1);
-            }
-            if (stepping)
-                fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: stepping, finish sent\n", line_number++);
-            else if (finishing)
-                fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: finishing, finish already sent\n", line_number++);
-            else if (cal_abort_pending)
-                fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: nothing new owed, drain still pending\n", line_number++);
-            else {
-                fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: nothing owed\n", line_number++);
-                Cal_Abort_Drain_Done("nothing owed");
+            kind = Cal_take();
+            if (kind)
+                Cal_result(kind, buf[7] == 1 ? CAL_REASON_OK : buf[7] == 3 ? CAL_REASON_UNSTEADY : CAL_REASON_WEAK,
+                        i_opcode_data, (uint8_t) buf[5]);
+            break;
+        }
+
+        case CMD_SET_CAL_DATA_PROCESSED: { //Only an older recv says this: it cannot do this measurement
+            int kind = Cal_take();
+
+            if (kind) {
+                print_time(1);
+                fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_DATA_PROCESSED. recv is too old for this ms-sdr\n", line_number++);
+                Cal_result(kind, CAL_REASON_NO_ANSWER, 0, 0);
             }
             break;
         }
 
-        case CMD_SET_CALIBRATION_DATA: //This is called by SDRcore_recv and ends the calibration with success for fail
-            if (cal_abort_pending) {
-                fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: dropped CMD_SET_CALIBRATION_DATA\n", line_number++);
-                Cal_Abort_Drain_Done("recv finish reply");
-                break;
-            }
-            if (!G_check_calibration) {
-                print_time(1);
-                fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CALIBRATION_DATA \n", line_number++);
-                if (i_opcode_data == 0) {//The SDRcore-recv calibration routine failed
-                    Calibrate_Si5351_Failed(i_opcode_data);
-                } else {//The SDRcore-recv calibration routine finished successfully
-                    auto_calibration_state = Calibrate_Si5351_Set_PPM(i_opcode_data);
-                }
-                auto_calibration_state = 0;
-                auto_calibration_initialized = 0;
-                auto_calibration_count = 0;
-                auto_calibration_increament = 0;
-                G_Proficio_Allow_Temp_Check = TRUE;
-
-            } else {
-                Process_Check_Calibration(command, buf, CMD_SET_CALIBRATION_DATA);
-            }
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CALIBRATION_DATA. FINISHED \n", line_number++);
-            break;
-
-        case CMD_SET_CAL_DATA_PROCESSED: //This is called by SDRcore_recv. Calibration will continue or fail
-            if (cal_abort_pending) {
-                fprintf(G_fp_logfile, "[%d] CMD_SET_CAL_ABORT: dropped CMD_SET_CAL_DATA_PROCESSED\n", line_number++);
-                if (Cal_Now_Ms() - cal_abort_since >= CAL_ABORT_DRAIN_MS)
-                    Cal_Abort_Drain_Done("timeout");
-                break;
-            }
-            if (!G_check_calibration) {
-                print_time(1);
-                fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CAL_DATA_PROCESSED \n", line_number++);
-                if (opcode_data_8_bit == CALIBRATION_SUCCESS) {
-                    if (auto_calibration_state == CALIBRATION_RUNNING) {
-                        auto_calibration_state = Calibrate_Si5351_Continue();
-                        Report_Calibration(auto_calibration_increament);
-                        auto_calibration_count++;
-                        auto_calibration_increament++;
-
-                    }
-                } else {
-                    Calibrate_Si5351_Failed(i_opcode_data);
-                    auto_calibration_state = 0;
-                    auto_calibration_initialized = 0;
-                    auto_calibration_count = 0;
-                    auto_calibration_increament = 0;
-                    Sleep(100);
-                }
-            } else {
-                Process_Check_Calibration(command, buf, CMD_SET_CAL_DATA_PROCESSED);
-            }
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CAL_DATA_PROCESSED. FINISHED \n", line_number++);
-            break;
-
-        case CMD_SET_CAL_MODE: //This is called by the client
-            G_check_calibration = 0;
-            print_time(1);
-            fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CAL_MODE. mode: %d \n",
-                    line_number++, opcode_data_8_bit);
-            switch (opcode_data_8_bit) {
-                case 0: //Course mode
-                    G_max_element = 500;
-                    G_element_increament = 5;
-                    break;
-                case 1: //Fine Mode
-                    G_max_element = 100;
-                    G_element_increament = 1;
-                    break;
-            }
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CAL_MODE. mode: %d G_int: %d, G_dec: %d, FINISHED\n",
-                    line_number++, opcode_data_8_bit,G_int, G_dec);
+        case CMD_SET_CAL_MODE:  //COARSE / FINE and LOOSE / TIGHT of older clients: no longer needed
+        case CMD_SET_CAL_LOOSE:
             break;
 
         case CMD_SET_CAL_RESET:
             reset_type = opcode_data_8_bit;
+            cal_new_known = FALSE;
             print_time(1);
             fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CAL_RESET. reset_type %d \n",
                     line_number++, reset_type);
@@ -994,14 +718,6 @@ int Process_Frequency_Calibration(uint8_t command, char *buf) {
             Cal_start_from_radio();
             Cal_report_ppm();
             freq_queue_add(G_tune_freq);
-            break;
-
-        case CMD_SET_CAL_LOOSE:
-            print_time(1);
-            SDRcore_recv_send_param(CMD_SET_CAL_LOOSE, opcode_data_8_bit);
-            fprintf(G_fp_logfile, "[%d] Process_Frequency_Calibration. CMD_SET_CAL_LOOSE. opcode_data_8_bit: %d. FINISHED\n",
-                    line_number++, opcode_data_8_bit);
-
             break;
     }
     return status;

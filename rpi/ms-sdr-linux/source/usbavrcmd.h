@@ -315,13 +315,14 @@
 #define CALIBRATION_COMPLETE 3
 #define CALIBRATION_SUCCESS 1
 #define CALIBRAITON_FAIL 0
+#define CALIBRATION_STORE_CHECK 2   /* client -> ms-sdr: store what the last CHECK found */
 #define CALIBRATION_NOT_STORED 2    /* the radio did not take the new correction */
-#define MAX_CALIBRATION_ELEMENT 1200
 #define CW_SNAP_CYCLE_COUNT 65536
 
 
 //Calibration
 
+#define MAX_CALIBRATION_ELEMENT 1200    /* CW snap */
 #define CMD_SET_CALIBRATION_DATA 0x61
 #define CMD_SET_CALIBRATION_FINISHED 0x62
 #define CMD_SET_CAL_LOOSE 0x63
@@ -422,6 +423,16 @@
 #define CMD_SERVER_REPORT 0xAD
 #define SERVER_REPORT(sub, value) ((int)(((sub) & 0xFF) | (((value) & 0xFF) << 8)))
 #define SERVER_REPORT_NO_OPERATOR_AUDIO 1
+/* FREQ CAL (2026-12-29), sent before CMD_SET_CALIBRATION_FINISHED; value = the other 3 bytes, signed */
+#define SERVER_REPORT_24(sub, value) ((int)((uint32_t)(sub) | (uint32_t)(value) << 8))
+#define SERVER_REPORT_CAL_ERROR 2       /* error in 0.01 Hz, sign as CMD_GET_SET_CAL_FREQ_DELTA */
+#define SERVER_REPORT_CAL_NEW_PPM 3     /* after CHECK: the correction that takes it away, hundredths of a ppm */
+#define SERVER_REPORT_CAL_SIGNAL 4      /* low byte: dB over the noise, next byte: CAL_REASON_... */
+#define CAL_REASON_OK 0
+#define CAL_REASON_WEAK 1               /* no signal that stands out from the noise */
+#define CAL_REASON_UNSTEADY 2           /* not a steady carrier, or tuned away meanwhile */
+#define CAL_REASON_NO_ANSWER 3          /* recv did not answer */
+#define CAL_REASON_TOO_FAR 4            /* measured, but no radio is that far off */
 #define CMD_SET_STANDARD_CARRIER 0xAF
 
 

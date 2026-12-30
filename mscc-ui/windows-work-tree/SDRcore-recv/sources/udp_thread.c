@@ -1,6 +1,7 @@
 #define _CRT_SECURE_NO_WARNINGS 1
 #define _WINSOCK_DEPRECATED_NO_WARNINGS 1
 #include "extern.h"
+#include "freq_cal.h"
 #include "remote_phones.h"
 #include "cw_carrier_rx.h"
 #define BUFLEN 512  //Max length of buffer
@@ -10,8 +11,6 @@
 #define MAX_CALIBRATION_ELEMENT 2000
 #define CW_CENTER 600
 
-#define CALIBRATION_LOW_LIMIT 5000000
-#define CALBIRATION_LOW_LIMIT_LOOSE 1000000
 extern iq_stack G_iq_stack[];
 extern agc_state agcstate;
 extern anotch_state anstate;
@@ -39,7 +38,6 @@ sp_float G_cw_low_cut = 500.0f;
 sp_float G_cw_high_cut = 700.0f;
 sp_float G_CW_pitch = 600.0;
 char G_mode = 'U';
-uint32_t Calibration_Low_Limit = CALIBRATION_LOW_LIMIT;
 uint8_t G_Monitor = 0;
 uint8_t G_tx_band_pass = 0;
 uint8_t G_Image_Check = FALSE;
@@ -207,103 +205,6 @@ int Setup_UDP(void) {
     return status;
 }
 
-int update_calibrate_data(uint32_t value) {
-    int status = 0;
-    int calibration_state = 0;
-    int count = 0;
-    char send_buf[20] = { 0 };
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] update_calibrate_data . Called . Data: %u\n", line_number++, value);
-    while (calibration_state == 0 && count < 30000) {
-        Sleep(1);
-        if (mycalstate.calReady == 1) {
-            if (G_calibration_element >= MAX_CALIBRATION_ELEMENT) {  /* table full: reuse the last slot (ms-sdr sends <= 1201) */
-                G_calibration_element = MAX_CALIBRATION_ELEMENT - 1;
-            }
-            cal_data[G_calibration_element].magnitude_low = mycalstate.calMagLowF;
-            cal_data[G_calibration_element].freq = value;
-            cal_data[G_calibration_element].magnitude = mycalstate.calMagF;
-            cal_data[G_calibration_element].magnitude_high = mycalstate.calMagHighF;
-            cal_data[G_calibration_element].low_cut = calibration_limits.low_cut;
-            cal_data[G_calibration_element].center = calibration_limits.center;
-            cal_data[G_calibration_element].high_cut = calibration_limits.high_cut;
-            calibration_state = 1;
-        } else {
-            count++;
-        }
-    }
-    if (calibration_state) {
-        G_calibration_element++;
-        send_buf[0] = CMD_SET_CAL_DATA_PROCESSED;
-        send_buf[1] = 1;
-        sendto(ms_sdr_s, send_buf, 5, 0, (struct sockaddr *) &si_ms_sdr, slen);
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] update_calibrate_data . Calibration data sent. Loop Count: %d, send_buf[0]: %X\n", line_number++, count,
-                send_buf[0]);
-    } else {
-        G_calibration_element = 0;
-        send_buf[0] = CMD_SET_CAL_DATA_PROCESSED;
-        send_buf[1] = 0;
-        sendto(ms_sdr_s, send_buf, 5, 0, (struct sockaddr *) &si_ms_sdr, slen);
-        print_time(0);
-        fprintf(G_fp_logfile, "[%d] update_calbrate_data . Calibration routine . FAILED . Loop Count: %d\n", line_number++, count);
-    }
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] update_calibrate_data . Finished.\n", line_number++);
-    return status;
-}
-
-uint32_t Send_calibration_data() {
-    char send_buf[20] = { 0 };
-    //int calibration_state = 0;
-    //int error = 0;
-    uint32_t freq;
-    float magnitude_low_max = 0.0f;
-    float magnitude_mid_max = 0.0f;
-    float magnitude_high_max = 0.0f;
-    double average_magnitude_max = 0.0;  /* in the old mag * 1e6 units, like Calibration_Low_Limit */
-    int low_max = 0;
-    int mid_max = 0;
-    int high_max = 0;
-    int count = 0;
-
-
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Send_calibration_data . Called\n", line_number++);
-    for (count = 0; count < G_calibration_element; count++) {
-        if (magnitude_low_max < cal_data[count].magnitude_low) {
-            magnitude_low_max = cal_data[count].magnitude_low;
-            low_max = count;
-        }
-        if (magnitude_mid_max < cal_data[count].magnitude) {
-            magnitude_mid_max = cal_data[count].magnitude;
-            mid_max = count;
-        }
-        if (magnitude_high_max < cal_data[count].magnitude_high) {
-            magnitude_high_max = cal_data[count].magnitude_high;
-            high_max = count;
-        }
-    }
-    average_magnitude_max = ((double) magnitude_high_max + magnitude_low_max + magnitude_mid_max) / 3.0 * 1000000.0;
-    if (average_magnitude_max > Calibration_Low_Limit) {
-        freq = (cal_data[low_max].freq + cal_data[mid_max].freq + cal_data[high_max].freq) / 3;
-    } else {
-        freq = 0;
-    }
-    send_buf[0] = CMD_SET_CALIBRATION_DATA;
-    memcpy(&send_buf[1], &freq, 4);
-    sendto(ms_sdr_s, send_buf, 5, 0, (struct sockaddr *) &si_ms_sdr, slen);
-    G_calibration_element = 0;
-    print_time();
-    fprintf(G_fp_logfile, "[%d] Send_calibration_data . average_magnitude_max %.0f (limit %u)\n", line_number,
-            average_magnitude_max, Calibration_Low_Limit);
-    print_time(0);
-    fprintf(G_fp_logfile, "[%d] Send_calibration_data . calculate_offset_freq . Finished. calculate_offset_freq: %u\n",
-            line_number++, freq);
-    return freq;
-}
-
 int CW_snap_update_calibrate_data() {
     int status = 0;
     int calibration_state = 0;
@@ -451,6 +352,26 @@ void Send_wwv_time(int value) {
     sendto(ms_sdr_s, buf, 5, 0, (struct sockaddr *) &si_ms_sdr, slen);
 }
 
+/* FREQ CAL result to ms-sdr: offset in 0.001 Hz (4 bytes), dB over the noise, run number, status */
+static void Send_freq_cal_result(void) {
+    freq_cal_result r;
+    int run, offset;
+    char buf[8];
+
+    if (!freq_cal_poll(&r, &run))
+        return;
+    offset = (int) floor(r.offset * 1000.0 + 0.5);
+    buf[0] = CMD_SET_CALIBRATION_DATA;
+    memcpy(&buf[1], &offset, 4);
+    buf[5] = (char) (r.db < 0.0 ? 0 : r.db > 120.0 ? 120 : (int) r.db);
+    buf[6] = (char) run;
+    buf[7] = (char) r.status;
+    sendto(ms_sdr_s, buf, 8, 0, (struct sockaddr *) &si_ms_sdr, slen);
+    print_time(0);
+    fprintf(G_fp_logfile, "[%d] FREQ CAL: %s, carrier %.3f Hz off, %.1f dB over the noise\n", line_number++,
+            r.status == FREQ_CAL_OK ? "measured" : r.status == FREQ_CAL_WEAK ? "too weak" : "not steady", r.offset, r.db);
+}
+
 void *Send_smeter_thread(void *param) {
     //uint16_t average_signal = 0;
     sp_float f_smeter = 0;
@@ -468,6 +389,7 @@ void *Send_smeter_thread(void *param) {
     send_buf[0] = CMD_GET_SET_SMETER;
     while (G_all_threads_run) {
         Sleep(SEND_INTERVAL);
+        Send_freq_cal_result();
         f_smeter = mystate.peakRxSignalDbm;
         i_smeter = (int16_t) floorf(f_smeter + 0.5f); // nearest dB (a plain cast rounds toward zero)
         if (!G_tx_mode) {
@@ -893,17 +815,6 @@ void *UDP_Thread(void *my_param) {
                 print_time();
                 fprintf(G_fp_logfile, "[%d] UDP Thread. CMD_SET_DIGITAL_VOLUME_ATTN. volume_attn: %f, master_volume: %f, G_volumeLevel: %f\n",
                     line_number++, volume_attn, master_volume, G_volumeLevel);
-                break;
-
-            case CMD_SET_CAL_LOOSE:
-                print_time();
-                if (t_opcode_data == 1) {
-                    Calibration_Low_Limit = CALBIRATION_LOW_LIMIT_LOOSE;
-                } else {
-                    Calibration_Low_Limit = CALIBRATION_LOW_LIMIT;
-                }
-                fprintf(G_fp_logfile, "[%d] UDP Thread . CMD_SET_CAL_LOOSE . Value: %d\n", line_number++,
-                        Calibration_Low_Limit);
                 break;
 
             case CMD_GET_SET_AUTO_NOTCH:
@@ -1394,19 +1305,16 @@ void *UDP_Thread(void *my_param) {
                 break;
 
             case CMD_SET_CALIBRATION_START:
-                op_code_data_32 = (int*) &buf[1];
-                memcpy(&i_opcode_data, op_code_data_32, 4);
-                calibration_limits.low_cut = 598.0f;
-                calibration_limits.center = 600.0f;
-                calibration_limits.high_cut = 602.0f;
-                mycalstate.freq_center = calibration_limits.center;
-                mycalstate.freq_high = calibration_limits.high_cut;
-                mycalstate.freq_low = calibration_limits.low_cut;
-                mycalstate.calReady = FALSE;
-                mycalstate.calStart = 1;
+                memcpy(&i_opcode_data, &buf[1], 4);
                 print_time();
-                fprintf(G_fp_logfile, "[%d] UDP Thread . CMD_SET_CALIBRATION_START . Called. Frequency: %d\n", line_number++, i_opcode_data);
-                update_calibrate_data(i_opcode_data);
+                fprintf(G_fp_logfile, "[%d] UDP Thread . CMD_SET_CALIBRATION_START. 0x%X\n", line_number++, i_opcode_data);
+                if (FREQ_CAL_REQUEST((uint32_t) i_opcode_data)) {
+                    freq_cal_start(FREQ_CAL_RUN((uint32_t) i_opcode_data), FREQ_CAL_RANGE((uint32_t) i_opcode_data),
+                            FREQ_CAL_PITCH((uint32_t) i_opcode_data));
+                } else {        /* an older ms-sdr asks for the sweep: tell it that this failed */
+                    char no[5] = { CMD_SET_CAL_DATA_PROCESSED, 0 };
+                    sendto(ms_sdr_s, no, 5, 0, (struct sockaddr *) &si_ms_sdr, slen);
+                }
                 break;
 
             case CDM_SET_CALIBRATE_CYCLE_COUNT:
@@ -1417,10 +1325,10 @@ void *UDP_Thread(void *my_param) {
                 fprintf(G_fp_logfile, "[%d] UDP Thread . CDM_SET_CALIBRATE_CYCLE_COUNT . Called. Cycle Count: %u\n", line_number++, mycalstate.Cycle_Count);
                 break;
 
-            case CMD_SET_CALIBRATION_FINISHED:
+            case CMD_SET_CALIBRATION_FINISHED:      /* stop, no answer */
                 print_time();
-                fprintf(G_fp_logfile, "[%d] UDP Thread . CMD_SET_CALIBRATION_FINISHED . Called. \n", line_number++);
-                Send_calibration_data();
+                fprintf(G_fp_logfile, "[%d] UDP Thread . CMD_SET_CALIBRATION_FINISHED: measurement stopped\n", line_number++);
+                freq_cal_stop();
                 break;
 
                 /*case CMD_GET_SET_SPEAKER_DEVICE:

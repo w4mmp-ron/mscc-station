@@ -797,7 +797,9 @@ Clears the amplifier calibration on every band, after a warning. Until you redo 
 
 *The FREQ CAL tab, idle. The tab switched the radio to CW and zoomed the spectrum*
 
-FREQ CAL corrects the radio's frequency against a carrier of known frequency: a time station at S7 or better, such as WWV or RWM on HF, or 198, 660 or 880 kHz on a Geminus. Use the USER band button to get there.
+FREQ CAL corrects the radio's frequency against a steady carrier of known frequency: a time station such as WWV or RWM on HF, or 198, 660 or 880 kHz on a Geminus. Use the USER band button to get there. Any other carrier works too, for example a local AM station or a signal generator, if you know its exact frequency.
+
+Broadcast stations can be a few Hz off. On a Geminus, run CHECK on two or three stations: when they ask for about the same change, the value can be trusted.
 
 Opening FREQ CAL switches the radio to CW with a 600 Hz pitch and the 200 Hz filter, which the measurement needs. When you leave the tab, your mode, filter and pitch come back. If the mode shows anything but CW, press CW before AUTO or CHECK.
 
@@ -805,23 +807,20 @@ Opening FREQ CAL switches the radio to CW with a 600 Hz pitch and the 200 Hz fil
 
 1. Click USER on the band bar until you reach a strong time station, for example WWV 10.000 MHz.
 2. Open FREQ CAL.
-3. Click AUTO and choose Yes (COARSE): ±250 Hz in 5 Hz steps. Wait for AUTO COMPLETED.
-4. Click AUTO again and choose No (FINE): ±50 Hz in 1 Hz steps. Wait for AUTO COMPLETED.
-5. Click CHECK to confirm. An error of a few Hz is a good result; "(good)" is shown at ±5 Hz or less.
+3. Click AUTO. The measurement takes about 5 seconds.
+4. MSCC shows how far off the radio is, the correction in use and the new one. Click Yes to store the new correction in the radio, or No to leave it as it is. If it is right already, MSCC says ALREADY CORRECT and does not ask.
+5. Click CHECK to confirm. An error of about 1 Hz or less is normal, because the radio corrects in whole Hz.
 
 Stay on the tab until each run finishes. While a run is going, MSCC won't open QRP CAL, AMP CAL or TX IQ.
 
-**LOOSE / TIGHT**  
-How close the measurement must get before it calls the job done. AUTO and CHECK use it.
-
 **AUTO**  
-Automatic calibration against the carrier you're tuned to, COARSE or FINE.
+Measures the carrier you're tuned to and asks before it stores anything. If you're not on WWV, RWM, 198, 660 or 880 kHz, MSCC first asks if there is a carrier exactly on that frequency. If the signal is too weak or isn't a steady carrier, MSCC says so and stores nothing.
 
 **MANUAL**  
 Adjust by ear: the carrier is heard as a 600 Hz tone. Use - / + to change the correction: 0.05 ppm per click, or 1 ppm with Ctrl + click. Then click MANUAL again; MSCC asks "ACCEPT THIS MANUAL CALIBRATION SETTING?". The radio stores the new correction only when you answer Yes. You can't leave the tab while MANUAL is on.
 
 **CHECK**  
-Measures the error without changing anything. It looks only within ±50 Hz; if the radio is further off (for example right after RESET), CHECK fails and suggests AUTO (COARSE).
+Measures the error without changing anything. It shows the error in Hz, the correction in use and how far the signal is above the noise.
 
 **RESET**  
 Returns to the factory calibration, after asking.
@@ -829,8 +828,10 @@ Returns to the factory calibration, after asking.
 **STOP**  
 Ends an AUTO or CHECK run. The calibration is not changed.
 
-**MANUAL ppm** and **ST:**  
-The change made in MANUAL, and the status with the correction in use in ppm: RUNNING or CHECKING in amber, then COMPLETED in green with a number in Hz, FAILED in red, or STOPPED.
+With older servers a run still takes about 70 seconds, and AUTO needs two runs.
+
+**MANUAL ppm** and **RESULT:**  
+The change made in MANUAL, and the status with the correction in use in ppm: MEASURING or CHECKING in amber, then COMPLETED in green with a number in Hz, FAILED in red, or STOPPED.
 
 ---
 
