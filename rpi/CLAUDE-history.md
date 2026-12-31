@@ -2821,3 +2821,5 @@ Reading / investigating is fine.
   differ. recv installed on proficio, zero2 and mscc-zero2 (old one in ~/mscc/bak-20261230-recv-3.170), not run there. ms-sdr, trans and all firmware unchanged.
 - **R12-30-2 (2026-12-30, Ron "cut release"):** Windows only: user manual in the installer (USER MANUAL button on SETTINGS, F1, Start menu),
   log zip without private details. WPF 12.30.2 = the build Ron tested; servers, firmware and Pi mscc 1.0.137 unchanged.
+- **R12-30-3 (2026-12-30, Ron "cut release"):** Windows client only: LOCAL, UTC and WWV dates above the spectrum are month/day/year.
+  WPF 12.30.3 = the build installed on Ron's PC; servers, firmware and Pi mscc 1.0.137 unchanged.

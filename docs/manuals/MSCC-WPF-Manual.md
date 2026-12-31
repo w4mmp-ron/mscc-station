@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.30.2. Draft, 2026-12-30.
+Client version 12.30.3. Draft, 2026-12-30.
 
 <div style="page-break-after: always"></div>
 
@@ -266,7 +266,7 @@ These are good references for FREQ CAL. RWM sends a plain carrier for the first 
 The spectrum (top) and waterfall (below) are centered on the active VFO.
 
 **Clocks**  
-Local, UTC and WWV time above the spectrum; UTC is over the center line. Turn them on with TIME DISPLAY in the S/W window. LOCAL and UTC are the computer's clock. WWV is the time received over the air from the WWV time station:
+Local, UTC and WWV time above the spectrum; UTC is over the center line. Turn them on with TIME DISPLAY in the S/W window. LOCAL and UTC are the computer's clock. Dates are month/day/year (12/30/26); some pictures in this manual still show the older day.month.year. WWV is the time received over the air from the WWV time station:
 
 - **WWV AM REQUIRED:** tune to WWV (2.5, 5, 10, 15, 20 or 25 MHz, within 100 Hz) and select AM.
 - **SEARCHING...:** MSCC is reading the time code. This usually takes 3 to 5 minutes, longer when the signal is weak or fading.
