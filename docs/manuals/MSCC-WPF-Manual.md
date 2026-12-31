@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.30.0. Draft, 2026-12-30.
+Client version 12.30.2. Draft, 2026-12-30.
 
 <div style="page-break-after: always"></div>
 
@@ -856,6 +856,13 @@ The SETTINGS tab scrolls; it is shown here in three parts.
 ![SETTINGS: skins and appearance](images/settings-1.png)
 
 *SETTINGS, top: SKINS and UI Appearance*
+
+### USER MANUAL
+
+**USER MANUAL** (top right; MSCC 12.30.2 or newer)  
+Opens this manual in your PDF program. The **F1** key does the same in the main window. The installer puts the manual that belongs to your MSCC version on the PC. If the file is missing, the newest manual on the internet opens instead.
+
+The manual is also in the Windows Start menu: **MSCC-NET9**, then **MSCC User Manual**.
 
 ### SKINS
 

@@ -2,6 +2,11 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## Next release (not released yet)
+
+### User manual
+- **The user manual comes with MSCC:** the installer puts it on the PC. Open it with the new **USER MANUAL** button at the top of the SETTINGS tab, with the F1 key, or from the Start menu (MSCC-NET9, MSCC User Manual).
+
 ## R12-30-0 — 2026-12-30  (WPF 12.30.0; Windows ms-sdr 3.255, recv 3.172, trans 3.188; Pi mscc 1.0.137 with ms-sdr 4.0, recv 3.171, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### WWV clock

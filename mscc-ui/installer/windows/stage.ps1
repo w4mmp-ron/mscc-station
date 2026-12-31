@@ -53,6 +53,17 @@ Write-Host "Scripts ($deploy)"
 Copy-Set $deploy @('Start-MsccServers.bat','runhidden.vbs')
 Copy-Set (Join-Path $ui '..\utility-scripts\Windows') @('zip-mscc-logs.cmd')   # Start menu: Zip MSCC log files
 
+# 2026-12-30: the manual (SETTINGS, USER MANUAL button; F1; Start menu). Its cover must show this client's version.
+$manual = Resolve-Path (Join-Path $ui '..\docs\manuals\MSCC-WPF-Manual.pdf')
+Write-Host "Manual ($manual)"
+$clientVer = (Get-Item (Join-Path $payload 'MSCC.Wpf.exe')).VersionInfo.FileVersion -replace '^(\d+\.\d+\.\d+).*', '$1'
+if (-not (Get-Command pdftotext -ErrorAction SilentlyContinue)) { throw 'pdftotext (Poppler) not found: cannot check the version on the manual cover' }
+$cover = (& pdftotext -l 1 "$manual" -) -join ' '
+if ($cover -notmatch "Client version $([regex]::Escape($clientVer))(?!\d)") {
+    throw "the manual's cover is not for client ${clientVer}: update docs\manuals\MSCC-WPF-Manual.md, make the PDF, run this again" }
+New-Item -ItemType Directory -Force (Join-Path $payload 'Docs') | Out-Null
+Copy-Item $manual (Join-Path $payload 'Docs') -Force
+
 Write-Host "Factory ($factory)"
 Copy-Item (Join-Path $factory '*') (Join-Path $payload 'factory') -Recurse -Force
 

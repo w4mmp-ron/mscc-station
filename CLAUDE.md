@@ -132,6 +132,9 @@ both sides in the same release:
        `ClientVersion.txt` to one less and build once more. For a number-only build that leaves
        `C:\mscc-net9` alone: `dotnet build MSCC.Wpf.csproj -c Release -p:CustomAfterMicrosoftCommonTargets=<file>`,
        where the file holds `<Project><Target Name="CopyToMsccNet9" /></Project>`.
+     - **Manual first (2026-12-30):** the installer carries `MSCC-WPF-Manual.pdf`. Finish the manual for this
+       client version and make the PDF (`python docs/manuals/make-addendum-pdf.py MSCC-WPF-Manual.md`)
+       before stage.ps1; it stops when the version on the cover is not the client's.
      - **stage.ps1 checks the firmware** (`tests/check-firmware.ps1`) and stops on carrier code or a
        firmware file that is not on the approved list. Don't work around it: ask Ron. For approved new
        firmware, replace its lines in `radio-psoc-firmware/approved-firmware.txt`.

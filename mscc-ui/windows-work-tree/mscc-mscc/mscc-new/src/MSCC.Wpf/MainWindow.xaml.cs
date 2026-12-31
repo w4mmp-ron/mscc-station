@@ -61,11 +61,28 @@ public partial class MainWindow : Window
         return brush;
     }
 
+    /// <summary>The manual in the PC's PDF program; from GitHub when it is not installed.</summary>
+    private void OpenManual()
+    {
+        string target = ManualFile.Target(AppContext.BaseDirectory);
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ViewModel?.MonitorTextBoxText($" USER MANUAL: can't open {target}: {ex.Message}");
+            MessageBox.Show(this, "Windows could not open the user manual. It is here:\n\n" + target +
+                "\n\nA PDF program or a web browser can open it.", "MSCC User Manual", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
     public MainWindow()
     {
         try
         {
             InitializeComponent();
+            CommandBindings.Add(new CommandBinding(ApplicationCommands.Help, (_, _) => OpenManual()));   // F1 and SETTINGS, USER MANUAL
 
             // First launch / missing AppData: copy init-files templates (never overwrite existing).
             // Replaces Initialize.bat for normal installs.

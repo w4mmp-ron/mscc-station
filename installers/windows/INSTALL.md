@@ -31,6 +31,9 @@ firmware + update tool.
 (opens `C:\mscc-net9`) on the desktop shared by all users, and MSCC-NET9 in the Start menu.
 Windows may place the desktop ones anywhere among your icons, not at the end.
 
+**User manual:** installed with MSCC (12.30.2 or newer). Open it with the **USER MANUAL** button on the SETTINGS tab, the F1 key, or
+Start menu **MSCC-NET9 → MSCC User Manual**.
+
 **Installing over an older MSCC:** start the client once afterwards. It removes the old firmware
 files left by earlier installs, so only the current ones stay in the firmware folders.
 

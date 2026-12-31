@@ -57,6 +57,9 @@ Desktop.ini
 !**/POST-BUILD.txt
 !bootloader/**/*.log
 
+# The manual in the Windows installer payload: stage.ps1 copies it from docs/manuals
+mscc-ui/installer/windows/payload/Docs/
+
 # Local / generated (proficio STM32)
 proficio-stm32f411-8MHz/firmware/pio/release/
 proficio-stm32f411-8MHz/firmware/pio/.pio/

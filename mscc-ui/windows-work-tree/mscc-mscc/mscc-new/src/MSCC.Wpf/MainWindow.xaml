@@ -2332,7 +2332,12 @@
                 <Border Background="{DynamicResource UiTabBodyBrush}" CornerRadius="4" Padding="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="SETTINGS" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="14" Margin="0,0,0,10"/>
+                            <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                                <TextBlock Text="SETTINGS" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" FontSize="14" VerticalAlignment="Center"/>
+                                <!-- Same command as the F1 key (ApplicationCommands.Help, bound in MainWindow.xaml.cs) -->
+                                <Button DockPanel.Dock="Right" Content="USER MANUAL" Command="ApplicationCommands.Help" Style="{StaticResource MsccGoldButtonStyle}"
+                                        Height="24" Padding="14,0" FontSize="11" ToolTip="Opens the MSCC user manual (PDF). F1 does the same."/>
+                            </DockPanel>
 
                             <!-- UI Appearance (moved from S/W) -->
                             <controls:UiAppearancePanel Margin="0,0,0,12"/>
