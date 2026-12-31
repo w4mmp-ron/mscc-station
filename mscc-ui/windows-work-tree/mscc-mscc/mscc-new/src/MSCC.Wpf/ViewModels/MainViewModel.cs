@@ -2020,9 +2020,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [ObservableProperty] private string _localTimeDisplay = "00:00:00";
-    [ObservableProperty] private string _localDateDisplay = "01.01.24";
+    [ObservableProperty] private string _localDateDisplay = "01/01/24";
     [ObservableProperty] private string _utcTimeDisplay = "00:00:00";
-    [ObservableProperty] private string _utcDateDisplay = "01.01.24";
+    [ObservableProperty] private string _utcDateDisplay = "01/01/24";
     /// <summary>WWV clock: "WWV AM REQUIRED" until the receiver is in AM on a WWV frequency (0x5C from the server).</summary>
     [ObservableProperty] private string _wwvTimeDisplay = "WWV AM REQUIRED";
     [ObservableProperty] private string _wwvDateDisplay = "";
@@ -9403,9 +9403,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var now = DateTime.Now;
         var utc = DateTime.UtcNow;
         LocalTimeDisplay = now.ToString("HH:mm:ss");
-        LocalDateDisplay = now.ToString("dd.MM.yy");
+        LocalDateDisplay = now.ToString("MM/dd/yy", System.Globalization.CultureInfo.InvariantCulture);
         UtcTimeDisplay = utc.ToString("HH:mm:ss");
-        UtcDateDisplay = utc.ToString("dd.MM.yy");
+        UtcDateDisplay = utc.ToString("MM/dd/yy", System.Globalization.CultureInfo.InvariantCulture);
 
         // Daily midnight log reset (ported from original Master_State_Machine case 14 + Manage_Log_File)
         int hour = now.Hour;

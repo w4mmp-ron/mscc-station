@@ -15,7 +15,7 @@ public class WwvClockTests
         c.Report(1, 1000);
         Assert.Equal(("SEARCHING...", ""), c.At(1000));
         c.Report(T, 2000);
-        Assert.Equal(("05:00:00", "29.12.26"), c.At(2000));
+        Assert.Equal(("05:00:00", "12/29/26"), c.At(2000));
         c.Report(T + 1, 3000);
         Assert.Equal("05:00:01", c.At(3000).Time);
         c.Report(0, 4000);                       // tuned away

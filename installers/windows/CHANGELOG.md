@@ -2,6 +2,11 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## Not released yet  (WPF client only)
+
+### Clocks above the spectrum
+- The date on the LOCAL, UTC and WWV clocks is now month/day/year (12/30/26), whatever region Windows is set to.
+
 ## R12-30-2 — 2026-12-30  (WPF 12.30.2; Windows servers, Pi mscc 1.0.137, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### User manual

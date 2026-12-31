@@ -22,7 +22,7 @@ public sealed class WwvClock
         if (_value == 1) return ("SEARCHING...", "");
         DateTime t = DateTime.UnixEpoch.AddSeconds(_value);
         var c = System.Globalization.CultureInfo.InvariantCulture;
-        return (t.ToString("HH:mm:ss", c), t.ToString("dd.MM.yy", c));
+        return (t.ToString("HH:mm:ss", c), t.ToString("MM/dd/yy", c));
     }
 
     /// <summary>Milliseconds from now to just after the next full second, for a clock that changes on the second.</summary>
