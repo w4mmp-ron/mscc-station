@@ -67,7 +67,12 @@ Bad: last reset = WATCHDOG, a hang record, abandoned or ep0_cut above 0.
 
 Puts all the MSCC log files in one zip on the Desktop, for sending to someone.
 A message then says where the zip is: MSCC-logs-<date>-<time>.zip. Works with
-MSCC open or closed and changes nothing in the logs. It is one file and needs
+MSCC open or closed and changes nothing in the logs. In the zip, private details
+are replaced: Windows user name, computer names, network addresses, e-mail
+addresses, your own callsign and grid (as set in the Reporter window) and the CQ
+memory texts. The same address gets the same label in every file. Callsigns of
+other stations and the names of your sound devices stay. A file that can't be
+read or cleaned is left out, and the message names it. It is one file and needs
 nothing installed, so it can be sent to another MSCC user as it is. The Windows
 installer also puts it in C:\mscc-net9, with a Start menu shortcut, Zip MSCC log
 files.

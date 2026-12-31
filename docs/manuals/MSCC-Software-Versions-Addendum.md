@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R12-30-0** · 2026-12-30
+**Release R12-30-2** · 2026-12-30
 
 The manuals describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R12-30-0-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R12-30-2-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.137_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.137+zero1_arm64.deb` instead of `mscc_1.0.137_arm64.deb` |
 | Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.137_armhf.deb` (Zero 2 W: `mscc_1.0.137+zero1_armhf.deb`) |
@@ -20,12 +20,12 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 12.30.0 | — | — |
+| MSCC client | WPF 12.30.2 | — | — |
 | ms-sdr (server) | 3.255 | 4.0 | 3.215 |
 | recv (receive server) | 3.172 | 3.171 | 3.157 |
 | trans (transmit server) | 3.188 | 3.178 | 3.163 |
 
-WPF 12.30.0: FREQ CAL in about 5 seconds, WWV clock, TUN goes off before a band or VFO change, an SWR fault switches everything off, safe settings files, your receive filter stays after TUN, Phones / Digital agrees with the sound at connect, peak marker, FreeDV Reporter messages and QRZ.com, BASELINE AUTO, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
+WPF 12.30.2: user manual on SETTINGS and F1, FREQ CAL in about 5 seconds, WWV clock, TUN goes off before a band or VFO change, an SWR fault switches everything off, safe settings files, your receive filter stays after TUN, Phones / Digital agrees with the sound at connect, peak marker, FreeDV Reporter messages and QRZ.com, BASELINE AUTO, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), RIT on VFO A only, RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ, CW pitch 400 / 600 / 700 / 800 Hz, CW keyer type from the radio firmware.
 
 Servers: recv measures the carrier for FREQ CAL and reads the time from WWV; the Windows recv / trans keep running when a headset is unplugged and find it again by name; a client that leaves or is lost no longer leaves the radio in transmit; only the connected client can operate the radio over the network; the radio is found again after a USB fault; CW filter centred at 700 / 800 Hz; clean FM on frequency. ms-sdr 3.255 tested on Windows with a Proficio Legacy; 4.0 (follows 3.255) **not yet tested with a radio on a Pi**. **Needs the radio firmware below.** Pi MSCC Init 1.0.19: keyer type Automatic / MKII built-in / External.
 

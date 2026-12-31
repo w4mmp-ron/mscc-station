@@ -2,10 +2,22 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## Next release (not released yet)
+## R12-30-2 — 2026-12-30  (WPF 12.30.2; Windows servers, Pi mscc 1.0.137, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### User manual
-- **The user manual comes with MSCC:** the installer puts it on the PC. Open it with the new **USER MANUAL** button at the top of the SETTINGS tab, with the F1 key, or from the Start menu (MSCC-NET9, MSCC User Manual).
+- **The user manual comes with MSCC:** the installer puts it on the PC. Open it with the new **USER MANUAL** button at the top of the SETTINGS tab, with the F1 key, or from the Start menu (MSCC-NET9, MSCC User Manual). If the file is missing, the manual on the internet opens.
+
+### Zip MSCC log files
+- **Private details are replaced in the zip:** Windows user name, computer names, network addresses, e-mail addresses, your own callsign and grid (as set in the FreeDV Reporter window) and the CQ memory texts. The log files on the PC are not changed.
+
+### Tested
+- Windows: USER MANUAL button, F1, Start menu entry, a missing manual file, install over the old version, uninstall, new install.
+- WWV clock (R12-30-0) on 15 MHz for more than an hour, with a real loss of sound: it started over and no wrong date was shown.
+- **Not yet tested with a radio:** the servers of R12-30-0 on any Raspberry Pi.
+- All automated client and server tests pass.
+
+### Outstanding issues
+- The same as in R12-30-0, below.
 
 ## R12-30-0 — 2026-12-30  (WPF 12.30.0; Windows ms-sdr 3.255, recv 3.172, trans 3.188; Pi mscc 1.0.137 with ms-sdr 4.0, recv 3.171, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 

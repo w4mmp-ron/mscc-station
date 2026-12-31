@@ -1116,6 +1116,8 @@ Puts all the log files, from MSCC and from the servers on this PC, in one zip fi
 2. A message says where the zip is: on your desktop, named `MSCC-logs-` with the date and time. Click **OK**.
 3. Attach the zip to your report on the [Multus forum](https://multussdr.groups.io/g/main/topics).
 
+In the zip, private details are replaced: your Windows user name, computer names, network addresses, e-mail addresses, your own callsign and grid (as set in the FreeDV Reporter window) and your CQ memory texts. The log files on your PC are not changed. Other stations' callsigns and the names of your sound devices stay in, so look through the zip before you post it if that matters to you. Needs release R12-30-2 or newer.
+
 Do it soon after the problem, before you restart MSCC. If the radio is on another computer, the zip has only this PC's logs. The server logs are on the radio's computer: if that is a Windows PC, run Zip MSCC log files there too.
 
 ### Remote Audio

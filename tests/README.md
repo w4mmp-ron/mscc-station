@@ -10,6 +10,7 @@ server program or open a sound card.
 |---|---|
 | `check-firmware.ps1` | no stored CW carrier code in the PSoC firmware, and only approved firmware files in the installer payload (`radio-psoc-firmware/approved-firmware.txt`); `stage.ps1` runs it too |
 | `check-log-texts.ps1` | the servers' log texts use plain characters only (no long dash or arrow, which log viewers show as garbage) |
+| `check-zip-logs.ps1` | Zip MSCC log files replaces private details in the zip, leaves the rest alone and never changes the logs (made-up logs in a temporary folder) |
 | `servers/test_ms_sdr.c` | the real command loop and client watchdog: keying, losing the client, reconnecting, who may operate, settings files |
 | `servers/test_recv_chain.c` | I/Q files played through the real receive chain: SSB, AM, FM, CW, AGC, S-meter, noise reduction, notch |
 | `servers/test_trans.c` | transmit core: settings files, command port, remote mic |
