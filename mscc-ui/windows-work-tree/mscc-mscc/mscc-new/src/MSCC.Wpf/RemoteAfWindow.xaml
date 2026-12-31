@@ -152,15 +152,25 @@
                     <TextBlock x:Name="PlayVolumeLabel" Grid.Column="2" Text="80"
                                Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" HorizontalAlignment="Center"/>
                 </Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4">
                 <CheckBox x:Name="MuteCheck" Content="Mute phones" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Margin="0,0,0,4" Checked="Mute_Changed" Unchecked="Mute_Changed"/>
+                          Margin="0,0,24,0" Checked="Mute_Changed" Unchecked="Mute_Changed"/>
+                <!-- Record received RADE overs (Ron 2026-12-31), RADE only -->
+                <CheckBox x:Name="RadeRecordCheck" Content="Record" Foreground="{DynamicResource UiPrimaryTextBrush}"
+                          Margin="0,0,24,0" Visibility="Collapsed" Checked="RadeRecord_Changed" Unchecked="RadeRecord_Changed"
+                          ToolTip="Saves each RADE over you receive as two files: the decoded voice and the RADE signal itself.&#x0a;The newest 20 overs are kept, up to 5 minutes each."/>
+                <CheckBox x:Name="EqEnableCheck" Content="Playback EQ" Foreground="{DynamicResource UiPrimaryTextBrush}"
+                          Checked="Eq_Changed" Unchecked="Eq_Changed"/>
+                </StackPanel>
+                <TextBlock x:Name="RadeRecordText" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left"
+                           Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Cursor="Hand"
+                           MouseLeftButtonUp="RadeRecordText_Click"
+                           ToolTip="Recording of received RADE overs. Click to open the folder."/>
                 <CheckBox x:Name="MonitorCheck" Content="Monitor at radio" IsChecked="{Binding RemoteMonitorAtRadio}"
                           Foreground="{DynamicResource UiPrimaryTextBrush}"
                           ToolTip="Keep the shack speaker while remote RX is on (default off)."/>
                 <!-- Playback EQ belongs to the phones RX (Ron 2026-11-30) -->
                 <StackPanel x:Name="EqPanel" Margin="0,6,0,0">
-                <CheckBox x:Name="EqEnableCheck" Content="Playback EQ" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Margin="0,0,0,4" Checked="Eq_Changed" Unchecked="Eq_Changed"/>
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
@@ -225,13 +235,16 @@
                 </Grid>
                 <!-- RADE mic TX EQ (Ron 2026-12-15): below Mic vol, RADE only -->
                 <StackPanel x:Name="TxEqPanel" Margin="0,6,0,0" Visibility="Collapsed">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4">
                 <CheckBox x:Name="TxEqEnableCheck" Content="Mic EQ (TX)" Foreground="{DynamicResource UiPrimaryTextBrush}"
                           Margin="0,0,24,0" Checked="TxEq_Changed" Unchecked="TxEq_Changed"
                           ToolTip="Shapes your voice before the RADE encoder: Low 120 Hz, Mid 2 kHz, High 5 kHz, -12 to +12 dB.&#x0a;A boost raises the mic peaks: watch the MIC bar (about 0.4) and lower Mic vol if needed."/>
                 <CheckBox x:Name="TxAgcCheck" Content="AGC" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Checked="TxAgc_Changed" Unchecked="TxAgc_Changed"
+                          Margin="0,0,24,0" Checked="TxAgc_Changed" Unchecked="TxAgc_Changed"
                           ToolTip="Keeps your voice at a steady level into the RADE encoder (up to 12 dB up or down) and holds back peaks.&#x0a;It cannot repair a mic that is already clipping. The MIC bar shows the level before the AGC."/>
+                <CheckBox x:Name="TxRecordCheck" Content="Record" Foreground="{DynamicResource UiPrimaryTextBrush}"
+                          Checked="TxRecord_Changed" Unchecked="TxRecord_Changed"
+                          ToolTip="Saves each RADE over you send: your voice as it goes into the encoder.&#x0a;The newest 10 are kept. Click the MIC line above to open the folder."/>
                 </StackPanel>
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>

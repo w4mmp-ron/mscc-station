@@ -241,6 +241,12 @@ public static class SpectrumWaterfallSettings
     /// in RadeMicAgc and saved as REMOTE_RADE_AGC_GAIN / _SUM.</summary>
     public static bool RemoteRadeAgcEnabled { get; set; }
 
+    /// <summary>Record received RADE overs (Ron 2026-12-31), off by default: REMOTE_RADE_RECORD.</summary>
+    public static bool RemoteRadeRecord { get; set; }
+
+    /// <summary>Record the RADE overs you send (Ron 2026-12-31), on by default as before: REMOTE_RADE_TX_RECORD.</summary>
+    public static bool RemoteRadeTxRecord { get; set; } = true;
+
     // Ship / Reset defaults (cmd-017). HF: field-tuned 20m. LF: not-washed first boot.
     public const float ShipHfHighDb = -40f;   // cmd-070 centre −83.6 (was −30)
     public const float ShipHfLowDb = -115f;   // was −105
@@ -1175,6 +1181,10 @@ public static class SpectrumWaterfallSettings
                         RemoteRadeTxEqHighDb = ParseIniFloat(line, RemoteRadeTxEqHighDb);
                     if (LineMatchesKey(line, "REMOTE_RADE_AGC"))
                         RemoteRadeAgcEnabled = ParseIniBool(line, RemoteRadeAgcEnabled);
+                    if (LineMatchesKey(line, "REMOTE_RADE_TX_RECORD"))
+                        RemoteRadeTxRecord = ParseIniBool(line, RemoteRadeTxRecord);
+                    if (LineMatchesKey(line, "REMOTE_RADE_RECORD"))
+                        RemoteRadeRecord = ParseIniBool(line, RemoteRadeRecord);
                     if (LineMatchesKey(line, "REMOTE_RADE_AGC_GAIN"))
                         MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedGainDb = ParseIniFloat(line, 0f);
                     if (LineMatchesKey(line, "REMOTE_RADE_AGC_SUM"))
@@ -1542,6 +1552,8 @@ public static class SpectrumWaterfallSettings
             UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_MID", IniNumber.OneDecimal(RemoteRadeTxEqMidDb));
             UpdateOrAdd(lines, "REMOTE_RADE_TX_EQ_HIGH", IniNumber.OneDecimal(RemoteRadeTxEqHighDb));
             UpdateOrAdd(lines, "REMOTE_RADE_AGC", RemoteRadeAgcEnabled ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_RECORD", RemoteRadeRecord ? "1" : "0");
+            UpdateOrAdd(lines, "REMOTE_RADE_TX_RECORD", RemoteRadeTxRecord ? "1" : "0");
             UpdateOrAdd(lines, "REMOTE_RADE_AGC_GAIN", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedGainDb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             UpdateOrAdd(lines, "REMOTE_RADE_AGC_SUM", MSCC.Wpf.RemoteAudio.RadeMicAgc.SavedIntegral.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             HostRecent = NormalizeHostRecent(null, HostRecent);

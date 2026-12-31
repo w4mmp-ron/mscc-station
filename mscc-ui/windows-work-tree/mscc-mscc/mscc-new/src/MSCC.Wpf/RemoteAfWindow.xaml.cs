@@ -164,6 +164,7 @@ public partial class RemoteAfWindow : Window
 
     private void UpdateRadeStatus()
     {
+        UpdateRadeRecord();
         string s = _vm?.RemoteAf?.RadeStatus ?? "";
         RadeStatusText.Text = s;
         RadeStatusText.Visibility = s.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -191,11 +192,57 @@ public partial class RemoteAfWindow : Window
             RadeMicText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "UiAccentTextBrush");
     }
 
-    private void RadeMic_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    /// <summary>Recording message below Mute phones / Record / Playback EQ (Ron 2026-12-31).</summary>
+    private void UpdateRadeRecord()
+    {
+        bool failed = false;
+        string text = _vm?.RemoteAf?.RadeRecordStatus(out failed) ?? "";
+        RadeRecordText.Text = text;
+        // In RADE its line stays, also when empty: the window must not change size with every message.
+        RadeRecordText.Visibility = text.Length > 0 ? Visibility.Visible
+            : RadeRecordCheck.Visibility == Visibility.Visible ? Visibility.Hidden : Visibility.Collapsed;
+        if (failed)
+            RadeRecordText.Foreground = BarAmber;
+        else
+            RadeRecordText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "UiAccentTextBrush");
+    }
+
+    private void RadeRecord_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || _vm == null) return;
+        bool on = RadeRecordCheck.IsChecked == true;
+        RemoteAudio.RadeRxRecorder.Enabled = on;
+        if (SpectrumWaterfallSettings.RemoteRadeRecord != on)
+        {
+            SpectrumWaterfallSettings.RemoteRadeRecord = on;
+            SaveSettings();
+            AppendLog("RADE receive recording " + (on ? "on" : "off"));
+        }
+        UpdateRadeRecord();
+    }
+
+    /// <summary>Record beside AGC (Ron 2026-12-31): the overs you send.</summary>
+    private void TxRecord_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || _vm == null) return;
+        bool on = TxRecordCheck.IsChecked == true;
+        RemoteAudio.RadeTxStream.RecordEnabled = on;
+        if (SpectrumWaterfallSettings.RemoteRadeTxRecord == on) return;
+        SpectrumWaterfallSettings.RemoteRadeTxRecord = on;
+        SaveSettings();
+        AppendLog("RADE transmit recording " + (on ? "on" : "off"));
+    }
+
+    private void RadeRecordText_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        OpenRecordings(RemoteAudio.RadeRxRecorder.Folder);
+
+    private void RadeMic_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        OpenRecordings(RemoteAudio.RadeTxStream.RecordFolder);
+
+    private void OpenRecordings(string dir)
     {
         try
         {
-            string dir = MSCC.Wpf.RemoteAudio.RadeTxStream.RecordFolder;
             System.IO.Directory.CreateDirectory(dir);
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
         }
@@ -329,6 +376,8 @@ public partial class RemoteAfWindow : Window
         MonitorCheck.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
         RadeVersionCombo.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         VacHint.Visibility = digi && !rade ? Visibility.Visible : Visibility.Collapsed;
+        RadeRecordCheck.Visibility = rade ? Visibility.Visible : Visibility.Collapsed;
+        UpdateRadeRecord();
         string catPort = _vm.RemoteCat?.PortName ?? CommPortConfig.Load().PortName;
         bool catOpen = _vm.RemoteCat?.IsOpen == true;
         CatHint.Text = local
@@ -346,6 +395,7 @@ public partial class RemoteAfWindow : Window
                 : $"CAT: not open ({catPort}). Check Settings COM.";
         // EQ: Phones and RADE (own set, Ron 2026-12-08); hidden and off for plain Digital.
         EqPanel.Visibility = digi && !rade ? Visibility.Collapsed : Visibility.Visible;
+        EqEnableCheck.Visibility = EqPanel.Visibility;
         TxEqPanel.Visibility = rade ? Visibility.Visible : Visibility.Collapsed;   // RADE mic TX EQ (12-15)
         MuteCheck.Content = digi && !rade && !local ? "Mute digital play" : "Mute phones";   // RADE = your headset (12.11.6)
         MicVolumeSlider.IsEnabled = true;
@@ -381,6 +431,8 @@ public partial class RemoteAfWindow : Window
         }
         TxEqEnableCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeTxEqEnabled;
         TxAgcCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeAgcEnabled;
+        RadeRecordCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeRecord;
+        TxRecordCheck.IsChecked = SpectrumWaterfallSettings.RemoteRadeTxRecord;
         TxEqLowSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqLowDb;
         TxEqMidSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqMidDb;
         TxEqHighSlider.Value = SpectrumWaterfallSettings.RemoteRadeTxEqHighDb;

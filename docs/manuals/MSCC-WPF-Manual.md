@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 12.30.3. Draft, 2026-12-30.
+Client version 12.31.1. Draft, 2026-12-31.
 
 <div style="page-break-after: always"></div>
 
@@ -1144,7 +1144,7 @@ Opens the FreeDV Reporter station list; press again to close it. Green while the
 How receive has gone since RADE was turned on: **Syncs** = how many times a signal came into sync for 1 second or more (shorter false locks are counted in brackets as "short"), **longest** = the longest unbroken sync, **now** = the current sync (only while in sync), **total** = all the time in sync. Click the line to set the counters back to 0.
 
 **MIC line and bar** (RADE, under the sync counters)  
-While you transmit: "MIC: peak 0.40 (-8 dB)" and a bar showing how loud your voice goes into the RADE encoder. The first number is on FreeDV's 0 to 1 scale, the second in dB. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is 0.4 (-8 dB), where your loudest words should reach, the level FreeDV recommends. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting. Click the line to open the folder with a recording of each over (see Transmitting below).
+While you transmit: "MIC: peak 0.40 (-8 dB)" and a bar showing how loud your voice goes into the RADE encoder. The first number is on FreeDV's 0 to 1 scale, the second in dB. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is 0.4 (-8 dB), where your loudest words should reach, the level FreeDV recommends. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting. Click the line to open the folder with the recordings of what you sent (see Recording under RADE voice below).
 
 **Setup** with **SAVE**, **SAVE AS**, **DELETE**  
 A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it. Moving the volume or EQ sliders also updates the setup in use, so the levels you set come back when you return to it.
@@ -1154,6 +1154,9 @@ Where the radio's audio plays on this PC, and how loud.
 
 **Mute phones** (Mute digital play)  
 Silences the audio here without stopping it.
+
+**Record** (beside Mute phones, RADE only)  
+Saves each RADE over you receive. Off when you start; MSCC remembers your choice. The line under the boxes shows what it is doing: "Ready", "Recording 0:23", or "Saved" with the length and the callsign. If a file cannot be written it turns amber and says "Not saved" and why. Click that line to open the folder. See Recording under RADE voice below.
 
 **Monitor at radio**  
 Keeps the speaker at the radio's computer playing while you operate remotely. Off by default.
@@ -1169,6 +1172,9 @@ Tone control for your voice going into the RADE encoder, under Mic vol. Low acts
 
 **AGC** (beside Mic EQ, RADE only)  
 Keeps your voice at a steady level into the RADE encoder. Off when you start. See "AGC" under RADE voice in Part 7. RADE setups save it.
+
+**Record** (beside AGC, RADE only)  
+Saves each RADE over you send. On when you start; MSCC remembers your choice. See Recording under RADE voice below.
 
 **Statistics box**  
 A running count of audio packets. drops, underruns and late should stay at or near 0; if they climb, the network is struggling.
@@ -1208,7 +1214,12 @@ You can change between V1 and V2 while RADE is on; MSCC restarts RADE in the new
 
 Set Mic vol first, as above: the MIC bar shows your voice before the AGC, and the AGC cannot repair a mic that is already clipping. A very quiet voice counts as a pause and is not turned up. AGC changes only the voice, not your transmit power.
 
-MSCC saves each over as a recording (what the RADE encoder heard, after the Mic EQ and AGC) in the folder rade-tx under %LOCALAPPDATA%\MSCC-NET9, newest 10 kept. Click the MIC line to open it and listen to yourself.
+**Recording.** The RADE window has two Record boxes, one for what you receive and one for what you send. Each works on its own.
+
+- **Received overs:** tick **Record** beside Mute phones. MSCC then saves every RADE over it decodes, as two files: `-voice.wav` is the decoded speech, the one to listen to. `-signal.wav` is the RADE signal as it came from the radio, from 5 seconds before sync; it sounds like noise, but it can be decoded again later. The file name has the date, the time, V1 or V2, and the callsign if one was decoded. An over with less than 1 second of sync is not saved, and a recording stops after 5 minutes. The newest 20 overs are kept, in the folder `rade-rx`. Click the line under the boxes to open it.
+- **Overs you send:** **Record** beside AGC. MSCC saves your voice as the RADE encoder heard it, after the Mic EQ and AGC. The newest 10 are kept, in the folder `rade-tx`. Click the MIC line to open it and listen to yourself. Untick the box if you don't want these recordings.
+
+Both folders are under `%LOCALAPPDATA%\MSCC-NET9`. Older recordings are deleted by themselves, so copy the ones you want to keep to another folder.
 
 **End of over.** When you release PTT, MSCC sends a short end-of-over signal before the radio unkeys, so the other station drops sync at once. PTT is orange for that half second; click PTT again in that time to stay on the air. The radio's foot switch does the same, with the Pi servers and with the Windows servers (ms-sdr 3.233 or later): press it again in that half second to stay on the air.
 
@@ -1216,7 +1227,7 @@ MSCC saves each over as a recording (what the RADE encoder heard, after the Mic 
 
 ![The RADE window with the servers on this PC](images/rade-local-window.png)
 
-*The RADE window with the servers on this PC (title "RADE V1"): no Phones / Digital choice, no RADE voice tick box and no Monitor at radio. The line under RX says CAT stays on the servers' COM port*
+*The RADE window with the servers on this PC (title "RADE V2"), in sync and recording the over it receives: no Phones / Digital choice, no RADE voice tick box and no Monitor at radio. The line under RX says CAT stays on the servers' COM port*
 
 When the radio is connected to this PC and MSCC starts the servers (Launch Servers checked, or Host 127.0.0.1), RADE runs on this PC too: no second computer is needed. The left rail's Remote button then says **RADE**.
 
@@ -1464,6 +1475,7 @@ You only need this if someone helping you asks for a file. The files are in `%Lo
 | Server settings | `mscc.ini` |
 | Calibration files | `power_cal.ini` (QRP CAL), `iq.ini` (TX IQ), `recv-iq.ini` (RX IQ), `amplifier_cal.ini` (AMP CAL), `freq_cal.ini` (FREQ CAL) |
 | Copies made by Save settings | `cal`, one folder per kind of radio |
+| RADE recordings | `rade-rx` (received), `rade-tx` (sent) |
 | Logs | `logs` |
 
 The server settings, calibration files and server logs are on the computer the radio is connected to. The factory calibration tables are in `C:\mscc-net9\factory`.

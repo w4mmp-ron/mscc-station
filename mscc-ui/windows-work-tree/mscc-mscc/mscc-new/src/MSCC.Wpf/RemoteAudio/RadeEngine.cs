@@ -64,7 +64,7 @@ public sealed class RadeSession : IDisposable
                 V1 = v1,
                 Tx = new RadeTxStream(speechFrame, txMax, v1 ? RadeTxStream.ModemGainV1 : RadeTxStream.ModemGain),
                 // Speech comes out per modem frame: 40 ms (V2) or 120 ms (V1); cushion = frame + margin.
-                Rx = new RadeRxStream(v1 ? 160 : 60),
+                Rx = new RadeRxStream(v1 ? 160 : 60, v1 ? "V1" : "V2"),
             };
         }
         catch (DllNotFoundException ex)
@@ -272,8 +272,11 @@ public sealed class RadeTxStream
     private volatile string _lastSaved = "";
 
     /// <summary>Folder for the per-over encoder input recordings.</summary>
-    public static string RecordFolder =>
+    public static string RecordFolder { get; internal set; } =
         System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MSCC-NET9", "rade-tx");
+
+    /// <summary>Record tick box beside AGC (Ron 2026-12-31): save each over sent. On unless turned off.</summary>
+    public static volatile bool RecordEnabled = true;
 
     // Live window (Ron 2026-12-08: real time): peak + clips since the window last polled (~0.5 s).
     private int _livePeak;
@@ -321,6 +324,7 @@ public sealed class RadeTxStream
     {
         if (!_inOver) return;
         _inOver = false;
+        if (!RecordEnabled) return;
         if (_recCount < 1600) return;   /* under 0.1 s: nothing worth keeping */
         var copy = new short[_recCount];
         Array.Copy(_rec, copy, _recCount);
@@ -449,7 +453,14 @@ public sealed class RadeRxStream
 {
     private readonly int Cushion;
 
-    internal RadeRxStream(int cushionMs) => Cushion = 48000 * cushionMs / 1000;
+    /// <summary>Saves received overs while Record is ticked (Ron 2026-12-31).</summary>
+    internal readonly RadeRxRecorder Recorder;
+
+    internal RadeRxStream(int cushionMs, string mode)
+    {
+        Cushion = 48000 * cushionMs / 1000;
+        Recorder = new RadeRxRecorder(mode);
+    }
     private readonly FirDecimator _down = new(6, 3600f / 48000f);
     private readonly FirInterpolator _up = new(3, 7200f / 48000f);
     private readonly short[] _modem = new short[4096];
@@ -489,7 +500,7 @@ public sealed class RadeRxStream
     private int _callCount = -1;
 
     /// <summary>Next finished over for the log. False if there is none.</summary>
-    public bool TryReadOver(out string line) => _overLog.TryRead(out line);
+    public bool TryReadOver(out string line) => _overLog.TryRead(out line) || Recorder.TryReadLine(out line);
 
     private string? NewCall()
     {
@@ -501,7 +512,7 @@ public sealed class RadeRxStream
         return System.Text.Encoding.ASCII.GetString(_callBuf, 0, n < 0 ? _callBuf.Length : n).Trim();
     }
 
-    private void CountSync(int modemSamples)
+    private bool CountSync(int modemSamples)
     {
         RadeNative.mrade_status(out int sync, out float snr, out _, out _, out _);
         _overLog.Push(sync != 0, snr, modemSamples, NewCall());
@@ -530,6 +541,7 @@ public sealed class RadeRxStream
                 _curSamples = 0;
             }
         }
+        return sync != 0;
     }
 
     public short Process(short radioSample)
@@ -542,15 +554,18 @@ public sealed class RadeRxStream
             if (_modemCount >= _nin && _nin > 0)
             {
                 int n = RadeNative.mrade_rx(_modem, _modemCount, _speech, _speech.Length);
-                CountSync(_modemCount);
-                _modemCount = 0;
-                _nin = 0;
+                bool sync = CountSync(_modemCount);
                 for (int i = 0; i < n; i++)
                 {
-                    _up.Push(_level.Process(_speech[i] / 32768f), _upScratch);
+                    float voice = _level.Process(_speech[i] / 32768f);
+                    _up.Push(voice, _upScratch);
                     for (int k = 0; k < 3; k++)
                         _out.Write(ToShort(_upScratch[k]));
+                    _speech[i] = ToShort(voice);   // for the recording only
                 }
+                Recorder.Frame(_overLog.InOver, sync, _overLog.Calls, _modem, _modemCount, _speech, n);
+                _modemCount = 0;
+                _nin = 0;
             }
         }
 

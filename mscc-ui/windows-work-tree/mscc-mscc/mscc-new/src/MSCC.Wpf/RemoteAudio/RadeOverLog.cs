@@ -23,6 +23,10 @@ internal sealed class RadeOverLog
     private double _snrSum, _snrMin, _snrMax;   // sum weighted by samples
     private string _calls = "";
 
+    /// <summary>For the recorder (playback thread): in an over now, and the callsigns decoded in it.</summary>
+    public bool InOver => _inOver;
+    public string Calls => _calls;
+
     /// <summary>After every modem frame. call = a callsign decoded in this frame, else null.</summary>
     public void Push(bool sync, float snrDb, int samples, string? call)
     {

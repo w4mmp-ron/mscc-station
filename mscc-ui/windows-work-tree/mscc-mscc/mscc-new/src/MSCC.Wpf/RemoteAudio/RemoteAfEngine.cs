@@ -240,6 +240,13 @@ public sealed class RemoteAfEngine : IDisposable
         return _rade != null && _rade.Rx.TryReadOver(out line);
     }
 
+    /// <summary>Recording of received RADE overs, for the window; "" when RADE or Record is off.</summary>
+    public string RadeRecordStatus(out bool failed)
+    {
+        failed = false;
+        return _rade != null ? _rade.Rx.Recorder.Status(out failed) : "";
+    }
+
     /// <summary>RADE receive in sync, with SNR (dB). False when RADE is off or out of sync.</summary>
     public bool RadeRxInSync(out float snrDb)
     {
@@ -264,6 +271,7 @@ public sealed class RemoteAfEngine : IDisposable
             string was = _rade.Name;
             _mic.Rade = null;
             _player.Rade = null;
+            _rade.Rx.Recorder.Close();
             _rade.Dispose();
             _rade = null;
             Log?.Invoke(was + " off");

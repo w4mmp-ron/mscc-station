@@ -16,7 +16,7 @@ server program or open a sound card.
 | `servers/test_trans.c` | transmit core: settings files, command port, remote mic |
 | `servers/test_wwv.c` | WWV time decoder through the receiver's real audio callback, and the time sent to the client |
 | `servers/test_freq_cal.c` | FREQ CAL measurement of a carrier through the receiver's real audio callback: accuracy, fading, noise, voice |
-| `MSCC.Tests` | MSCC.Core against a fake server, WWV clock, jitter buffer, RADE V1/V2 (direct, with noise, and as I/Q files through the receiver) |
+| `MSCC.Tests` | MSCC.Core against a fake server, WWV clock, jitter buffer, RADE V1/V2 (direct, with noise, and as I/Q files through the receiver), recording of received RADE overs |
 | `no-side-effects.targets` | lets the WPF client be compiled without raising its version or copying to `C:\mscc-net9` |
 | `check-windows-servers.ps1` | the Windows servers compile (they are not run) |
 | `servers/test_win_audio.c` | Windows servers, run by the script above: sound devices renumbered, unplugged and back, with a pretended PortAudio |

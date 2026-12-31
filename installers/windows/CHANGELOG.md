@@ -2,6 +2,18 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## Not released yet  (WPF 12.31.1)
+
+### RADE voice: recordings
+- **Record what you receive:** a new **Record** box beside Mute phones saves each RADE over as two files, the decoded voice and the RADE signal itself. The newest 20 overs are kept, up to 5 minutes each. Off at first. The line under the boxes shows what is being saved; click it to open the folder.
+- **Record what you send** can now be turned off: **Record** box beside AGC. On at first, newest 10 kept, as before.
+- Mute phones, Record and Playback EQ are on one line.
+- The user manual describes both boxes.
+
+### Tested
+- Recording of received overs on 20 m in V2, with several stations. All automated client tests pass.
+- **Not yet tested on the air:** the Record box for what you send, and recording received V1.
+
 ## R12-30-3 — 2026-12-30  (WPF 12.30.3; Windows servers, Pi mscc 1.0.137, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Clocks above the spectrum
