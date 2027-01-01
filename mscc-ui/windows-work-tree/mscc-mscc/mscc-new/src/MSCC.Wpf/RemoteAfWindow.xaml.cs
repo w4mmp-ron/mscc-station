@@ -51,23 +51,35 @@ public partial class RemoteAfWindow : Window
 
     private void CopyChromeFromOwner()
     {
-        if (Owner is not MainWindow mw)
-            return;
-        string[] keys =
-        {
-            "UiWindowBackgroundBrush", "UiPanelBackgroundBrush", "UiPrimaryTextBrush",
-            "UiMutedTextBrush", "UiButtonFaceBrush", "UiButtonBorderBrush",
-            "UiButtonHoverBrush", "UiButtonHoverBorderBrush", "UiButtonPressedBrush",
-            "UiButtonTextBrush",
-        };
-        foreach (string key in keys)
-        {
-            if (mw.Resources[key] is SolidColorBrush b)
-                Resources[key] = b;
-        }
-        if (Resources["UiWindowBackgroundBrush"] is SolidColorBrush win)
-            Background = win;
+        if ((Owner ?? Application.Current?.MainWindow) is MainWindow mw)
+            ApplyChrome(mw.Resources, !Skins.SkinManager.IsOff);
     }
+
+    /// <summary>Colors of the main window (pickers or skin), also while this window is open (Ron 2027-01-01).
+    /// BACKGROUND = window, PANEL = the two cards, ACCENT = headings and numbers. Lit bars stay green with the
+    /// pickers (Ron: BUTTON may be red, and red is PTT); a skin has its own lit color.</summary>
+    private void ApplyChrome(ResourceDictionary main, bool skinOn)
+    {
+        foreach (string key in new[] { "UiWindowBackgroundBrush", "UiPanelBackgroundBrush", "UiPrimaryTextBrush", "UiMutedTextBrush" })
+            if (main[key] is SolidColorBrush b)
+                Resources[key] = b;
+        if (main["UiAccentBrush"] is SolidColorBrush accent)
+            Resources["UiAccentTextBrush"] = accent;
+        if (Resources["UiWindowBackgroundBrush"] is SolidColorBrush win)
+        {
+            Background = win;
+            // The main window's text colors suit PANEL; the text outside the cards is on BACKGROUND.
+            double lum = 0.299 * win.Color.R + 0.587 * win.Color.G + 0.114 * win.Color.B;
+            Resources["UiOutsideTextBrush"] = skinOn ? Resources["UiMutedTextBrush"] : lum > 140 ? OutsideDark : OutsideLight;
+        }
+        // A skin has one color for window and panel: there the cards keep their light tint.
+        Resources["UiCardFillBrush"] = skinOn ? CardTint : Resources["UiPanelBackgroundBrush"];
+        Resources["UiLitBrush"] = skinOn && main["UiButtonSelectedBrush"] is SolidColorBrush lit ? lit : LitGreen;
+    }
+
+    private static readonly Brush OutsideDark = Frozen(0x44, 0x44, 0x44), OutsideLight = Frozen(0xD0, 0xD0, 0xD0);
+    private static readonly Brush CardTint = new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush LitGreen = Frozen(0x00, 0xE0, 0x8A);
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -105,6 +117,7 @@ public partial class RemoteAfWindow : Window
             _micBarTimer.Tick += (_, _) => UpdateMicBar();
             _micBarTimer.Start();
             FreeDvReporterWindow.OpenChanged += UpdateReporterButton;
+            MainWindow.ChromeApplied += CopyChromeFromOwner;
             UpdateReporterButton();
             _radeTimer.Start();
         }
@@ -140,6 +153,8 @@ public partial class RemoteAfWindow : Window
     /// <summary>50 ms: fast attack, slow fall (~24 dB/s); peak marker held 1 s then falls; clip = red 1 s.</summary>
     private void UpdateMicBar()
     {
+        if (_vm != null && (_vm.PttLit != _shownTx || _vm.RadeEndOfOverActive != _shownEoo))
+            ShowRadeState(_vm.RemoteAf?.RadeStatus ?? "");   // PTT shows at once, not at the next 0.5 s
         if (_vm?.RemoteAf == null || RadeMicRow.Visibility != Visibility.Visible) return;
         int peak = _vm.RemoteAf.PollRadeBarPeak(out bool tx);
         double db = peak > 0 ? 20 * Math.Log10(peak / 32768.0) : BarFloorDb;
@@ -166,8 +181,7 @@ public partial class RemoteAfWindow : Window
     {
         UpdateRadeRecord();
         string s = _vm?.RemoteAf?.RadeStatus ?? "";
-        RadeStatusText.Text = s;
-        RadeStatusText.Visibility = s.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowRadeState(s);
         string sync = _vm?.RemoteAf?.RadeSyncLine ?? "";
         RadeSyncText.Text = sync;
         RadeSyncText.Visibility = sync.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -189,7 +203,30 @@ public partial class RemoteAfWindow : Window
         if (clipped)
             RadeMicText.Foreground = System.Windows.Media.Brushes.OrangeRed;
         else
-            RadeMicText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "UiAccentTextBrush");
+            RadeMicText.Foreground = PanelText;
+    }
+
+    // ---- RADE status panel (Ron 2027-01-01): lamp + SYNC / NO SYNC / TRANSMIT in large letters, SNR or
+    // the tuning hint at the right. s is RadeSession.Status(): "RADE V2: SYNC  SNR 14 dB  +2 Hz",
+    // "RADE V2: no sync", "RADE V2: no sync - signal too high, move the dial UP".
+    private static readonly Brush PanelText = Frozen(0xF0, 0xF0, 0xF0), PanelDim = Frozen(0xB8, 0xC0, 0xCC);
+    private static readonly Brush TxRed = Frozen(0xE5, 0x39, 0x35), EooOrange = Frozen(0xFB, 0x8C, 0x00);
+    private bool _shownTx, _shownEoo;
+
+    private void ShowRadeState(string s)
+    {
+        _shownTx = _vm?.PttLit == true;
+        _shownEoo = _vm?.RadeEndOfOverActive == true;
+        RadePanel.Visibility = s.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        string rest = s.Substring(s.IndexOf(':') + 1).Trim();
+        bool sync = rest.StartsWith("SYNC", StringComparison.Ordinal);
+        int hint = rest.IndexOf(" - ", StringComparison.Ordinal);
+        Brush color = _shownEoo ? EooOrange : _shownTx ? TxRed : sync ? LitGreen : PanelDim;
+        RadeLamp.Fill = color;
+        RadeStateText.Foreground = color;
+        RadeStateText.Text = _shownEoo ? "END OF OVER" : _shownTx ? "TRANSMIT" : sync ? "SYNC" : rest == "—" ? "—" : "NO SYNC";
+        RadeStatusText.Text = _shownTx || _shownEoo ? "" : sync ? rest.Substring(4).Trim() : hint >= 0 ? rest.Substring(hint + 3) : "";
+        RadeStatusText.Foreground = sync ? PanelText : BarAmber;
     }
 
     /// <summary>Recording message below Mute phones / Record / Playback EQ (Ron 2026-12-31).</summary>
@@ -261,19 +298,13 @@ public partial class RemoteAfWindow : Window
         FreeDvReporterWindow.Toggle(Application.Current?.MainWindow ?? this, _vm);
     }
 
-    /// <summary>REPORTER lit green (like Connect) while the reporter window is open.</summary>
+    /// <summary>REPORTER lit while the reporter window is open.</summary>
     private void UpdateReporterButton()
     {
         if (FreeDvReporterWindow.IsOpen)
-        {
-            ReporterButton.Background = new SolidColorBrush(Color.FromRgb(0x2E, 0x7D, 0x32));
-            ReporterButton.Foreground = Brushes.White;
-        }
+            ReporterButton.SetResourceReference(BackgroundProperty, "UiLitBrush");
         else
-        {
             ReporterButton.ClearValue(BackgroundProperty);
-            ReporterButton.ClearValue(ForegroundProperty);
-        }
     }
 
     private void Rade_Changed(object sender, RoutedEventArgs e)
@@ -335,6 +366,7 @@ public partial class RemoteAfWindow : Window
         _radeTimer.Stop();
         _micBarTimer.Stop();
         FreeDvReporterWindow.OpenChanged -= UpdateReporterButton;
+        MainWindow.ChromeApplied -= CopyChromeFromOwner;
         if (WindowState == WindowState.Normal)
         {
             s_left = Left;
@@ -361,9 +393,6 @@ public partial class RemoteAfWindow : Window
         string rn = _vm.RadeVersionName;
         bool local = _vm.LocalRadeOnly;   // 12.11.0: servers on this PC = RADE only
         Title = local ? rn : rade ? "Remote Digital - " + rn : digi ? "Remote Digital" : "Remote Phones";
-        TitleBlock.Text = local ? rn.ToUpperInvariant() : rade ? "REMOTE DIGITAL - " + rn : digi ? "REMOTE DIGITAL" : "REMOTE PHONES";
-        RxHeading.Text = rade ? rn + " RX (decoded speech)" : digi ? "DIGITAL RX" : "PHONES RX";
-        MicHeading.Text = rade ? rn + " MIC TX" : digi ? "DIGITAL MIC TX" : "MIC TX";
         // RADE how-to text removed (Ron 2026-12-08): the manual covers it.
         VacHint.Text = rade
             ? ""
@@ -397,7 +426,9 @@ public partial class RemoteAfWindow : Window
         EqPanel.Visibility = digi && !rade ? Visibility.Collapsed : Visibility.Visible;
         EqEnableCheck.Visibility = EqPanel.Visibility;
         TxEqPanel.Visibility = rade ? Visibility.Visible : Visibility.Collapsed;   // RADE mic TX EQ (12-15)
-        MuteCheck.Content = digi && !rade && !local ? "Mute digital play" : "Mute phones";   // RADE = your headset (12.11.6)
+        ResetTxEqButton.Visibility = TxEqPanel.Visibility;
+        ResetRxEqButton.Visibility = EqPanel.Visibility;
+        PttButton.Visibility = TxEqPanel.Visibility;   // RADE only (Ron 2027-01-01)
         MicVolumeSlider.IsEnabled = true;
         int micPct = SpectrumWaterfallSettings.RemoteMicVolumePercent(digi, rade);
         MicVolumeSlider.Value = micPct;
@@ -631,6 +662,15 @@ public partial class RemoteAfWindow : Window
     private void TxEq_Changed(object sender, RoutedEventArgs e) => ApplyTxEq();
 
     private void TxEqSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => ApplyTxEq();
+
+    private void ResetTxEq_Click(object sender, RoutedEventArgs e)
+    {
+        TxEqEnableCheck.IsChecked = false;
+        TxEqLowSlider.Value = 0;
+        TxEqMidSlider.Value = 0;
+        TxEqHighSlider.Value = 0;
+        ApplyTxEq();
+    }
 
     private void ApplyTxEq()
     {

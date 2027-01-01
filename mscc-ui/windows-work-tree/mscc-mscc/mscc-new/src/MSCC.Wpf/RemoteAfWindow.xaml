@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wpf="clr-namespace:MSCC.Wpf"
         Title="Remote Audio"
-        Height="560" Width="480" SizeToContent="Height"
-        MinHeight="200" MinWidth="360"
+        Height="560" Width="500" SizeToContent="Height"
+        MinHeight="200" MinWidth="500"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource UiWindowBackgroundBrush}"
         Foreground="{DynamicResource UiPrimaryTextBrush}">
@@ -13,22 +13,132 @@
         <SolidColorBrush x:Key="UiPanelBackgroundBrush" Color="#FF252525"/>
         <SolidColorBrush x:Key="UiPrimaryTextBrush" Color="White"/>
         <SolidColorBrush x:Key="UiMutedTextBrush" Color="#FFD0D0D0"/>
-        <SolidColorBrush x:Key="UiButtonFaceBrush" Color="#FFCC00"/>
-        <SolidColorBrush x:Key="UiButtonBorderBrush" Color="#FFAA00"/>
-        <SolidColorBrush x:Key="UiButtonHoverBrush" Color="#FFDD55"/>
-        <SolidColorBrush x:Key="UiButtonHoverBorderBrush" Color="#FFCC00"/>
-        <SolidColorBrush x:Key="UiButtonPressedBrush" Color="#FFAA00"/>
-        <SolidColorBrush x:Key="UiButtonTextBrush" Color="Black"/>
-        <Style x:Key="MsccGoldButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource UiButtonFaceBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource UiButtonBorderBrush}"/>
-            <Setter Property="BorderThickness" Value="2"/>
-            <Setter Property="Foreground" Value="{DynamicResource UiButtonTextBrush}"/>
+        <SolidColorBrush x:Key="UiButtonAlertBrush" Color="#FFE53935"/>
+        <SolidColorBrush x:Key="UiButtonAlertBorderBrush" Color="#FFB71C1C"/>
+        <!-- New look (Ron 2027-01-01): light-bar buttons (App.xaml) like the main window, dark lists, cards.
+             UiLitBrush = bar of a button that is on; CopyChrome sets it with a skin on. -->
+        <SolidColorBrush x:Key="UiLitBrush" Color="#FF00E08A"/>
+        <SolidColorBrush x:Key="UiCardBorderBrush" Color="#50909AA8"/>
+        <SolidColorBrush x:Key="UiCardFillBrush" Color="#FF252525"/>
+        <SolidColorBrush x:Key="UiOutsideTextBrush" Color="#FFD0D0D0"/>
+
+        <!-- Tick boxes and path buttons as light-bar buttons: still CheckBox / RadioButton, only drawn differently. -->
+        <Style x:Key="LitToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="{DynamicResource UiBarSlotOffBrush}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Padding" Value="8,2"/>
-            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="9,0"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Face" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource UiBarOutlineBrush}"
+                                Background="{DynamicResource UiBarFaceBrush}" SnapsToDevicePixels="True">
+                            <Grid>
+                                <Border BorderThickness="0,1,0,0" CornerRadius="2" BorderBrush="{DynamicResource UiBarEdgeTopBrush}" IsHitTestVisible="False"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  TextElement.Foreground="{DynamicResource UiBarTextBrush}">
+                                    <ContentPresenter.RenderTransform>
+                                        <TranslateTransform Y="-2"/>
+                                    </ContentPresenter.RenderTransform>
+                                </ContentPresenter>
+                                <Border x:Name="Bar" Height="3" VerticalAlignment="Bottom" Margin="5,0,5,2" CornerRadius="1"
+                                        Background="{TemplateBinding Background}" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource UiLitBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource UiBarFaceHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource UiBarFacePressedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Slider" BasedOn="{StaticResource MsccPhysicalSlider}"/>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource UiInputTextBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Row" Background="Transparent" Padding="8,4">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource UiInputItemSelectedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource UiInputItemHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource UiInputTextBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="MaxDropDownHeight" Value="300"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Box" CornerRadius="3" Background="#FF15181D" BorderBrush="#FF565E6A" BorderThickness="1">
+                                            <Path Data="M 0 0 L 4 4 L 8 0" Stroke="#FFB8C0CC" StrokeThickness="1.5"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Box" Property="BorderBrush" Value="#FF8E97A4"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter IsHitTestVisible="False" Margin="8,0,26,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="#FF23272E" BorderBrush="#FF565E6A" BorderThickness="1"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer>
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
     <Grid Margin="10">
@@ -36,60 +146,88 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="8"/>
+            <RowDefinition Height="0"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,8">
-            <TextBlock x:Name="TitleBlock" Text="REMOTE AUDIO" FontWeight="SemiBold" FontSize="14"
-                       Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,6"/>
+            <DockPanel>
+            <!-- PTT, RADE only (Ron 2027-01-01): same command and colors as PTT on the main window.
+                 Not focusable, so the space bar can't key the radio after a click. -->
+            <Button x:Name="PttButton" DockPanel.Dock="Right" Content="PTT" Width="72" Height="30" FontSize="13" Margin="8,0,0,0"
+                    Visibility="Collapsed" Focusable="False" VerticalAlignment="Center"
+                    Command="{Binding TogglePttCommand}" IsHitTestVisible="{Binding CanUserControlTransmit}"
+                    ToolTip="Transmit (PTT): click to turn on, click again to turn off. The same as PTT on the main window.&#x0a;Red = transmitting, orange = the RADE end of over is going out.">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource MsccGoldButtonStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PttLit}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource UiButtonAlertBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource UiButtonAlertBorderBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding RadeEndOfOverActive}" Value="True">
+                                <Setter Property="Background" Value="#FFFB8C00"/>
+                                <Setter Property="BorderBrush" Value="#FFEF6C00"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
             <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="PathPhones" Content="Phones" GroupName="AfPath"
-                             Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
+                <RadioButton x:Name="PathPhones" Content="PHONES" GroupName="AfPath"
+                             Style="{StaticResource LitToggleStyle}" Height="30"
                              Checked="Path_Changed"
                              ToolTip="Headphones and operator mic on this PC."/>
-                <RadioButton x:Name="PathDigital" Content="Digital" GroupName="AfPath"
-                             Margin="16,0,0,0"
-                             Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
+                <RadioButton x:Name="PathDigital" Content="DIGITAL" GroupName="AfPath"
+                             Style="{StaticResource LitToggleStyle}" Height="30"
                              Checked="Path_Changed"
                              ToolTip="Digital: WSJT-X / fldigi on this PC through the virtual audio cable. MSCC provides TS-2000 CAT."/>
-                <CheckBox x:Name="RadeCheck" Content="RADE voice" Margin="16,0,0,0"
-                          VerticalAlignment="Center"
-                          Foreground="{DynamicResource UiPrimaryTextBrush}" FontWeight="SemiBold"
+                <CheckBox x:Name="RadeCheck" Content="RADE"
+                          Style="{StaticResource LitToggleStyle}" Height="30"
                           Checked="Rade_Changed" Unchecked="Rade_Changed"
                           ToolTip="FreeDV RADE digital voice in MSCC (Digital path only).&#x0a;Pick your headset and mic below, radio in USB, talk with PTT.&#x0a;Phones stay quiet until a RADE signal is in sync."/>
-                <ComboBox x:Name="RadeVersionCombo" Margin="6,0,0,0" FontSize="11" Width="46"
+                <ComboBox x:Name="RadeVersionCombo" Margin="0,0,6,0" Height="30" Width="54"
                           VerticalAlignment="Center" SelectionChanged="RadeVersion_Changed"
                           ToolTip="RADE version. V1 = what most FreeDV stations send today (freedv-gui 2.x).&#x0a;V2 = FreeDV 3.0 (beta). V1 and V2 can't hear each other: pick the other station's version.">
                     <ComboBoxItem Content="V1" Tag="1"/>
                     <ComboBoxItem Content="V2" Tag="2"/>
                 </ComboBox>
-                <Button x:Name="ReporterButton" wpf:LightBar.NoBar="True" Content="REPORTER" Style="{StaticResource MsccGoldButtonStyle}"
-                        Margin="16,0,0,0" Padding="8,2" VerticalAlignment="Center"
+                <Button x:Name="ReporterButton" Content="REPORTER" Style="{StaticResource MsccGoldButtonStyle}"
+                        Padding="8,0" Height="30" VerticalAlignment="Center"
                         Click="Reporter_Click"
-                        ToolTip="FreeDV Reporter: press to open, press again to close (green while open).&#x0a;Live FreeDV stations from qso.freedv.org. Double-click a station to tune to it. Report your own station while RADE is on."/>
+                        ToolTip="FreeDV Reporter: press to open, press again to close (lit while open).&#x0a;Live FreeDV stations from qso.freedv.org. Double-click a station to tune to it. Report your own station while RADE is on."/>
             </StackPanel>
-            <TextBlock x:Name="RadeStatusText" Margin="0,4,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                       Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""/>
-            <TextBlock x:Name="RadeSyncText" Margin="0,3,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                       Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text="" Cursor="Hand"
+            </DockPanel>
+            <Border x:Name="RadePanel" Visibility="Collapsed" Margin="0,9,0,0" Padding="12,8,12,9" CornerRadius="7"
+                    Background="#FF0F1216" BorderBrush="{DynamicResource UiCardBorderBrush}" BorderThickness="1">
+            <StackPanel>
+            <DockPanel>
+                <Ellipse x:Name="RadeLamp" Width="14" Height="14" Margin="0,2,9,0" VerticalAlignment="Center" Fill="#FF5A626E"/>
+                <TextBlock x:Name="RadeStateText" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#FFB8C0CC"/>
+                <TextBlock x:Name="RadeStatusText" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Right"
+                           Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#FFF0F0F0"/>
+            </DockPanel>
+            <TextBlock x:Name="RadeLastHeardText" Margin="0,3,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Foreground="#FFF0F0F0" Visibility="Collapsed" Text=""
+                       ToolTip="The last callsign RADE decoded from another station, the local time and the SNR.&#x0a;Kept until a new call is heard, also after RADE off/on, V1/V2 and a restart."/>
+            <TextBlock x:Name="RadeSyncText" Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap"
+                       Foreground="#FF9AA3B0" Visibility="Collapsed" Text="" Cursor="Hand"
                        MouseLeftButtonUp="RadeSync_Click"
                        ToolTip="RADE receive since RADE was turned on: syncs of 1 s or more (short false locks in brackets),&#x0a;the longest unbroken sync, the current one, and all time in sync. Click to reset."/>
-            <TextBlock x:Name="RadeLastHeardText" Margin="0,3,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                       Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Text=""
-                       ToolTip="The last callsign RADE decoded from another station, the local time and the SNR.&#x0a;Kept until a new call is heard, also after RADE off/on, V1/V2 and a restart."/>
             <!-- MIC line + level bar on one line (Ron 2026-12-08). Bar: -40..0 dB, fast up, slow down,
                  peak marker held 1 s. Green to -8 dB (0.4, FreeDV), amber to -3 dB, red above / clipping (2026-12-10). -->
-            <Grid x:Name="RadeMicRow" Margin="0,3,0,0" Visibility="Collapsed" Cursor="Hand"
+            <Grid x:Name="RadeMicRow" Margin="0,6,0,0" Visibility="Collapsed" Cursor="Hand"
                   Background="Transparent" MouseLeftButtonUp="RadeMic_Click"
                   ToolTip="Your voice going into the RADE encoder while you transmit: live peak,&#x0a;or Clipping and how many samples were cut. Bar: -40 to 0 dB; aim for peaks near 0.4 = -8 dB (end of green), as FreeDV.&#x0a;Clipping: turn Mic vol down. Each over is saved as a WAV. Click to open the folder.">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" MinWidth="170"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="RadeMicText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
-                           Foreground="{DynamicResource UiAccentTextBrush}" Text=""/>
-                <Border Grid.Column="1" Height="12" Margin="8,0,0,0" MaxWidth="260" VerticalAlignment="Center"
+                <TextBlock x:Name="RadeMicText" FontSize="13" VerticalAlignment="Center"
+                           Foreground="#FFF0F0F0" Text=""/>
+                <Border Grid.Column="1" Height="12" Margin="8,0,0,0" CornerRadius="2" VerticalAlignment="Center"
                         Background="#FF151515" BorderBrush="#FF555555" BorderThickness="1" SnapsToDevicePixels="True">
                     <Grid x:Name="MicBarTrack" ClipToBounds="True">
                         <Rectangle x:Name="MicBarFill" HorizontalAlignment="Left" Width="0" Fill="#FF2E9D3E"/>
@@ -99,32 +237,39 @@
                     </Grid>
                 </Border>
             </Grid>
+            </StackPanel>
+            </Border>
             <!-- Named setups (2026-12-04): path + devices + volumes + mute + EQ in one pick -->
-            <Grid Margin="0,8,0,0">
+            <Grid Margin="0,9,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="72"/>
+                    <ColumnDefinition Width="52"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Setup" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
-                <ComboBox x:Name="SetupCombo" Grid.Column="1" FontSize="11"
+                <TextBlock Text="Setup" VerticalAlignment="Center" Foreground="{DynamicResource UiOutsideTextBrush}"/>
+                <ComboBox x:Name="SetupCombo" Grid.Column="1"
                           SelectionChanged="Setup_Changed"
                           ToolTip="Pick a setup: Phones / Digital, devices, volumes, mute and EQ change at once."/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,0,0">
-                    <Button wpf:LightBar.NoBar="True" Content="SAVE" Style="{StaticResource MsccGoldButtonStyle}"
+                    <Button wpf:LightBar.NoBar="True" Content="SAVE" Style="{StaticResource MsccGoldButtonStyle}" Height="26" Padding="9,0"
                             Click="SetupSave_Click" ToolTip="Store the current devices, volumes, mute and EQ in this setup."/>
-                    <Button wpf:LightBar.NoBar="True" Content="SAVE AS" Style="{StaticResource MsccGoldButtonStyle}" Margin="4,0,0,0"
+                    <Button wpf:LightBar.NoBar="True" Content="SAVE AS" Style="{StaticResource MsccGoldButtonStyle}" Height="26" Padding="9,0" Margin="6,0,0,0"
                             Click="SetupSaveAs_Click" ToolTip="Store the current devices, volumes, mute and EQ as a new setup."/>
-                    <Button wpf:LightBar.NoBar="True" Content="DELETE" Style="{StaticResource MsccGoldButtonStyle}" Margin="4,0,0,0"
+                    <Button wpf:LightBar.NoBar="True" Content="DELETE" Style="{StaticResource MsccGoldButtonStyle}" Height="26" Padding="9,0" Margin="6,0,0,0"
                             Click="SetupDelete_Click" ToolTip="Remove this setup from the list."/>
                 </StackPanel>
             </Grid>
         </StackPanel>
 
-        <Border Grid.Row="1" Background="{DynamicResource UiPanelBackgroundBrush}"
-                BorderBrush="#444" BorderThickness="1" Padding="8" Margin="0,0,0,8">
+        <Border Grid.Row="1" Background="{DynamicResource UiCardFillBrush}" CornerRadius="7"
+                BorderBrush="{DynamicResource UiCardBorderBrush}" BorderThickness="1" Padding="12,8" Margin="0,0,0,9">
             <StackPanel>
-                <TextBlock x:Name="RxHeading" Text="PHONES RX" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,6"/>
+                <DockPanel Margin="0,0,0,7" MinHeight="22">
+                    <Button x:Name="ResetRxEqButton" DockPanel.Dock="Right" wpf:LightBar.NoBar="True" Content="Reset RX EQ" Style="{StaticResource MsccGoldButtonStyle}"
+                            Width="92" Height="22" Click="ResetEq_Click"
+                            ToolTip="EQ off, Low / Mid / High to 0."/>
+                    <TextBlock Text="RECEIVE" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource UiAccentTextBrush}"/>
+                </DockPanel>
                 <TextBlock x:Name="VacHint" Text="" TextWrapping="Wrap" FontSize="11"
                            Foreground="{DynamicResource UiMutedTextBrush}" Margin="0,0,0,4"/>
                 <TextBlock x:Name="CatHint" Text="" TextWrapping="Wrap" FontSize="11"
@@ -136,7 +281,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Device" VerticalAlignment="Center"
                                Foreground="{DynamicResource UiMutedTextBrush}"/>
-                    <ComboBox x:Name="PlayDeviceCombo" Grid.Column="1" FontSize="11"
+                    <ComboBox x:Name="PlayDeviceCombo" Grid.Column="1"
                               SelectionChanged="PlayDevice_Changed"/>
                 </Grid>
                 <Grid Margin="0,0,0,4">
@@ -152,25 +297,25 @@
                     <TextBlock x:Name="PlayVolumeLabel" Grid.Column="2" Text="80"
                                Foreground="{DynamicResource UiAccentTextBrush}" FontWeight="Bold" HorizontalAlignment="Center"/>
                 </Grid>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4">
-                <CheckBox x:Name="MuteCheck" Content="Mute phones" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Margin="0,0,24,0" Checked="Mute_Changed" Unchecked="Mute_Changed"/>
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,6">
+                <CheckBox x:Name="EqEnableCheck" Content="EQ" Style="{StaticResource LitToggleStyle}"
+                          Checked="Eq_Changed" Unchecked="Eq_Changed"
+                          ToolTip="Tone control for the audio you hear: Low, Mid and High below."/>
+                <CheckBox x:Name="MuteCheck" Content="MUTE" Style="{StaticResource LitToggleStyle}"
+                          Checked="Mute_Changed" Unchecked="Mute_Changed"/>
                 <!-- Record received RADE overs (Ron 2026-12-31), RADE only -->
-                <CheckBox x:Name="RadeRecordCheck" Content="Record" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Margin="0,0,24,0" Visibility="Collapsed" Checked="RadeRecord_Changed" Unchecked="RadeRecord_Changed"
+                <CheckBox x:Name="RadeRecordCheck" Content="RECORD" Style="{StaticResource LitToggleStyle}"
+                          Visibility="Collapsed" Checked="RadeRecord_Changed" Unchecked="RadeRecord_Changed"
                           ToolTip="Saves each RADE over you receive as two files: the decoded voice and the RADE signal itself.&#x0a;The newest 20 overs are kept, up to 5 minutes each."/>
-                <CheckBox x:Name="EqEnableCheck" Content="Playback EQ" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Checked="Eq_Changed" Unchecked="Eq_Changed"/>
+                <CheckBox x:Name="MonitorCheck" Content="MONITOR AT RADIO" Style="{StaticResource LitToggleStyle}" IsChecked="{Binding RemoteMonitorAtRadio}"
+                          ToolTip="Keep the shack speaker while remote RX is on (default off)."/>
                 </StackPanel>
                 <TextBlock x:Name="RadeRecordText" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left"
                            Foreground="{DynamicResource UiAccentTextBrush}" Visibility="Collapsed" Cursor="Hand"
                            MouseLeftButtonUp="RadeRecordText_Click"
                            ToolTip="Recording of received RADE overs. Click to open the folder."/>
-                <CheckBox x:Name="MonitorCheck" Content="Monitor at radio" IsChecked="{Binding RemoteMonitorAtRadio}"
-                          Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          ToolTip="Keep the shack speaker while remote RX is on (default off)."/>
                 <!-- Playback EQ belongs to the phones RX (Ron 2026-11-30) -->
-                <StackPanel x:Name="EqPanel" Margin="0,6,0,0">
+                <StackPanel x:Name="EqPanel" Margin="0,4,0,0">
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
@@ -208,17 +353,22 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" Background="{DynamicResource UiPanelBackgroundBrush}"
-                BorderBrush="#444" BorderThickness="1" Padding="8" Margin="0,0,0,8">
+        <Border Grid.Row="2" Background="{DynamicResource UiCardFillBrush}" CornerRadius="7"
+                BorderBrush="{DynamicResource UiCardBorderBrush}" BorderThickness="1" Padding="12,8" Margin="0,0,0,9">
             <StackPanel>
-                <TextBlock x:Name="MicHeading" Text="MIC TX" FontWeight="SemiBold" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,6"/>
+                <DockPanel Margin="0,0,0,7" MinHeight="22">
+                    <Button x:Name="ResetTxEqButton" DockPanel.Dock="Right" wpf:LightBar.NoBar="True" Content="Reset TX EQ" Style="{StaticResource MsccGoldButtonStyle}"
+                            Width="92" Height="22" Visibility="Collapsed" Click="ResetTxEq_Click"
+                            ToolTip="EQ off, Low / Mid / High to 0. AGC, Record and Mic vol stay as they are."/>
+                    <TextBlock Text="TRANSMIT" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource UiAccentTextBrush}"/>
+                </DockPanel>
                 <Grid Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Mic" VerticalAlignment="Center" Foreground="{DynamicResource UiMutedTextBrush}"/>
-                    <ComboBox x:Name="MicDeviceCombo" Grid.Column="1" FontSize="11"
+                    <ComboBox x:Name="MicDeviceCombo" Grid.Column="1"
                               SelectionChanged="MicDevice_Changed"/>
                 </Grid>
                 <Grid>
@@ -235,14 +385,14 @@
                 </Grid>
                 <!-- RADE mic TX EQ (Ron 2026-12-15): below Mic vol, RADE only -->
                 <StackPanel x:Name="TxEqPanel" Margin="0,6,0,0" Visibility="Collapsed">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4">
-                <CheckBox x:Name="TxEqEnableCheck" Content="Mic EQ (TX)" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Margin="0,0,24,0" Checked="TxEq_Changed" Unchecked="TxEq_Changed"
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,6">
+                <CheckBox x:Name="TxEqEnableCheck" Content="EQ" Style="{StaticResource LitToggleStyle}"
+                          Checked="TxEq_Changed" Unchecked="TxEq_Changed"
                           ToolTip="Shapes your voice before the RADE encoder: Low 120 Hz, Mid 2 kHz, High 5 kHz, -12 to +12 dB.&#x0a;A boost raises the mic peaks: watch the MIC bar (about 0.4) and lower Mic vol if needed."/>
-                <CheckBox x:Name="TxAgcCheck" Content="AGC" Foreground="{DynamicResource UiPrimaryTextBrush}"
-                          Margin="0,0,24,0" Checked="TxAgc_Changed" Unchecked="TxAgc_Changed"
+                <CheckBox x:Name="TxAgcCheck" Content="AGC" Style="{StaticResource LitToggleStyle}"
+                          Checked="TxAgc_Changed" Unchecked="TxAgc_Changed"
                           ToolTip="Keeps your voice at a steady level into the RADE encoder (up to 12 dB up or down) and holds back peaks.&#x0a;It cannot repair a mic that is already clipping. The MIC bar shows the level before the AGC."/>
-                <CheckBox x:Name="TxRecordCheck" Content="Record" Foreground="{DynamicResource UiPrimaryTextBrush}"
+                <CheckBox x:Name="TxRecordCheck" Content="RECORD" Style="{StaticResource LitToggleStyle}"
                           Checked="TxRecord_Changed" Unchecked="TxRecord_Changed"
                           ToolTip="Saves each RADE over you send: your voice as it goes into the encoder.&#x0a;The newest 10 are kept. Click the MIC line above to open the folder."/>
                 </StackPanel>
@@ -285,11 +435,7 @@
 
         <!-- Log box removed 2026-12-10 (Ron): everything is in the main LOG. Row 3 kept as spacer. -->
 
-        <DockPanel Grid.Row="4">
-            <Button wpf:LightBar.NoBar="True" Content="Reset EQ" Style="{StaticResource MsccGoldButtonStyle}"
-                    Width="80" Click="ResetEq_Click" DockPanel.Dock="Left"/>
-            <TextBlock x:Name="StatusText" Margin="10,0,0,0" VerticalAlignment="Center"
-                       Foreground="{DynamicResource UiMutedTextBrush}" Text="—"/>
-        </DockPanel>
+        <TextBlock x:Name="StatusText" Grid.Row="4" Margin="2,0,0,0" VerticalAlignment="Center"
+                   Foreground="{DynamicResource UiOutsideTextBrush}" Text="—"/>
     </Grid>
 </Window>

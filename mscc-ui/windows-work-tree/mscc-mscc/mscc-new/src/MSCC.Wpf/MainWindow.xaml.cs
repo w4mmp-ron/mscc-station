@@ -418,6 +418,9 @@ public partial class MainWindow : Window
         await ViewModel.ResetSwrFaultAsync();
     }
 
+    /// <summary>The chrome colors changed (pickers or skin): the Remote window follows while it is open.</summary>
+    public static event Action? ChromeApplied;
+
     /// <summary>
     /// Live-apply UI chrome from <see cref="SpectrumWaterfallSettings"/> (Settings → UI Appearance).
     /// Updates DynamicResource brushes so MsccGoldButtonStyle and window background refresh immediately.
@@ -475,6 +478,7 @@ public partial class MainWindow : Window
 
             // Refresh band "active" paints so selected band tracks the new palette
             UpdateBandButtonVisuals();
+            ChromeApplied?.Invoke();
         }
         catch (Exception ex)
         {
