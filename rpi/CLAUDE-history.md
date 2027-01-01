@@ -2828,4 +2828,6 @@ Reading / investigating is fine.
   of TUNE before it moves the frequency. Windows recv 3.174 / ms-sdr 4.0 tested by Ron on his radio. Then Windows and Pi servers compared: two differences fixed
   on Windows: Remote Phones level as the Pi (recv 3.175), time limit for the WiFi SWR meter call (ms-sdr 4.1). Left different: platform code, 0xAD "no local
   speaker" (Pi only), the radio's own SWR over CAT when the WiFi meter is offline (Windows only). Pi ms-sdr 4.1 / recv 3.173 built on proficio and mscc-zero2,
-  installed on proficio, zero2, mscc-zero2 (old in ~/mscc/bak-20261231-ms-sdr4.0-recv3.171), not run there. Not yet in `mscc-binaries` or a .deb: do that at "cut release".
+  installed on proficio, zero2, mscc-zero2 (old in ~/mscc/bak-20261231-ms-sdr4.0-recv3.171), not run there. Released the same day, next line.
+- **R12-31-1 (2026-12-31, Ron "cut release"):** the change above, and WPF 12.31.1 (Record boxes for RADE) = the build installed on Ron's PC. Pi mscc 1.0.138 arm64 (proficio) +
+  armhf (mscc-zero2) + Zero both: only control, ms-sdr and recv differ. trans and all firmware unchanged.

@@ -2,7 +2,7 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## Not released yet  (WPF 12.31.1; Windows ms-sdr 4.1, recv 3.175; Pi ms-sdr 4.1, recv 3.173)
+## R12-31-1 — 2026-12-31  (WPF 12.31.1; Windows ms-sdr 4.1, recv 3.175, trans 3.188; Pi mscc 1.0.138 with ms-sdr 4.1, recv 3.173, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### RADE voice: recordings
 - **Record what you receive:** a new **Record** box beside Mute phones saves each RADE over as two files, the decoded voice and the RADE signal itself. The newest 20 overs are kept, up to 5 minutes each. Off at first. The line under the boxes shows what is being saved; click it to open the folder.
@@ -21,6 +21,9 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 - Recording of received overs on 20 m in V2, with several stations. All automated client and server tests pass.
 - TUN in CW on Windows with a radio (ms-sdr 4.0, recv 3.174): no noise burst.
 - **Not yet tested on the air:** the Record box for what you send, and recording received V1; the TUN change on a Raspberry Pi; the new Remote Phones level and the SWR meter time limit (Windows ms-sdr 4.1, recv 3.175).
+
+### Outstanding issues
+- The same as in R12-30-0, below.
 
 ## R12-30-3 — 2026-12-30  (WPF 12.30.3; Windows servers, Pi mscc 1.0.137, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
