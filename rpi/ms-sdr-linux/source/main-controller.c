@@ -2218,10 +2218,15 @@ void * Command_Processor(void *my_param) {
                 SDRcore_recv_send_param(CMD_SET_TX_ON, FALSE);
                 Sleep(20);
             }
+            /* 2026-12-31 (AF5Z): TUN on: recv is told first. It goes silent at TUNE mode (MONITOR off), so
+             * the radio's change of receive frequency (from CW: by the pitch) is not heard. */
+            if (mode == 'T')
+                SDRcore_recv_send_param(CMD_SET_MAIN_MODE, t_opcode_data);
             ModeChanged(mode);
             Sleep(50);
             //G_MFC_Mode = t_opcode_data;
-            SDRcore_recv_send_param(CMD_SET_MAIN_MODE, t_opcode_data);
+            if (mode != 'T')
+                SDRcore_recv_send_param(CMD_SET_MAIN_MODE, t_opcode_data);
             SDRcore_trans_send_param(CMD_SET_MAIN_MODE, t_opcode_data);
             //Spectrum_Waterfall_send_param(CMD_SET_SPECTRUM_WATERFALL_MODE, mode);
             User_Controls_Process(opcode, G_receive_buf, FALSE);

@@ -2823,3 +2823,9 @@ Reading / investigating is fine.
   log zip without private details. WPF 12.30.2 = the build Ron tested; servers, firmware and Pi mscc 1.0.137 unchanged.
 - **R12-30-3 (2026-12-30, Ron "cut release"):** Windows client only: LOCAL, UTC and WWV dates above the spectrum are month/day/year.
   WPF 12.30.3 = the build installed on Ron's PC; servers, firmware and Pi mscc 1.0.137 unchanged.
+- **2026-12-31 (no release, Ron "commit and push"):** TUN in CW gave a noise burst (tester, Legacy): mode TUNE opens the wide filter before receive is muted.
+  recv `tune_quiet()` (main.c) is silent with MONITOR off from mode TUNE until 150 ms after the next mode (3 s at most without transmit); ms-sdr tells recv
+  of TUNE before it moves the frequency. Windows recv 3.174 / ms-sdr 4.0 tested by Ron on his radio. Then Windows and Pi servers compared: two differences fixed
+  on Windows: Remote Phones level as the Pi (recv 3.175), time limit for the WiFi SWR meter call (ms-sdr 4.1). Left different: platform code, 0xAD "no local
+  speaker" (Pi only), the radio's own SWR over CAT when the WiFi meter is offline (Windows only). Pi ms-sdr 4.1 / recv 3.173 built on proficio and mscc-zero2,
+  installed on proficio, zero2, mscc-zero2 (old in ~/mscc/bak-20261231-ms-sdr4.0-recv3.171), not run there. Not yet in `mscc-binaries` or a .deb: do that at "cut release".

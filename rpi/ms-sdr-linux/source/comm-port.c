@@ -148,9 +148,9 @@ static void cat_tune_start_locked(void) {
     fprintf(G_fp_logfile, "[%d] CAT tune. START %d s. mode before: %c, tune power: %d\n",
         line_number++, CAT_TUNE_SECONDS, G_mode ? G_mode : '-', G_Tune_Power);
     Gui_send_param(CMD_SET_TX_SET_BY_SERVER, 1);
+    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, MODE_TUNE);     /* first: recv goes silent (see CMD_SET_MAIN_MODE) */
     ModeChanged(MODE_TUNE_LETTER);
     Sleep(50);
-    SDRcore_recv_send_param(CMD_SET_MAIN_MODE, MODE_TUNE);
     SDRcore_trans_send_param(CMD_SET_MAIN_MODE, MODE_TUNE);
     if (G_Tune_Power > 0)
         SDRcore_trans_send_param(CMD_SET_TUNE_POWER, G_Tune_Power);

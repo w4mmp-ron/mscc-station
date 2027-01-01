@@ -16,6 +16,7 @@ static volatile int fake_ppm_in_int, fake_ppm_in_dec;
  * and uses the correction, only when the frequency changes (seen on a radio, 2026-12-30). */
 volatile long fake_lo, fake_real_lo;
 static volatile int fake_bump, fake_cw;
+void (*fake_on_lo)(void);      /* called just before the receive frequency changes */
 static void fake_tune(void)
 {
     long hz = fake_lo + (fake_bump == 1 ? 100 : 0);
@@ -72,6 +73,6 @@ BOOL srGetVersion(int *major, int *minor) { *major = 3; *minor = 99; return TRUE
 BOOL srSetPTTGetCWInp(int ptt, int *key)
 { if (fake_usb_down) return FALSE; fake_ptt = ptt; fake_ptt_calls++; if (key) *key = 0; return TRUE; }
 BOOL srSetFreq(double f, int a)
-{ long lo = (long)(f < 1000 ? f * 1e6 + 0.5 : f + 0.5); (void)a; if (fake_usb_down) return FALSE; if (lo != fake_lo) { fake_lo = lo; fake_tune(); fake_run(); } fake_sent[CMD_SET_FREQ]++; return TRUE; }
+{ long lo = (long)(f < 1000 ? f * 1e6 + 0.5 : f + 0.5); (void)a; if (fake_usb_down) return FALSE; if (lo != fake_lo) { if (fake_on_lo) fake_on_lo(); fake_lo = lo; fake_tune(); fake_run(); } fake_sent[CMD_SET_FREQ]++; return TRUE; }
 BOOL srSetTxFreq(double f) { (void)f; if (fake_usb_down) return FALSE; fake_sent[CMD_SET_RADIO_TX_FREQ]++; return TRUE; }
 BOOL srGetFreq(double *f) { if (f) *f = 14.0; return TRUE; }

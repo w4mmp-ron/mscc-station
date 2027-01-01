@@ -22,6 +22,9 @@ gcc $F -O2 -DRON -iquote "$ROOT/rpi/SDRcore-recv-linux/sources" -o "$OUT/test_ww
     $(objs rx main) -lportaudio -lpthread -lm -lstdc++
 gcc $F -O2 -DRON -iquote "$ROOT/rpi/SDRcore-recv-linux/sources" -o "$OUT/test_freq_cal" "$HERE/test_freq_cal.c" \
     $(objs rx main) -lportaudio -lpthread -lm -lstdc++
+gcc $F -O2 -DRON -iquote "$ROOT/rpi/SDRcore-recv-linux/sources" -o "$OUT/test_tun_quiet" "$HERE/test_tun_quiet.c" \
+    $(objs rx main) -lportaudio -lpthread -lm -lstdc++
+gcc $F -O2 -DRON -iquote "$ROOT/rpi/SDRcore-recv-linux/sources" -o "$OUT/test_remote_level" "$HERE/test_remote_level.c" -lpthread -lm
 # test_audio.c brings its own sound system: no -lportaudio.
 objcopy --redefine-sym main=recv_main "$OUT/rx/main.o" "$OUT/rx/main_nomain.obj"
 gcc $F -DRON -fcommon -DRECV -iquote "$ROOT/rpi/SDRcore-recv-linux/sources" -Wl,--wrap=Sleep -o "$OUT/test_audio_recv" "$HERE/test_audio.c" \

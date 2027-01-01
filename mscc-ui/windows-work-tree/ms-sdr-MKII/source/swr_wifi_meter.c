@@ -378,9 +378,40 @@ static void swr_wifi_zero_gui(void)
     swr_wifi_send_fault(0, 0);
 }
 
+/* connect() that waits at most timeout_ms. 0 = connected. */
+static int swr_wifi_connect(SOCKET s, const struct sockaddr_in *addr, int timeout_ms)
+{
+#ifdef _WIN32
+    u_long nb = 1;
+    fd_set wr, ex;
+    struct timeval tv;
+
+    if (ioctlsocket(s, FIONBIO, &nb) != 0)
+        return -1;
+    if (connect(s, (const struct sockaddr *)addr, sizeof(*addr)) != 0) {
+        if (WSAGetLastError() != WSAEWOULDBLOCK)
+            return -1;
+        FD_ZERO(&wr);
+        FD_ZERO(&ex);
+        FD_SET(s, &wr);
+        FD_SET(s, &ex);
+        tv.tv_sec = timeout_ms / 1000;
+        tv.tv_usec = (timeout_ms % 1000) * 1000;
+        if (select(0, NULL, &wr, &ex, &tv) <= 0 || !FD_ISSET(s, &wr))
+            return -1;      /* time is up, or refused */
+    }
+    nb = 0;
+    return ioctlsocket(s, FIONBIO, &nb) == 0 ? 0 : -1;
+#else
+    (void)timeout_ms;       /* SO_SNDTIMEO limits connect on Linux */
+    return connect(s, (const struct sockaddr *)addr, sizeof(*addr));
+#endif
+}
+
 /* 3.190: one HTTP GET to the meter's web server (port 80). Returns the number of answer bytes
  * read into resp (NUL-terminated), or -1 when there is no connection. timeout_ms caps the
- * connect, the send and each read (Linux applies SO_SNDTIMEO to connect too). */
+ * connect, the send and each read (Linux applies SO_SNDTIMEO to connect too; Windows does not,
+ * so there the connect is done without blocking and waited for with select). */
 static int swr_wifi_http_get(const char *meter_ip, const char *path, int timeout_ms,
                              char *resp, int resp_size)
 {
@@ -404,13 +435,20 @@ static int swr_wifi_http_get(const char *meter_ip, const char *path, int timeout
         setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&tv, sizeof(tv));
         setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char *)&tv, sizeof(tv));
     }
+#else
+    {
+        /* 2026-12-31: Windows had no limit, TUN waited for a meter that stopped answering. */
+        DWORD tv_ms = (DWORD)timeout_ms;
+        setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&tv_ms, sizeof(tv_ms));
+        setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char *)&tv_ms, sizeof(tv_ms));
+    }
 #endif
 
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_port = htons(80);
     if (inet_pton(AF_INET, meter_ip, &addr.sin_addr) != 1 ||
-        connect(s, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        swr_wifi_connect(s, &addr, timeout_ms) != 0) {
         closesocket(s);
         return -1;
     }

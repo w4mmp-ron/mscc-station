@@ -320,6 +320,54 @@ static double pick_play_sample_rate(const PaStreamParameters *out_params,
     return iq_rate;
 }
 
+/*
+ * 2026-12-31 (AF5Z): no noise burst when TUN goes on or off. TUNE mode has the voice filter, and the
+ * radio's receive frequency moves by the CW pitch: in CW that was heard before the transmit mute came
+ * and after it went. So with MONITOR off the sound is silent from the moment TUNE mode arrives until
+ * 150 ms after the next mode has arrived. The DSP keeps running meanwhile, so the filter and the AGC
+ * have settled when the sound fades in. TUNE mode without transmit (TUN refused, e.g. after an SWR
+ * fault) is silent for 3 s at most. samps NULL: the transmit mute has already silenced this block.
+ */
+#define TUNE_QUIET_AFTER (SAMPLERATE * 150 / 1000)
+#define TUNE_QUIET_LIMIT (SAMPLERATE * 3)        /* ms-sdr calls the WiFi SWR meter before transmit: seen 0.5 s */
+#define TUNE_FADE_OUT (1.0f / (SAMPLERATE * 2 / 1000))      /* 2 ms */
+#define TUNE_FADE_IN (1.0f / (SAMPLERATE * 20 / 1000))      /* 20 ms */
+static void tune_quiet(sp_cplx *samps, int nframes)
+{
+    static int left = 0;            /* samples of silence still to come */
+    static char mode_before = 0;
+    static float gain = 1.0f;
+    char mode = G_mode;
+    int i;
+
+    if (mode == 'T' && (mode_before != 'T' || G_tx_mode == TRUE))
+        left = TUNE_QUIET_LIMIT;
+    else if (mode != 'T' && mode_before == 'T')
+        left = TUNE_QUIET_AFTER;
+    mode_before = mode;
+    if (G_Monitor != 0)
+        left = 0;
+
+    if (samps == NULL) {
+        left = left > nframes ? left - nframes : 0;
+        gain = left > 0 ? 0.0f : 1.0f;
+        return;
+    }
+    for (i = 0; i < nframes; i++) {
+        if (left > 0) {
+            left--;
+            if (gain > 0.0f) gain -= TUNE_FADE_OUT;
+            if (gain < 0.0f) gain = 0.0f;
+        } else if (gain < 1.0f) {
+            gain += TUNE_FADE_IN;
+            if (gain > 1.0f) gain = 1.0f;
+        } else
+            continue;
+        samps[i].real *= gain;
+        samps[i].imag *= gain;
+    }
+}
+
 /* DSP: I/Q stereo in → stereo audio out (interleaved L/R). Safe for callback. */
 static void process_iq_to_stereo(const SAMPLE *in, SAMPLE *out, unsigned long framesPerBuffer)
 {
@@ -333,6 +381,7 @@ static void process_iq_to_stereo(const SAMPLE *in, SAMPLE *out, unsigned long fr
      * is skipped, as when the stream was stopped. CW keeps its tone stream.
      */
     if (G_tx_mode == TRUE && G_Monitor == 0 && G_mode != 'C') {
+        tune_quiet(NULL, (int)framesPerBuffer);
         if (remote_phones_enabled() && framesPerBuffer <= 4096u) {
             static float rp_silence[4096 * 2]; /* zero-initialised */
             remote_phones_feed(rp_silence, framesPerBuffer);
@@ -358,6 +407,7 @@ static void process_iq_to_stereo(const SAMPLE *in, SAMPLE *out, unsigned long fr
         denoise(outcplx, (int)framesPerBuffer);
     if (anstate.enabled)
         anotch(outcplx, (int)framesPerBuffer);
+    tune_quiet(outcplx, (int)framesPerBuffer);
 
     /*
      * Remote phones: post-DSP AF before local volume (Windows controls gain).

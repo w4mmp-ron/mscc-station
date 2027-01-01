@@ -387,6 +387,35 @@ static int run_auto(int c)              /* as older clients start it */
     put(c, CMD_SET_CAL_LOOSE, 1); put(c, CMD_SET_FREQ_CAL_CHECK, 0); put(c, CMD_SET_CAL_MODE, 0); put4(c, CMD_START_CALIBRATE, 20000000);
     return hear_result(c);
 }
+/* ---- TUN from CW: recv hears of TUNE mode (and goes silent) before the radio's receive frequency moves ---- */
+extern void (*fake_on_lo)(void);
+extern int parse_record(char *record, int size);
+static volatile int lo_moves, recv_mode_then;
+static void lo_moved(void) { recv_mode_then = core_mode[0]; lo_moves++; }
+static void tune_order(int c)
+{
+    int by_cat, i; long cw;
+    send_frequencies();
+    connect_client(c);
+    for (by_cat = 0; by_cat < 2; by_cat++) {
+        const char *n = by_cat ? "TUN by CAT" : "TUN button"; char rec[40] = "AC111;";
+        put(c, CMD_SET_MAIN_MODE, MODE_CW); put4(c, CMD_SET_MAIN_FREQ, 14050000);
+        WAIT(core_mode[0] == MODE_CW && fake_lo == 14050000 + SSB_OFFSET + G_CW_Offset, 1500); ms(100); cw = fake_lo;
+        lo_moves = 0; recv_mode_then = -1; fake_on_lo = lo_moved;
+        if (by_cat) parse_record(rec, 6);
+        else { put(c, CMD_SET_MAIN_MODE, MODE_TUNE); put(c, CMD_SET_RIG_TUNE, 1); }
+        CHECK(WAIT(lo_moves, 1500) && recv_mode_then == MODE_TUNE, "%s in CW: recv is in TUNE mode before the receive frequency moves (mode then: %d)", n, recv_mode_then);
+        WAIT(fake_ptt == 1, 1000); i = core_tx[0];          /* recv is told of transmit just after the radio is keyed */
+        CHECK(WAIT(fake_ptt == 1 && core_mode[0] == MODE_TUNE && core_mode[1] == MODE_TUNE && core_tx[0] == 1, 500),
+              "  transmit on, recv and trans in TUNE mode (ptt %d, modes %d %d, recv transmit %d, at keying %d)", fake_ptt, core_mode[0], core_mode[1], core_tx[0], i);
+        CHECK(fake_lo == cw - G_CW_Offset, "  tune carrier is on the dial: the CW pitch is taken out (%ld Hz)", fake_lo - cw);
+        fake_on_lo = NULL;
+        if (by_cat) { ms(2100); strcpy(rec, "AC111;"); parse_record(rec, 6); }
+        else { put(c, CMD_SET_MAIN_MODE, MODE_CW); put(c, CMD_SET_RIG_TUNE, 0); }
+        CHECK(WAIT(all_rx() && core_mode[0] == MODE_CW && core_mode[1] == MODE_CW && fake_lo == cw, 2000), "  off: receive, CW and its frequency are back (ptt %d, mode %d)", fake_ptt, core_mode[0]);
+    }
+    leave(c); force_rx();
+}
 static void correction(int c)
 {
     int v, i; long lo;
@@ -742,6 +771,7 @@ int main(int argc, char **argv)
     ms(50);
     if (GROUP("lost: client goes away while transmitting (C1)")) { lost_client(c); other_keys_kept(c); }
     if (GROUP("tune: TUN off (H5)")) tune_off(c);
+    if (GROUP("tune: TUN in CW, recv is told first")) tune_order(c);
     if (GROUP("limit: transmit time limit")) tx_limit(c);
     if (GROUP("calibration: client lost (H4)")) lost_in_calibration(c);
     if (GROUP("calibration: amplifier values in the radio")) amplifier_in_radio();

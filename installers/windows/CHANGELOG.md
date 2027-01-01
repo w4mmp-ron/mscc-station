@@ -2,7 +2,7 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## Not released yet  (WPF 12.31.1)
+## Not released yet  (WPF 12.31.1; Windows ms-sdr 4.1, recv 3.175; Pi ms-sdr 4.1, recv 3.173)
 
 ### RADE voice: recordings
 - **Record what you receive:** a new **Record** box beside Mute phones saves each RADE over as two files, the decoded voice and the RADE signal itself. The newest 20 overs are kept, up to 5 minutes each. Off at first. The line under the boxes shows what is being saved; click it to open the folder.
@@ -10,9 +10,17 @@ Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). In
 - Mute phones, Record and Playback EQ are on one line.
 - The user manual describes both boxes.
 
+### TUN in CW
+- **No noise burst when TUN goes on or off in CW** (Windows and Raspberry Pi). With MONITOR off, receive is silent from the moment TUN is switched on until just after it is off.
+- **Windows: TUN no longer waits for a WiFi SWR meter that stopped answering.** It gives up after 0.3 seconds per step, as on the Raspberry Pi.
+
+### Remote Phones
+- **Windows servers: Remote Phones is about 8 dB lower**, the same level as from a Raspberry Pi. If it is now too soft, raise Play volume in the Remote window.
+
 ### Tested
-- Recording of received overs on 20 m in V2, with several stations. All automated client tests pass.
-- **Not yet tested on the air:** the Record box for what you send, and recording received V1.
+- Recording of received overs on 20 m in V2, with several stations. All automated client and server tests pass.
+- TUN in CW on Windows with a radio (ms-sdr 4.0, recv 3.174): no noise burst.
+- **Not yet tested on the air:** the Record box for what you send, and recording received V1; the TUN change on a Raspberry Pi; the new Remote Phones level and the SWR meter time limit (Windows ms-sdr 4.1, recv 3.175).
 
 ## R12-30-3 — 2026-12-30  (WPF 12.30.3; Windows servers, Pi mscc 1.0.137, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 

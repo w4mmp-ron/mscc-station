@@ -5,6 +5,6 @@
 // Model 0-OSB, 1-Proficio, 2-Geminus,3-MKII-PTT,4-MKII-ATU,5-Proficio-PTT,6-Proficio-ATU
 // VERSION_MINOR is auto-incremented on every build (PreBuildEvent).
 // Packed wire format: high byte = minor (0-255), low byte = major.
-#define VERSION_MAJOR 3
-#define VERSION_MINOR 255
+#define VERSION_MAJOR 4
+#define VERSION_MINOR 1
 #define VERSION_MS_SDRCORE ((((VERSION_MINOR) << 8) & 0xff00) | ((VERSION_MAJOR) & 0x00ff))

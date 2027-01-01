@@ -16,6 +16,9 @@ server program or open a sound card.
 | `servers/test_trans.c` | transmit core: settings files, command port, remote mic |
 | `servers/test_wwv.c` | WWV time decoder through the receiver's real audio callback, and the time sent to the client |
 | `servers/test_freq_cal.c` | FREQ CAL measurement of a carrier through the receiver's real audio callback: accuracy, fading, noise, voice |
+| `servers/test_tun_quiet.c` | TUN on / off in CW through the receiver's real audio callback: no noise burst; PTT, MONITOR and a refused TUN |
+| `servers/test_remote_level.c` | Remote Phones goes out at the same level from the Windows and the Pi receiver |
+| `servers/test_win_meter.c` | Windows ms-sdr gives up in 0.3 s on a WiFi SWR meter that does not answer (TUN must not wait) |
 | `MSCC.Tests` | MSCC.Core against a fake server, WWV clock, jitter buffer, RADE V1/V2 (direct, with noise, and as I/Q files through the receiver), recording of received RADE overs |
 | `no-side-effects.targets` | lets the WPF client be compiled without raising its version or copying to `C:\mscc-net9` |
 | `check-windows-servers.ps1` | the Windows servers compile (they are not run) |
