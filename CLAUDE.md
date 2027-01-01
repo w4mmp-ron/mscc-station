@@ -119,7 +119,10 @@ both sides in the same release:
    - Windows: servers and PSoC firmware in place (step 0), build the client, run
      `pwsh mscc-ui/installer/windows/stage.ps1`,
      set `AppVersion` and `SetupFileName` in `MSCC.aip`, run
-     `"C:\Program Files (x86)\Actual Installer\actinst.exe" /S MSCC.aip` -> `installers/windows/`.
+     `"C:\Program Files (x86)\Actual Installer\actinst.exe" /S <full path>\MSCC.aip` -> `installers/windows/`.
+     - **`AppVersion` = year.client number** (R01-01-3 in 2027 -> `27.1.1.3`) and `GetVerFromExe=0`: the
+       installer compares it with the installed version and asks about "an older version" when it is
+       lower (2027-01-01: 1.1.3 after 12.31.1).
      - **Virus check (Ron 2026-11-30):** the installer is not signed, so scan it before the release:
        `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File <installer.exe> -DisableRemediation`
        (PowerShell). It must say "found no threats"; if not, stop and tell the owner. The release

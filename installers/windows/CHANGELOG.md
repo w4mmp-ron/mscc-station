@@ -17,7 +17,10 @@ Client numbers are month.day.count, so 1.1.3 (January 1, 2027) is newer than 12.
 
 ### Tested
 - On a radio with the servers on the Windows PC, RADE V2: PTT in both windows, a voice over, both OPEN FOLDER buttons, and the color change.
-- **Not yet tested:** the new window with the radio on another computer (Phones, Digital and RADE), and installing 1.1.3 over 12.31.1 with the installer (the first lower number).
+- **Not yet tested:** the new window with the radio on another computer (Phones, Digital and RADE).
+
+### Installer
+- The installer and the Windows list of installed apps show the version with the year in front, **27.1.1.3**. Without it, the installer asked "Do you really want to install an older version (1.1.3)?". MSCC itself shows 1.1.3.
 
 ### Outstanding issues
 - The same as in R12-30-0, below.
