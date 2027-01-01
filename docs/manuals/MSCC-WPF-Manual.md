@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 1.1.2. Draft, 2027-01-01.
+Client version 1.1.3. Draft, 2027-01-01.
 
 <div style="page-break-after: always"></div>
 
@@ -1149,7 +1149,7 @@ SYNC in green, with the SNR and how far off frequency, while a RADE signal is de
 How receive has gone since RADE was turned on: **Syncs** = how many times a signal came into sync for 1 second or more (shorter false locks are counted in brackets as "short"), **longest** = the longest unbroken sync, **now** = the current sync (only while in sync), **total** = all the time in sync. Click the line to set the counters back to 0.
 
 **MIC line and bar** (RADE, under the sync counters)  
-While you transmit: "MIC: peak 0.40 (-8 dB)" and a bar showing how loud your voice goes into the RADE encoder. The first number is on FreeDV's 0 to 1 scale, the second in dB. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is 0.4 (-8 dB), where your loudest words should reach, the level FreeDV recommends. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting. Click the line to open the folder with the recordings of what you sent (see Recording under RADE voice below).
+While you transmit: "MIC: peak 0.40 (-8 dB)" and a bar showing how loud your voice goes into the RADE encoder. The first number is on FreeDV's 0 to 1 scale, the second in dB. The bar runs from -40 dB on the left to 0 dB on the right; the grey mark is 0.4 (-8 dB), where your loudest words should reach, the level FreeDV recommends. Green is good, amber now and then is fine, red (and "MIC: Clipping" with a number) means too loud. The number is how many tiny slices of your voice were cut off (48,000 per second), so a few dozen means only the loudest peaks clipped. The line says "MIC: -" when you are not transmitting.
 
 **Setup** with **SAVE**, **SAVE AS**, **DELETE**  
 A setup remembers Phones or Digital, the devices, volumes, mute and EQ. Pick one from the list to change them all at once. SAVE stores the current settings in the selected setup, SAVE AS as a new one, DELETE removes it. Moving the volume or EQ sliders also updates the setup in use, so the levels you set come back when you return to it.
@@ -1161,7 +1161,7 @@ Where the radio's audio plays on this PC, and how loud.
 Silences the audio here without stopping it.
 
 **RECORD** (beside MUTE, RADE only)  
-Saves each RADE over you receive. Off when you start; MSCC remembers your choice. The line under the buttons shows what it is doing: "Ready", "Recording 0:23", or "Saved" with the length and the callsign. If a file cannot be written it turns amber and says "Not saved" and why. Click that line to open the folder. See Recording under RADE voice below.
+Saves each RADE over you receive. Off when you start; MSCC remembers your choice. The line under the buttons shows what it is doing: "Ready", "Recording 0:23", or "Saved" with the length and the callsign. If a file cannot be written it turns amber and says "Not saved" and why. **OPEN FOLDER** beside it opens the folder with the recordings. See Recording under RADE voice below.
 
 **MONITOR AT RADIO**  
 Keeps the speaker at the radio's computer playing while you operate remotely. Off by default.
@@ -1179,7 +1179,7 @@ Tone control for your voice going into the RADE encoder, under Mic vol. Low acts
 Keeps your voice at a steady level into the RADE encoder. Off when you start. See "AGC" under RADE voice in Part 7. RADE setups save it.
 
 **RECORD** (beside AGC, RADE only)  
-Saves each RADE over you send. On when you start; MSCC remembers your choice. See Recording under RADE voice below.
+Saves each RADE over you send. On when you start; MSCC remembers your choice. **OPEN FOLDER** beside it opens the folder with the recordings. See Recording under RADE voice below.
 
 **Statistics box**  
 A running count of audio packets. drops, underruns and late should stay at or near 0; if they climb, the network is struggling.
@@ -1221,8 +1221,8 @@ Set Mic vol first, as above: the MIC bar shows your voice before the AGC, and th
 
 **Recording.** The RADE window has two RECORD buttons, one for what you receive and one for what you send. Each works on its own.
 
-- **Received overs:** turn on **RECORD** beside MUTE. MSCC then saves every RADE over it decodes, as two files: `-voice.wav` is the decoded speech, the one to listen to. `-signal.wav` is the RADE signal as it came from the radio, from 5 seconds before sync; it sounds like noise, but it can be decoded again later. The file name has the date, the time, V1 or V2, and the callsign if one was decoded. An over with less than 1 second of sync is not saved, and a recording stops after 5 minutes. The newest 20 overs are kept, in the folder `rade-rx`. Click the line under the boxes to open it.
-- **Overs you send:** **RECORD** beside AGC. MSCC saves your voice as the RADE encoder heard it, after the transmit EQ and AGC. The newest 10 are kept, in the folder `rade-tx`. Click the MIC line to open it and listen to yourself. Turn it off if you don't want these recordings.
+- **Received overs:** turn on **RECORD** beside MUTE. MSCC then saves every RADE over it decodes, as two files: `-voice.wav` is the decoded speech, the one to listen to. `-signal.wav` is the RADE signal as it came from the radio, from 5 seconds before sync; it sounds like noise, but it can be decoded again later. The file name has the date, the time, V1 or V2, and the callsign if one was decoded. An over with less than 1 second of sync is not saved, and a recording stops after 5 minutes. The newest 20 overs are kept, in the folder `rade-rx`. **OPEN FOLDER** under RECEIVE opens it.
+- **Overs you send:** **RECORD** beside AGC. MSCC saves your voice as the RADE encoder heard it, after the transmit EQ and AGC. The newest 10 are kept, in the folder `rade-tx`. **OPEN FOLDER** under TRANSMIT opens it, so you can listen to yourself. Turn RECORD off if you don't want these recordings.
 
 Both folders are under `%LOCALAPPDATA%\MSCC-NET9`. Older recordings are deleted by themselves, so copy the ones you want to keep to another folder.
 

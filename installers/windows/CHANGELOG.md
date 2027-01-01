@@ -2,21 +2,25 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## Not released yet  (WPF 1.1.2)
+## R01-01-3 — 2027-01-01  (WPF 1.1.3; Windows servers, Pi mscc 1.0.138, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
-Client numbers are month.day.count, so 1.1.2 (January 1, 2027) is newer than 12.31.1.
+Client numbers are month.day.count, so 1.1.3 (January 1, 2027) is newer than 12.31.1.
 
 ### Remote Audio window
 - **New look:** buttons with a light bar like the main window, dark lists, and separate RECEIVE and TRANSMIT boxes. The former tick boxes are now buttons; a lit bar means on.
 - **RADE status panel:** SYNC, NO SYNC, TRANSMIT or END OF OVER in large letters, with the SNR, the last station heard and the MIC bar.
 - **PTT button** at the top right, in RADE. It does the same as PTT on the main window.
 - **Two EQ reset buttons:** Reset RX EQ and Reset TX EQ. Before, there was no reset for the transmit EQ.
+- **OPEN FOLDER buttons** under RECEIVE and TRANSMIT open the folder with the RADE recordings. Clicking the "Saved" line or the MIC line no longer does.
 - **The window follows the colors of the main window** (BACKGROUND, PANEL, ACCENT) and the skins, also while it is open.
 - The window is at least 500 wide, so the buttons always fit.
 
 ### Tested
-- On a radio with the servers on the Windows PC, RADE V2: PTT in both windows, a voice over, and the color change.
-- **Not yet tested:** the new window with the radio on another computer (Phones, Digital and RADE).
+- On a radio with the servers on the Windows PC, RADE V2: PTT in both windows, a voice over, both OPEN FOLDER buttons, and the color change.
+- **Not yet tested:** the new window with the radio on another computer (Phones, Digital and RADE), and installing 1.1.3 over 12.31.1 with the installer (the first lower number).
+
+### Outstanding issues
+- The same as in R12-30-0, below.
 
 ## R12-31-1 — 2026-12-31  (WPF 12.31.1; Windows ms-sdr 4.1, recv 3.175, trans 3.188; Pi mscc 1.0.138 with ms-sdr 4.1, recv 3.173, trans 3.178; all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 

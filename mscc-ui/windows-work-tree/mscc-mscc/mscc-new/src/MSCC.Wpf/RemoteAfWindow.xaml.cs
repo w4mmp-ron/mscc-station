@@ -270,10 +270,10 @@ public partial class RemoteAfWindow : Window
         AppendLog("RADE transmit recording " + (on ? "on" : "off"));
     }
 
-    private void RadeRecordText_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+    private void RxFolder_Click(object sender, RoutedEventArgs e) =>
         OpenRecordings(RemoteAudio.RadeRxRecorder.Folder);
 
-    private void RadeMic_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+    private void TxFolder_Click(object sender, RoutedEventArgs e) =>
         OpenRecordings(RemoteAudio.RadeTxStream.RecordFolder);
 
     private void OpenRecordings(string dir)
@@ -406,6 +406,7 @@ public partial class RemoteAfWindow : Window
         RadeVersionCombo.Visibility = digi ? Visibility.Visible : Visibility.Collapsed;
         VacHint.Visibility = digi && !rade ? Visibility.Visible : Visibility.Collapsed;
         RadeRecordCheck.Visibility = rade ? Visibility.Visible : Visibility.Collapsed;
+        RxFolderButton.Visibility = RadeRecordCheck.Visibility;
         UpdateRadeRecord();
         string catPort = _vm.RemoteCat?.PortName ?? CommPortConfig.Load().PortName;
         bool catOpen = _vm.RemoteCat?.IsOpen == true;

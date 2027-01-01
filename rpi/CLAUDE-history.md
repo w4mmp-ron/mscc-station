@@ -2831,3 +2831,5 @@ Reading / investigating is fine.
   installed on proficio, zero2, mscc-zero2 (old in ~/mscc/bak-20261231-ms-sdr4.0-recv3.171), not run there. Released the same day, next line.
 - **R12-31-1 (2026-12-31, Ron "cut release"):** the change above, and WPF 12.31.1 (Record boxes for RADE) = the build installed on Ron's PC. Pi mscc 1.0.138 arm64 (proficio) +
   armhf (mscc-zero2) + Zero both: only control, ms-sdr and recv differ. trans and all firmware unchanged.
+- **R01-01-3 (2027-01-01, Ron "cut release"):** WPF 1.1.3 only (new Remote window, PTT, two EQ resets, OPEN FOLDER). Pi mscc 1.0.138 carried over,
+  Windows servers and all firmware unchanged. Client numbers start at 1.1.x in January: newer than 12.31.1.
