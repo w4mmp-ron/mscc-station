@@ -2719,7 +2719,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RefreshStoredCwCarrier();                    // mscc.ini may have been edited by hand
     }
 
-    // ---- Right-click mute on the Phones / Digital Volume sliders (Ron 2026-12-12) ----
+    // ---- Click mute on the Phones / Digital Volume + Mic Gain numbers (Ron 2027-01-02) ----
     // The slider keeps its level; the server gets 0 while muted. Never outlives the session:
     // the level goes back to the server at Stop (the server saves its volume).
 

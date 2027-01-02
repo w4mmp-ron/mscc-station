@@ -352,9 +352,9 @@
     <StackPanel Orientation="Horizontal" Margin="0,0,0,3" VerticalAlignment="Center"
                 IsEnabled="{Binding PhonesVolumeEnabled}">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
-                PreviewMouseRightButtonUp="PhonesVolume_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
-        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32"
+                MouseLeftButtonUp="PhonesVolume_MuteClick" Cursor="Hand" ToolTip="Click: mute / unmute. Moving the slider also unmutes.">
             <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -374,9 +374,9 @@
     <StackPanel Orientation="Horizontal" Margin="0,0,0,5" VerticalAlignment="Center"
                 IsEnabled="{Binding PhonesMicEnabled}">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
-                PreviewMouseRightButtonUp="PhonesMic_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
-        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.PMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32"
+                MouseLeftButtonUp="PhonesMic_MuteClick" Cursor="Hand" ToolTip="Click: mute / unmute. Moving the slider also unmutes.">
             <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -400,9 +400,9 @@
                 IsEnabled="{Binding DigitalControlsEnabled}"
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Volume" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
-                PreviewMouseRightButtonUp="DigitalVolume_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
-        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DVolume, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32"
+                MouseLeftButtonUp="DigitalVolume_MuteClick" Cursor="Hand" ToolTip="Click: mute / unmute. Moving the slider also unmutes.">
             <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -423,9 +423,9 @@
                 IsEnabled="{Binding DigitalControlsEnabled}"
                 ToolTip="Digital Volume/Mic are local VAC path only. Inactive while Remote is checked.">
         <TextBlock Text="Mic Gain" Width="52" VerticalAlignment="Center" Foreground="{DynamicResource UiPrimaryTextBrush}" FontSize="11"/>
-        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"
-                PreviewMouseRightButtonUp="DigitalMic_RightClick" ToolTip="Right-click: mute / unmute. Moving the slider also unmutes."/>
-        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32">
+        <Slider Style="{StaticResource MsccPhysicalSlider}" Width="68" Minimum="0" Maximum="100" SmallChange="1" Value="{Binding RadioState.DMicGain, Mode=TwoWay}" PreviewMouseWheel="Slider_PreviewMouseWheel" Margin="2,0,0,0"/>
+        <Border Background="{DynamicResource UiInputFillBrush}" BorderThickness="1" BorderBrush="{DynamicResource UiInputBorderBrush}" Margin="2,0,0,0" Padding="2,1" MinWidth="32"
+                MouseLeftButtonUp="DigitalMic_MuteClick" Cursor="Hand" ToolTip="Click: mute / unmute. Moving the slider also unmutes.">
             <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">

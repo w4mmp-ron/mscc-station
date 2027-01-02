@@ -1049,26 +1049,26 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Right-click the Phones / Digital Volume slider: mute / unmute (Ron 2026-12-12).</summary>
-    private void PhonesVolume_RightClick(object sender, MouseButtonEventArgs e)
+    /// <summary>Click the Phones / Digital Volume or Mic Gain number: mute / unmute (Ron 2027-01-02).</summary>
+    private void PhonesVolume_MuteClick(object sender, MouseButtonEventArgs e)
     {
         ViewModel?.TogglePhonesMute();
         e.Handled = true;
     }
 
-    private void PhonesMic_RightClick(object sender, MouseButtonEventArgs e)
+    private void PhonesMic_MuteClick(object sender, MouseButtonEventArgs e)
     {
         ViewModel?.TogglePhonesMicMute();
         e.Handled = true;
     }
 
-    private void DigitalMic_RightClick(object sender, MouseButtonEventArgs e)
+    private void DigitalMic_MuteClick(object sender, MouseButtonEventArgs e)
     {
         ViewModel?.ToggleDigitalMicMute();
         e.Handled = true;
     }
 
-    private void DigitalVolume_RightClick(object sender, MouseButtonEventArgs e)
+    private void DigitalVolume_MuteClick(object sender, MouseButtonEventArgs e)
     {
         ViewModel?.ToggleDigitalMute();
         e.Handled = true;

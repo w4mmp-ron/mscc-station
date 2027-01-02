@@ -2,7 +2,7 @@
 
 ![MSCC for Windows (WPF)](images/main-window.png)
 
-Client version 1.1.3. Draft, 2027-01-01.
+Client version 1.2.0. Draft, 2027-01-02.
 
 <div style="page-break-after: always"></div>
 
@@ -81,10 +81,10 @@ The servers' port, normally 8888. It can't be changed while connected.
 ### Audio levels
 
 **Phones: Volume and Mic Gain** (0-100)  
-Speaker or headphone volume, and microphone level, for the Phones audio path (your voice in USB, LSB, AM and FM). Mic Gain sets how hard your voice drives the transmitter; watch the ALC meter while you set it. While Remote is on, both sliders are greyed: the Remote window's **Mic vol** sets your mic level, the servers' Mic Gain is held at 100, and your own Mic Gain comes back when Remote is turned off. Volume stays live only if the Remote window keeps the speaker at the radio, and then sets that speaker.
+Speaker or headphone volume, and microphone level, for the Phones audio path (your voice in USB, LSB, AM and FM). Mic Gain sets how hard your voice drives the transmitter; watch the ALC meter while you set it. While Remote is on, both sliders are greyed: the Remote window's **Mic vol** sets your mic level, the servers' Mic Gain is held at 100, and your own Mic Gain comes back when Remote is turned off. Volume stays live only if the Remote window keeps the speaker at the radio, and then sets that speaker. Click the number beside a slider to mute it; the number changes to MUTE. Click again, or move the slider, to unmute.
 
 **Digital: Volume and Mic Gain** (0-100)  
-Receive level to your digital program (WSJT-X and so on), and transmit level from it. Grayed while Remote is on.
+Receive level to your digital program (WSJT-X and so on), and transmit level from it. Grayed while Remote is on. Click the number beside a slider to mute or unmute it, as in Phones.
 
 ### AUDIO
 
