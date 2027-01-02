@@ -2,9 +2,9 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## Next release  (Windows ms-sdr 4.3)
+## R01-02-3 — 2027-01-02  (Windows ms-sdr 4.3; WPF 1.2.3 = 1.2.2 with a new number; recv 3.175, trans 3.188, Pi mscc 1.0.138, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
-- The ms-sdr log no longer gets a line for every ALC meter reading (about 16 a second in transmit). The ALC meter works as before.
+- **Smaller log on Windows:** ms-sdr no longer writes a line for every ALC meter reading (about 16 a second in transmit), so the log files are easier to read. The ALC meter works as before. Tested on a Proficio MKII.
 
 ## R01-02-2 — 2027-01-02  (WPF 1.2.2; Windows servers, Pi mscc 1.0.138, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 

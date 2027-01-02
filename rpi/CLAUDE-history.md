@@ -2840,3 +2840,4 @@ Reading / investigating is fine.
 - **Windows ms-sdr 4.3 (2027-01-02, committed, not released):** the log line for every ALC meter value is gone, as in the Pi ms-sdr (missed in the comparison of 2026-12-31).
   Installed and tested on Ron's PC (ALC meter, receive, PTT). Four unused variables removed (ms-sdr 1, recv 1, trans 2); recv / trans source only, same versions, not rebuilt. Pi: no change.
   The 71 number-conversion warnings in Windows recv / trans are left alone. `tests/run-tests.ps1` builds the server test programs before any test starts.
+- **R01-02-3 (2027-01-02, Ron "cut release"):** Windows ms-sdr 4.3 (entry above) and WPF 1.2.3, a number-only build of 1.2.2. recv / trans, Pi mscc 1.0.138 and all firmware unchanged.
