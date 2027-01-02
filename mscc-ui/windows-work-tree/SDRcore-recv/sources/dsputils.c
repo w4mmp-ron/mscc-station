@@ -157,7 +157,7 @@ void doPanadapter(sp_cplx *fftbuf, int nframes)
         static int panblocks = 8;
         static int panblocks_temp = 1; //One (1) is not a valid value.  The UDP routine will set the correct value. This forces code below to execute
         //at start up.
-        uint16_t Y, isamp;
+        uint16_t isamp;
         sp_cplx fbuf[4096];
         sp_cplx dbuf[4096];
         sp_float fpos = 0.0f;

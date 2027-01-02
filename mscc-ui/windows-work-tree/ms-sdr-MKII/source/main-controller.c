@@ -668,7 +668,6 @@ void Gui_get_param(uint8_t op_code, char *buffer) {
     int *op_code_data_32;
     int i_opcode_data;
     uint32_t u_int_data;
-    int band;
     static int count = 0;
     int16_t smeter = 0;
     static uint8_t key_hold = 0;
@@ -1865,8 +1864,7 @@ void * Command_Processor(void *my_param) {
             break;
 
         case CMD_SET_ALC:
-            print_time(0);
-            fprintf(G_fp_logfile, "[%d] CMD_SET_ALC. Value: %d\n", line_number++, s_opcode_data);
+            /* ALC meter, about 16 a second in transmit: to the client only, not to the log (as Pi) */
             Gui_send_param(CMD_SET_ALC, s_opcode_data);
             break;
 

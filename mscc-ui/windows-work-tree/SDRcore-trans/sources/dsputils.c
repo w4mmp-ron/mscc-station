@@ -47,8 +47,6 @@ sp_float G_ALC_multiplier = ALC_CEILING;
 // Initialize speech processor state struct
 
 void initMicProc() {
-    int j;
-
     // Use these lines in your UDP code to change parameters on the fly
     // micstate.pregain = pow(10.0f, (sp_float)integerLevel / 20.0f);
     // micstate.enabled = (uint8_t) enabledState;
@@ -238,7 +236,6 @@ void framesToComplex(sp_float *inframes, sp_cplx *incomplex, sp_cplx *outcomplex
 static sp_float alc_atk_coef = 0.01f;
 
 void initALC() {
-    int j;
     alcstate.attackms = ALC_ATTACK_MS;
     alcstate.releasems = 3000.0f;
     alcstate.envattackms = ALC_ENV_DECAY_MS;

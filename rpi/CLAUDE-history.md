@@ -2837,3 +2837,6 @@ Reading / investigating is fine.
   Pi mscc 1.0.138 carried over, Windows servers and all firmware unchanged.
 - **R01-02-2 (2027-01-02, Ron "cut release"):** WPF 1.2.2 only (no hang with quick Connect / Disconnect, clear keyer question) = the build tested on Ron's PC.
   PSoC MKII PTT 3.200 tested by Ron on his MKII (Windows). Pi mscc 1.0.138 carried over, Windows servers and all firmware unchanged.
+- **Windows ms-sdr 4.3 (2027-01-02, committed, not released):** the log line for every ALC meter value is gone, as in the Pi ms-sdr (missed in the comparison of 2026-12-31).
+  Installed and tested on Ron's PC (ALC meter, receive, PTT). Four unused variables removed (ms-sdr 1, recv 1, trans 2); recv / trans source only, same versions, not rebuilt. Pi: no change.
+  The 71 number-conversion warnings in Windows recv / trans are left alone. `tests/run-tests.ps1` builds the server test programs before any test starts.
