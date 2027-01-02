@@ -334,10 +334,53 @@ public class UdpRadioService : IRadioService, IDisposable
         _transport = CreateTransport();
     }
 
+    /// <summary>Set while a Start is waiting for the servers; Stop cancels it (2027-01-02).</summary>
+    private CancellationTokenSource? _startCts;
+
+    /// <summary>
+    /// One Start at a time, and Stop ends a Start that is still waiting. Before, two overlapping Starts and
+    /// a Stop left the second one running on a closed connection and the client hung.
+    /// </summary>
     public async Task StartAsync(bool launchSubsystems = true, CancellationToken cancellationToken = default)
     {
         if (_started) return;
+        if (_startCts != null)
+        {
+            DebugMonitor.MonitorTextBoxText(" UdpRadioService Start: already connecting, ignored");
+            return;
+        }
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _startCts = cts;
+        try
+        {
+            await StartCoreAsync(launchSubsystems, cts.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            DebugMonitor.MonitorTextBoxText(" UdpRadioService Start: dropped, Disconnect came while connecting");
+        }
+        finally
+        {
+            if (ReferenceEquals(_startCts, cts)) _startCts = null;
+        }
+    }
 
+    /// <summary>Start the servers on this PC and give them time to open UDP / USB. Virtual for the tests.</summary>
+    protected virtual async Task LaunchBackendsAndWaitAsync(CancellationToken cancellationToken)
+    {
+        // Previous session often leaves ms-sdr alive past our short STOP wait → port conflict / flaky start.
+        await WaitForOrphanBackendsToExitAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        LaunchSubsystems();
+        _launchedSubsystemsThisSession = true;
+        // Original WinForms slept ~3s around subsystem start; 600ms was too short on some boots.
+        DebugMonitor.MonitorTextBoxText(
+            $" UdpRadioService: waiting {SubsystemLaunchSettleMs}ms for backends to open UDP/USB...");
+        await Task.Delay(SubsystemLaunchSettleMs, cancellationToken);
+    }
+
+    private async Task StartCoreAsync(bool launchSubsystems, CancellationToken cancellationToken)
+    {
         _radioSwrMeterViaServer = false;   // learned again from this session's 0x0F
         EnsureTransportForStart();
 
@@ -346,14 +389,7 @@ public class UdpRadioService : IRadioService, IDisposable
         _launchedSubsystemsThisSession = false;
         if (launchSubsystems)
         {
-            // Previous session often leaves ms-sdr alive past our short STOP wait → port conflict / flaky start.
-            await WaitForOrphanBackendsToExitAsync(cancellationToken);
-            LaunchSubsystems();
-            _launchedSubsystemsThisSession = true;
-            // Original WinForms slept ~3s around subsystem start; 600ms was too short on some boots.
-            DebugMonitor.MonitorTextBoxText(
-                $" UdpRadioService: waiting {SubsystemLaunchSettleMs}ms for backends to open UDP/USB...");
-            await Task.Delay(SubsystemLaunchSettleMs, cancellationToken);
+            await LaunchBackendsAndWaitAsync(cancellationToken);
         }
         else
         {
@@ -361,6 +397,7 @@ public class UdpRadioService : IRadioService, IDisposable
                 " UdpRadioService Start: launchSubsystems=false (connect only; backends not started by client; will not send STOP on close)");
         }
 
+        cancellationToken.ThrowIfCancellationRequested();   // Stop came meanwhile: the connection is closed
         await _transport.StartAsync(cancellationToken);
         _started = true;
 
@@ -405,6 +442,11 @@ public class UdpRadioService : IRadioService, IDisposable
     {
         DebugMonitor.MonitorTextBoxText(
             $" UdpRadioService.Stop called. _started={_started}, launchedSubsystems={_launchedSubsystemsThisSession}, transport.IsConnected={_transport?.IsConnected ?? false}");
+
+        // A Start that is still waiting for the servers ends here (2027-01-02).
+        var waitingStart = _startCts;
+        _startCts = null;
+        waitingStart?.Cancel();
 
         // First: the timer would ask for the session again while the servers are stopping (H2).
         StopKeepAliveTimer();

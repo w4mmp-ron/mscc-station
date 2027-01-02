@@ -77,6 +77,8 @@ public sealed class UdpRadioTransport : IDisposable
     {
         if (IsConnected)
             return;
+        if (_disposed)   // closed while a Start was waiting: starting it ran the receive loop without end (2027-01-02)
+            throw new ObjectDisposedException(nameof(UdpRadioTransport));
 
         _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
@@ -96,11 +98,12 @@ public sealed class UdpRadioTransport : IDisposable
 
     private async Task ReceiveLoopAsync(CancellationToken token)
     {
-        while (!token.IsCancellationRequested)
+        var client = _udpClient;
+        while (!token.IsCancellationRequested && !_disposed)
         {
             try
             {
-                var result = await _udpClient.ReceiveAsync(token);
+                var result = await client.ReceiveAsync(token);
                 var data = result.Buffer;
 
                 if (data.Length >= 1)
@@ -112,6 +115,10 @@ public sealed class UdpRadioTransport : IDisposable
                 }
             }
             catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (ObjectDisposedException)
             {
                 break;
             }

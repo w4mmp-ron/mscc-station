@@ -2835,3 +2835,5 @@ Reading / investigating is fine.
   Windows servers and all firmware unchanged. Client numbers start at 1.1.x in January: newer than 12.31.1.
 - **R01-02-0 (2027-01-02, Ron "cut release"):** WPF 1.2.0 only (click the Volume / Mic Gain number to mute) = the build installed and tested on Ron's PC.
   Pi mscc 1.0.138 carried over, Windows servers and all firmware unchanged.
+- **R01-02-2 (2027-01-02, Ron "cut release"):** WPF 1.2.2 only (no hang with quick Connect / Disconnect, clear keyer question) = the build tested on Ron's PC.
+  PSoC MKII PTT 3.200 tested by Ron on his MKII (Windows). Pi mscc 1.0.138 carried over, Windows servers and all firmware unchanged.

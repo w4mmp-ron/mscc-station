@@ -2,6 +2,19 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
+## R01-02-2 — 2027-01-02  (WPF 1.2.2; Windows servers, Pi mscc 1.0.138, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
+
+### Fixed
+- **MSCC could freeze** when Connect and Disconnect were pressed quickly while it was still connecting, for example during a keyer change, and had to be closed with Task Manager. Now it makes one connection at a time, and a Disconnect ends a connection that is still starting.
+
+### External keyer box (CW tab)
+- **A clear question before the change:** "Switch to an external keyer?" or "Switch to the radio's built-in keyer?". OK: MSCC saves the change and reconnects by itself. Cancel: nothing changes.
+- Connect / Disconnect is gray until the change is finished.
+
+### Tested
+- On a Proficio MKII with the servers on the Windows PC: both keyer questions, Cancel, and quick Connect / Disconnect.
+- **PSoC firmware Proficio MKII PTT 3.200** (unchanged), same radio: update over USB, receive, TUN, PTT, foot switch, CW with the paddle, PTT in CW and CQ memory. The transmit frequency was not measured.
+
 ## R01-02-0 — 2027-01-02  (WPF 1.2.0; Windows servers, Pi mscc 1.0.138, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Volume and Mic Gain

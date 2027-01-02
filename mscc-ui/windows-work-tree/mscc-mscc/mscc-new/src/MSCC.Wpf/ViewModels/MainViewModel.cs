@@ -2325,6 +2325,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(StartStopToolTip))]
     [NotifyPropertyChangedFor(nameof(SetupStatusLine))]
     [NotifyPropertyChangedFor(nameof(CanStartLocalRadioSession))]
+    [NotifyPropertyChangedFor(nameof(StartStopEnabled))]
     private bool _isRadioRunning;
 
     /// <summary>Start button when idle; Stop when session active.</summary>
@@ -2372,6 +2373,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var status = ConfigBootstrap.EvaluateLocalSetup(LaunchServersOnStart);
         SetupStatusLine = IsRadioRunning ? "" : status.SummaryLine;
         OnPropertyChanged(nameof(CanStartLocalRadioSession));
+        OnPropertyChanged(nameof(StartStopEnabled));
     }
 
     /// <summary>
@@ -7497,15 +7499,59 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Keyer type from the radio's firmware major (12.15.5), only when this client owns local servers.
     /// Legacy (1 Proficio, 5 Geminus, 6 Ultimus) has no built-in keyer: always external (PROFICIO-MKII=0).
     /// MKII (2, 3, 4, 7, 8): built-in keyer once, on a new install (KEYER_TYPE_SET missing); after that the
-    /// user's choice is kept. A change goes through OnExternalElectronicKeyerChanged (restart prompt).
+    /// user's choice is kept. A change goes through OnExternalElectronicKeyerChanged (reconnects).
     /// </summary>
     // 12.21 (Ron): a Legacy radio has no built-in keyer, so the external keyer box is always ticked
     // (forced again at every connect). Grayed then, so it no longer offers a change that can't stick.
     private bool _keyerLockedLegacy;
-    public bool ExternalKeyerEditable => !_keyerLockedLegacy;
+    public bool ExternalKeyerEditable => !_keyerLockedLegacy && !KeyerChanging;
+
+    /// <summary>
+    /// From the click on the keyer box until MSCC is connected again (or Cancel). Connect / Disconnect and
+    /// the box itself are gray meanwhile (Ron 2027-01-02).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartStopEnabled))]
+    [NotifyPropertyChangedFor(nameof(ExternalKeyerEditable))]
+    private bool _keyerChanging;
+
+    /// <summary>Connect / Disconnect button: setup complete and no keyer change under way.</summary>
+    public bool StartStopEnabled => CanStartLocalRadioSession && !KeyerChanging;
     public string ExternalKeyerToolTip => _keyerLockedLegacy
         ? "Legacy radios have no built-in keyer: the external keyer is always used."
-        : "Check if you use an external keyer or a Legacy radio. Grays the built-in keyer controls (HOLD still works). Servers must restart to apply.";
+        : "Check if you use an external keyer or a Legacy radio. Grays the built-in keyer controls (HOLD still works). MSCC reconnects by itself to apply it.";
+
+    /// <summary>
+    /// The check box on the CW tab. While connected to servers on this PC it asks first (Ron 2027-01-02):
+    /// OK = saved and MSCC reconnects by itself, Cancel = nothing changes and the box goes back.
+    /// </summary>
+    public bool ExternalKeyerBox
+    {
+        get => ExternalElectronicKeyer;
+        set
+        {
+            if (value == ExternalElectronicKeyer) return;
+            if (IsLocalBackendOwner && (IsRadioRunning || _radioService.IsConnected))
+            {
+                KeyerChanging = true;
+                var ret = MessageBox.Show(
+                    (value ? "Switch to an external keyer?" : "Switch to the radio's built-in keyer?") +
+                    "\n\nMSCC will reconnect by itself. This takes a few seconds.",
+                    value ? "MSCC — External keyer" : "MSCC — Built-in keyer",
+                    MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK);
+                if (ret != MessageBoxResult.OK)
+                {
+                    KeyerChanging = false;
+                    MonitorTextBoxText(" Keyer: change canceled");
+                    // After the click is finished, or WPF keeps showing the new state.
+                    Application.Current?.Dispatcher.BeginInvoke(() => OnPropertyChanged(nameof(ExternalKeyerBox)));
+                    return;
+                }
+            }
+            try { ExternalElectronicKeyer = value; }
+            finally { if (_startInProgress == null) KeyerChanging = false; }   // no reconnect under way; else its end clears it
+        }
+    }
 
     public void ApplyKeyerTypeFromFirmware(int major)
     {
@@ -7536,7 +7582,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 if (!ConfigBootstrap.ReadProficioMkii())
                     SetExternalKeyerQuiet(true);       // ms-sdr 3.238+ already runs it so: no restart
                 else
-                    ExternalElectronicKeyer = true;    // saves + restart prompt
+                    ExternalElectronicKeyer = true;    // saves + reconnects
             }
             else if (markerChanged)
                 SpectrumWaterfallSettings.Save();
@@ -7551,7 +7597,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (ConfigBootstrap.ReadProficioMkii())
                 SetExternalKeyerQuiet(false);      // ms-sdr 3.238+ switched it at start (KEYER_AUTO): no restart
             else
-                ExternalElectronicKeyer = false;   // saves + restart prompt
+                ExternalElectronicKeyer = false;   // saves + reconnects
         }
         else
             SpectrumWaterfallSettings.Save();
@@ -7569,6 +7615,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SpectrumWaterfallSettings.ExternalElectronicKeyer = value;
         SpectrumWaterfallSettings.Save();
         OnPropertyChanged(nameof(ExternalElectronicKeyer));
+        OnPropertyChanged(nameof(ExternalKeyerBox));
         OnPropertyChanged(nameof(PicKeyerControlsEnabled));
         OnPropertyChanged(nameof(KeyerMemPanelEnabled));
         MonitorTextBoxText($" External electronic keyer: {(value ? "ON" : "OFF")} (servers already run it so, no restart)");
@@ -7659,6 +7706,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         SpectrumWaterfallSettings.ExternalElectronicKeyer = value;
         SpectrumWaterfallSettings.Save();
+        OnPropertyChanged(nameof(ExternalKeyerBox));
         OnPropertyChanged(nameof(PicKeyerControlsEnabled));
         OnPropertyChanged(nameof(KeyerMemPanelEnabled));
         ApplyAutoCwHold();   // 12.21: back on the built-in keyer, a ticked AUTO sets the hold again
@@ -7687,23 +7735,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (localOwner)
         {
-            // Majority path: same PC owns backends — auto Stop/Start so ms-sdr re-reads mscc.ini.
-            var ret = MessageBox.Show(
-                "External electronic keyer is applied when local ms-sdr starts.\n\n" +
-                "Disconnect and Connect now so the servers re-read mscc.ini?",
-                "MSCC — Restart local backends?",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question,
-                MessageBoxResult.Yes);
-            if (ret == MessageBoxResult.Yes)
-            {
-                StopRadioService("external-keyer change");
-                StartRadioService("external-keyer change");
-            }
-            else
-            {
-                MonitorTextBoxText(" External keyer change deferred — Disconnect, then Connect, when ready.");
-            }
+            // Same PC owns the servers: reconnect so ms-sdr reads mscc.ini again (ExternalKeyerBox asked first).
+            StopRadioService("external-keyer change");
+            StartRadioService("external-keyer change");
             return;
         }
 
@@ -8146,8 +8180,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Starts the radio service using the configuration loaded at construction time (from MSCC_Client.ini).
     /// Safe to call when already running (no-op). Honors <see cref="LaunchServersOnStart"/>.
     /// </summary>
+    private object? _startInProgress;   // a Start that is still waiting for the servers; Stop clears it
+
     public async void StartRadioService(string reason = "manual")
     {
+        if (_startInProgress != null)
+        {
+            MonitorTextBoxText($" Start ({reason}): already connecting, ignored");
+            return;
+        }
         if (IsRadioRunning || _radioService.IsConnected)
         {
             MonitorTextBoxText($" Start ({reason}): already running");
@@ -8199,6 +8240,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         MonitorTextBoxText(
             $" Start ({reason}): {(launch ? "connect + launch backends" : "connect only (no backend spawn)")}");
+        var thisStart = new object();
+        _startInProgress = thisStart;
         try
         {
             if (_radioService is UdpRadioService udp &&
@@ -8212,6 +8255,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _modeProfileAppliedThisSession = false;
             _lastLocalAudioSent = null;
             await _radioService.StartAsync(launchSubsystems: launch);
+            if (!ReferenceEquals(_startInProgress, thisStart))
+                return;   // Disconnect came while connecting: that already set the state
             _serversLaunchedThisSession = launch;
             IsRadioRunning = _radioService.IsConnected;
             if (IsRadioRunning)
@@ -8236,8 +8281,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            IsRadioRunning = false;
             MonitorTextBoxText($" Start failed: {ex.Message}");
+            if (ReferenceEquals(_startInProgress, thisStart))
+                IsRadioRunning = false;
+        }
+        finally
+        {
+            if (ReferenceEquals(_startInProgress, thisStart)) _startInProgress = null;
+            KeyerChanging = false;
         }
     }
 
@@ -8305,6 +8356,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public void StopRadioService(string reason = "manual")
     {
+        _startInProgress = null;   // a Start still waiting for the servers is dropped
         if (_freqCalEntryHeld)
             LeaveFreqCalTab();
         if (TwoToneArmed)

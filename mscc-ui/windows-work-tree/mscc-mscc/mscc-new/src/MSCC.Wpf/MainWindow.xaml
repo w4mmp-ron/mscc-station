@@ -257,7 +257,7 @@
     <TextBlock Text="SERVER" FontWeight="Bold" Foreground="{DynamicResource UiAccentBrush}" FontSize="12" Margin="0,0,0,4"/>
     <Button x:Name="StartStopButton"
             Content="{Binding StartStopButtonText}"
-            IsEnabled="{Binding CanStartLocalRadioSession}"
+            IsEnabled="{Binding StartStopEnabled}"
             Width="120" Click="StartStop_Click" FontSize="11" Height="28"
             HorizontalAlignment="Left" Margin="0,0,0,4"
             ToolTipService.ShowOnDisabled="True">
@@ -275,6 +275,9 @@
                         <Setter Property="Opacity" Value="0.45"/>
                         <Setter Property="ToolTip" Value="Choose the operator speaker in Settings → Audio → Out, then Apply. Connect enables when it is set (COM port is optional: without it CAT is off)."/>
                     </Trigger>
+                    <DataTrigger Binding="{Binding KeyerChanging}" Value="True">
+                        <Setter Property="ToolTip" Value="MSCC is changing the keyer setting. Connect / Disconnect comes back when it is done."/>
+                    </DataTrigger>
                 </Style.Triggers>
             </Style>
         </Button.Style>
@@ -1047,11 +1050,11 @@
                         <TextBlock Text="CW CONTROLS" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource UiAccentTextBrush}"/>
                         <CheckBox Content="Use external electronic keyer (legacy)"
                                   FontSize="12" Foreground="{DynamicResource UiWellGreyCBrush}" Margin="0,0,0,4"
-                                  IsChecked="{Binding ExternalElectronicKeyer, Mode=TwoWay}"
+                                  IsChecked="{Binding ExternalKeyerBox, Mode=TwoWay}"
                                   IsEnabled="{Binding ExternalKeyerEditable}"
                                   ToolTipService.ShowOnDisabled="True"
                                   ToolTip="{Binding ExternalKeyerToolTip}"/>
-                        <TextBlock Text="Legacy mode: PIC keyer controls grayed — HOLD stays live. Change applies after Disconnect, then Connect (prompted when session is running)."
+                        <TextBlock Text="External keyer: the built-in keyer controls are gray. HOLD still works."
                                    FontSize="10" Foreground="#FFAA66" TextWrapping="Wrap" Margin="0,0,0,8">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
