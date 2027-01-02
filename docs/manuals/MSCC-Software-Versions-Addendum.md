@@ -1,6 +1,6 @@
 # MSCC Software Versions Addendum
 
-**Release R01-01-3** · 2027-01-01
+**Release R01-02-0** · 2027-01-02
 
 The manuals describe how MSCC works; this addendum lists the version numbers that
 go with the current release. It is updated with every release, so the guides don't change
@@ -11,7 +11,7 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Computer | File |
 |---|---|
-| Windows | `mscc-net9-R01-01-3-install.exe` → `C:\mscc-net9` |
+| Windows | `mscc-net9-R01-02-0-install.exe` → `C:\mscc-net9` |
 | Raspberry Pi (64-bit, Pi 4 / Pi 5) | `mscc_1.0.138_arm64.deb` |
 | Raspberry Pi Zero 2 W (no sound card) | `mscc_1.0.138+zero1_arm64.deb` instead of `mscc_1.0.138_arm64.deb` |
 | Raspberry Pi, 32-bit Raspberry Pi OS (Trixie) | `mscc_1.0.138_armhf.deb` (Zero 2 W: `mscc_1.0.138+zero1_armhf.deb`) |
@@ -20,12 +20,12 @@ when only version numbers do. Downloads and what changed in each release:
 
 | Program | Windows | Raspberry Pi | Ubuntu |
 |---|---|---|---|
-| MSCC client | WPF 1.1.3 | — | — |
+| MSCC client | WPF 1.2.0 | — | — |
 | ms-sdr (server) | 4.1 | 4.1 | 3.215 |
 | recv (receive server) | 3.175 | 3.173 | 3.157 |
 | trans (transmit server) | 3.188 | 3.178 | 3.163 |
 
-WPF 1.1.3 (newer than 12.31.1): new Remote window with PTT and two EQ resets, received RADE overs can be recorded, U.S. dates on the clocks, user manual on SETTINGS and F1, FREQ CAL in about 5 seconds, WWV clock, TUN goes off before a band or VFO change, an SWR fault switches everything off, safe settings files, your receive filter stays after TUN, Phones / Digital agrees with the sound at connect, BASELINE AUTO, RADE microphone AGC, reconnect after a lost connection, transmit time limit (SETTINGS, 10 minutes unless changed), RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ.
+WPF 1.2.0 (newer than 12.31.1): click the Volume or Mic Gain number to mute, new Remote window with PTT and two EQ resets, received RADE overs can be recorded, U.S. dates on the clocks, user manual on SETTINGS and F1, FREQ CAL in about 5 seconds, WWV clock, TUN goes off before a band or VFO change, an SWR fault switches everything off, safe settings files, Phones / Digital agrees with the sound at connect, BASELINE AUTO, RADE microphone AGC, transmit time limit (SETTINGS, 10 minutes unless changed), RADE V1 / V2 with FreeDV Reporter, VOX, ALC meter in dB, RADE Mic EQ.
 
 Servers: no noise burst at TUN in CW; Remote Phones at the same level from Windows and Pi; recv measures the carrier for FREQ CAL and reads the time from WWV; the Windows recv / trans keep running when a headset is unplugged and find it again by name; a client that leaves or is lost no longer leaves the radio in transmit; only the connected client can operate the radio over the network; the radio is found again after a USB fault. **ms-sdr 4.1 / recv not yet tested with a radio on a Pi.** **Needs the radio firmware below.** Pi MSCC Init 1.0.19: keyer type Automatic / MKII built-in / External.
 

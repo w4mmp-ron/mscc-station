@@ -2833,3 +2833,5 @@ Reading / investigating is fine.
   armhf (mscc-zero2) + Zero both: only control, ms-sdr and recv differ. trans and all firmware unchanged.
 - **R01-01-3 (2027-01-01, Ron "cut release"):** WPF 1.1.3 only (new Remote window, PTT, two EQ resets, OPEN FOLDER). Pi mscc 1.0.138 carried over,
   Windows servers and all firmware unchanged. Client numbers start at 1.1.x in January: newer than 12.31.1.
+- **R01-02-0 (2027-01-02, Ron "cut release"):** WPF 1.2.0 only (click the Volume / Mic Gain number to mute) = the build installed and tested on Ron's PC.
+  Pi mscc 1.0.138 carried over, Windows servers and all firmware unchanged.

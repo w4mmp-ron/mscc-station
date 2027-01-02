@@ -2,7 +2,7 @@
 
 Installer: `mscc-net9-R<version>-install.exe` (WPF client + Windows servers). Install the newest one; older installers in this folder are kept for roll-back only.
 
-## Not released yet  (WPF 1.2.0)
+## R01-02-0 — 2027-01-02  (WPF 1.2.0; Windows servers, Pi mscc 1.0.138, all PSoC firmware, Black Pill 3.31 and keyer 20261216 unchanged)
 
 ### Volume and Mic Gain
 - **Click the number to mute:** click the number beside Volume or Mic Gain, in Phones and Digital, and it changes to MUTE. Click again, or move the slider, to unmute. The right-click on the sliders no longer mutes.
